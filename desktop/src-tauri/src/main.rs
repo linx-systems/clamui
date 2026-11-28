@@ -1,8 +1,12 @@
+mod accent_color;
+#[cfg(target_os = "linux")]
+mod clipboard;
 mod model;
 mod notifications;
 mod policy;
 mod runtime;
 mod scan_progress;
+mod startup_trace;
 mod tray;
 
 use clamui_core::common::path_to_wire;

@@ -5,6 +5,9 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
 jobs:
   build-deb:
     uses: ./.github/workflows/build-deb.yml
@@ -21,21 +24,24 @@ jobs:
   release:
     needs: [build-deb, build-rpm]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download Debian package artifacts
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: debian-packages-*
           merge-multiple: true
           path: debs
 
       - name: Download RPM helper package artifacts
-        uses: actions/download-artifact@v8.0.2
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: rpm-package-*
           merge-multiple: true
@@ -50,8 +56,22 @@ jobs:
             printf '\nEOF\n'
           } >> "$GITHUB_OUTPUT"
 
+      # Signed SLSA build provenance for every asset that is uploaded below,
+      # stored in the GitHub attestation store. Verify a download with:
+      #   gh attestation verify <file> --repo linx-systems/clamui
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            debs/clamui_*_amd64.deb
+            debs/clamui-privileged-helper_*_amd64.deb
+            debs/clamui_*_arm64.deb
+            debs/clamui-privileged-helper_*_arm64.deb
+            rpms/clamui-privileged-helper-*.rpm
+            rpms/clamui-privileged-helper-*.rpm.asc
+
       - name: Create draft release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           draft: true
           body: ${{ steps.notes.outputs.notes }}

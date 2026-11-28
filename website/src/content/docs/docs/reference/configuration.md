@@ -3,7 +3,7 @@ title: Configuration reference
 description: XDG data, settings, profiles, and the protected host ClamAV boundary.
 ---
 
-ClamUI preserves its existing settings, profile, log, quarantine, and debug data across the Rust/Tauri migration. Most application preferences save immediately. **Scheduled Scans** and host ClamAV configuration use **Save & Apply** because they can change both local settings and host state. Direct JSON edits take effect after restart; ensure the file remains a JSON object before restarting.
+ClamUI preserves its existing settings, profile, log, quarantine, and debug data across the Rust/Tauri migration. Most application preferences save immediately. **Scheduled Scans** and host ClamAV configuration save automatically when you leave their section or close Preferences; changes that need the privileged helper are deferred and applied together, behind a single authorization prompt, when Preferences closes or you click **Save** in its header. Direct JSON edits take effect after restart; ensure the file remains a JSON object before restarting.
 
 ## Locations
 
@@ -35,12 +35,15 @@ The settings file is an object. ClamUI merges missing defaults, preserves unknow
 | `scan_backend` | `"auto"` | `auto`, `clamd`, or `clamscan` |
 | `daemon_socket_path` | `""` | Optional daemon socket override |
 | `show_live_progress` | `true` | Detailed scan progress |
+| `update_inactivity_timeout_minutes` | `10` | Whole minutes from 1–1440 without stdout or stderr output before a manual or forced database update is stopped; malformed or out-of-range values, including zero, use 10 |
 | `quarantine_directory` | `""` | Optional payload directory override |
 | `debug_log_level` | `"WARNING"` | `DEBUG`, `INFO`, `WARNING`, or `ERROR` |
 | `debug_log_max_size_mb` | `5` | Positive whole MiB per active debug log; zero, missing, invalid, or overflowing values use 5 MiB |
 | `debug_log_max_files` | `3` | Positive whole numbered-backup count; zero, missing, or invalid values use 3 |
 | `virustotal_api_key` | `null` | Compatibility field; the system keyring is preferred |
 | `allow_plaintext_api_key_fallback` | `false` | Explicitly permits less-private fallback storage |
+
+The update timeout applies to subsequently started manual and forced `freshclam` updates, not updates requested by signaling an existing service. Output on either stream resets the inactivity period; there is no total elapsed-time cap while output continues. Change it in **Preferences → Behavior → Database Updates**, independently of protected host configuration.
 
 VirusTotal API keys are not returned to the frontend in settings data. Do not submit private files or hashes that you are not authorized to share.
 
@@ -96,15 +99,15 @@ Built-in defaults are Quick Scan, Full Scan, and Home Folder. Their IDs are gene
 
 **Database**, **Scanner**, and **On-Access** Preferences target host `freshclam.conf` and `clamd.conf`, including from Flatpak. They never write sandbox copies. The native `/usr/bin/clamui-apply-preferences` helper and `io.github.linx_systems.ClamUI.policy` authorize only allowlisted host configurations through the compatible protocol-v4 boundary. On native systems, a trusted canonical helper remains ready if automatic installation is unsupported or installed-package metadata cannot be inspected; a successfully reported version or architecture mismatch is reported as outdated and prompts repair, while every untrusted helper remains blocked. Flatpak continues to validate its host package state. On supported Debian-family and Fedora hosts, the local missing-helper diagnosis may show the explicit in-app offer without downloading release metadata. Automatic installation can complete only when matching signed published artifacts exist; before graphical Polkit authorization it verifies their signature, identity, version, size, digest, and compatible architecture, otherwise failing safely. Debian can use its signed same-version architecture-independent fallback only when no exact-architecture helper exists; Fedora requires the exact RPM. Missing trust, invalid input, or denied authorization fails closed without changing host configuration. See [installation](/docs/installation/#fedora-helper-rpm) for Fedora DNF and Atomic behavior.
 
-**Save & Apply** validates the snapshot captured when you click it. Configuration files, schedule settings, and timer/cron changes are not one atomic operation: later failures can leave earlier groups durable. Review each reported durable group and failure before retrying.
+Each save validates the snapshot captured when it runs. Configuration files, schedule settings, and timer/cron changes are not one atomic operation: later failures can leave earlier groups durable. Review each reported durable group and failure before retrying.
 
 ### Recovering a failed configuration attempt
 
-When a failed configuration **Save & Apply** has valid native file proposals, its report offers **See Configuration**. This read-only view shows each full `clamd.conf` or `freshclam.conf` destination and the exact content prepared for that failed attempt. Copy the path and configuration separately, then use an administrative editor with the permissions appropriate to that destination, such as `sudoedit /full/path/to/clamd.conf`.
+When a failed configuration save has valid native file proposals, its report offers **See Configuration**. This read-only view shows each full `clamd.conf` or `freshclam.conf` destination and the exact content prepared for that failed attempt. Copy the path and configuration separately, then use an administrative editor with the permissions appropriate to that destination, such as `sudoedit /full/path/to/clamd.conf`.
 
 The displayed content is a frozen failed-attempt snapshot, not a rendering of later preference edits. A helper failure may occur after writing one or more target files, so inspect each target before manually replacing it. Opening or copying from this view never applies a configuration, bypasses helper trust, or exposes application-settings JSON or VirusTotal data.
 
-When ClamUI reads legacy Clamd size-unit values, it normalizes them in memory and marks the raw configuration for pending repair. Reading or startup never writes the host configuration or requests elevation. **Save & Apply** carries that repair even if the displayed values match the baseline; only a successful repair clears it, while a failed apply or a new-path draft remains safe to review and retry.
+When ClamUI reads legacy Clamd size-unit values, it normalizes them in memory and marks the raw configuration for pending repair. Reading or startup never writes the host configuration or requests elevation. Saving carries that repair even if the displayed values match the baseline; only a successful repair clears it, while a failed save or a new-path draft remains safe to review and retry.
 
 Database options include `DatabaseDirectory`, `UpdateLogFile`, `NotifyClamd`, `LogVerbose`, `LogSyslog`, `Checks`, `DatabaseMirror`, repeatable `DatabaseCustomURL`, and HTTP proxy fields. Scanner options include `ScanPE`, `ScanELF`, `ScanOLE2`, `ScanPDF`, `ScanHTML`, `ScanArchive`, `MaxFileSize`, `MaxScanSize`, `MaxRecursion`, `MaxFiles`, `LogFile`, `LogVerbose`, and `LogSyslog`. On-access options retain the existing include, exclude, prevention, extra-scanning, thread, size, timeout, retry, and UID directives.
 
