@@ -7,7 +7,7 @@ description: Verify published native release artifacts and maintain the signing 
 
 Download artifacts only from the [official releases page](https://github.com/linx-systems/clamui/releases) or repository. Do not install a package when cryptographic verification fails. Verify the files actually published for the release; this guide does not itself establish availability or operating-system compatibility.
 
-These checks validate downloaded v0.6.0 release artifacts; they do not make a local build, CI artifact, or older release into an installer asset. The v0.6.0 Rust/Tauri source is on `master`; the `v0.4.1` tag is the historical Python release. A helper repair requires an exact signed package published for that application's release and host architecture. A trusted already-installed protocol-v4 helper remains compatible and does not need replacement solely because the application was built from source.
+These checks validate downloaded v0.6.0 release artifacts; they do not make a local build, CI artifact, or older release into an installer asset. The Rust/Tauri source is on `master`; the `v0.4.1` tag is the historical Python release. A helper repair requires an exact signed package published for that application's release and host architecture. A trusted already-installed protocol-v4 helper remains compatible and does not need replacement solely because the application was built from source.
 
 ### AppImage
 
@@ -72,7 +72,7 @@ bwrap --unshare-all --die-with-parent --new-session \
 LC_ALL=C grep -F 'Good signature from' "$VALIDATE_LOG" >/dev/null
 ```
 
-Both the sandboxed validator and the positive `Good signature from` diagnostic are required; an exit status alone, an embedded signature section, or the absence of an error is not verification. Treat a missing declared signature or failed verification as a reason not to install the AppImage. Do not substitute a historical 0.4.1 Python AppImage for v0.6.0.
+Both the sandboxed validator and the positive `Good signature from` diagnostic are required; an exit status alone, an embedded signature section, or the absence of an error is not verification. Treat a missing declared signature or failed verification as a reason not to install the AppImage. Do not substitute a historical 0.4.1 Python AppImage for a current release.
 
 ### Debian packages
 
@@ -91,13 +91,13 @@ gpg --import signing-key.asc
 dpkg-sig --verify "$APP" "$HELPER"
 ```
 
-A valid verification reports `GOODSIG` for the expected fingerprint. An `_gpgbuilder` member alone is not authentication. A `BADSIG` result is a failed verification: do not install either package. The v0.6.0 packages use xz-compressed `control` and `data` archives for compatibility with standard `dpkg-sig` verification; never bypass signature verification after a failure.
+A valid verification reports `GOODSIG` for the expected fingerprint. An `_gpgbuilder` member alone is not authentication. A `BADSIG` result is a failed verification: do not install either package. The v0.6.0 packages use xz-compressed `control` and `data` archives so standard `dpkg-sig` verification reports `GOODSIG`; never bypass signature verification after a failure.
 
 The helper package supplies the native `/usr/bin/clamui-apply-preferences` executable and canonical polkit policy. Its presence does not authorize a package whose signature, version, or architecture does not match.
 
 ### Fedora RPM packages
 
-The v0.6.0 helper RPM release-asset names are `clamui-privileged-helper-0.6.0-1.x86_64.rpm` and `clamui-privileged-helper-0.6.0-1.aarch64.rpm`, each with an adjacent `.rpm.asc`. Download the RPM for your architecture and its matching signature from the [GitHub release](https://github.com/linx-systems/clamui/releases), then verify both before installing. The RPM does not contain the ClamUI GUI or ClamAV. Use a temporary GPG home and RPM database so verification does not alter your user or system trust stores:
+The v0.6.0 helper RPM release-asset names are `clamui-privileged-helper-0.6.0-1.x86_64.rpm` and `clamui-privileged-helper-0.6.0-1.aarch64.rpm`, each with an adjacent `.rpm.asc`. The RPM does not contain the ClamUI GUI or ClamAV. Use a temporary GPG home and RPM database so verification does not alter your user or system trust stores:
 
 ```bash
 set -euo pipefail
@@ -154,7 +154,7 @@ systemctl reboot
 
 ### Flathub and GitHub Flatpak bundles
 
-Flathub signs each Flatpak it publishes as part of its installation infrastructure. That repository signature does not cover the separate GitHub v0.6.0 bundles `clamui-x86_64.flatpak` and `clamui-aarch64.flatpak`. Download those bundles only from the v0.6.0 GitHub release and confirm their exact release-asset names before installation. GitHub bundles do not update Flathub; use `flatpak remote-info --user flathub io.github.linx_systems.ClamUI` to check the store version, or `--system` for a system remote.
+Flathub signs each Flatpak it publishes as part of its installation infrastructure, including the current ClamUI v0.6.0 store package; installing from Flathub needs no extra verification step. That repository signature does not cover the separate GitHub bundles `clamui-x86_64.flatpak` and `clamui-aarch64.flatpak`. Download those bundles only from the v0.6.0 GitHub release, confirm their exact release-asset names, and check them against the release's `SHA256SUMS` before installation.
 
 ## Maintainers: configure signing
 

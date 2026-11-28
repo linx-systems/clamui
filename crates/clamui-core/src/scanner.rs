@@ -1,17 +1,20 @@
 use crate::common::{host_command, path_to_wire, Context, Job};
 #[cfg(test)]
 use crate::scan_parser::interpret_daemon;
-use crate::scan_parser::{detection, wire_path, BackendEvidence, StreamEvidence};
+use crate::scan_parser::{
+    anonymous_error_message, attribute_anonymous_error, detection, wire_path, BackendEvidence,
+    StreamEvidence,
+};
 use crate::AppResult;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 #[cfg(test)]
 use std::ffi::OsStr;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::OpenOptionsExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
@@ -20,6 +23,8 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{LazyLock, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+mod host_count;
 
 const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;
 const EICAR: &[u8] = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
@@ -74,6 +79,16 @@ pub struct ScanProgress {
     pub bytes_scanned: u64,
     pub estimate_exceeded: bool,
     pub percentage: Option<f64>,
+    #[serde(default)]
+    pub target_index: usize,
+    #[serde(default)]
+    pub target_count: usize,
+    #[serde(default)]
+    pub files_scanned_total: u64,
+    #[serde(default)]
+    pub total_estimate: Option<u64>,
+    #[serde(default)]
+    pub estimate_approximate: bool,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -171,7 +186,59 @@ struct Exclusions {
 struct TargetCount {
     files: u64,
     directories: u64,
+    /// Files clamd can scan by descriptor passing (`--fdpass`).
     file_paths: Vec<PathBuf>,
+    /// Files on FUSE mounts, which clamd (a different user) cannot `fstat`
+    /// through a passed descriptor; these must be streamed instead.
+    stream_paths: Vec<PathBuf>,
+    fuse: FuseDetector,
+}
+
+/// `statfs` `f_type` of every FUSE filesystem (`fuse` and `fuseblk`).
+const FUSE_SUPER_MAGIC: u64 = 0x6573_5546;
+
+fn is_fuse_magic(f_type: u64) -> bool {
+    f_type == FUSE_SUPER_MAGIC
+}
+
+fn statfs_is_fuse(path: &Path) -> bool {
+    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_bytes()) else {
+        return false;
+    };
+    let mut buffer = std::mem::MaybeUninit::<libc::statfs>::zeroed();
+    // SAFETY: `c_path` is a valid NUL-terminated string and `buffer` is a
+    // writable `statfs` that is only read after the call reports success.
+    let status = unsafe { libc::statfs(c_path.as_ptr(), buffer.as_mut_ptr()) };
+    if status != 0 {
+        return false;
+    }
+    // SAFETY: statfs returned 0, so the buffer is initialised.
+    let buffer = unsafe { buffer.assume_init() };
+    #[allow(clippy::unnecessary_cast, clippy::cast_sign_loss)]
+    let f_type = buffer.f_type as u64;
+    is_fuse_magic(f_type)
+}
+
+/// Remembers per `st_dev` whether a filesystem is FUSE so that classifying
+/// hundreds of thousands of files costs one `statfs` per mounted filesystem.
+#[derive(Default)]
+struct FuseDetector {
+    devices: HashMap<u64, bool>,
+    /// Replaces the `statfs` probe in tests.
+    probe: Option<fn(&Path) -> bool>,
+}
+
+impl FuseDetector {
+    fn is_fuse(&mut self, path: &Path) -> bool {
+        let probe = self.probe.unwrap_or(statfs_is_fuse);
+        let Ok(metadata) = fs::metadata(path) else {
+            return false;
+        };
+        *self
+            .devices
+            .entry(metadata.dev())
+            .or_insert_with(|| probe(path))
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -320,6 +387,62 @@ struct ProgressState {
     infected_count: u64,
 }
 
+struct ProgressReporter<'a> {
+    ctx: &'a Context,
+    job: &'a Job,
+    path: &'a str,
+    backend: &'a str,
+    target_index: usize,
+    target_count: usize,
+    previous_files: u64,
+    previous_infected: u64,
+    previous_bytes: u64,
+    previous_total: Option<u64>,
+    estimate_exceeded: bool,
+    last: ScanProgress,
+}
+
+impl ProgressReporter<'_> {
+    fn emit(&mut self, mut event: ScanProgress) {
+        self.estimate_exceeded |= event.estimate_exceeded
+            || event
+                .files_total
+                .is_some_and(|total| event.files_scanned > total);
+        let mut outgoing = event.clone();
+        event.new_threats.clear();
+        self.last = event;
+        outgoing.target_index = self.target_index;
+        outgoing.target_count = self.target_count;
+        outgoing.files_scanned = self.previous_files.saturating_add(outgoing.files_scanned);
+        outgoing.files_scanned_total = outgoing.files_scanned;
+        outgoing.infected_count = self
+            .previous_infected
+            .saturating_add(outgoing.infected_count);
+        outgoing.bytes_scanned = self.previous_bytes.saturating_add(outgoing.bytes_scanned);
+        let total = if self.target_index == self.target_count {
+            self.previous_total
+                .zip(self.last.files_total)
+                .and_then(|(previous, current)| previous.checked_add(current))
+        } else {
+            None
+        };
+        outgoing.files_total = total;
+        outgoing.total_files = total;
+        outgoing.total_estimate = if self.target_count == 1 { total } else { None };
+        outgoing.estimate_exceeded = self.estimate_exceeded;
+        outgoing.estimate_approximate =
+            total.is_none_or(|total| total == 0) || self.estimate_exceeded;
+        outgoing.percentage = total
+            .filter(|total| *total > 0 && !self.estimate_exceeded)
+            .map(|total| (outgoing.files_scanned as f64 / total as f64) * 100.0);
+        emit_scan_progress(self.ctx, self.job, self.path, self.backend, &outgoing);
+    }
+
+    fn snapshot(&mut self) {
+        self.emit(self.last.clone());
+    }
+}
+
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "status" => status(ctx),
@@ -416,12 +539,12 @@ fn status(ctx: &Context) -> AppResult<Value> {
     }))
 }
 
-fn scan(ctx: &Context, request: ScanRequest) -> AppResult<Value> {
+fn scan(ctx: &Context, mut request: ScanRequest) -> AppResult<Value> {
     if request.paths.is_empty() {
         return Err("scanner.scan requires at least one path".into());
     }
     let exclusions = merged_exclusions(ctx, &request)?;
-    let id = request.id.unwrap_or_else(new_scan_id);
+    let id = request.id.take().unwrap_or_else(new_scan_id);
     let job = ctx.job(&id)?;
     let started = Instant::now();
     let configured = request
@@ -433,6 +556,11 @@ fn scan(ctx: &Context, request: ScanRequest) -> AppResult<Value> {
     }
     let selected_backend = select_backend(ctx, &configured);
     let mut results = Vec::with_capacity(request.paths.len());
+    let mut completed_files = 0_u64;
+    let mut completed_infected = 0_u64;
+    let mut completed_bytes = 0_u64;
+    let mut completed_total = Some(0_u64);
+    let mut estimate_exceeded = false;
 
     for (index, path) in request.paths.iter().enumerate() {
         if job.cancelled.load(Ordering::Acquire) {
@@ -441,15 +569,53 @@ fn scan(ctx: &Context, request: ScanRequest) -> AppResult<Value> {
             results.push(result);
             continue;
         }
-        let mut result = scan_target(
+        let mut reporter = ProgressReporter {
             ctx,
-            &job,
+            job: &job,
             path,
+            backend: &selected_backend,
+            target_index: index + 1,
+            target_count: request.paths.len(),
+            previous_files: completed_files,
+            previous_infected: completed_infected,
+            previous_bytes: completed_bytes,
+            previous_total: completed_total,
+            estimate_exceeded,
+            last: ScanProgress {
+                current_file: String::new(),
+                files_scanned: 0,
+                files_total: None,
+                total_files: None,
+                infected_count: 0,
+                new_threats: Vec::new(),
+                bytes_scanned: 0,
+                estimate_exceeded: false,
+                percentage: None,
+                target_index: index + 1,
+                target_count: request.paths.len(),
+                files_scanned_total: completed_files,
+                total_estimate: None,
+                estimate_approximate: true,
+            },
+        };
+        reporter.snapshot();
+        let mut result = scan_target(
+            &mut reporter,
             request.recursive,
-            &selected_backend,
             request.force_stream,
             &exclusions,
         );
+        // Summaries can account for files that never produced a live line.
+        reporter.last.files_scanned = reporter.last.files_scanned.max(result.scanned_files);
+        reporter.last.infected_count = reporter.last.infected_count.max(result.infected_count);
+        reporter.snapshot();
+        completed_files = completed_files.saturating_add(reporter.last.files_scanned);
+        completed_infected = completed_infected.saturating_add(reporter.last.infected_count);
+        completed_bytes = completed_bytes.saturating_add(reporter.last.bytes_scanned);
+        completed_total = completed_total
+            .zip(reporter.last.files_total)
+            .and_then(|(previous, current)| previous.checked_add(current));
+        estimate_exceeded = reporter.estimate_exceeded;
         localize_result(ctx, &mut result);
         results.push(result);
         if job.cancelled.load(Ordering::Acquire) {
@@ -518,19 +684,21 @@ fn eicar(ctx: &Context, args: Value) -> AppResult<Value> {
 }
 
 fn scan_target(
-    ctx: &Context,
-    job: &Job,
-    raw_path: &str,
+    reporter: &mut ProgressReporter<'_>,
     recursive: bool,
-    backend: &str,
     force_stream: bool,
     exclusions: &Exclusions,
 ) -> ScanResult {
+    let ctx = reporter.ctx;
+    let job = reporter.job;
+    let raw_path = reporter.path;
+    let backend = reporter.backend;
     let path = match scan_path_from_wire(ctx, raw_path) {
         Ok(path) => path,
         Err(error) => return ScanResult::error(raw_path, error, backend),
     };
-    if raw_path.contains('\0') || !path.exists() {
+    let flatpak_clamscan = backend == "clamscan" && crate::common::is_flatpak();
+    if raw_path.contains('\0') || (!flatpak_clamscan && !path.exists()) {
         return ScanResult::error(
             raw_path,
             "Scan target does not exist or contains an invalid NUL byte",
@@ -542,19 +710,39 @@ fn scan_target(
     } else {
         TraversalMode::CountOnly
     };
+    // Avoid an unbounded prewalk of an entire root-level filesystem.
     let count = if backend != "daemon" && is_root_level(&path) {
-        TargetCount::default()
+        None
+    } else if flatpak_clamscan {
+        host_count::count(&path, recursive, exclusions, &job.cancelled)
+            .ok()
+            .map(|files| TargetCount {
+                files,
+                ..TargetCount::default()
+            })
     } else {
         match count_targets(&path, exclusions, &job.cancelled, traversal_mode) {
-            Ok(count) => count,
+            Ok(count) => Some(count),
             Err(error) => return ScanResult::error(raw_path, error, backend),
         }
     };
     if job.cancelled.load(Ordering::Acquire) {
         return ScanResult::cancelled(raw_path, backend);
     }
+    let total = count
+        .as_ref()
+        .map(|count| count.files)
+        .filter(|total| backend == "daemon" || *total > 0);
+    reporter.last.files_total = total;
+    reporter.last.total_files = total;
+    reporter.last.estimate_approximate = total.is_none();
+    reporter.last.percentage = total.map(|_| 0.0);
+    reporter.snapshot();
 
     if backend == "daemon" {
+        let Some(count) = count else {
+            return ScanResult::error(raw_path, "Unable to count scan targets", backend);
+        };
         if count.files == 0 {
             return ScanResult {
                 status: ScanStatus::Clean,
@@ -575,16 +763,15 @@ fn scan_target(
                 backend: backend.into(),
             };
         }
-        return scan_daemon_target(ctx, job, raw_path, &count, force_stream);
+        return scan_daemon_target(reporter, &count, force_stream);
     }
 
     let command = "clamscan".to_owned();
-    let args = clamscan_arguments(ctx, &path, recursive, exclusions);
+    let args = clamscan_arguments(ctx, &path, recursive, flatpak_clamscan, exclusions);
     let mut progress = ProgressState::default();
-    let total = Some(count.files).filter(|total| *total > 0);
     let output = execute(&command, &args, None, &job.cancelled, |line| {
         update_progress(line, backend, None, &mut progress, total, |event| {
-            emit_scan_progress(ctx, job, raw_path, backend, event);
+            reporter.emit(event);
         });
     });
     let output = match output {
@@ -612,12 +799,13 @@ fn finalize_clamscan(raw_path: &str, output: CapturedOutput, scanned_files: u64)
 }
 
 fn scan_daemon_target(
-    ctx: &Context,
-    job: &Job,
-    raw_path: &str,
+    reporter: &mut ProgressReporter<'_>,
     count: &TargetCount,
     force_stream: bool,
 ) -> ScanResult {
+    let ctx = reporter.ctx;
+    let job = reporter.job;
+    let raw_path = reporter.path;
     let base_arguments = match daemon_arguments(ctx, force_stream) {
         Ok(arguments) => arguments,
         Err(error) => return ScanResult::error(raw_path, error, "daemon"),
@@ -625,84 +813,60 @@ fn scan_daemon_target(
     if job.cancelled.load(Ordering::Acquire) {
         return ScanResult::cancelled(raw_path, "daemon");
     }
-    let stdin_files = count
-        .file_paths
-        .iter()
-        .filter(|path| requires_daemon_stdin(path))
-        .count() as u64;
-    let safe_files = count.files - stdin_files;
+    let stream_arguments = stream_transport_arguments(&base_arguments);
+    let (fd_list, fd_stdin) = split_daemon_stdin_paths(&count.file_paths);
+    let (stream_list, stream_stdin) = split_daemon_stdin_paths(&count.stream_paths);
     let mut progress = ProgressState::default();
-    if stdin_files == 0 {
-        let list = match write_private_file_list(ctx, &count.file_paths) {
-            Ok(list) => list,
-            Err(error) => return ScanResult::error(raw_path, error, "daemon"),
-        };
-        let mut arguments = base_arguments;
-        arguments.extend(["--file-list".into(), list.to_string_lossy().into_owned()]);
-        let result = run_daemon_phase(
-            ctx,
-            job,
-            raw_path,
-            DaemonPhase {
-                arguments: &arguments,
-                stdin: None,
-                files: safe_files,
+    if fd_stdin.is_empty() && stream_list.is_empty() && stream_stdin.is_empty() {
+        return run_daemon_file_lists(
+            reporter,
+            DaemonFileLists {
+                base_arguments: &base_arguments,
+                paths: &fd_list,
                 directories: count.directories,
-                stdin_path: None,
             },
             count.files,
             &mut progress,
         );
-        let _ = fs::remove_file(list);
-        return result;
     }
 
     let mut accumulator = DaemonResultAccumulator::new(raw_path);
     let mut stopped_for_cancellation = false;
-    let mut stdin_directories = if safe_files == 0 {
-        count.directories
-    } else {
-        0
-    };
-    if safe_files > 0 {
-        let list = write_private_file_list(
-            ctx,
-            count
-                .file_paths
-                .iter()
-                .filter(|path| !requires_daemon_stdin(path)),
-        );
-        match list {
-            Ok(list) => {
-                let mut arguments = base_arguments.clone();
-                arguments.extend(["--file-list".into(), list.to_string_lossy().into_owned()]);
-                let phase = run_daemon_phase(
-                    ctx,
-                    job,
-                    raw_path,
-                    DaemonPhase {
-                        arguments: &arguments,
-                        stdin: None,
-                        files: safe_files,
-                        directories: count.directories,
-                        stdin_path: None,
-                    },
-                    count.files,
-                    &mut progress,
-                );
-                let _ = fs::remove_file(list);
-                accumulator.add(phase);
-            }
-            Err(error) => accumulator.add(ScanResult::error(raw_path, error, "daemon")),
+    // The directory count is reported by exactly one phase.
+    let mut directories = count.directories;
+    for (arguments, paths) in [
+        (&base_arguments, &fd_list),
+        (&stream_arguments, &stream_list),
+    ] {
+        if paths.is_empty() {
+            continue;
         }
+        if job.cancelled.load(Ordering::Acquire) {
+            stopped_for_cancellation = true;
+            break;
+        }
+        let phase = run_daemon_file_lists(
+            reporter,
+            DaemonFileLists {
+                base_arguments: arguments,
+                paths,
+                directories,
+            },
+            count.files,
+            &mut progress,
+        );
+        if phase.status != ScanStatus::Cancelled && phase.exit_code != -1 {
+            directories = 0;
+        }
+        accumulator.add(phase);
     }
 
-    for path in count
-        .file_paths
+    let stdin_targets = fd_stdin
         .iter()
-        .filter(|path| requires_daemon_stdin(path))
-    {
-        if job.cancelled.load(Ordering::Acquire) {
+        .map(|path| (*path, &base_arguments))
+        .chain(stream_stdin.iter().map(|path| (*path, &stream_arguments)));
+    for (path, base) in stdin_targets {
+        if stopped_for_cancellation || job.cancelled.load(Ordering::Acquire) {
             stopped_for_cancellation = true;
             break;
         }
@@ -717,24 +881,22 @@ fn scan_daemon_target(
                 continue;
             }
         };
-        let mut arguments = base_arguments.clone();
+        let mut arguments = base.clone();
         arguments.push("-".into());
         let phase = run_daemon_phase(
-            ctx,
-            job,
-            raw_path,
+            reporter,
             DaemonPhase {
                 arguments: &arguments,
                 stdin: Some(file),
                 files: 1,
-                directories: stdin_directories,
+                directories,
                 stdin_path: Some(&wire_path),
             },
             count.files,
             &mut progress,
         );
         if phase.status != ScanStatus::Cancelled && phase.exit_code != -1 {
-            stdin_directories = 0;
+            directories = 0;
         }
         accumulator.add(phase);
         if job.cancelled.load(Ordering::Acquire) {
@@ -752,14 +914,349 @@ fn scan_daemon_target(
     result
 }
 
+/// Splits paths into those clamdscan can take through `--file-list` and those
+/// that must be sent through stdin one by one.
+fn split_daemon_stdin_paths(paths: &[PathBuf]) -> (Vec<&PathBuf>, Vec<&PathBuf>) {
+    paths.iter().partition(|path| !requires_daemon_stdin(path))
+}
+
+/// clamd cannot `fstat` a descriptor from a FUSE mount that its user may not
+/// access ("Not a regular file ERROR"), so such files are streamed instead.
+fn stream_transport_arguments(arguments: &[String]) -> Vec<String> {
+    arguments
+        .iter()
+        .map(|argument| {
+            if argument == "--fdpass" {
+                "--stream".to_owned()
+            } else {
+                argument.clone()
+            }
+        })
+        .collect()
+}
+
+struct DaemonFileLists<'a> {
+    base_arguments: &'a [String],
+    paths: &'a [&'a PathBuf],
+    directories: u64,
+}
+
+// clamdscan opens a separate clamd session for every --file-list entry, so a
+// single clamdscan process keeps clamd on one scanning thread regardless of
+// MaxThreads or --multiscan (which only parallelizes clamdscan's own directory
+// walk). Splitting the private file list across a bounded set of concurrent
+// clamdscan processes lets clamd use its configured thread pool while keeping
+// ClamUI's exclusion-filtered file list and per-file progress.
+const DAEMON_MIN_FILES_PER_WORKER: usize = 16;
+const DAEMON_MAX_WORKERS: usize = 16;
+// clamd's documented MaxThreads default.
+const CLAMD_DEFAULT_MAX_THREADS: usize = 10;
+
+fn daemon_worker_count(clamd_max_threads: Option<&str>, cpus: usize, files: usize) -> usize {
+    let clamd_threads = clamd_max_threads
+        .and_then(|value| value.trim().parse::<usize>().ok())
+        .filter(|threads| *threads > 0)
+        .unwrap_or(CLAMD_DEFAULT_MAX_THREADS);
+    clamd_threads
+        .min(cpus.max(1))
+        .min(DAEMON_MAX_WORKERS)
+        .min(files.div_ceil(DAEMON_MIN_FILES_PER_WORKER))
+        .max(1)
+}
+
+fn shard_paths<'a>(paths: &[&'a PathBuf], workers: usize) -> Vec<Vec<&'a PathBuf>> {
+    let workers = workers.max(1);
+    let mut shards = vec![Vec::new(); workers];
+    for (index, path) in paths.iter().enumerate() {
+        shards[index % workers].push(*path);
+    }
+    shards.retain(|shard| !shard.is_empty());
+    if shards.is_empty() {
+        shards.push(Vec::new());
+    }
+    shards
+}
+
+fn run_daemon_file_lists(
+    reporter: &mut ProgressReporter<'_>,
+    lists: DaemonFileLists<'_>,
+    total: u64,
+    progress: &mut ProgressState,
+) -> ScanResult {
+    let ctx = reporter.ctx;
+    let job = reporter.job;
+    let raw_path = reporter.path;
+    let DaemonFileLists {
+        base_arguments,
+        paths,
+        directories,
+    } = lists;
+    let cpus = thread::available_parallelism().map_or(1, std::num::NonZeroUsize::get);
+    let workers = daemon_worker_count(clamd_limit(ctx, "MaxThreads").as_deref(), cpus, paths.len());
+    let shards = shard_paths(paths, workers);
+
+    let mut list_files = Vec::with_capacity(shards.len());
+    for shard in &shards {
+        match write_private_file_list(ctx, shard.iter().copied()) {
+            Ok(list) => list_files.push(list),
+            Err(error) => {
+                for list in &list_files {
+                    let _ = fs::remove_file(list);
+                }
+                return ScanResult::error(raw_path, error, "daemon");
+            }
+        }
+    }
+    let shard_arguments: Vec<Vec<String>> = list_files
+        .iter()
+        .map(|list| {
+            let mut arguments = base_arguments.to_vec();
+            arguments.extend(["--file-list".into(), list.to_string_lossy().into_owned()]);
+            arguments
+        })
+        .collect();
+
+    if shards.len() == 1 {
+        let result = run_daemon_phase(
+            reporter,
+            DaemonPhase {
+                arguments: &shard_arguments[0],
+                stdin: None,
+                files: paths.len() as u64,
+                directories,
+                stdin_path: None,
+            },
+            total,
+            progress,
+        );
+        let _ = fs::remove_file(&list_files[0]);
+        return result;
+    }
+
+    let cancelled: &AtomicBool = &job.cancelled;
+    let mut scanned = vec![0_u64; shards.len()];
+    let started = Instant::now();
+    let outputs: Vec<AppResult<CapturedOutput>> = thread::scope(|scope| {
+        let (sender, receiver) = mpsc::sync_channel::<(usize, Vec<u8>)>(256);
+        let handles: Vec<_> = shard_arguments
+            .iter()
+            .enumerate()
+            .map(|(index, arguments)| {
+                let sender = sender.clone();
+                scope.spawn(move || {
+                    execute("clamdscan", arguments, None, cancelled, |line| {
+                        let _ = sender.send((index, line.to_vec()));
+                    })
+                })
+            })
+            .collect();
+        drop(sender);
+        for (index, line) in receiver {
+            let before = progress.files_scanned;
+            update_progress(&line, "daemon", None, progress, Some(total), |event| {
+                reporter.emit(event)
+            });
+            scanned[index] += progress.files_scanned.saturating_sub(before);
+        }
+        handles
+            .into_iter()
+            .map(|handle| {
+                handle
+                    .join()
+                    .unwrap_or_else(|_| Err("clamdscan worker panicked".into()))
+            })
+            .collect()
+    });
+    let elapsed = started.elapsed();
+    for list in &list_files {
+        let _ = fs::remove_file(list);
+    }
+
+    // Interpret the workers' combined output once, exactly as for a single
+    // clamdscan run, so warnings, error counts and the raw output describe the
+    // whole scan rather than whichever worker happened to report first.
+    let mut combined = Vec::with_capacity(outputs.len());
+    let mut failures = Vec::new();
+    for output in outputs {
+        match output {
+            Ok(output) => combined.push(output),
+            Err(error) => failures.push(error),
+        }
+    }
+    let mut result = if combined.is_empty() {
+        None
+    } else {
+        Some(finalize_daemon_phase(
+            raw_path,
+            DaemonPhaseEvidence {
+                output: merge_daemon_worker_outputs(combined, elapsed),
+                files: paths.len() as u64,
+                directories,
+                stdin_path: None,
+                scanned_files: scanned.iter().sum(),
+            },
+        ))
+    };
+    if !failures.is_empty() {
+        let mut accumulator = DaemonResultAccumulator::new(raw_path);
+        if let Some(result) = result.take() {
+            accumulator.add(result);
+        }
+        for error in failures {
+            accumulator.add(ScanResult::error(raw_path, error, "daemon"));
+        }
+        return accumulator.finish();
+    }
+    result.unwrap_or_else(|| ScanResult::error(raw_path, "No clamdscan worker ran", "daemon"))
+}
+
+const CLAMDSCAN_SUMMARY_MARKER: &[u8] = b"----------- SCAN SUMMARY -----------";
+
+/// Splits clamdscan stdout into the per-file report and its trailing summary.
+fn split_clamdscan_summary(stdout: &[u8]) -> (&[u8], Option<&[u8]>) {
+    let mut search = stdout.len();
+    while let Some(position) = stdout[..search]
+        .windows(CLAMDSCAN_SUMMARY_MARKER.len())
+        .rposition(|window| window == CLAMDSCAN_SUMMARY_MARKER)
+    {
+        if position == 0 || stdout[position - 1] == b'\n' {
+            return (&stdout[..position], Some(&stdout[position..]));
+        }
+        search = position;
+    }
+    (stdout, None)
+}
+
+#[derive(Default)]
+struct ClamdscanSummary {
+    infected: u64,
+    errors: u64,
+    start: Option<String>,
+    end: Option<String>,
+}
+
+impl ClamdscanSummary {
+    fn add(&mut self, summary: &[u8]) {
+        for line in String::from_utf8_lossy(summary).lines() {
+            if let Some(value) = line.strip_prefix("Infected files:") {
+                self.infected += value.trim().parse::<u64>().unwrap_or(0);
+            } else if let Some(value) = line.strip_prefix("Total errors:") {
+                self.errors += value.trim().parse::<u64>().unwrap_or(0);
+            } else if let Some(value) = line.strip_prefix("Start Date:") {
+                // clamdscan dates are "YYYY:MM:DD HH:MM:SS", so they order as text.
+                let value = value.trim().to_owned();
+                if self.start.as_ref().is_none_or(|start| value < *start) {
+                    self.start = Some(value);
+                }
+            } else if let Some(value) = line.strip_prefix("End Date:") {
+                let value = value.trim().to_owned();
+                if self.end.as_ref().is_none_or(|end| value > *end) {
+                    self.end = Some(value);
+                }
+            }
+        }
+    }
+
+    fn render(&self, elapsed: Duration) -> String {
+        let seconds = elapsed.as_secs();
+        let mut text = format!(
+            "\n{}\nInfected files: {}\n",
+            String::from_utf8_lossy(CLAMDSCAN_SUMMARY_MARKER),
+            self.infected
+        );
+        if self.errors > 0 {
+            text.push_str(&format!("Total errors: {}\n", self.errors));
+        }
+        text.push_str(&format!(
+            "Time: {:.3} sec ({} m {} s)\n",
+            elapsed.as_secs_f64(),
+            seconds / 60,
+            seconds % 60
+        ));
+        if let Some(start) = &self.start {
+            text.push_str(&format!("Start Date: {start}\n"));
+        }
+        if let Some(end) = &self.end {
+            text.push_str(&format!("End Date:   {end}\n"));
+        }
+        text
+    }
+}
+
+/// Merges the outputs of concurrent clamdscan workers into one output with a
+/// single combined scan summary, as a single clamdscan process would print.
+fn merge_daemon_worker_outputs(outputs: Vec<CapturedOutput>, elapsed: Duration) -> CapturedOutput {
+    let mut stdout = Vec::new();
+    let mut truncated = false;
+    let mut stderr = String::new();
+    let mut evidence: Option<StreamEvidence> = None;
+    let mut summary = ClamdscanSummary::default();
+    let mut saw_summary = false;
+    let mut exit_codes = Vec::with_capacity(outputs.len());
+    let mut cancelled = false;
+    for output in outputs {
+        truncated |= output.stdout_truncated;
+        let (body, worker_summary) = split_clamdscan_summary(&output.stdout_bytes);
+        let end = body
+            .iter()
+            .rposition(|byte| *byte != b'\n')
+            .map_or(0, |position| position + 1);
+        if end > 0 {
+            stdout.extend_from_slice(&body[..end]);
+            stdout.push(b'\n');
+        }
+        if let Some(worker_summary) = worker_summary {
+            summary.add(worker_summary);
+            saw_summary = true;
+        }
+        append_bounded_text(&mut stderr, output.stderr.trim_end_matches('\n'));
+        match &mut evidence {
+            Some(evidence) => evidence.absorb_shard(output.evidence),
+            None => evidence = Some(output.evidence),
+        }
+        exit_codes.push(output.exit_code);
+        cancelled |= output.cancelled;
+    }
+    if saw_summary && !truncated {
+        stdout.extend_from_slice(summary.render(elapsed).as_bytes());
+    }
+    if stdout.len() > OUTPUT_LIMIT {
+        stdout.truncate(OUTPUT_LIMIT);
+        truncated = true;
+    }
+    if !stderr.is_empty() {
+        stderr.push('\n');
+    }
+    CapturedOutput {
+        stdout_bytes: stdout,
+        stdout_truncated: truncated,
+        stderr,
+        exit_code: combined_clamdscan_exit_code(&exit_codes),
+        cancelled,
+        evidence: evidence.unwrap_or_else(|| StreamEvidence::new(true)),
+    }
+}
+
+/// clamdscan exits 1 when any virus was found (even if errors occurred), 2 when
+/// only errors occurred and 0 otherwise; anything else is an abnormal exit.
+fn combined_clamdscan_exit_code(exit_codes: &[i32]) -> i32 {
+    exit_codes
+        .iter()
+        .copied()
+        .find(|code| !(0..=2).contains(code))
+        .or_else(|| exit_codes.iter().copied().find(|code| *code == 1))
+        .or_else(|| exit_codes.iter().copied().find(|code| *code == 2))
+        .unwrap_or(0)
+}
+
 fn run_daemon_phase(
-    ctx: &Context,
-    job: &Job,
-    raw_path: &str,
+    reporter: &mut ProgressReporter<'_>,
     phase: DaemonPhase<'_>,
     total: u64,
     progress: &mut ProgressState,
 ) -> ScanResult {
+    let job = reporter.job;
+    let raw_path = reporter.path;
     let DaemonPhase {
         arguments,
         stdin,
@@ -770,7 +1267,7 @@ fn run_daemon_phase(
     let before_files = progress.files_scanned;
     let output = execute("clamdscan", arguments, stdin, &job.cancelled, |line| {
         update_progress(line, "daemon", stdin_path, progress, Some(total), |event| {
-            emit_scan_progress(ctx, job, raw_path, "daemon", event)
+            reporter.emit(event)
         });
     });
     let output = match output {
@@ -791,12 +1288,15 @@ fn run_daemon_phase(
 
 fn finalize_daemon_phase(raw_path: &str, evidence: DaemonPhaseEvidence<'_>) -> ScanResult {
     let DaemonPhaseEvidence {
-        output,
+        mut output,
         files,
         directories,
         stdin_path,
         scanned_files,
     } = evidence;
+    if let Some(path) = stdin_path {
+        output.evidence.attribute_anonymous_errors(path);
+    }
     let stdout = display_stdout(&output);
     let mut result = output.evidence.finish(
         BackendEvidence::Daemon { precounted: true },
@@ -839,6 +1339,22 @@ fn open_daemon_stdin_file(path: &Path) -> AppResult<File> {
 }
 
 fn restore_stdin_paths(result: &mut ScanResult, path: &str) {
+    result.stdout = result
+        .stdout
+        .split_inclusive('\n')
+        .map(|line| {
+            let text = line.trim_end_matches(['\r', '\n']);
+            if anonymous_error_message(text).is_some() {
+                format!(
+                    "{}{}",
+                    attribute_anonymous_error(text, path),
+                    &line[text.len()..]
+                )
+            } else {
+                line.to_owned()
+            }
+        })
+        .collect();
     for threat in &mut result.threat_details {
         threat.file_path = path.into();
     }
@@ -880,7 +1396,7 @@ fn emit_scan_progress(
     job: &Job,
     raw_path: &str,
     backend: &str,
-    event: ScanProgress,
+    event: &ScanProgress,
 ) {
     let mut data = serde_json::to_value(event).unwrap_or(Value::Null);
     if let Some(object) = data.as_object_mut() {
@@ -955,10 +1471,11 @@ fn clamscan_arguments(
     ctx: &Context,
     path: &Path,
     recursive: bool,
+    flatpak: bool,
     exclusions: &Exclusions,
 ) -> Vec<String> {
     let mut args = Vec::new();
-    if recursive && path.is_dir() {
+    if recursive && (flatpak || path.is_dir()) {
         args.push("-r".into());
     }
     args.push("-v".into());
@@ -1160,11 +1677,14 @@ fn count_targets(
         }
         let mut count = TargetCount {
             files: 1,
-            directories: 0,
-            file_paths: Vec::new(),
+            ..TargetCount::default()
         };
         if matches!(mode, TraversalMode::CollectPaths) {
-            count.file_paths.push(path.to_path_buf());
+            if count.fuse.is_fuse(path) {
+                count.stream_paths.push(path.to_path_buf());
+            } else {
+                count.file_paths.push(path.to_path_buf());
+            }
         }
         return Ok(count);
     }
@@ -1203,6 +1723,9 @@ fn walk_targets(
         }
         Err(_) => return Ok(()),
     };
+    // Files cannot sit on another filesystem than their directory, so one
+    // check per directory (cached per device) classifies all of its files.
+    let on_fuse = matches!(mode, TraversalMode::CollectPaths) && count.fuse.is_fuse(path);
     for entry in entries {
         if cancelled.load(Ordering::Acquire) {
             return Ok(());
@@ -1226,7 +1749,11 @@ fn walk_targets(
         } else if kind.is_file() && !is_excluded(&entry_path, &name, &exclusions.patterns) {
             count.files += 1;
             if matches!(mode, TraversalMode::CollectPaths) {
-                count.file_paths.push(entry_path);
+                if on_fuse {
+                    count.stream_paths.push(entry_path);
+                } else {
+                    count.file_paths.push(entry_path);
+                }
             }
         }
     }
@@ -1295,9 +1822,10 @@ fn update_progress(
     } else {
         return;
     }
+    let estimate_exceeded = total.is_some_and(|total| state.files_scanned > total);
     let percentage = total
-        .filter(|total| *total > 0)
-        .map(|total| ((state.files_scanned as f64 / total as f64) * 100.0).clamp(0.0, 100.0));
+        .filter(|total| *total > 0 && !estimate_exceeded)
+        .map(|total| (state.files_scanned as f64 / total as f64) * 100.0);
     emit(ScanProgress {
         current_file: current.unwrap_or_default(),
         files_scanned: state.files_scanned,
@@ -1306,8 +1834,13 @@ fn update_progress(
         infected_count: state.infected_count,
         new_threats: threat.into_iter().collect(),
         bytes_scanned: 0,
-        estimate_exceeded: total.is_some_and(|total| state.files_scanned > total),
+        estimate_exceeded,
         percentage,
+        target_index: 0,
+        target_count: 0,
+        files_scanned_total: 0,
+        total_estimate: None,
+        estimate_approximate: total.is_none_or(|total| total == 0) || estimate_exceeded,
     });
 }
 
@@ -1964,6 +2497,436 @@ fn directory_regex(pattern: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_fuse_super_magic_selects_the_stream_transport() {
+        assert!(is_fuse_magic(0x6573_5546));
+        // ext4, tmpfs, btrfs, overlayfs, nfs
+        for f_type in [0xEF53, 0x0102_1994, 0x9123_683E, 0x794C_7630, 0x6969] {
+            assert!(!is_fuse_magic(f_type), "{f_type:#x}");
+        }
+    }
+
+    #[test]
+    fn fuse_detection_probes_each_device_once() {
+        use std::sync::atomic::AtomicUsize;
+        static PROBES: AtomicUsize = AtomicUsize::new(0);
+        fn probe(_: &Path) -> bool {
+            PROBES.fetch_add(1, Ordering::SeqCst);
+            true
+        }
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let nested = temp.path().join("nested");
+        fs::create_dir(&nested).expect("nested directory");
+        let mut detector = FuseDetector {
+            probe: Some(probe),
+            ..FuseDetector::default()
+        };
+        assert!(detector.is_fuse(temp.path()));
+        assert!(detector.is_fuse(&nested));
+        assert!(detector.is_fuse(temp.path()));
+        assert_eq!(PROBES.load(Ordering::SeqCst), 1);
+        assert!(!detector.is_fuse(&temp.path().join("missing")));
+    }
+
+    #[test]
+    fn target_collection_routes_fuse_files_to_the_stream_transport() {
+        fn on_fuse(_: &Path) -> bool {
+            true
+        }
+        fn on_disk(_: &Path) -> bool {
+            false
+        }
+        let temp = tempfile::tempdir().expect("temporary directory");
+        fs::create_dir(temp.path().join("sub")).expect("subdirectory");
+        fs::write(temp.path().join("a"), b"a").expect("file a");
+        fs::write(temp.path().join("sub/b"), b"b").expect("file b");
+        let cancelled = AtomicBool::new(false);
+        for (probe, fd_files, stream_files) in
+            [(on_fuse as fn(&Path) -> bool, 0, 2), (on_disk, 2, 0)]
+        {
+            let mut count = TargetCount {
+                fuse: FuseDetector {
+                    probe: Some(probe),
+                    ..FuseDetector::default()
+                },
+                ..TargetCount::default()
+            };
+            walk_targets(
+                temp.path(),
+                &Exclusions::default(),
+                &cancelled,
+                &mut count,
+                TraversalMode::CollectPaths,
+                true,
+            )
+            .expect("walk");
+            assert_eq!(count.files, 2);
+            assert_eq!(count.file_paths.len(), fd_files);
+            assert_eq!(count.stream_paths.len(), stream_files);
+        }
+        // Counting for clamscan never needs the classification.
+        let mut count = TargetCount::default();
+        walk_targets(
+            temp.path(),
+            &Exclusions::default(),
+            &cancelled,
+            &mut count,
+            TraversalMode::CountOnly,
+            true,
+        )
+        .expect("walk");
+        assert_eq!(count.files, 2);
+        assert!(count.file_paths.is_empty() && count.stream_paths.is_empty());
+        assert!(count.fuse.devices.is_empty());
+    }
+
+    #[test]
+    fn stream_transport_replaces_only_the_descriptor_passing_flag() {
+        let arguments: Vec<String> = ["--config-file", "/etc/clamd.conf", "--fdpass", "-v"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        assert_eq!(
+            stream_transport_arguments(&arguments),
+            ["--config-file", "/etc/clamd.conf", "--stream", "-v"]
+        );
+        let stream: Vec<String> = vec!["--stream".into(), "-v".into()];
+        assert_eq!(stream_transport_arguments(&stream), stream);
+    }
+
+    #[test]
+    fn stdin_split_keeps_long_and_multiline_paths_off_the_file_list() {
+        let paths = vec![
+            PathBuf::from("/a/short"),
+            PathBuf::from(format!("/a/{}", "x".repeat(1100))),
+            PathBuf::from("/a/new\nline"),
+        ];
+        let (list, stdin) = split_daemon_stdin_paths(&paths);
+        assert_eq!(list, [&paths[0]]);
+        assert_eq!(stdin, [&paths[1], &paths[2]]);
+    }
+
+    #[test]
+    fn pathless_clamd_errors_are_recognised_and_attributed() {
+        for (line, message) in [
+            ("fd[10]: Not a regular file ERROR", "Not a regular file"),
+            ("fd[0]: Failed to open file ERROR\r", "Failed to open file"),
+            (
+                "stream: INSTREAM size limit exceeded. ERROR",
+                "INSTREAM size limit exceeded.",
+            ),
+        ] {
+            assert_eq!(anonymous_error_message(line), Some(message), "{line}");
+        }
+        for line in [
+            "/tmp/a: Not a regular file ERROR",
+            "fd[x]: Not a regular file ERROR",
+            "fd[]: Not a regular file ERROR",
+            "fd[10]: OK",
+            "stream: OK",
+            "stream: ERROR",
+            "/tmp/fd[10]: x ERROR",
+        ] {
+            assert_eq!(anonymous_error_message(line), None, "{line}");
+        }
+        assert_eq!(
+            attribute_anonymous_error("fd[10]: Not a regular file ERROR", "/mnt/a b"),
+            "/mnt/a b: Not a regular file ERROR"
+        );
+        assert_eq!(
+            attribute_anonymous_error("/tmp/a: Not a regular file ERROR", "/mnt/x"),
+            "/tmp/a: Not a regular file ERROR"
+        );
+    }
+
+    #[test]
+    fn stdin_phase_names_the_file_clamd_could_not_scan() {
+        let stdout = b"fd[10]: Not a regular file ERROR\n\n----------- SCAN SUMMARY -----------\nInfected files: 0\n".to_vec();
+        let (output, progress, _) =
+            capture_fixture(stdout, Vec::new(), true, false, 0, Some("/mnt/fuse/file"));
+        let result = finalize_daemon_phase(
+            "/mnt/fuse",
+            DaemonPhaseEvidence {
+                output,
+                files: 1,
+                directories: 0,
+                stdin_path: Some("/mnt/fuse/file"),
+                scanned_files: progress.files_scanned,
+            },
+        );
+        // clamdscan exits 0 for this error, so it must not pass as clean.
+        assert_eq!(result.status, ScanStatus::Error);
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("/mnt/fuse/file: Not a regular file ERROR")
+        );
+        assert!(result
+            .stdout
+            .starts_with("/mnt/fuse/file: Not a regular file ERROR\n"));
+        assert!(!result.stdout.contains("fd[10]"));
+    }
+
+    #[test]
+    fn daemon_workers_follow_clamd_max_threads_cpus_and_file_count() {
+        assert_eq!(daemon_worker_count(Some("12"), 32, 10_000), 12);
+        assert_eq!(
+            daemon_worker_count(Some("64"), 32, 10_000),
+            DAEMON_MAX_WORKERS
+        );
+        assert_eq!(daemon_worker_count(Some("12"), 4, 10_000), 4);
+        assert_eq!(
+            daemon_worker_count(None, 32, 10_000),
+            CLAMD_DEFAULT_MAX_THREADS
+        );
+        assert_eq!(
+            daemon_worker_count(Some("bogus"), 32, 10_000),
+            CLAMD_DEFAULT_MAX_THREADS
+        );
+        assert_eq!(
+            daemon_worker_count(Some("0"), 32, 10_000),
+            CLAMD_DEFAULT_MAX_THREADS
+        );
+        assert_eq!(daemon_worker_count(Some("12"), 32, 40), 3);
+        assert_eq!(daemon_worker_count(Some("12"), 32, 1), 1);
+        assert_eq!(daemon_worker_count(Some("1"), 32, 10_000), 1);
+        assert_eq!(daemon_worker_count(Some("12"), 0, 0), 1);
+    }
+
+    #[test]
+    fn daemon_shards_cover_every_path_once_and_never_come_back_empty() {
+        let owned: Vec<PathBuf> = (0..10)
+            .map(|index| PathBuf::from(format!("/f{index}")))
+            .collect();
+        let paths: Vec<&PathBuf> = owned.iter().collect();
+        let shards = shard_paths(&paths, 3);
+        assert_eq!(shards.len(), 3);
+        assert_eq!(shards.iter().map(Vec::len).collect::<Vec<_>>(), [4, 3, 3]);
+        let mut seen: Vec<&PathBuf> = shards.into_iter().flatten().collect();
+        seen.sort();
+        let mut expected = paths.clone();
+        expected.sort();
+        assert_eq!(seen, expected);
+        assert_eq!(shard_paths(&paths[..2], 8).len(), 2);
+        assert_eq!(shard_paths(&[], 4), vec![Vec::<&PathBuf>::new()]);
+    }
+
+    fn daemon_worker_output(stdout: &str, exit_code: i32) -> CapturedOutput {
+        let mut evidence = StreamEvidence::new(true);
+        for line in stdout.lines() {
+            evidence.observe(line.as_bytes(), true, true);
+        }
+        CapturedOutput {
+            stdout_bytes: stdout.as_bytes().to_vec(),
+            stdout_truncated: false,
+            stderr: String::new(),
+            exit_code,
+            cancelled: false,
+            evidence,
+        }
+    }
+
+    #[test]
+    fn concurrent_daemon_workers_are_reported_as_one_scan() {
+        let first = daemon_worker_output(
+            "/s/a: OK\n/s/locked1: Failed to open file ERROR\n\n----------- SCAN SUMMARY -----------\nInfected files: 0\nTotal errors: 1\nTime: 1.000 sec (0 m 1 s)\nStart Date: 2026:11:16 10:00:02\nEnd Date:   2026:11:16 10:00:03\n",
+            2,
+        );
+        let second = daemon_worker_output(
+            "/s/b: OK\n/s/locked2: Failed to open file ERROR\n\n----------- SCAN SUMMARY -----------\nInfected files: 0\nTotal errors: 1\nTime: 1.000 sec (0 m 1 s)\nStart Date: 2026:11:16 10:00:01\nEnd Date:   2026:11:16 10:00:04\n",
+            2,
+        );
+        let output = merge_daemon_worker_outputs(vec![first, second], Duration::from_millis(3_250));
+        let stdout = String::from_utf8(output.stdout_bytes.clone()).expect("utf-8 stdout");
+        assert_eq!(stdout.matches("SCAN SUMMARY").count(), 1, "{stdout}");
+        assert!(stdout.ends_with(
+            "/s/locked2: Failed to open file ERROR\n\n----------- SCAN SUMMARY -----------\nInfected files: 0\nTotal errors: 2\nTime: 3.250 sec (0 m 3 s)\nStart Date: 2026:11:16 10:00:01\nEnd Date:   2026:11:16 10:00:04\n"
+        ));
+        let result = finalize_daemon_phase(
+            "/s",
+            DaemonPhaseEvidence {
+                output,
+                files: 4,
+                directories: 1,
+                stdin_path: None,
+                scanned_files: 4,
+            },
+        );
+        assert_eq!(result.status, ScanStatus::Clean);
+        assert_eq!(result.scanned_files, 4);
+        assert_eq!(result.skipped_count, 2);
+        assert_eq!(
+            result.warning_message.as_deref(),
+            Some("2 files could not be accessed")
+        );
+    }
+
+    #[test]
+    fn concurrent_daemon_worker_exit_codes_follow_clamdscan_precedence() {
+        assert_eq!(combined_clamdscan_exit_code(&[0, 0]), 0);
+        assert_eq!(combined_clamdscan_exit_code(&[0, 2, 0]), 2);
+        assert_eq!(combined_clamdscan_exit_code(&[2, 1, 0]), 1);
+        assert_eq!(combined_clamdscan_exit_code(&[1, -1, 2]), -1);
+    }
+
+    #[test]
+    fn flatpak_recursive_scan_does_not_depend_on_sandbox_path_visibility() {
+        let temp = tempfile::tempdir().expect("temporary workspace");
+        let context = Context::with_paths(crate::common::Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config/clamui"),
+            data_dir: temp.path().join("data/clamui"),
+        })
+        .expect("context");
+        let host_only = temp.path().join("host-only");
+        let exclusions = Exclusions::default();
+        let args = |recursive, flatpak| {
+            clamscan_arguments(&context, &host_only, recursive, flatpak, &exclusions)
+        };
+
+        assert!(args(true, true).iter().any(|arg| arg == "-r"));
+        assert!(!args(false, true).iter().any(|arg| arg == "-r"));
+        assert!(!args(true, false).iter().any(|arg| arg == "-r"));
+        assert_eq!(
+            args(true, true).last(),
+            Some(&host_only.to_string_lossy().into_owned())
+        );
+    }
+
+    #[test]
+    fn progress_estimate_becomes_indeterminate_only_when_exceeded() {
+        let mut state = ProgressState::default();
+        let mut events = Vec::new();
+        for line in [
+            b"Scanning /one".as_slice(),
+            b"/one: Test.Signature FOUND".as_slice(),
+            b"Scanning /two".as_slice(),
+            b"Scanning /three".as_slice(),
+        ] {
+            update_progress(line, "clamscan", None, &mut state, Some(2), |event| {
+                events.push(event);
+            });
+        }
+        assert_eq!(
+            events
+                .iter()
+                .map(|event| event.files_scanned)
+                .collect::<Vec<_>>(),
+            [1, 1, 2, 3]
+        );
+        assert_eq!(events[0].percentage, Some(50.0));
+        assert_eq!(events[1].percentage, Some(50.0));
+        assert_eq!(events[2].percentage, Some(100.0));
+        assert!(!events[2].estimate_exceeded);
+        assert!(!events[2].estimate_approximate);
+        assert_eq!(events[3].percentage, None);
+        assert!(events[3].estimate_exceeded);
+        assert!(events[3].estimate_approximate);
+    }
+
+    #[test]
+    fn unknown_estimate_reports_indeterminate_progress() {
+        let mut state = ProgressState::default();
+        let mut event = None;
+        update_progress(
+            b"Scanning /one",
+            "clamscan",
+            None,
+            &mut state,
+            None,
+            |progress| {
+                event = Some(progress);
+            },
+        );
+        let event = event.expect("progress");
+        assert_eq!(event.files_scanned, 1);
+        assert_eq!(event.files_total, None);
+        assert_eq!(event.percentage, None);
+        assert!(event.estimate_approximate);
+        assert!(!event.estimate_exceeded);
+    }
+
+    #[test]
+    fn request_progress_keeps_unknown_and_overflowed_estimates_indeterminate() {
+        use std::sync::{Arc, Mutex};
+
+        let temp = tempfile::tempdir().expect("temporary workspace");
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let captured = Arc::clone(&events);
+        let context = Context::with_paths(crate::common::Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config/clamui"),
+            data_dir: temp.path().join("data/clamui"),
+        })
+        .expect("context")
+        .with_emitter(move |event| captured.lock().expect("events").push(event));
+        let job = context.job("estimate-test").expect("job");
+        for previous_total in [None, Some(u64::MAX)] {
+            let mut reporter = ProgressReporter {
+                ctx: &context,
+                job: &job,
+                path: "/second",
+                backend: "clamscan",
+                target_index: 2,
+                target_count: 2,
+                previous_files: 4,
+                previous_infected: 2,
+                previous_bytes: 8,
+                previous_total,
+                estimate_exceeded: false,
+                last: ScanProgress {
+                    current_file: "/second/file".into(),
+                    files_scanned: 1,
+                    files_total: Some(1),
+                    total_files: Some(1),
+                    infected_count: 0,
+                    new_threats: Vec::new(),
+                    bytes_scanned: 3,
+                    estimate_exceeded: false,
+                    percentage: Some(100.0),
+                    target_index: 0,
+                    target_count: 0,
+                    files_scanned_total: 0,
+                    total_estimate: None,
+                    estimate_approximate: false,
+                },
+            };
+            reporter.snapshot();
+        }
+        let events = events.lock().expect("events");
+        assert_eq!(events.len(), 2);
+        for event in events.iter() {
+            assert_eq!(event.data["files_scanned"], 5);
+            assert_eq!(event.data["files_scanned_total"], 5);
+            assert_eq!(event.data["infected_count"], 2);
+            assert_eq!(event.data["bytes_scanned"], 11);
+            assert!(event.data["files_total"].is_null());
+            assert!(event.data["percentage"].is_null());
+            assert_eq!(event.data["estimate_approximate"], true);
+            assert_eq!(event.data["estimate_exceeded"], false);
+        }
+    }
+
+    #[test]
+    fn old_progress_payload_deserializes_with_default_request_fields() {
+        let event: ScanProgress = serde_json::from_value(json!({
+            "current_file": "/one",
+            "files_scanned": 1,
+            "files_total": null,
+            "total_files": null,
+            "infected_count": 0,
+            "new_threats": [],
+            "bytes_scanned": 0,
+            "estimate_exceeded": false,
+            "percentage": null
+        }))
+        .expect("legacy progress event");
+        assert_eq!(event.target_index, 0);
+        assert_eq!(event.target_count, 0);
+        assert_eq!(event.files_scanned_total, 0);
+        assert_eq!(event.total_estimate, None);
+        assert!(!event.estimate_approximate);
+    }
 
     #[test]
     fn caret_is_literal_in_fnmatch_character_classes_for_daemon_and_clamscan() {

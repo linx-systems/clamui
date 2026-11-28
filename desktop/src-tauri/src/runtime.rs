@@ -3,6 +3,7 @@ use crate::{
     notifications::Notifications,
     policy::{decode_open_target, is_safe_external_url, select_close_action, CloseAction},
     scan_progress::ScanProgressCoalescer,
+    startup_trace::{self, StartupTrace},
     tray::{TrayController, TrayEvent, TrayLabels},
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
@@ -26,6 +27,7 @@ use tauri::{
     webview::NewWindowResponse, AppHandle, DragDropEvent, Emitter, Manager, RunEvent, State,
     WebviewUrl, WebviewWindowBuilder, WindowEvent,
 };
+#[cfg(not(target_os = "linux"))]
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_notification::{Action, ActionType, NotificationExt};
 
@@ -136,6 +138,8 @@ impl AppState {
 }
 
 pub fn run(arguments: Vec<String>) -> Result<(), String> {
+    let trace = StartupTrace::new();
+    trace.mark("native runtime started");
     let targets = parse_startup_targets(
         &arguments,
         &env::current_dir().map_err(|error| error.to_string())?,
@@ -166,6 +170,14 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         }
     });
 
+    trace.mark("core context created");
+    startup_trace::spawn_watchdog(trace.clone(), app_slot.clone(), {
+        let ctx = ctx.clone();
+        move |level, message| {
+            let _ = clamui_core::logs::write_debug(&ctx, level, "startup-watchdog", message);
+        }
+    });
+
     let tray_events: TrayEvent = Arc::new({
         let slot = app_slot.clone();
         move |event, data| {
@@ -192,6 +204,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             }
         }
     });
+    trace.mark("tray start requested");
     let tray = TrayController::start(
         tray_events,
         TrayLabels {
@@ -208,6 +221,10 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             .default_window_icon()
             .expect("Tauri context must contain the bundled application icon"),
     );
+    trace.mark(format!(
+        "tray start returned (available={})",
+        tray.available()
+    ));
     let state = AppState {
         ctx: ctx.clone(),
         initial: Mutex::new(StartupState {
@@ -216,6 +233,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             tray_available: false,
             version: env!("CARGO_PKG_VERSION").into(),
             active_jobs: Vec::new(),
+            accent: None,
         }),
         active_jobs: RunningJobs {
             entries: Mutex::new(HashMap::new()),
@@ -250,7 +268,21 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .manage(state)
+        .manage(crate::accent_color::AccentColor::default())
+        .manage(trace.clone())
+        .on_page_load({
+            let trace = trace.clone();
+            move |_, payload| {
+                let stage = match payload.event() {
+                    tauri::webview::PageLoadEvent::Started => "started",
+                    tauri::webview::PageLoadEvent::Finished => "finished",
+                };
+                trace.mark(format!("page load {stage}"));
+            }
+        })
         .invoke_handler(tauri::generate_handler![
+            frontend_ready,
+            frontend_report,
             request,
             choose_paths,
             save_export,
@@ -274,7 +306,10 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             }
             _ => {}
         })
-        .setup(move |app| {
+        .setup({
+            let trace = trace.clone();
+            move |app| {
+            trace.mark("setup entered");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ClamUI")
                 .inner_size(900.0, 700.0)
@@ -284,8 +319,11 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
                 .map_err(|error| error.to_string())?;
+            trace.mark("main window created");
             *app_slot.lock().expect("app handle poisoned") = Some(app.handle().clone());
             let state = app.state::<AppState>();
+            crate::accent_color::init(app.handle().clone(), state.ctx.clone());
+            trace.mark("accent color initialised");
             let _ = clamui_core::logs::write_debug(
                 &state.ctx,
                 "INFO",
@@ -293,6 +331,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 "native runtime startup completed",
             );
             install_notification_actions(app.handle(), &state.ctx);
+            trace.mark("notification actions registered");
             match clamui_core::platform::start_monitor(state.ctx.clone()) {
                 Ok(handle) => *state.monitor.lock().expect("monitor state poisoned") = Some(handle),
                 Err(error) => {
@@ -311,7 +350,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                     );
                 }
             }
+            trace.mark("device monitor started");
             sync_profiles(&state.ctx, &state.tray);
+            trace.mark("profiles synced");
             let startup = state
                 .initial
                 .lock()
@@ -328,17 +369,57 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 Ordering::Release,
             );
             apply_start_minimize(app.handle());
+            trace.setup_finished();
             Ok(())
+            }
         });
 
+    trace.mark("builder configured");
     let app = builder
         .build(tauri_context)
         .map_err(|error| error.to_string())?;
-    app.run(move |handle, event| {
-        if let RunEvent::Exit = event {
-            handle.state::<AppState>().shutdown();
-        }
+    trace.mark("app built");
+    app.run(move |handle, event| match event {
+        RunEvent::Ready => trace.mark("event loop ready"),
+        RunEvent::Exit => handle.state::<AppState>().shutdown(),
+        _ => {}
     });
+    Ok(())
+}
+
+/// The frontend calls this once React has committed its first render.
+#[tauri::command]
+fn frontend_ready(trace: State<'_, Arc<StartupTrace>>) {
+    trace.frontend_ready();
+}
+
+/// Lets the frontend leave a diagnostic line in the debug log when it fails to
+/// start. Arguments are untrusted: the kind is an allowlist, the text is
+/// stripped and truncated, and the number of reports per run is capped.
+#[tauri::command]
+async fn frontend_report(
+    state: State<'_, AppState>,
+    trace: State<'_, Arc<StartupTrace>>,
+    kind: String,
+    message: String,
+) -> Result<(), String> {
+    let (kind, message) = startup_trace::sanitize_report(&kind, &message)?;
+    if !trace.take_report_slot() {
+        return Ok(());
+    }
+    trace.mark(format!("frontend report: {kind}"));
+    // write_debug reads the settings file and appends to the log, so keep that
+    // disk I/O off the UI thread, which is the one that may already be struggling.
+    let ctx = state.ctx.clone();
+    let _ = tauri::async_runtime::spawn_blocking(move || {
+        clamui_core::logs::write_debug(
+            &ctx,
+            "WARNING",
+            "frontend-startup",
+            &format!("{kind}: {message}"),
+        )
+    })
+    .await;
     Ok(())
 }
 
@@ -349,6 +430,7 @@ async fn request(
     action: String,
     args: Value,
 ) -> Result<Value, String> {
+    app.state::<Arc<StartupTrace>>().note_request(&action);
     let _operation = state.active_jobs.register(action.clone())?;
     let progress_registration = if action == "scanner.scan" {
         match args.get("id").and_then(Value::as_str) {
@@ -369,6 +451,8 @@ async fn request(
         tauri::async_runtime::spawn_blocking(move || dispatch(&ctx, &action_for_work, args))
             .await
             .map_err(|error| format!("operation task failed: {error}"));
+    app.state::<Arc<StartupTrace>>()
+        .note_response(&action, matches!(&result, Ok(Ok(_))));
     if let Some((operation_id, registration)) = progress_registration {
         state
             .scan_progress
@@ -472,15 +556,64 @@ async fn save_export(
 }
 
 #[tauri::command]
-async fn copy_text(state: State<'_, AppState>, app: AppHandle, text: String) -> Result<(), String> {
-    let _operation = state.active_jobs.register("native.copy_text".into())?;
-    tauri::async_runtime::spawn_blocking(move || {
-        app.clipboard()
-            .write_text(text)
-            .map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| error.to_string())?
+async fn copy_text(app: AppHandle, text: String) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        // Arboard needs Wayland data-control or an X11 fallback. GNOME Flatpak
+        // sessions may expose neither; GTK already owns a usable display and
+        // uses the normal Wayland selection protocol. GTK must run on its thread.
+        let (sender, mut receiver) = tauri::async_runtime::channel(1);
+        let clipboard_app = app.clone();
+        app.run_on_main_thread(move || {
+            let state = clipboard_app.state::<AppState>();
+            // Register only while executing: shutdown waits for active jobs on
+            // this thread and must never wait for work queued behind itself.
+            let result = state
+                .active_jobs
+                .register("native.copy_text".into())
+                .and_then(|_operation| crate::clipboard::write_text(&text));
+            let _ = sender.try_send(result);
+        })
+        .map_err(|error| error.to_string())?;
+        receiver
+            .recv()
+            .await
+            .ok_or_else(|| "clipboard operation did not complete".to_owned())?
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let state_app = app.clone();
+        let state = state_app.state::<AppState>();
+        let _operation = state.active_jobs.register("native.copy_text".into())?;
+        tauri::async_runtime::spawn_blocking(move || {
+            app.clipboard()
+                .write_text(text)
+                .map_err(|error| error.to_string())
+        })
+        .await
+        .map_err(|error| error.to_string())?
+    }
+}
+
+/// Opens a validated URL or path with the desktop's default handler. Inside
+/// the classic snap the handler is a host program, so it is started through
+/// the host-command environment that drops the snap's library and GTK paths.
+fn open_with_desktop(target: &std::ffi::OsStr) -> Result<(), String> {
+    if !clamui_core::common::is_snap() {
+        return open::that(target).map_err(|error| error.to_string());
+    }
+    let status = clamui_core::common::host_command("xdg-open", &[])
+        .arg(target)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .map_err(|error| error.to_string())?;
+    if status.success() {
+        Ok(())
+    } else {
+        Err(format!("xdg-open failed with {status}"))
+    }
 }
 
 #[tauri::command]
@@ -488,7 +621,7 @@ async fn open_external(state: State<'_, AppState>, url: String) -> Result<(), St
     let _operation = state.active_jobs.register("native.open_external".into())?;
     let url = is_safe_external_url(&url)?;
     tauri::async_runtime::spawn_blocking(move || {
-        open::that(url.as_str()).map_err(|error| error.to_string())
+        open_with_desktop(std::ffi::OsStr::new(url.as_str()))
     })
     .await
     .map_err(|error| error.to_string())?
@@ -503,11 +636,9 @@ async fn open_path(state: State<'_, AppState>, path: String) -> Result<(), Strin
     if !metadata.file_type().is_file() && !metadata.file_type().is_dir() {
         return Err("requested path is not a regular file or directory".into());
     }
-    tauri::async_runtime::spawn_blocking(move || {
-        open::that(path).map_err(|error| error.to_string())
-    })
-    .await
-    .map_err(|error| error.to_string())?
+    tauri::async_runtime::spawn_blocking(move || open_with_desktop(path.as_os_str()))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -567,7 +698,7 @@ fn request_close(
 }
 
 #[tauri::command]
-fn startup_state(state: State<'_, AppState>) -> StartupState {
+fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
     let mut startup = state
         .initial
         .lock()
@@ -575,6 +706,7 @@ fn startup_state(state: State<'_, AppState>) -> StartupState {
         .clone();
     startup.tray_available = state.tray.available();
     startup.active_jobs = state.active_jobs.snapshot();
+    startup.accent = app.state::<crate::accent_color::AccentColor>().current();
     startup
 }
 

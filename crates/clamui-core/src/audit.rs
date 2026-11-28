@@ -8,13 +8,20 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::common::{host_command, is_flatpak, sanitize_line, sanitize_text, Context};
+use crate::network::{self, NetworkSnapshot, NetworkSnapshotStatus};
 use crate::portmaster::{self, PortmasterStatus};
 use crate::AppResult;
 
+mod acknowledgements;
 mod firewall;
+mod opensnitch;
+
+#[cfg(test)]
+mod tests;
 
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
 const DEEP_SCAN_TIMEOUT: Duration = Duration::from_secs(300);
+const REBOOT_FLAG_FILES: [&str; 2] = ["/var/run/reboot-required", "/run/reboot-needed"];
 
 const URL_CLAMAV: &str = "https://docs.clamav.net/";
 const URL_FRESHCLAM: &str = "https://docs.clamav.net/manual/Usage/SignatureManagement.html";
@@ -26,6 +33,8 @@ const URL_APPARMOR: &str = "https://wiki.archlinux.org/title/AppArmor";
 const URL_SELINUX: &str = "https://wiki.archlinux.org/title/SELinux";
 const URL_UNATTENDED: &str = "https://wiki.debian.org/UnattendedUpgrades";
 const URL_DNF: &str = "https://dnf.readthedocs.io/en/latest/automatic.html";
+const URL_OS_UPDATE: &str =
+    "https://manpages.opensuse.org/Tumbleweed/os-update/os-update.8.en.html";
 const URL_FAIL2BAN: &str = "https://github.com/fail2ban/fail2ban/wiki";
 const URL_CROWDSEC: &str = "https://docs.crowdsec.net/";
 const URL_SSH: &str = "https://wiki.archlinux.org/title/OpenSSH#Protection";
@@ -57,16 +66,29 @@ pub enum AuditCategory {
     AutoUpdates,
     IntrusionDetection,
     SshHardening,
-    Portmaster,
+    ApplicationFirewalls,
     DeepScanLynis,
     DeepScanRootkit,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct AuditCheck {
+    #[serde(default)]
+    pub id: String,
+    #[serde(default)]
+    pub fingerprint: String,
+    #[serde(default)]
+    pub acknowledged: bool,
     pub name: String,
     pub status: AuditStatus,
     pub detail: String,
+    #[serde(default)]
+    pub optional_missing: bool,
+    /// Marks a check as part of the minimal set that drives the top-level
+    /// "Protected" / "Action recommended" summary. Everything else is
+    /// informational hardening advice and must never flip that summary.
+    #[serde(default)]
+    pub essential: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recommendation: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -77,19 +99,41 @@ pub struct AuditCheck {
     pub launch_command: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub launch_label: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listening_ports: Option<NetworkSnapshot>,
 }
 
 impl AuditCheck {
-    fn new(name: String, status: AuditStatus, detail: String) -> Self {
+    fn result_fingerprint(&self) -> String {
+        let Some(snapshot) = &self.listening_ports else {
+            return json!([self.status, &self.detail]).to_string();
+        };
+        // Endpoint changes matter even when the number of listening ports is
+        // unchanged. Capture time and process IDs must not invalidate consent.
+        let endpoints = snapshot
+            .sockets
+            .iter()
+            .map(|socket| json!([socket.protocol, socket.local]).to_string())
+            .collect::<std::collections::BTreeSet<_>>();
+        json!([self.status, &self.detail, endpoints]).to_string()
+    }
+
+    fn new(id: &str, name: String, status: AuditStatus, detail: String) -> Self {
         Self {
+            id: id.to_owned(),
+            fingerprint: json!([status, &detail]).to_string(),
+            acknowledged: false,
             name,
             status,
             detail,
+            optional_missing: false,
+            essential: false,
             recommendation: None,
             install_command: None,
             info_url: None,
             launch_command: None,
             launch_label: None,
+            listening_ports: None,
         }
     }
 }
@@ -156,8 +200,8 @@ impl AuditSection {
     }
 }
 
-fn check(ctx: &Context, name: &str, status: AuditStatus, detail: String) -> AuditCheck {
-    AuditCheck::new(tr(ctx, name), status, detail)
+fn check(ctx: &Context, id: &str, name: &str, status: AuditStatus, detail: String) -> AuditCheck {
+    AuditCheck::new(id, tr(ctx, name), status, detail)
 }
 pub fn overall_status(checks: &[AuditCheck]) -> AuditStatus {
     for candidate in [
@@ -168,11 +212,18 @@ pub fn overall_status(checks: &[AuditCheck]) -> AuditStatus {
         AuditStatus::Skipped,
         AuditStatus::Checking,
     ] {
-        if checks.iter().any(|check| check.status == candidate) {
+        if checks
+            .iter()
+            .any(|check| !check.acknowledged && check.status == candidate)
+        {
             return candidate;
         }
     }
-    AuditStatus::Unknown
+    if checks.iter().any(|check| check.acknowledged) {
+        AuditStatus::Pass
+    } else {
+        AuditStatus::Unknown
+    }
 }
 
 #[derive(Debug)]
@@ -188,7 +239,12 @@ fn run_command(program: &str, args: &[&str], timeout: Duration) -> CommandOutput
         .map(|value| (*value).to_owned())
         .collect::<Vec<_>>();
     let mut command: Command = host_command(program, &arguments);
-    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    // Audits have no terminal input. Lynis can still prompt about ownership
+    // in cron mode when Homebrew installed its files under a non-root user.
+    command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     let Ok(mut child) = command.spawn() else {
         return CommandOutput {
             code: None,
@@ -288,6 +344,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     if version.code != Some(0) {
         let mut missing = check(
             ctx,
+            "clamav_installation",
             "ClamAV Installation",
             AuditStatus::Fail,
             tr(ctx, "ClamAV is not installed"),
@@ -307,6 +364,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
         .to_owned();
     let mut installed = check(
         ctx,
+        "clamav_installation",
         "ClamAV Installation",
         AuditStatus::Pass,
         text(ctx, "Installed: {version}", &[("{version}", version_text)]),
@@ -318,6 +376,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
         Some((days, date)) if days <= 3 => {
             let mut database = check(
                 ctx,
+                "virus_database",
                 "Virus Database",
                 AuditStatus::Pass,
                 trnf(
@@ -329,11 +388,13 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
                 ),
             );
             database.info_url = Some(URL_FRESHCLAM.to_owned());
+            database.essential = true;
             section.push(database);
         }
         Some((days, date)) if days <= 7 => {
             let mut database = check(
                 ctx,
+                "virus_database",
                 "Virus Database",
                 AuditStatus::Warning,
                 trnf(
@@ -347,11 +408,13 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
             database.recommendation = Some(tr(ctx, "Update virus database to ensure protection"));
             database.install_command = Some("sudo freshclam".to_owned());
             database.info_url = Some(URL_FRESHCLAM.to_owned());
+            database.essential = true;
             section.push(database);
         }
         Some((days, date)) => {
             let mut database = check(
                 ctx,
+                "virus_database",
                 "Virus Database",
                 AuditStatus::Fail,
                 trnf(
@@ -368,12 +431,14 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
             ));
             database.install_command = Some("sudo freshclam".to_owned());
             database.info_url = Some(URL_FRESHCLAM.to_owned());
+            database.essential = true;
             section.push(database);
         }
         None => {
             let found = find_daily_cvd(ctx).is_some();
             let mut database = check(
                 ctx,
+                "virus_database",
                 "Virus Database",
                 if found {
                     AuditStatus::Unknown
@@ -391,6 +456,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
                 database.install_command = Some("sudo freshclam".to_owned());
             }
             database.info_url = Some(URL_FRESHCLAM.to_owned());
+            database.essential = true;
             section.push(database);
         }
     }
@@ -401,6 +467,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     let mut daemon = if let Some(service) = daemon_active {
         check(
             ctx,
+            "clamav_daemon",
             "ClamAV Daemon",
             AuditStatus::Pass,
             text(
@@ -412,6 +479,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     } else if clamd_connection() {
         check(
             ctx,
+            "clamav_daemon",
             "ClamAV Daemon",
             AuditStatus::Pass,
             tr(ctx, "Daemon is responding"),
@@ -419,6 +487,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     } else {
         let mut check = check(
             ctx,
+            "clamav_daemon",
             "ClamAV Daemon",
             AuditStatus::Warning,
             tr(ctx, "ClamAV daemon is not running"),
@@ -428,6 +497,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
         check
     };
     daemon.info_url = Some(URL_CLAMD.to_owned());
+    daemon.essential = true;
     section.push(daemon);
 
     let freshclam_active = ["clamav-freshclam", "clamav-freshclam.timer"]
@@ -436,6 +506,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     let mut freshclam = if freshclam_active {
         check(
             ctx,
+            "freshclam_updates",
             "Automatic Updates",
             AuditStatus::Pass,
             tr(ctx, "Freshclam service is active"),
@@ -443,6 +514,7 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     } else {
         let mut check = check(
             ctx,
+            "freshclam_updates",
             "Automatic Updates",
             AuditStatus::Warning,
             tr(ctx, "Freshclam automatic update service is not running"),
@@ -453,6 +525,53 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
     };
     freshclam.info_url = Some(URL_FRESHCLAM.to_owned());
     section.push(freshclam);
+
+    let schedule_status = crate::scheduler::status(ctx).unwrap_or_else(|error| {
+        json!({"backend": "none", "available": false, "active": false, "next_run": Value::Null, "error": error})
+    });
+    let schedule_active = schedule_status
+        .get("active")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let schedule_available = schedule_status
+        .get("available")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let scheduled_scans = if schedule_active {
+        check(
+            ctx,
+            "scheduled_scans",
+            "Scheduled Scans",
+            AuditStatus::Pass,
+            tr(ctx, "Scheduled scans are enabled"),
+        )
+    } else if schedule_available {
+        let mut row = check(
+            ctx,
+            "scheduled_scans",
+            "Scheduled Scans",
+            AuditStatus::Unknown,
+            tr(ctx, "Scheduled scans are not enabled"),
+        );
+        row.recommendation = Some(tr(ctx, "Enable scheduled scans in Preferences → Schedule"));
+        row
+    } else {
+        let mut row = check(
+            ctx,
+            "scheduled_scans",
+            "Scheduled Scans",
+            AuditStatus::Unknown,
+            tr(ctx, "No scheduling backend is available on this system"),
+        );
+        row.recommendation = Some(tr(
+            ctx,
+            "Scheduled scans require a systemd user session or cron",
+        ));
+        row
+    };
+    // Optional hardening: scheduled scans are convenient but not required for
+    // protection, so this check must never flip the Essentials hero status.
+    section.push(scheduled_scans);
     section
 }
 
@@ -606,10 +725,10 @@ fn check_firewall(ctx: &Context) -> AuditSection {
 }
 
 fn check_open_ports(ctx: &Context, section: &mut AuditSection) {
-    let output = run_command("ss", &["-tulnH"], COMMAND_TIMEOUT);
-    if output.code != Some(0) {
-        return;
-    }
+    section.push(open_ports_check(ctx, network::listener_snapshot(ctx)));
+}
+
+fn open_ports_check(ctx: &Context, snapshot: NetworkSnapshot) -> AuditCheck {
     let risky = BTreeMap::from([
         (23, "Telnet"),
         (3389, "RDP"),
@@ -620,15 +739,8 @@ fn check_open_ports(ctx: &Context, section: &mut AuditSection) {
     ]);
     let mut ports = std::collections::BTreeSet::new();
     let mut exposed = Vec::new();
-    for line in output.stdout.lines() {
-        let words = line.split_whitespace().collect::<Vec<_>>();
-        let Some(address) = words.get(4) else {
-            continue;
-        };
-        let Some(port) = address
-            .rsplit_once(':')
-            .and_then(|(_, value)| value.parse::<i32>().ok())
-        else {
+    for socket in &snapshot.sockets {
+        let Some(port) = socket.local.port else {
             continue;
         };
         ports.insert(port);
@@ -637,10 +749,11 @@ fn check_open_ports(ctx: &Context, section: &mut AuditSection) {
         }
     }
     let count = ports.len() as u64;
+    let name = tr(ctx, "Open Ports");
     let mut row = if !exposed.is_empty() {
-        let mut row = check(
-            ctx,
-            "Open Ports",
+        let mut row = AuditCheck::new(
+            "open_ports",
+            name,
             AuditStatus::Fail,
             trnf(
                 ctx,
@@ -656,9 +769,9 @@ fn check_open_ports(ctx: &Context, section: &mut AuditSection) {
         row.recommendation = Some(tr(ctx, "Review if these services need to be exposed"));
         row
     } else if !ports.is_empty() {
-        let mut row = check(
-            ctx,
-            "Open Ports",
+        let mut row = AuditCheck::new(
+            "open_ports",
+            name,
             AuditStatus::Warning,
             trnf(
                 ctx,
@@ -670,26 +783,31 @@ fn check_open_ports(ctx: &Context, section: &mut AuditSection) {
         );
         row.recommendation = Some(tr(ctx, "Review open ports and close unnecessary services"));
         row
+    } else if snapshot.status != NetworkSnapshotStatus::Available {
+        AuditCheck::new(
+            "open_ports",
+            name,
+            AuditStatus::Unknown,
+            snapshot
+                .message
+                .clone()
+                .unwrap_or_else(|| tr(ctx, "Some network socket rows could not be read.")),
+        )
     } else {
-        check(
-            ctx,
-            "Open Ports",
+        AuditCheck::new(
+            "open_ports",
+            name,
             AuditStatus::Pass,
             tr(ctx, "No open ports detected"),
         )
     };
     row.info_url = Some(URL_PORTS.to_owned());
-    section.push(row);
+    row.listening_ports = Some(snapshot);
+    row.fingerprint = row.result_fingerprint();
+    row
 }
 
 fn check_mac_framework(ctx: &Context) -> AuditSection {
-    let mut section = AuditSection::new(
-        ctx,
-        AuditCategory::MacFramework,
-        "Access Control",
-        "system-lock-screen-symbolic",
-    );
-    let mut found = false;
     let apparmor = if is_flatpak() {
         let output = run_command(
             "cat",
@@ -700,17 +818,52 @@ fn check_mac_framework(ctx: &Context) -> AuditSection {
     } else {
         fs::read_to_string("/sys/module/apparmor/parameters/enabled").ok()
     };
+    // getenforce lives in /usr/sbin, which is not on the PATH of regular users
+    // on some distributions (e.g. openSUSE) nor in the environment used by
+    // `flatpak-spawn --host`. Resolve it like the other sbin tools.
+    let selinux = host_binary("getenforce").and_then(|path| {
+        let output = run_command(&path, &[], COMMAND_TIMEOUT);
+        (output.code == Some(0)).then(|| output.stdout.trim().to_ascii_lowercase())
+    });
+    build_mac_section(ctx, apparmor.as_deref(), selinux.as_deref())
+}
+
+fn build_mac_section(
+    ctx: &Context,
+    apparmor: Option<&str>,
+    selinux_mode: Option<&str>,
+) -> AuditSection {
+    let mut section = AuditSection::new(
+        ctx,
+        AuditCategory::MacFramework,
+        "Access Control",
+        "system-lock-screen-symbolic",
+    );
+    let selinux_active = matches!(selinux_mode, Some("enforcing" | "permissive"));
+    let apparmor_active = apparmor.is_some_and(|value| value.trim() == "Y");
     if let Some(value) = apparmor {
         let mut row = if value.trim() == "Y" {
             check(
                 ctx,
+                "apparmor",
                 "AppArmor",
                 AuditStatus::Pass,
                 tr(ctx, "AppArmor is enabled"),
             )
+        } else if selinux_active {
+            // Only one major LSM can be active. A built-in but inactive
+            // AppArmor is expected when SELinux is in use, not a weakness.
+            check(
+                ctx,
+                "apparmor",
+                "AppArmor",
+                AuditStatus::Skipped,
+                tr(ctx, "AppArmor is not in use because SELinux is active"),
+            )
         } else {
             let mut row = check(
                 ctx,
+                "apparmor",
                 "AppArmor",
                 AuditStatus::Warning,
                 tr(ctx, "AppArmor module is loaded but not enabled"),
@@ -720,50 +873,59 @@ fn check_mac_framework(ctx: &Context) -> AuditSection {
         };
         row.info_url = Some(URL_APPARMOR.to_owned());
         section.push(row);
-        found = true;
     }
-    let selinux = run_command("getenforce", &[], COMMAND_TIMEOUT);
-    if selinux.code.is_some() {
-        let mode = selinux.stdout.trim().to_ascii_lowercase();
-        let mut row = match mode.as_str() {
-            "enforcing" => check(
+    let selinux_row = match selinux_mode {
+        Some("enforcing") => Some(check(
+            ctx,
+            "selinux",
+            "SELinux",
+            AuditStatus::Pass,
+            tr(ctx, "SELinux is enforcing"),
+        )),
+        Some("permissive") => {
+            let mut row = check(
                 ctx,
+                "selinux",
                 "SELinux",
-                AuditStatus::Pass,
-                tr(ctx, "SELinux is enforcing"),
-            ),
-            "permissive" => {
-                let mut row = check(
-                    ctx,
-                    "SELinux",
-                    AuditStatus::Warning,
-                    tr(ctx, "SELinux is in permissive mode"),
-                );
-                row.recommendation = Some(tr(
-                    ctx,
-                    "Consider switching to enforcing mode for stronger protection",
-                ));
-                row
-            }
-            "disabled" => {
-                let mut row = check(
-                    ctx,
-                    "SELinux",
-                    AuditStatus::Fail,
-                    tr(ctx, "SELinux is disabled"),
-                );
-                row.recommendation = Some(tr(ctx, "Enable SELinux for mandatory access control"));
-                row
-            }
-            _ => return section,
-        };
+                AuditStatus::Warning,
+                tr(ctx, "SELinux is in permissive mode"),
+            );
+            row.recommendation = Some(tr(
+                ctx,
+                "Consider switching to enforcing mode for stronger protection",
+            ));
+            Some(row)
+        }
+        // A disabled SELinux is expected when AppArmor is the active LSM
+        // (Debian, Ubuntu, openSUSE Leap), not a weakness.
+        Some("disabled") if apparmor_active => Some(check(
+            ctx,
+            "selinux",
+            "SELinux",
+            AuditStatus::Skipped,
+            tr(ctx, "SELinux is not in use because AppArmor is active"),
+        )),
+        Some("disabled") => {
+            let mut row = check(
+                ctx,
+                "selinux",
+                "SELinux",
+                AuditStatus::Fail,
+                tr(ctx, "SELinux is disabled"),
+            );
+            row.recommendation = Some(tr(ctx, "Enable SELinux for mandatory access control"));
+            Some(row)
+        }
+        _ => None,
+    };
+    if let Some(mut row) = selinux_row {
         row.info_url = Some(URL_SELINUX.to_owned());
         section.push(row);
-        found = true;
     }
-    if !found {
+    if section.checks.is_empty() {
         let mut row = check(
             ctx,
+            "mac_framework",
             "MAC Framework",
             AuditStatus::Unknown,
             tr(ctx, "No mandatory access control framework detected"),
@@ -791,6 +953,7 @@ fn check_auto_updates(ctx: &Context) -> AuditSection {
         if apt.stdout.contains("\"1\"") || apt.stdout.to_ascii_lowercase().contains("\"true\"") {
             let mut row = check(
                 ctx,
+                "unattended_upgrades",
                 "Unattended Upgrades",
                 AuditStatus::Pass,
                 tr(ctx, "Automatic security updates are enabled"),
@@ -801,6 +964,7 @@ fn check_auto_updates(ctx: &Context) -> AuditSection {
         } else if apt.stdout.contains("\"0\"") {
             let mut row = check(
                 ctx,
+                "unattended_upgrades",
                 "Unattended Upgrades",
                 AuditStatus::Warning,
                 tr(ctx, "Unattended upgrades is installed but disabled"),
@@ -816,6 +980,7 @@ fn check_auto_updates(ctx: &Context) -> AuditSection {
         if service_active("dnf-automatic.timer").0 {
             let mut row = check(
                 ctx,
+                "dnf_automatic",
                 "DNF Automatic",
                 AuditStatus::Pass,
                 tr(ctx, "DNF automatic updates are enabled"),
@@ -826,6 +991,7 @@ fn check_auto_updates(ctx: &Context) -> AuditSection {
         } else if service_installed("dnf-automatic.timer") {
             let mut row = check(
                 ctx,
+                "dnf_automatic",
                 "DNF Automatic",
                 AuditStatus::Warning,
                 tr(ctx, "DNF automatic is installed but timer is not active"),
@@ -838,9 +1004,37 @@ fn check_auto_updates(ctx: &Context) -> AuditSection {
             found = true;
         }
     }
+    if !found && host_binary("zypper").is_some() {
+        if service_active("os-update.timer").0 {
+            let mut row = check(
+                ctx,
+                "os_update",
+                "os-update",
+                AuditStatus::Pass,
+                tr(ctx, "os-update automatic updates are enabled"),
+            );
+            row.info_url = Some(URL_OS_UPDATE.to_owned());
+            section.push(row);
+            found = true;
+        } else if service_installed("os-update.timer") {
+            let mut row = check(
+                ctx,
+                "os_update",
+                "os-update",
+                AuditStatus::Warning,
+                tr(ctx, "os-update is installed but timer is not active"),
+            );
+            row.recommendation = Some(tr(ctx, "Enable automatic updates"));
+            row.install_command = Some("sudo systemctl enable --now os-update.timer".to_owned());
+            row.info_url = Some(URL_OS_UPDATE.to_owned());
+            section.push(row);
+            found = true;
+        }
+    }
     if !found {
         let mut row = check(
             ctx,
+            "automatic_updates",
             "Automatic Updates",
             AuditStatus::Unknown,
             tr(ctx, "Could not determine automatic update status"),
@@ -849,14 +1043,19 @@ fn check_auto_updates(ctx: &Context) -> AuditSection {
         row.install_command = install_command("automatic_updates");
         section.push(row);
     }
-    let reboot_required = if is_flatpak() {
-        command_ok("test", &["-f", "/var/run/reboot-required"])
-    } else {
-        fs::metadata("/var/run/reboot-required").is_ok()
-    };
+    // Debian/Ubuntu write /var/run/reboot-required; libzypp (openSUSE/SLE)
+    // touches /run/reboot-needed instead.
+    let reboot_required = REBOOT_FLAG_FILES.iter().any(|path| {
+        if is_flatpak() {
+            command_ok("test", &["-f", path])
+        } else {
+            fs::metadata(path).is_ok()
+        }
+    });
     if reboot_required {
         let mut row = check(
             ctx,
+            "pending_reboot",
             "Pending Reboot",
             AuditStatus::Warning,
             tr(ctx, "System reboot required to apply updates"),
@@ -897,13 +1096,14 @@ fn check_intrusion_detection(ctx: &Context) -> AuditSection {
         ),
     ] {
         if service_active(service).0 {
-            let mut row = check(ctx, name, AuditStatus::Pass, tr(ctx, detail));
+            let mut row = check(ctx, service, name, AuditStatus::Pass, tr(ctx, detail));
             row.info_url = Some(url.to_owned());
             section.push(row);
             found = true;
         } else if host_binary(binary).is_some() {
             let mut row = check(
                 ctx,
+                service,
                 name,
                 AuditStatus::Warning,
                 text(
@@ -922,6 +1122,7 @@ fn check_intrusion_detection(ctx: &Context) -> AuditSection {
     if !found {
         let mut row = check(
             ctx,
+            "intrusion_prevention",
             "Intrusion Prevention",
             AuditStatus::Unknown,
             tr(ctx, "No intrusion detection system found"),
@@ -950,6 +1151,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     {
         let mut row = check(
             ctx,
+            "ssh_server",
             "SSH Server",
             AuditStatus::Pass,
             tr(ctx, "SSH server is not running (no remote attack surface)"),
@@ -960,6 +1162,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     }
     let mut server = check(
         ctx,
+        "ssh_server",
         "SSH Server",
         AuditStatus::Pass,
         tr(ctx, "SSH server is running"),
@@ -969,6 +1172,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     let Some(config) = effective_sshd_config() else {
         let mut row = check(
             ctx,
+            "ssh_configuration",
             "SSH Configuration",
             AuditStatus::Unknown,
             tr(ctx, "Could not read SSH configuration"),
@@ -987,6 +1191,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     ) {
         check(
             ctx,
+            "root_login",
             "Root Login",
             AuditStatus::Pass,
             text(ctx, "Root login: {value}", &[("{value}", root.to_owned())]),
@@ -994,6 +1199,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     } else {
         let mut row = check(
             ctx,
+            "root_login",
             "Root Login",
             AuditStatus::Fail,
             text(
@@ -1014,6 +1220,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     let mut password_row = if password == "no" {
         check(
             ctx,
+            "password_auth",
             "Password Auth",
             AuditStatus::Pass,
             tr(ctx, "Password authentication is disabled (key-only)"),
@@ -1021,6 +1228,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     } else {
         let mut row = check(
             ctx,
+            "password_auth",
             "Password Auth",
             AuditStatus::Warning,
             tr(ctx, "Password authentication is enabled"),
@@ -1040,6 +1248,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     let mut x11_row = if x11 == "no" {
         check(
             ctx,
+            "x11_forwarding",
             "X11 Forwarding",
             AuditStatus::Pass,
             tr(ctx, "X11 forwarding is disabled"),
@@ -1047,6 +1256,7 @@ fn check_ssh_hardening(ctx: &Context) -> AuditSection {
     } else {
         let mut row = check(
             ctx,
+            "x11_forwarding",
             "X11 Forwarding",
             AuditStatus::Warning,
             tr(ctx, "X11 forwarding is enabled"),
@@ -1108,13 +1318,20 @@ fn effective_sshd_config() -> Option<BTreeMap<String, String>> {
     Some(parse_sshd_file(&content))
 }
 
-fn check_portmaster(ctx: &Context) -> AuditSection {
-    let mut section = AuditSection::new(
-        ctx,
-        AuditCategory::Portmaster,
-        "Portmaster",
-        "network-vpn-symbolic",
-    );
+fn check_application_firewalls(ctx: &Context) -> AuditSection {
+    let mut section = AuditSection {
+        category: AuditCategory::ApplicationFirewalls,
+        title: tr(ctx, "Application firewalls"),
+        icon_name: "network-vpn-symbolic".to_owned(),
+        checks: Vec::new(),
+        overall_status: AuditStatus::Unknown,
+    };
+    append_portmaster_checks(ctx, &mut section);
+    opensnitch::append_checks(ctx, &mut section);
+    section
+}
+
+fn append_portmaster_checks(ctx: &Context, section: &mut AuditSection) {
     let token = crate::credentials::get_portmaster_token(ctx).ok().flatten();
     let result = portmaster::probe(token.as_deref());
     if result.modules_unauthorized {
@@ -1124,6 +1341,7 @@ fn check_portmaster(ctx: &Context) -> AuditSection {
         PortmasterStatus::Running => {
             let mut running = check(
                 ctx,
+                "portmaster",
                 "Portmaster",
                 AuditStatus::Pass,
                 tr(ctx, "Portmaster is running and protecting connections"),
@@ -1132,22 +1350,21 @@ fn check_portmaster(ctx: &Context) -> AuditSection {
             section.push(running);
             if !result.module_rows.is_empty() {
                 for module in result.module_rows.into_iter().take(8) {
-                    let mut row = AuditCheck {
-                        name: module.name,
-                        status: portmaster_module_status(&module.status),
-                        detail: module.failure_msg.unwrap_or(module.status),
-                        recommendation: None,
-                        install_command: None,
-                        info_url: Some(URL_PORTMASTER_API.to_owned()),
-                        launch_command: None,
-                        launch_label: None,
-                    };
-                    row.detail = sanitize_line(&row.detail);
+                    let status = portmaster_module_status(&module.status);
+                    let detail = sanitize_line(&module.failure_msg.unwrap_or(module.status));
+                    let mut row = AuditCheck::new(
+                        &format!("portmaster_module_{}", hex::encode(module.name.as_bytes())),
+                        module.name,
+                        status,
+                        detail,
+                    );
+                    row.info_url = Some(URL_PORTMASTER_API.to_owned());
                     section.push(row);
                 }
             } else if token.is_none() || result.modules_unauthorized {
                 let mut row = check(
                     ctx,
+                    "module_status",
                     "Module Status",
                     AuditStatus::Skipped,
                     tr(ctx, "Authorize ClamUI in Portmaster for per-module health"),
@@ -1161,6 +1378,7 @@ fn check_portmaster(ctx: &Context) -> AuditSection {
         PortmasterStatus::InstalledNotRunning => {
             let mut row = check(
                 ctx,
+                "portmaster",
                 "Portmaster",
                 AuditStatus::Warning,
                 tr(ctx, "Portmaster is installed but not running"),
@@ -1176,6 +1394,7 @@ fn check_portmaster(ctx: &Context) -> AuditSection {
         PortmasterStatus::NotInstalled => {
             let mut row = check(
                 ctx,
+                "portmaster",
                 "Portmaster",
                 AuditStatus::Skipped,
                 tr(
@@ -1184,12 +1403,14 @@ fn check_portmaster(ctx: &Context) -> AuditSection {
                     "Not detected — optional network monitor and application firewall",
                 ),
             );
+            row.optional_missing = true;
             row.info_url = Some(URL_PORTMASTER_INSTALL.to_owned());
             section.push(row);
         }
         PortmasterStatus::Error => {
             let mut row = check(
                 ctx,
+                "portmaster",
                 "Portmaster",
                 AuditStatus::Unknown,
                 text(
@@ -1202,7 +1423,6 @@ fn check_portmaster(ctx: &Context) -> AuditSection {
             section.push(row);
         }
     }
-    section
 }
 
 pub fn portmaster_module_status(status: &str) -> AuditStatus {
@@ -1240,6 +1460,7 @@ fn run_deep(ctx: &Context, tool: &str) -> AuditSection {
     let Some(path) = host_binary(executable) else {
         let mut row = check(
             ctx,
+            tool,
             name,
             AuditStatus::Unknown,
             text(
@@ -1248,6 +1469,7 @@ fn run_deep(ctx: &Context, tool: &str) -> AuditSection {
                 &[("{name}", name.to_owned())],
             ),
         );
+        row.optional_missing = true;
         row.recommendation = Some(text(
             ctx,
             "Install {name} for comprehensive security auditing",
@@ -1267,6 +1489,7 @@ fn run_deep(ctx: &Context, tool: &str) -> AuditSection {
     if matches!(output.code, Some(126 | 127)) {
         let mut row = check(
             ctx,
+            tool,
             if tool == "lynis" {
                 "Lynis Audit"
             } else {
@@ -1287,6 +1510,7 @@ fn run_deep(ctx: &Context, tool: &str) -> AuditSection {
         };
         let mut row = check(
             ctx,
+            tool,
             if tool == "lynis" {
                 "Lynis Audit"
             } else {
@@ -1315,6 +1539,7 @@ fn run_deep(ctx: &Context, tool: &str) -> AuditSection {
         };
         let mut row = check(
             ctx,
+            tool,
             if tool == "lynis" {
                 "Lynis Audit"
             } else {
@@ -1343,6 +1568,7 @@ fn unknown_deep(ctx: &Context, tool: &str) -> AuditSection {
     );
     section.push(check(
         ctx,
+        "lynis",
         "Lynis Audit",
         AuditStatus::Unknown,
         text(
@@ -1371,6 +1597,7 @@ fn deep_lynis(
         };
         let mut row = check(
             ctx,
+            "lynis",
             "Hardening Index",
             status,
             text(ctx, "Score: {score}/100", &[("{score}", score.to_string())]),
@@ -1386,6 +1613,7 @@ fn deep_lynis(
     } else {
         check(
             ctx,
+            "lynis",
             "Lynis Audit",
             if output.code == Some(0) {
                 AuditStatus::Pass
@@ -1458,7 +1686,13 @@ fn deep_rootkit(
                 output.stderr
             )
         };
-        let mut row = check(ctx, "Rootkit Scan", AuditStatus::Unknown, detail);
+        let mut row = check(
+            ctx,
+            "chkrootkit",
+            "Rootkit Scan",
+            AuditStatus::Unknown,
+            detail,
+        );
         row.info_url = Some(url.to_owned());
         section.push(row);
         return section;
@@ -1472,6 +1706,7 @@ fn deep_rootkit(
     if findings.is_empty() {
         let mut row = check(
             ctx,
+            "chkrootkit",
             "Rootkit Scan",
             AuditStatus::Pass,
             tr(ctx, "No rootkits detected"),
@@ -1483,6 +1718,7 @@ fn deep_rootkit(
     let count = findings.len() as u64;
     let mut row = check(
         ctx,
+        "chkrootkit",
         "Rootkit Scan",
         AuditStatus::Fail,
         trnf(
@@ -1497,7 +1733,13 @@ fn deep_rootkit(
     row.info_url = Some(url.to_owned());
     section.push(row);
     for finding in findings.into_iter().take(5) {
-        let mut row = check(ctx, "Finding", AuditStatus::Fail, finding);
+        let mut row = check(
+            ctx,
+            &format!("rootkit_finding_{}", hex::encode(finding.as_bytes())),
+            "Finding",
+            AuditStatus::Fail,
+            finding,
+        );
         row.info_url = Some(url.to_owned());
         section.push(row);
     }
@@ -1512,14 +1754,16 @@ fn run_tier1(ctx: &Context) -> AuditReport {
         check_auto_updates,
         check_intrusion_detection,
         check_ssh_hardening,
-        check_portmaster,
+        check_application_firewalls,
     ];
     let mut sections = Vec::with_capacity(checks.len());
+    let total = checks.len();
     for (index, audit) in checks.into_iter().enumerate() {
-        let section = audit(ctx);
+        let mut section = audit(ctx);
+        acknowledgements::apply(ctx, &mut section);
         ctx.emit(
             "audit-progress",
-            json!({"section": section, "index": index, "total": 7}),
+            json!({"section": section, "index": index, "total": total}),
         );
         sections.push(section);
     }
@@ -1532,9 +1776,28 @@ fn run_tier1(ctx: &Context) -> AuditReport {
     }
 }
 
+fn launch(ctx: &Context, command: &str) -> AppResult<bool> {
+    match command {
+        "opensnitch-ui" => opensnitch::launch_gui(ctx),
+        "gufw" | "firewall-config" => {
+            let mut process = host_command(command, &[]);
+            process
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .map(|_| true)
+                .map_err(|error| sanitize_line(&error.to_string()))
+        }
+        _ => Err("Unsupported audit launch action".to_owned()),
+    }
+}
+
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "run" => serde_json::to_value(run_tier1(ctx)).map_err(|error| error.to_string()),
+        "acknowledge" | "revoke" => acknowledgements::dispatch(ctx, action, &args),
+        "ufw_status" => firewall::request_ufw_status(ctx),
         "deep" => {
             let tool = args
                 .get("tool")
@@ -1543,7 +1806,8 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             if !matches!(tool, "lynis" | "chkrootkit") {
                 return Err("audit.deep requires tool 'lynis' or 'chkrootkit'".to_owned());
             }
-            let section = run_deep(ctx, tool);
+            let mut section = run_deep(ctx, tool);
+            acknowledgements::apply(ctx, &mut section);
             ctx.emit(
                 "audit-progress",
                 json!({"section": section, "index": 0, "total": 1}),
@@ -1569,8 +1833,252 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 .get("command")
                 .and_then(Value::as_str)
                 .ok_or_else(|| "audit.launch requires an allowlisted command".to_owned())?;
-            portmaster::launch(command).map(|launched| json!({"launched": launched}))
+            launch(ctx, command).map(|launched| json!({"launched": launched}))
         }
         _ => Err(format!("Unknown audit action: {action}")),
+    }
+}
+
+#[cfg(test)]
+mod open_ports_tests {
+    use super::*;
+    use crate::common::Paths;
+    use crate::host_probe::LimitedCommandOutput;
+    use tempfile::TempDir;
+
+    fn context(temp: &TempDir) -> Context {
+        Context::with_paths(Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .expect("test context")
+    }
+
+    fn output(stdout: &str) -> LimitedCommandOutput {
+        LimitedCommandOutput {
+            code: Some(0),
+            stdout: stdout.to_owned(),
+            timed_out: false,
+            truncated: false,
+            invalid_utf8: false,
+        }
+    }
+
+    fn assess(ctx: &Context, output: &LimitedCommandOutput) -> AuditCheck {
+        open_ports_check(ctx, network::listener_snapshot_from_output(ctx, output))
+    }
+
+    #[test]
+    fn port_acknowledgement_ignores_capture_time_and_process_but_tracks_endpoints() {
+        let temp = TempDir::new().unwrap();
+        let ctx = context(&temp);
+        let original = assess(&ctx, &output("tcp LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*\n"));
+        dispatch(
+            &ctx,
+            "acknowledge",
+            json!({"id": original.id, "fingerprint": original.fingerprint}),
+        )
+        .unwrap();
+        let mut unchanged = assess(
+            &ctx,
+            &output("tcp LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:((\"web\",pid=99,fd=3))\n"),
+        );
+        unchanged.listening_ports.as_mut().unwrap().captured_at = "different capture".into();
+        let mut section = AuditSection::new(&ctx, AuditCategory::Firewall, "Firewall", "firewall");
+        section.push(unchanged);
+        acknowledgements::apply(&ctx, &mut section);
+        assert!(section.checks[0].acknowledged);
+        let changed = assess(&ctx, &output("tcp LISTEN 0 128 0.0.0.0:9090 0.0.0.0:*\n"));
+        assert_eq!(original.detail, changed.detail);
+        section.checks = vec![changed];
+        acknowledgements::apply(&ctx, &mut section);
+        assert!(!section.checks[0].acknowledged);
+        section.checks = vec![original];
+        acknowledgements::apply(&ctx, &mut section);
+        assert!(!section.checks[0].acknowledged);
+    }
+
+    #[test]
+    fn open_ports_count_unique_numbers_and_preserve_each_sorted_binding() {
+        let temp = TempDir::new().unwrap();
+        let ctx = context(&temp);
+        let row = assess(
+            &ctx,
+            &output(concat!(
+                "tcp LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*\n",
+                "udp UNCONN 0 0 [::1]:53 [::]:*\n",
+                "tcp LISTEN 0 128 [::]:53 [::]:* users:((\"dns\",pid=42,fd=3))\n",
+                "tcp LISTEN 0 128 0.0.0.0:53 0.0.0.0:*\n",
+            )),
+        );
+        assert_eq!(row.status, AuditStatus::Warning);
+        assert!(row.detail.contains('2'));
+        let payload = serde_json::to_value(&row).unwrap();
+        let sockets = payload["listening_ports"]["sockets"].as_array().unwrap();
+        assert_eq!(sockets.len(), 4);
+        assert_eq!(sockets[0]["protocol"], "tcp");
+        assert_eq!(sockets[0]["local"]["address"], "0.0.0.0");
+        assert_eq!(sockets[1]["local"]["address"], "::");
+        assert_eq!(sockets[1]["processes"][0]["name"], "dns");
+        assert_eq!(sockets[1]["processes"][0]["pid"], 42);
+        assert_eq!(sockets[2]["protocol"], "udp");
+        assert_eq!(sockets[2]["local"]["address"], "::1");
+        assert_eq!(sockets[3]["local"]["port"], 8080);
+        assert!(sockets[0]["processes"].as_array().unwrap().is_empty());
+        assert_eq!(payload["listening_ports"]["status"], "available");
+    }
+
+    #[test]
+    fn unexpected_connections_are_excluded_and_mark_snapshot_partial() {
+        let temp = TempDir::new().unwrap();
+        let ctx = context(&temp);
+        let row = assess(
+            &ctx,
+            &output(concat!(
+                "tcp ESTAB 0 0 127.0.0.1:23 192.0.2.1:50000\n",
+                "udp ESTAB 0 0 127.0.0.1:445 192.0.2.1:53\n",
+                "tcp LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*\n",
+            )),
+        );
+        assert_eq!(row.status, AuditStatus::Warning);
+        let snapshot = row.listening_ports.unwrap();
+        assert_eq!(snapshot.status, NetworkSnapshotStatus::Partial);
+        assert_eq!(snapshot.unparsed_lines, 2);
+        assert_eq!(snapshot.sockets.len(), 1);
+        assert_eq!(snapshot.sockets[0].local.port, Some(8080));
+        assert!(snapshot.message.is_some());
+
+        let row = assess(
+            &ctx,
+            &output("tcp ESTAB 0 0 127.0.0.1:23 192.0.2.1:50000\n"),
+        );
+        assert_eq!(row.status, AuditStatus::Unknown);
+        assert!(row.listening_ports.unwrap().sockets.is_empty());
+    }
+
+    #[test]
+    fn empty_succeeds_but_malformed_missing_port_and_failed_snapshots_are_unknown() {
+        let temp = TempDir::new().unwrap();
+        let ctx = context(&temp);
+        let empty = assess(&ctx, &output(""));
+        assert_eq!(empty.status, AuditStatus::Pass);
+
+        for data in ["bad row\n", "tcp LISTEN 0 128 *:* *:*\n"] {
+            let row = assess(&ctx, &output(data));
+            assert_eq!(row.status, AuditStatus::Unknown);
+            let snapshot = row.listening_ports.unwrap();
+            assert_eq!(snapshot.status, NetworkSnapshotStatus::Partial);
+            assert!(snapshot.message.is_some());
+        }
+
+        let mut failed = output("");
+        failed.code = Some(1);
+        let row = assess(&ctx, &failed);
+        assert_eq!(row.status, AuditStatus::Unknown);
+        assert_eq!(
+            row.listening_ports.unwrap().status,
+            NetworkSnapshotStatus::Unavailable
+        );
+    }
+
+    #[test]
+    fn partial_results_keep_valid_risky_listeners_and_diagnostics() {
+        let temp = TempDir::new().unwrap();
+        let ctx = context(&temp);
+        let row = assess(
+            &ctx,
+            &output(concat!(
+                "bad row\n",
+                "tcp LISTEN 0 128 127.0.0.1:23 0.0.0.0:*\n",
+            )),
+        );
+        assert_eq!(row.status, AuditStatus::Fail);
+        let snapshot = row.listening_ports.unwrap();
+        assert_eq!(snapshot.status, NetworkSnapshotStatus::Partial);
+        assert_eq!(snapshot.sockets[0].local.port, Some(23));
+        assert!(snapshot.message.is_some());
+
+        let mut interrupted = output(concat!(
+            "tcp LISTEN 0 128 127.0.0.1:8080 0.0.0.0:*\n",
+            "tcp LISTEN 0 128 127.0.0.1:80"
+        ));
+        interrupted.truncated = true;
+        let row = assess(&ctx, &interrupted);
+        assert_eq!(row.status, AuditStatus::Warning);
+        let snapshot = row.listening_ports.unwrap();
+        assert_eq!(snapshot.status, NetworkSnapshotStatus::Partial);
+        assert_eq!(snapshot.sockets.len(), 1);
+        assert_eq!(snapshot.sockets[0].local.port, Some(8080));
+        assert!(snapshot.message.is_some());
+    }
+}
+
+#[cfg(test)]
+mod mac_framework_tests {
+    use super::*;
+    use crate::common::Paths;
+    use tempfile::TempDir;
+
+    fn context(temp: &TempDir) -> Context {
+        Context::with_paths(Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .expect("test context")
+    }
+
+    fn status_of(section: &AuditSection, id: &str) -> Option<AuditStatus> {
+        section
+            .checks
+            .iter()
+            .find(|row| row.id == id)
+            .map(|row| row.status)
+    }
+
+    #[test]
+    fn inactive_apparmor_is_not_flagged_when_selinux_enforces() {
+        let temp = TempDir::new().expect("temp dir");
+        let ctx = context(&temp);
+        let section = build_mac_section(&ctx, Some("N\n"), Some("enforcing"));
+        assert_eq!(status_of(&section, "selinux"), Some(AuditStatus::Pass));
+        assert_eq!(status_of(&section, "apparmor"), Some(AuditStatus::Skipped));
+        assert_eq!(section.overall_status, AuditStatus::Pass);
+    }
+
+    #[test]
+    fn inactive_apparmor_without_selinux_still_warns() {
+        let temp = TempDir::new().expect("temp dir");
+        let ctx = context(&temp);
+        let section = build_mac_section(&ctx, Some("N\n"), None);
+        assert_eq!(status_of(&section, "apparmor"), Some(AuditStatus::Warning));
+        assert_eq!(status_of(&section, "selinux"), None);
+    }
+
+    #[test]
+    fn enabled_apparmor_passes_and_missing_frameworks_are_unknown() {
+        let temp = TempDir::new().expect("temp dir");
+        let ctx = context(&temp);
+        let apparmor = build_mac_section(&ctx, Some("Y\n"), None);
+        assert_eq!(status_of(&apparmor, "apparmor"), Some(AuditStatus::Pass));
+        let none = build_mac_section(&ctx, None, None);
+        assert_eq!(status_of(&none, "selinux"), None);
+        assert_eq!(
+            status_of(&none, "mac_framework"),
+            Some(AuditStatus::Unknown)
+        );
+    }
+
+    #[test]
+    fn disabled_selinux_is_not_flagged_when_apparmor_is_active() {
+        let temp = TempDir::new().expect("temp dir");
+        let ctx = context(&temp);
+        let section = build_mac_section(&ctx, Some("Y\n"), Some("disabled"));
+        assert_eq!(status_of(&section, "apparmor"), Some(AuditStatus::Pass));
+        assert_eq!(status_of(&section, "selinux"), Some(AuditStatus::Skipped));
+        assert_eq!(section.overall_status, AuditStatus::Pass);
+        let alone = build_mac_section(&ctx, None, Some("disabled"));
+        assert_eq!(status_of(&alone, "selinux"), Some(AuditStatus::Fail));
     }
 }
