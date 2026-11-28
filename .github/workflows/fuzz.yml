@@ -50,7 +50,10 @@ jobs:
 
       - name: Run target with AddressSanitizer
         run: |
-          cargo "+$RUST_NIGHTLY" fetch --manifest-path fuzz/Cargo.toml --locked
+          # Start from the shipped lockfile so fuzzing uses the same dependency
+          # versions as the app; cargo only adds the fuzz-only crates.
+          cp Cargo.lock fuzz/Cargo.lock
+          cargo "+$RUST_NIGHTLY" fetch --manifest-path fuzz/Cargo.toml
           mkdir -p "fuzz/corpus/$FUZZ_TARGET"
           cargo "+$RUST_NIGHTLY" fuzz run --codegen-units 8 "$FUZZ_TARGET" \
             "fuzz/corpus/$FUZZ_TARGET" "fuzz/seeds/$FUZZ_TARGET" -- \
