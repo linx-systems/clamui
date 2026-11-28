@@ -10,6 +10,7 @@ A modern Linux desktop interface for ClamAV, built with Rust, Tauri, and a React
 
 [![Flathub](https://flathub.org/api/badge?locale=en)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/linx-systems/clamui/badge)](https://scorecard.dev/viewer/?uri=github.com/linx-systems/clamui)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17243/badge)](https://www.bestpractices.dev/projects/17243)
 
 </div>
 
