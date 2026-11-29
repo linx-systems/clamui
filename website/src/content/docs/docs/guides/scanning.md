@@ -1,11 +1,15 @@
 ---
 title: Scan files and folders
-description: Select targets, interpret results, and test detection safely.
+description: Pick targets, read results, and test detection safely.
 ---
 
 ## Start a scan
 
-In **Scan**, choose **File** or **Folder** in the header to add a target, select a saved profile, or drag local targets into the window. Choose **Quick Scan** there to scan `~/Downloads`; the application menu contains the window's common actions. Folders scan recursively. Invalid, missing, inaccessible, or protected targets are rejected before the scan begins.
+1. Open **Scan** (`Ctrl+2`).
+2. Add targets with **Add Files** or **Add Folders**, drop them into the window, or pick a **Scan Profile**.
+3. Click **Start Scan**. Folders scan recursively.
+
+**Quick Scan** on the Dashboard or Scan page scans `~/Downloads` right away. Missing, unreadable, or protected targets are rejected before the scan starts.
 
 For one-off integrations, launch with paths:
 
@@ -22,38 +26,60 @@ Headless use is available through `clamui scan`; run `clamui scan --help` for th
 | --- | --- |
 | New download | Scan the file or use **Quick Scan** |
 | Personal files | **Home Folder** profile |
-| System-wide review | **Full Scan** when the machine is idle |
-| Recurring work | [Scheduled scan](/docs/guides/scheduling/) |
-| New removable media | Scan its mount point, or enable device auto-scan |
+| Whole system | **Full Scan** while the machine is idle |
+| Recurring | [Scheduled scan](/docs/guides/scheduling/) |
+| USB stick or external disk | Scan its mount point, or enable [Device Scan](#removable-and-network-storage) |
 
-**Quick Scan** targets `~/Downloads`. **Full Scan** targets `/` and excludes `/proc`, `/sys`, `/dev`, `/run`, `/tmp`, `/var/cache`, and `/var/tmp`. **Home Folder** targets `~` and excludes `~/.cache` and `~/.local/share/Trash`.
+Built-in targets: **Quick Scan** `~/Downloads`; **Full Scan** `/` without `/proc`, `/sys`, `/dev`, `/run`, `/tmp`, `/var/cache`, `/var/tmp`; **Home Folder** `~` without `~/.cache` and `~/.local/share/Trash`. See [profiles](/docs/guides/profiles/).
 
-## Scan progress
+## Command line
 
-For scans with multiple targets, **Target i/n** identifies the target shown by the progress bar. The overall files scanned count is cumulative and does not restart for each target.
+```bash title="Headless scans"
+clamui scan ~/Downloads
+clamui scan /tmp --quarantine --json
+clamui scan . --profile "Quick Scan" -v
+clamui scan file1.txt dir/ --no-recursive
+```
 
-Flatpak standalone scans estimate files on the host, including hidden app data. Estimates count candidates, not guaranteed results: filesystem conditions and ClamAV filtering can change the actual count. If an estimate is unavailable or exceeded, progress is shown as approximate or indeterminate while the scan continues. Root-level targets may intentionally use indeterminate progress. These estimates do not change what native or daemon scans cover or the inputs they use.
+Run `clamui help scan` for examples. History, quarantine, and profiles have their own subcommands: `clamui help`.
+
+## Progress
+
+With several targets, **Target i/n** shows which one is running; the file counter keeps counting across targets. Flatpak scans estimate file counts on the host first. When an estimate is unavailable or exceeded, progress turns approximate or indeterminate and the scan continues.
 
 ## Results and detections
 
-ClamUI displays clean, infected, error, or cancelled results with a file path and ClamAV detection name. A cancelled scan keeps the partial result collected before cancellation. Severity badges are guidance derived from detection names, not proof of actual malware behavior. Treat critical/high detections urgently; for uncertain, low, or heuristic detections, quarantine first and investigate.
+The result page leads with a verdict banner: clean, threats found, error, or cancelled. A cancelled scan keeps the partial result. Each detection shows its path and ClamAV signature name.
 
-**Quarantine** copies the file to owner-only storage, hashes it with SHA-256, and verifies that hash when restoring. It is safer than deleting immediately. See [quarantine](/docs/guides/quarantine/).
+:::caution
+Severity badges are derived from the signature name. They are a hint, not proof. Quarantine anything uncertain, then investigate.
+:::
 
-Open **Scan Details** for an expanded result view. Choose **Copy** to place the displayed details on the clipboard.
-
-The **Scan Details** dialog keeps focus inside it: use `Tab` and `Shift+Tab` to move between **Copy** and **Close**. `Escape` closes it and returns focus to its **Fullscreen** opener.
-
-When notifications are enabled and permitted by the desktop, a completed scan sends a native notification. Use its **Show Scan** action to return to the scan results.
+- **Quarantine** moves the file to owner-only storage and records its SHA-256. See [quarantine](/docs/guides/quarantine/).
+- **Scan details** (**Fullscreen**) shows the full output; **Copy** puts it on the clipboard. `Escape` closes it.
+- With notifications on, a finished scan sends a desktop notification. **Show Scan** returns to the result.
 
 ## Test with EICAR
 
-Use the built-in **EICAR Test** button after installation. It creates a harmless, standard detection test; delete or quarantine the resulting EICAR item when finished. Do not test with real malware.
+Click **Run EICAR Test** after installing. It scans the harmless [EICAR test file](https://www.eicar.org/download-anti-malware-testfile/) and should report one detection. Never test with real malware.
 
 ## Removable and network storage
 
-Enable **Preferences → Device Scan** to scan `removable`, `external`, and optionally `network` mounts. Set a maximum size (`0` means unlimited), a post-mount delay, notifications, optional auto-quarantine, and battery skipping. Review targets and results before opening files; never disconnect a device during its scan.
+**Preferences → Device Scan** scans new mounts automatically.
+
+| Option | Default |
+| --- | --- |
+| Device types | `removable`, `external` (optional: `network`, `internal`) |
+| Max device size | 32 GB (`0` = no limit) |
+| Delay after mount | 3 seconds |
+| Notify | on |
+| Auto-quarantine | off |
+| Skip on battery | on |
+
+Do not disconnect a device during its scan.
 
 ## Speed and safety
 
-A daemon keeps signatures in memory and is better for repeated scans. Exclusions can reduce work, but never exclude the whole target, Downloads, or documents just to make a scan finish faster. Archive limits protect against resource-exhaustion archives; configure them in [Configuration](/docs/reference/configuration/).
+- A running daemon keeps signatures in memory: repeat scans start immediately. See [scan backends](/docs/reference/scan-backends/).
+- Exclusions save time, but never exclude a whole target, Downloads, or documents.
+- Keep [archive limits](/docs/reference/configuration/#host-clamav-settings) finite.

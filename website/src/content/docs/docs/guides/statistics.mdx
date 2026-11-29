@@ -1,0 +1,27 @@
+---
+title: Read statistics
+description: Understand protection status, scan trends, and quick actions.
+---
+
+Open **Statistics** (`Ctrl+7`) for scan counts, detections, files scanned, average duration, and an activity chart. Pick **Day**, **Week**, **Month**, or **All Time**. Click **Refresh** after new scans; the view does not update itself.
+
+## Protection status
+
+The status is based on **when you last scanned**, not on real-time protection.
+
+| Status | Meaning |
+| --- | --- |
+| **Protected** | Last scan within 7 days |
+| **At Risk** | Last scan 7 to 30 days ago |
+| **Unprotected** | No scan, or last scan more than 30 days ago |
+| **Unknown** | ClamUI cannot tell, or ClamAV is unavailable |
+
+Updating definitions alone does not change the status. A [scheduled scan](/docs/guides/scheduling/) keeps it green.
+
+## Read the trends
+
+- More files scanned usually means larger targets.
+- More detections deserve a look in [Logs](/docs/guides/history/): the count says nothing about severity.
+- Gaps in the scan bars can mean skipped scheduled scans.
+
+**Quick Actions** only navigate (Quick Scan, logs, database update); they change nothing on their own. For an at-a-glance view of scanner and database state, use the **Dashboard** (`Ctrl+1`).

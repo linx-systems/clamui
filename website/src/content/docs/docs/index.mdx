@@ -1,0 +1,47 @@
+---
+title: ClamUI documentation
+description: Install ClamUI, run your first scan, and fix common problems.
+---
+
+import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+
+ClamUI is a Linux desktop app for [ClamAV](https://www.clamav.net/). ClamAV does the scanning; ClamUI gives it a window, profiles, schedules, quarantine, and a security audit. The current release is **[v0.6.1](https://github.com/linx-systems/clamui/releases/tag/v0.6.1)**.
+
+<Aside>
+ClamUI never bundles ClamAV. Every package format needs host `clamscan` and `freshclam`. See [required host software](/docs/installation/#install-clamav-on-the-host).
+</Aside>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Install" href="/docs/installation/" description="Flathub, Debian packages, AppImage, or source, plus host ClamAV." />
+  <LinkCard title="First scan" href="/docs/getting-started/" description="Update definitions, scan, and handle a detection." />
+  <LinkCard title="Troubleshooting" href="/docs/troubleshooting/" description="Blank window, daemon, helper, tray, and scan problems." />
+  <LinkCard title="FAQ" href="/docs/guides/faq/" description="False positives, scan frequency, external drives." />
+</CardGrid>
+
+## Use ClamUI
+
+<CardGrid>
+  <LinkCard title="Scan files and folders" href="/docs/guides/scanning/" />
+  <LinkCard title="Scan profiles" href="/docs/guides/profiles/" />
+  <LinkCard title="Quarantine" href="/docs/guides/quarantine/" />
+  <LinkCard title="Scheduled scans" href="/docs/guides/scheduling/" />
+  <LinkCard title="Preferences" href="/docs/guides/settings/" />
+  <LinkCard title="Security audit and network" href="/docs/guides/security-audit/" />
+</CardGrid>
+
+## Reference
+
+- [Configuration files and keys](/docs/reference/configuration/)
+- [Scan backends: Auto, Daemon, Clamscan](/docs/reference/scan-backends/)
+- [Release notes](/docs/reference/release-notes/) and [changelog](/docs/reference/changelog/)
+
+## Contribute
+
+- [Development and packaging](/docs/contributing/development/)
+- [Translate ClamUI](/docs/contributing/translating/)
+- [Verify release packages](/docs/contributing/signing/)
+- [Architecture](/docs/contributing/architecture/)
+
+Found a bug? [Open an issue](https://github.com/linx-systems/clamui/issues/new/choose). Found a vulnerability? Use the [security policy](/docs/contributing/security/) instead.
