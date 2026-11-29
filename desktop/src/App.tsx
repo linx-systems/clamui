@@ -50,6 +50,10 @@ import Scan from "./pages/Scan";
 import Statistics from "./pages/Statistics";
 import { useHeaderbarDrag, WindowControls } from "./WindowControls";
 
+function reportWindowError(error: unknown): void {
+  notify(error instanceof Error ? error.message : String(error), "error");
+}
+
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
 type Toast = ToastRequest & { id: number; pending?: boolean };
 type StartupInfo = { version: string; trayAvailable: boolean };
@@ -922,7 +926,7 @@ export default function App(): ReactNode {
   useEffect(() => {
     setContentScrolled((pageScrollRef.current?.scrollTop ?? 0) > 0);
   }, [activePage]);
-  const onHeaderbarMouseDown = useHeaderbarDrag(systemTitlebar === false);
+  const onHeaderbarMouseDown = useHeaderbarDrag(systemTitlebar === false, reportWindowError);
 
   const catalog = activeCatalog();
   const translatorCredits = aboutCredits?.translator_credits?.trim();
@@ -1012,7 +1016,7 @@ export default function App(): ReactNode {
             </button>
           </div>
         ) : null}
-        {systemTitlebar === false ? <WindowControls /> : null}
+        {systemTitlebar === false ? <WindowControls onError={reportWindowError} /> : null}
       </header>
         <aside className="sidebar" aria-label={_("Main navigation")}>
           <div className="brand" aria-label="ClamUI"><img className="brand-mark" src={clamuiLogo} alt="" aria-hidden="true" /><span className="brand-name">ClamUI</span></div>

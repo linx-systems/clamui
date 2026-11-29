@@ -6209,11 +6209,11 @@ msgstr "Quét toàn diện toàn hệ thống, bao gồm mọi thư mục có th
 msgid "Scan of the user's home directory and personal files"
 msgstr "Quét thư mục cá nhân và các tệp riêng của người dùng"
 
-#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
 msgid "Minimize"
 msgstr "Thu nhỏ"
 
-#: desktop/src/WindowControls.tsx:87
+#: desktop/src/WindowControls.tsx:85
 msgid "Maximize"
 msgstr "Phóng to"
 

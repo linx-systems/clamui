@@ -6360,11 +6360,11 @@ msgstr "Umfassender systemweiter Scan aller zugänglichen Verzeichnisse"
 msgid "Scan of the user's home directory and personal files"
 msgstr "Scan des Home-Verzeichnisses und persönlicher Dateien"
 
-#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
 msgid "Minimize"
 msgstr "Minimieren"
 
-#: desktop/src/WindowControls.tsx:87
+#: desktop/src/WindowControls.tsx:85
 msgid "Maximize"
 msgstr "Maximieren"
 

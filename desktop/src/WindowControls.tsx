@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
-import { notify } from "./api";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
 
-function reportFailure(error: unknown) {
-  notify(error instanceof Error ? error.message : String(error), "error");
-}
+/** Receives failures from window calls, so the caller decides how to report them. */
+export type WindowErrorHandler = (error: unknown) => void;
 
 const DRAG_THRESHOLD_PX = 4;
 const INTERACTIVE_SELECTOR = "button, a, input, select, textarea, label, [role='menu'], [role='menuitem'], [contenteditable='true']";
@@ -24,13 +22,13 @@ export function isHeaderbarDragTarget(target: EventTarget | null): boolean {
  * drag. The drag only starts after the pointer moves, so the window manager
  * does not grab the pointer between the two clicks of a double-click.
  */
-export function useHeaderbarDrag(enabled: boolean) {
+export function useHeaderbarDrag(enabled: boolean, onError: WindowErrorHandler) {
   return useCallback((event: ReactMouseEvent<HTMLElement>) => {
     if (!enabled || event.button !== 0 || !isHeaderbarDragTarget(event.target)) return;
     event.preventDefault();
     const appWindow = getCurrentWindow();
     if (event.detail === 2) {
-      void appWindow.toggleMaximize().catch(reportFailure);
+      void appWindow.toggleMaximize().catch(onError);
       return;
     }
     if (event.detail !== 1) return;
@@ -44,11 +42,11 @@ export function useHeaderbarDrag(enabled: boolean) {
       if ((move.buttons & 1) === 0) return stop(); // released outside the window
       if (Math.abs(move.screenX - startX) < DRAG_THRESHOLD_PX && Math.abs(move.screenY - startY) < DRAG_THRESHOLD_PX) return;
       stop();
-      void appWindow.startDragging().catch(reportFailure);
+      void appWindow.startDragging().catch(onError);
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", stop);
-  }, [enabled]);
+  }, [enabled, onError]);
 }
 
 /**
@@ -57,7 +55,7 @@ export function useHeaderbarDrag(enabled: boolean) {
  * regular window close request, so the close dialog and the tray behavior stay
  * exactly as with the native title bar.
  */
-export function WindowControls() {
+export function WindowControls({ onError }: { onError: WindowErrorHandler }) {
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
@@ -93,7 +91,7 @@ export function WindowControls() {
         type="button"
         aria-label={_("Minimize")}
         title={_("Minimize")}
-        onClick={() => void getCurrentWindow().minimize().catch(reportFailure)}
+        onClick={() => void getCurrentWindow().minimize().catch(onError)}
       >
         <Icon name="window-minimize" />
       </button>
@@ -102,7 +100,7 @@ export function WindowControls() {
         type="button"
         aria-label={maximizeLabel}
         title={maximizeLabel}
-        onClick={() => void getCurrentWindow().toggleMaximize().catch(reportFailure)}
+        onClick={() => void getCurrentWindow().toggleMaximize().catch(onError)}
       >
         <Icon name={maximized ? "window-restore" : "window-maximize"} />
       </button>
@@ -111,7 +109,7 @@ export function WindowControls() {
         type="button"
         aria-label={_("Close")}
         title={_("Close")}
-        onClick={() => void getCurrentWindow().close().catch(reportFailure)}
+        onClick={() => void getCurrentWindow().close().catch(onError)}
       >
         <Icon name="window-close" />
       </button>

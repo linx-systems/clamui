@@ -6009,11 +6009,11 @@ msgstr "对系统中所有可访问的目录进行全面扫描"
 msgid "Scan of the user's home directory and personal files"
 msgstr "扫描用户主目录和个人文件"
 
-#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
 msgid "Minimize"
 msgstr "最小化"
 
-#: desktop/src/WindowControls.tsx:87
+#: desktop/src/WindowControls.tsx:85
 msgid "Maximize"
 msgstr "最大化"
 
