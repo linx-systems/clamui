@@ -2415,10 +2415,6 @@ msgstr "Rendszer vizsgálata (gyors vizsgálat)"
 msgid "Menu"
 msgstr "Menü"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Alkalmazásmenü"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "Névjegy"

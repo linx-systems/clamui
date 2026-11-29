@@ -23,7 +23,6 @@ const paths = {
   grip: "M9 6h.01 M15 6h.01 M9 12h.01 M15 12h.01 M9 18h.01 M15 18h.01",
   "external-link": "M14 3h7v7 M21 3l-9 9 M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6",
   settings: "M9 3h6l1 4 4 1v8l-4 1-1 4H9l-1-4-4-1V8l4-1z M9 12a3 3 0 1 0 6 0 3 3 0 0 0-6 0",
-  menu: "M4 6h16 M4 12h16 M4 18h16",
   back: "m14 5-7 7 7 7 M7 12h14",
   refresh: "M20 7v5h-5 M4 17v-5h5 M5 8a8 8 0 0 1 13-3l2 3 M4 16l2 3a8 8 0 0 0 13-3",
   copy: "M8 8h13v13H8z M16 8V3H3v13h5",

@@ -2351,10 +2351,6 @@ msgstr "Scan System (Quick Scan)"
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Application menu"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "About"

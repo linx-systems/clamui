@@ -2405,10 +2405,6 @@ msgstr "Verificar sistema (verificação rápida)"
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Menu do aplicativo"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "Sobre"

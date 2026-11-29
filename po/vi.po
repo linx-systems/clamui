@@ -2377,10 +2377,6 @@ msgstr "Quét hệ thống (quét nhanh)"
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Menu ứng dụng"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "Giới thiệu"

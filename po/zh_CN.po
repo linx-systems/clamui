@@ -2268,10 +2268,6 @@ msgstr "扫描系统（快速扫描）"
 msgid "Menu"
 msgstr "菜单"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "应用程序菜单"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "关于"
