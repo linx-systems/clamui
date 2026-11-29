@@ -1,0 +1,6 @@
+/scan/eicar: Eicar-Test-Signature FOUND
+/root/locked: Failed to open file ERROR
+
+----------- SCAN SUMMARY -----------
+Infected files: 1
+Total errors: 1

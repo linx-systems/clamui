@@ -257,6 +257,15 @@ impl ConfigDocument {
     }
 }
 
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn fuzz_config_round_trip(bytes: &[u8]) {
+    let document = ConfigDocument::parse(bytes);
+    let reparsed = ConfigDocument::parse(document.serialize().as_bytes());
+    assert_eq!(document.values, reparsed.values);
+    assert_eq!(document.key_order, reparsed.key_order);
+}
+
 #[derive(Debug)]
 struct Proposal {
     kind: ConfigKind,

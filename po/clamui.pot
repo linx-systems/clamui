@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-27 21:49+0100\n"
+"POT-Creation-Date: 2026-11-28 22:46+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1248,97 +1248,97 @@ msgstr[1] ""
 msgid "Usage: clamui install-privileged-helper"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:333 crates/clamui-core/src/config.rs:352
+#: crates/clamui-core/src/config.rs:342 crates/clamui-core/src/config.rs:361
 msgid "Configuration file not found"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:417
+#: crates/clamui-core/src/config.rs:426
 msgid "Invalid scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:476 crates/clamui-core/src/config.rs:534
+#: crates/clamui-core/src/config.rs:485 crates/clamui-core/src/config.rs:543
 msgid "Not attempted because an earlier direct configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:514
+#: crates/clamui-core/src/config.rs:523
 msgid "Protected configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:589
+#: crates/clamui-core/src/config.rs:598
 msgid "Cannot save configuration paths: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:619 crates/clamui-core/src/config.rs:653
+#: crates/clamui-core/src/config.rs:628 crates/clamui-core/src/config.rs:662
 msgid "Cannot save scheduled scan preferences: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:632 crates/clamui-core/src/config.rs:641
+#: crates/clamui-core/src/config.rs:641 crates/clamui-core/src/config.rs:650
 msgid "Failed to apply scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:715
+#: crates/clamui-core/src/config.rs:724
 msgid "Configuration path appears more than once: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:723
+#: crates/clamui-core/src/config.rs:732
 msgid "Configuration kinds sharing {setting} must use the same path"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:734
+#: crates/clamui-core/src/config.rs:743
 msgid "Cannot prepare {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:824
+#: crates/clamui-core/src/config.rs:833
 msgid "Cannot read {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:834
+#: crates/clamui-core/src/config.rs:843
 msgid "Configuration is not a regular file: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:840
+#: crates/clamui-core/src/config.rs:849
 msgid "Cannot create {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:849
+#: crates/clamui-core/src/config.rs:858
 msgid "Cannot write {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:948
+#: crates/clamui-core/src/config.rs:957
 msgid ""
 "On-Access scanning requires at least one loop-prevention exclusion: Exclude "
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:973
+#: crates/clamui-core/src/config.rs:982
 msgid "{key}: invalid boolean value: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1002
+#: crates/clamui-core/src/config.rs:1011
 msgid "{key}: value {value} is below minimum {minimum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1010
+#: crates/clamui-core/src/config.rs:1019
 msgid "{key}: value {value} exceeds maximum {maximum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1019
+#: crates/clamui-core/src/config.rs:1028
 msgid "{key}: not a valid integer: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1028
+#: crates/clamui-core/src/config.rs:1037
 msgid "{key}: size must start with a number: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1045
+#: crates/clamui-core/src/config.rs:1054
 msgid "{key}: path cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1060
+#: crates/clamui-core/src/config.rs:1069
 msgid "{key}: string value cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1071
+#: crates/clamui-core/src/config.rs:1080
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr ""
 
