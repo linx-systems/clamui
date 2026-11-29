@@ -46,6 +46,10 @@ Verify downloads with the [package-signing guide](https://clamui.com/docs/contri
 - [Troubleshooting](https://clamui.com/docs/troubleshooting/)
 - [Development and packaging](https://clamui.com/docs/contributing/development/) · [Contributing](CONTRIBUTING.md)
 
+## Community
+
+Questions, ideas, or just want to chat? Join the [Linx Systems Discord](https://discord.gg/TT4zvgksZC). Bugs and feature requests still go to [GitHub Issues](https://github.com/linx-systems/clamui/issues).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
