@@ -18,7 +18,7 @@ clamui /path/to/file /path/to/folder
 flatpak run io.github.linx_systems.ClamUI /path/to/file /path/to/folder
 ```
 
-Headless use is available through `clamui scan`; run `clamui scan --help` for the current options. Its standard ClamAV exit codes are `0` clean, `1` infected, and `2` error. Most ClamUI subcommands accept `--json` for scripts.
+For headless scans, run `clamui scan /path/to/target`. See the [command-line reference](/docs/reference/cli/) for scan options and how to open scan targets in the graphical interface. Headless scans return `0` for clean, `1` for infected, or `2` for error. Most ClamUI subcommands accept `--json` for scripts.
 
 ## Select the right scan
 

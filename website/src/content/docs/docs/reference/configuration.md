@@ -40,8 +40,8 @@ jq '{scan_backend, language, schedule_frequency}' ~/.config/clamui/settings.json
 | --- | --- | --- |
 | `language` | `"auto"` | `auto` or `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, `zh_CN`. Unsupported locales fall back to English. |
 | `notifications_enabled` | `true` | Desktop notifications |
-| `minimize_to_tray` / `start_minimized` | `false` | Optional tray behavior |
-| `close_behavior` | `null` | `unset`, `minimize`, `quit`, or `ask` |
+| `start_minimized` | `false` | Start hidden when a tray is available and no scan target was passed |
+| `close_behavior` | `null` | What happens when the window closes: `minimize`, `quit`, or `ask` |
 | `show_live_progress` | `true` | Detailed scan progress |
 | `quarantine_directory` | `""` | Override for quarantined payloads |
 

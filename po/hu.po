@@ -817,6 +817,19 @@ msgstr "  clamui                   A grafikus felület indítása"
 msgid "  clamui <command> [args]   Run a CLI command\n"
 msgstr "  clamui <command> [args]   Egy CLI-parancs futtatása\n"
 
+#. Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
+#: crates/clamui-core/src/cli.rs:169
+msgid ""
+"  clamui --open <path>...  Open paths in the graphical interface\n"
+"  clamui -- <path>...      Same as --open\n"
+msgstr ""
+"  clamui --open <path>...  Útvonalak megnyitása a grafikus felületen\n"
+"  clamui -- <path>...      Azonos a --open kapcsolóval\n"
+
+#: crates/clamui-core/src/cli.rs:176
+msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow."
+msgstr "Az aktuális könyvtárban létező fájl vagy mappa csak akkor élvez elsőbbséget az azonos nevű alparanccsal szemben, ha nem követi további argumentum."
+
 #: crates/clamui-core/src/cli.rs:163
 msgid "Commands:"
 msgstr "Parancsok:"

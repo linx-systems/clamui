@@ -762,12 +762,12 @@ struct Targets {
 fn parse_startup_targets(args: &[String], cwd: &Path) -> Result<Targets, String> {
     let mut targets = Targets::default();
     let mut positional_only = false;
-    for argument in args {
+    for (index, argument) in args.iter().enumerate() {
         if !positional_only && argument == "--virustotal" {
             targets.virustotal = true;
             continue;
         }
-        if !positional_only && argument == "--" {
+        if !positional_only && (argument == "--" || (index == 0 && argument == "--open")) {
             positional_only = true;
             continue;
         }
@@ -864,14 +864,24 @@ mod tests {
     }
 
     #[test]
-    fn startup_delimiter_preserves_flag_like_filenames() {
-        let parsed = parse_startup_targets(
-            &["--".into(), "--virustotal".into(), "--".into()],
-            Path::new("/owned"),
-        )
-        .unwrap();
-        assert!(!parsed.virustotal);
-        assert_eq!(parsed.paths, vec!["/owned/--virustotal", "/owned/--"]);
+    fn explicit_gui_paths_preserve_subcommand_and_flag_like_filenames() {
+        for marker in ["--open", "--"] {
+            let parsed = parse_startup_targets(
+                &[
+                    marker.into(),
+                    "scan".into(),
+                    "--virustotal".into(),
+                    "--".into(),
+                ],
+                Path::new("/owned"),
+            )
+            .unwrap();
+            assert!(!parsed.virustotal);
+            assert_eq!(
+                parsed.paths,
+                vec!["/owned/scan", "/owned/--virustotal", "/owned/--"]
+            );
+        }
     }
 
     #[test]
