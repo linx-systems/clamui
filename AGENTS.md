@@ -93,6 +93,18 @@ Preserve all seven `clamui` CLI subcommands, their flags, output schemas, stream
 
 Reuse existing gettext message IDs and plural behavior from `po/`/`po/LINGUAS`; active locales are `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, and `zh_CN`. All user-facing gettext calls need static literal arguments: choose conditional translated branches outside helpers, then interpolate after translation or plural selection. Use the existing plural API, never new `file(s)`-style pseudo-plurals. Write `—` (prose break), `–` (range), and `…` directly; do not use ASCII ` - ` or `--` as prose separators. For a literal containing a dash, range, quotation, markup, or quoted UI label/command/key/package/file literal, put a `// Translators:` comment immediately above that literal argument—not above a lone call opener. State whether a quoted UI label must match its label translation or whether a protected literal stays unchanged. See the published [translation guide](https://clamui.com/docs/contributing/translating/) for the detailed translator conventions. Do not add a Python runtime requirement to build or load catalogs.
 
+## Visual design
+
+The UI should look modern, calm, and consistent: a plain GNOME/libadwaita-style desktop app, not a web page. Normalize controls instead of letting each one look different.
+
+- **One look per control type.** Every select, text input, number field, button, and switch of the same kind shares height, radius, font weight, and spacing. Use the tokens in `desktop/src/styles.css` (`--bg`, `--surface`, `--control-bg`, `--control-border`, `--accent`, `--focus`, `--radius-control`, `--radius-group`, and the rest) and define new tokens there rather than hard-coding colors or sizes in components.
+- **No raw WebKitGTK chrome.** Style form controls with `appearance: none` and app-drawn affordances (CSS chevron for selects, app-drawn −/+ steppers instead of native spin buttons). Controls are 32px tall and show values in normal weight; reserve bold text for headings and labels that need emphasis.
+- **Flat surfaces.** Header and content share one surface; separate areas with spacing or a hairline that appears only when needed (for example when content scrolls under the header), not with stacked hard borders and contrasting bands.
+- **One focus system.** Text inputs and selects show an accent edge on `:focus`; buttons and other controls show a hugging ring only on `:focus-visible`. Rings must not overlap neighbors or be clipped by scroll containers. Dialogs opened with the mouse must not paint a focus ring on their first button. Keep focus visible for keyboard users and in `forced-colors` mode.
+- **Follow the system.** Support light and dark themes and the system accent color (`accentColor.ts`); never assume one fixed accent.
+- **Keep it simple.** Prefer removing redundant UI (duplicate menus, extra borders, decorative effects) over adding more. New UI should reuse existing components and patterns before introducing new ones.
+- **Show it.** PRs that change the UI include before/after screenshots in light and dark theme.
+
 ## Packaging and documentation
 
 Keep Flatpak builds for x86_64 and aarch64 on GNOME 51, the x86_64 AppImage, and architecture-specific Debian application and privileged-helper packages. Native Tauri packages require the system GTK 3 and WebKitGTK 4.1 runtime. Debian application and helper packages must have matching version and architecture. Use checked-in package scripts and manifests rather than copying packaging logic.
