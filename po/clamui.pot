@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-29 19:25+0100\n"
+"POT-Creation-Date: 2026-11-29 20:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2357,7 +2357,7 @@ msgid "Cancel Scan and Close"
 msgstr ""
 
 #: desktop/src/App.tsx:1117 desktop/src/ConfigurationRecovery.tsx:94
-#: desktop/src/HelperTrustErrorDialog.tsx:85 desktop/src/Modal.tsx:110
+#: desktop/src/HelperTrustErrorDialog.tsx:85 desktop/src/Modal.tsx:127
 #: desktop/src/pages/SettingsPreferences.tsx:275
 msgid "Close"
 msgstr ""
