@@ -111,6 +111,31 @@ pub fn interpret_daemon(
     )
 }
 
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn fuzz_scan_output(stdout: &[u8], stderr: &[u8], exit_code: i32) {
+    for backend in [
+        BackendEvidence::Clamscan,
+        BackendEvidence::Daemon { precounted: true },
+    ] {
+        let mut evidence = StreamEvidence::new(matches!(backend, BackendEvidence::Daemon { .. }));
+        // Preserve non-UTF-8 paths as the production stream reader does.
+        for (bytes, is_stdout) in [(stdout, true), (stderr, false)] {
+            for line in bytes.split(|byte| *byte == b'\n') {
+                evidence.observe(line, is_stdout, true);
+            }
+        }
+        let _ = evidence.finish(
+            backend,
+            "/scan",
+            String::from_utf8_lossy(stdout).into_owned(),
+            String::from_utf8_lossy(stderr).into_owned(),
+            exit_code,
+            (1, 0),
+        );
+    }
+}
+
 impl StreamEvidence {
     pub(crate) fn new(daemon: bool) -> Self {
         Self {

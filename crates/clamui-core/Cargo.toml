@@ -10,6 +10,9 @@ build = "build.rs"
 name = "clamui_core"
 path = "src/lib.rs"
 
+[features]
+fuzzing = []
+
 [dependencies]
 base64.workspace = true
 chrono.workspace = true

@@ -1,0 +1,36 @@
+[package]
+name = "clamui-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+clamui-core = { path = "../crates/clamui-core", features = ["fuzzing"] }
+libfuzzer-sys = "0.4"
+
+[workspace]
+resolver = "2"
+
+[[bin]]
+name = "scan_output"
+path = "fuzz_targets/scan_output.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "clamav_config"
+path = "fuzz_targets/clamav_config.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "freshclam_output"
+path = "fuzz_targets/freshclam_output.rs"
+test = false
+doc = false
+bench = false
