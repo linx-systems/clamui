@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-29 18:27+0100\n"
+"POT-Creation-Date: 2026-11-29 19:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1497,7 +1497,7 @@ msgid ""
 "installed and try again."
 msgstr ""
 
-#: crates/clamui-core/src/platform.rs:454
+#: crates/clamui-core/src/platform.rs:467
 msgid "Not running as Flatpak"
 msgstr ""
 
