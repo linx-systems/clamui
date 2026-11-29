@@ -1,0 +1,45 @@
+---
+title: Review logs and history
+description: Browse scan and update records, export them, and read daemon output.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Open **Logs** (`Ctrl+4`). It has two tabs: **Historical Logs** and **ClamAV Daemon**.
+
+## Historical logs
+
+Records are newest first: type, status, target, time, duration, summary, and full output. The first 100 load at once; **Load More** reveals 20 more, **Show All** the rest of the loaded set. Hover a status icon for its name.
+
+Select a record to **Copy** it or export it:
+
+| Export | Contains |
+| --- | --- |
+| **Export Text** | The selected record as text |
+| **Export CSV** | timestamp, type, status, path, summary, duration |
+| **Export JSON** | the CSV fields plus IDs and details |
+
+Exports and copies keep the raw timestamp, not the localized display date. Exporting all records covers the full history, not only the visible page.
+
+```bash title="History from the command line"
+clamui history
+clamui history --limit 50
+clamui history --type scan --json      # scan | update | virustotal
+```
+
+<Tabs syncKey="package">
+<TabItem label="Native">`~/.local/share/clamui/logs/`</TabItem>
+<TabItem label="Flatpak">`~/.var/app/io.github.linx_systems.ClamUI/data/clamui/logs/`</TabItem>
+</Tabs>
+
+## ClamAV daemon output
+
+The **ClamAV Daemon** tab shows live `clamd` log output from common `/var/log/clamav/` locations. **Start Live Updates** refreshes it every 3 seconds. An empty or denied log usually means `clamd` is not running, logs only to journald, or your account cannot read its log group:
+
+```bash title="Read clamd logs from journald"
+journalctl -u clamav-daemon -n 50    # Fedora: -u clamd@scan
+```
+
+<Aside type="danger">
+**Clear All** deletes the whole history permanently. Export records you need for incidents or audits first.
+</Aside>

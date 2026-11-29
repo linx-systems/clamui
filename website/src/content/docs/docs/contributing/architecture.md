@@ -30,9 +30,7 @@ flowchart TB
 
 ## Localization and credits
 
-`po/LINGUAS` names the ten shipped gettext catalogs: `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, and `zh_CN`. The Rust core supplies the selected catalog and its plural rule to the CLI, tray, and frontend; catalog extraction, loading, and packaging have no Python runtime dependency.
-
-The root [`AUTHORS`](https://github.com/linx-systems/clamui/blob/master/AUTHORS) file is the canonical contributor list. The Rust build embeds it so every package can render About contributor credits offline, in the file's exact order. About shows translator credits only when the active catalog contains genuine contributor names; the literal `translator-credits` message is not a credit.
+The core loads the gettext catalog listed in `po/LINGUAS` and passes it, with its plural rule, to the CLI, tray, and frontend. The About credits come from the embedded root `AUTHORS` file. Workflow: [translation](/docs/contributing/translating/).
 
 ## Request and event boundary
 
@@ -55,9 +53,14 @@ Important scan and update events include `scan-progress`, `scan-complete`, `upda
 
 ## Native tray
 
-The tray is an **in-process pure-Rust** SNI/DBusMenu implementation. It does not start a Python service, does not use a newline-delimited stdin/stdout protocol, and does not depend on `libdbusmenu` or a GTK tray binding.
+The tray is an **in-process pure-Rust** SNI/DBusMenu implementation: no Python service, no stdin/stdout protocol, no `libdbusmenu` or GTK tray binding.
 
-It publishes the standard StatusNotifierItem and DBusMenu endpoints when a watcher is available. Its menu preserves the live actions: show or hide the window, Quick Scan, Full Scan, saved-profile selection, database update, and Quit. Tray status follows normal/protected, warning, scanning, and threat states. In the normal protected state, the SNI payload carries the bundled official logo rather than asking the host icon theme to find it; that tray payload is separate from the main window's desktop association. If the desktop has no SNI watcher, ClamUI remains fully usable and does not hide a requested file/folder scan window.
+- It publishes the StatusNotifierItem and DBusMenu endpoints when a watcher is available.
+- Menu: show/hide window, Quick Scan, Full Scan, saved profiles, database update, Quit.
+- States: normal/protected, warning, scanning, threat. The protected state sends the bundled logo in the SNI payload instead of relying on the host icon theme.
+- Without an SNI watcher, ClamUI stays fully usable and never hides a requested scan window.
+
+User guide: [system tray](/docs/guides/tray/).
 
 GNOME normally needs [AppIndicator Support](https://extensions.gnome.org/extension/615/appindicator-support/) or another SNI watcher; KDE Plasma, Cinnamon, MATE, and Budgie commonly provide one.
 

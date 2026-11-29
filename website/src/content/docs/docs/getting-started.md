@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Update ClamAV, run a first scan, and handle its result.
+description: Launch ClamUI, update definitions, run a first scan, and handle a detection.
 ---
 
 ## 1. Launch ClamUI
@@ -23,26 +23,43 @@ clamui /path/to/file-or-folder
 
 ## 2. Update definitions
 
-Open the **Database** view and update definitions before scanning, or use host `freshclam`:
+Open **Database** and click update, or run host `freshclam`:
 
-```bash
+```bash title="Update ClamAV definitions"
 sudo freshclam
 ```
 
+:::note
+On Debian and Ubuntu the `clamav-freshclam` service already updates in the background. A manual `freshclam` then reports a locked log file. That is expected.
+:::
+
 ## 3. Run the first scan
 
-1. In **Scan**, choose **Quick Scan** (your `~/Downloads`) or add a file/folder. Dropping local files and folders into the window works too.
-2. Click **Start Scan**.
-3. Review the result. Exit code/result `0` is clean, `1` means a detection, and `2` is an error.
+1. Open **Scan** (`Ctrl+2`).
+2. Click **Quick Scan** to scan `~/Downloads`, or use **Add Files** / **Add Folders**. You can also drop files into the window.
+3. Click **Start Scan** and wait for the verdict banner.
+4. Click **Run EICAR Test** once to confirm detection works. [EICAR](https://www.eicar.org/download-anti-malware-testfile/) is a harmless test pattern.
 
-Use the built-in **EICAR Test** once after installation to confirm detection. EICAR is a harmless industry-standard test pattern, not malware.
+Exit codes match ClamAV: `0` clean, `1` threat found, `2` error.
 
 ## 4. If a threat is found
 
-Quarantine an unfamiliar or high-severity file first. It is reversible and ClamUI verifies its SHA-256 hash before restoration. Do **not** restore a file unless you have established that it is safe. See [quarantine](/docs/guides/quarantine/) and the [FAQ](/docs/guides/faq/) for false-positive handling.
+:::caution[Do not open the file]
+Quarantine first. It is reversible and ClamUI checks the SHA-256 hash before any restore. Restore only a confirmed false positive.
+:::
 
-## Main views and shortcuts
+Read [quarantine](/docs/guides/quarantine/) and [false positives](/docs/guides/faq/#are-false-positives-possible) next.
 
-The sidebar contains Dashboard, Scan, Database, Logs, Components, Quarantine, Statistics, Audit, and Preferences. `Ctrl+1` opens the Dashboard, `Ctrl+2` Scan, `Ctrl+3` Database, `Ctrl+4` Logs, `Ctrl+5` Components, `Ctrl+6` Quarantine, `Ctrl+7` Statistics, `Ctrl+8` Audit, and `Ctrl+,` Preferences. ClamUI opens on the Dashboard; choose scan profiles in the Scan view.
+## Views and shortcuts
 
-Next: [scan targets and results](/docs/guides/scanning/), [scan profiles](/docs/guides/profiles/), or [scheduled scans](/docs/guides/scheduling/).
+ClamUI opens on the **Dashboard**.
+
+| Shortcut | View | Shortcut | View |
+| --- | --- | --- | --- |
+| `Ctrl+1` | Dashboard | `Ctrl+6` | Quarantine |
+| `Ctrl+2` | Scan | `Ctrl+7` | Statistics |
+| `Ctrl+3` | Database | `Ctrl+8` | Audit |
+| `Ctrl+4` | Logs | `Ctrl+9` | Network |
+| `Ctrl+5` | Components | `Ctrl+,` | Preferences |
+
+Next: [scan targets and results](/docs/guides/scanning/), [profiles](/docs/guides/profiles/), [scheduled scans](/docs/guides/scheduling/).

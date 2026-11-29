@@ -1,0 +1,102 @@
+---
+title: Run the security audit
+description: Read the host-security overview, acknowledge reviewed warnings, inspect network sockets, and run optional deep scans.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Open **Audit** (`Ctrl+8`). The audit runs when you open it; **Refresh Audit** runs it again without administrator authentication.
+
+<Aside>
+The audit is advisory. It never installs packages, edits host configuration, enables services, or fixes findings. A passing result covers only the checks ClamUI could run, not the whole system.
+</Aside>
+
+## Overview
+
+The summary at the top reads **Protected** or **Action recommended**. It is based on the essential checks only:
+
+| Essential check | What it looks at |
+| --- | --- |
+| Virus database | Definition freshness |
+| ClamAV daemon | Whether `clamd` runs |
+| Firewall | A firewall that actually protects host input |
+
+Everything else sits under **Optional hardening**, collapsed by default: AppArmor/SELinux, automatic updates and pending reboot, fail2ban/CrowdSec, selected SSH settings, open ports, and application firewalls. Tick **Hide missing optional items** to hide optional entries that are not installed. Totals stay the same.
+
+Expand a row for details. **Learn more** opens the matching documentation in your browser.
+
+## Acknowledge a reviewed warning
+
+If you reviewed a warning and accept it, click **Acknowledge**. The check moves to the **Acknowledged** section and no longer counts toward **Protected**.
+
+- The acknowledgement holds only while the check result stays the same. If the result changes, the warning comes back.
+- Click **Revoke** in the **Acknowledged** section to undo it at any time.
+- Acknowledgements are stored in `audit_acknowledgements.json` in the ClamUI config directory. If that file is unreadable, the audit still runs.
+
+## Status meanings
+
+| Status | Meaning |
+| --- | --- |
+| Pass | Expected condition, nothing to act on |
+| Warning | Worth reviewing |
+| Fail | Needs attention |
+| Unknown | Could not be determined (missing tool, permission, timeout). Not proof of absence. |
+| Skipped | Not applicable, optional and not found, or not authorized |
+
+## Firewall checks
+
+The audit inventories UFW, firewalld, nftables, `iptables`/`ip6tables` (IPv4 and IPv6 separately), and the optional Gufw, Firewall Config, and [Plasma Firewall](https://github.com/KDE/plasma-firewall) front ends. A package, GUI, or enabled service alone does not count as protection. ClamUI shows no UFW warning while another firewall manager protects the system.
+
+Standard probes never ask for root. If UFW shows **Unknown**, **Check UFW with administrator access** reads `ufw status verbose` once through a polkit prompt. It changes no firewall settings, and **Refresh Audit** returns to the unprivileged audit.
+
+<details>
+<summary>What each firewall probe actually proves</summary>
+
+- **UFW:** only the explicit runtime state from `ufw status verbose` and its default incoming policy. Rule exceptions are qualified. See the [UFW manual](https://manpages.ubuntu.com/manpages/jammy/man8/ufw.8.html).
+- **firewalld:** a non-activating system-bus ownership query. A bus owner means firewalld is present, not that zones protect this host. ClamUI does not call `firewall-cmd` or firewalld methods, because those can trigger [interactive authorization](https://raw.githubusercontent.com/firewalld/firewalld/main/src/firewall/server/decorators.py).
+- **nftables:** only live, non-dormant filter base chains attached to `input`. See the [nftables manual](https://netfilter.org/projects/nftables/manpage.html).
+- **iptables:** each family's filter `INPUT` policy from `iptables-save` / `ip6tables-save` ([manual](https://man7.org/linux/man-pages/man8/iptables-save.8.html)). NAT, `FORWARD`, Docker rules, and named chains do not prove input protection.
+- UFW plus a firewalld bus owner may mean two managers run at once; it does not prove a rule conflict.
+</details>
+
+## Open ports
+
+Expand **Open Ports** for TCP listeners and bound UDP sockets: port, bind address, binding scope, and process name and PID when host permissions expose them. The count shows distinct port numbers, so the table can have more rows. A listening port does not mean it is reachable through the firewall or from the Internet.
+
+## Application firewalls
+
+Portmaster and OpenSnitch are reported separately. If Portmaster rejects a stored token, ClamUI clears it so you can authorize again.
+
+<details>
+<summary>OpenSnitch details</summary>
+
+- The daemon and the GUI have separate rows. A running service does not prove traffic is filtered, and a GUI can manage [remote nodes](https://github.com/evilsocket/opensnitch/wiki/Nodes) without a local daemon.
+- The audit checks both `opensnitch.service` (Debian packaging) and `opensnitchd.service` (upstream and NixOS). A manually started daemon is not detected.
+- On NixOS, `services.opensnitch.enable` enables the daemon; install the GUI separately ([upstream guide](https://github.com/evilsocket/opensnitch/wiki/Installation#nixos)).
+- **Open OpenSnitch** asks the host to launch `opensnitch-ui` (or its desktop entry through `gtk-launch`). Flatpak uses its existing host-launch permission. OpenSnitch may only show a tray icon, so no new window does not mean failure.
+</details>
+
+## Network connections
+
+**Network** (`Ctrl+9`) is a separate view, not part of the audit summary. It takes a snapshot of sockets when you open it or click **Refresh**, using the host [`ss`](https://manpages.ubuntu.com/manpages/jammy/man8/ss.8.html) tool from `iproute2`.
+
+- Filter with **All**, **Listening and bound**, or **Connections**; search by port, address, process name, or PID.
+- Each endpoint has a copy button. IPv6 addresses are copied in brackets with the port.
+- **Local address** and **Remote address** are socket ends. A snapshot cannot tell who started a connection, and shows no traffic, NAT mappings, or history.
+- Missing process info means the host did not expose it or the process exited, not that no process owned the socket.
+- Partial results keep valid rows and say when the socket limit was reached.
+
+<Aside type="caution" title="VirusTotal IP lookup">
+For a public IP, the VirusTotal icon opens its report in your browser after a confirmation that names the address. Only the IP is shared, never the port, process, or API key. Queried indicators enter VirusTotal's dataset ([VirusTotal docs](https://docs.virustotal.com/reference/ip-info)), so skip sensitive addresses. Private, special-purpose, scoped, and wildcard addresses are disabled, following the [IANA IPv4](https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml) and [IPv6](https://www.iana.org/assignments/iana-ipv6-special-registry/iana-ipv6-special-registry.xhtml) special registries.
+</Aside>
+
+## Deep scans
+
+[Lynis](https://cisofy.com/lynis/) and `chkrootkit` run only when you pick one explicitly. Install the tool first, expect an administrator prompt and several minutes of run time, and run them only on systems you are authorized to assess. A cancelled prompt reports **Skipped**.
+
+```bash title="Install the deep-scan tools"
+sudo apt install lynis chkrootkit       # Debian / Ubuntu
+sudo dnf install lynis chkrootkit       # Fedora
+```
+
+Back up configuration and read the upstream docs before acting on a recommendation.

@@ -1,0 +1,49 @@
+---
+title: Frequently asked questions
+description: Short answers on detections, false positives, performance, and external drives.
+---
+
+import { LinkCard } from '@astrojs/starlight/components';
+
+## Is ClamUI the antivirus engine?
+
+No. [ClamAV](https://www.clamav.net/) detects threats; ClamUI is the desktop interface. Every package needs host `clamscan` and `freshclam`. See [installation](/docs/installation/#install-clamav-on-the-host).
+
+## Does it run on Ubuntu 22.04 or Pop!_OS 22.04?
+
+Yes. Native release packages target an Ubuntu 22.04 glibc baseline, and the [Flatpak](/docs/installation/#flathub) works on any distro with Flatpak.
+
+## How often should I scan?
+
+A good default: Downloads daily, Home Folder weekly, a Full Scan after anything risky. Update definitions more often than you scan. Automate it with [scheduled scans](/docs/guides/scheduling/).
+
+## What do I do when a scan finds something?
+
+Do not open it. Quarantine it, check where it came from and its hash, then delete confirmed malware or restore a confirmed false positive. Severity badges are a hint, not a verdict. See [quarantine](/docs/guides/quarantine/).
+
+## Are false positives possible?
+
+Yes, especially for heuristic, packed, or admin tools.
+
+1. Update definitions and scan again.
+2. Search the exact signature name.
+3. Check the file's source and hash. Compare with other engines only if the file is safe to share.
+4. Keep it quarantined while you decide.
+
+<LinkCard title="Report a false positive to ClamAV" href="https://www.clamav.net/reports/fp" />
+
+## Will scans slow down my computer?
+
+They use CPU and disk. A running [daemon](/docs/reference/scan-backends/) avoids reloading definitions for each scan. Prefer targeted schedules and narrow exclusions over turning protection down.
+
+## Is quarantine safe?
+
+It isolates files in owner-only storage and checks the SHA-256 hash on restore. It is not a backup: deleting is permanent.
+
+## Can I scan USB, external, or network drives?
+
+Yes. Scan the mount point, or turn on [Device Scan](/docs/guides/scanning/#removable-and-network-storage). Do not unplug a drive during its scan.
+
+## Does ClamUI protect in real time?
+
+Only if you configure ClamAV's on-access scanner (`clamonacc`) under **Preferences → On-Access**. Otherwise ClamUI scans on demand and on schedule. See [ClamAV On-Access Scanning](https://docs.clamav.net/manual/OnAccess.html).

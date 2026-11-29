@@ -1,0 +1,49 @@
+---
+title: Use scan profiles
+description: Save targets and exclusions once and reuse them.
+---
+
+import { Steps, Aside } from '@astrojs/starlight/components';
+
+A profile is a saved set of targets, exclusions, and scan options. Pick one under **Scan Profile** on the Scan page, or click **Manage Profiles**.
+
+## Built-in profiles
+
+| Profile | Targets | Excludes |
+| --- | --- | --- |
+| **Quick Scan** | `~/Downloads` | |
+| **Full Scan** | `/` | `/proc`, `/sys`, `/dev`, `/run`, `/tmp`, `/var/cache`, `/var/tmp` |
+| **Home Folder** | `~` | `~/.cache`, `~/.local/share/Trash` |
+
+You can edit built-in profiles but not delete them. **Restore Defaults** resets only these three; your own profiles stay.
+
+## Create a profile
+
+<Steps>
+1. Click **Manage Profiles**, then **New Profile**.
+2. Enter a unique name (up to 50 characters).
+3. Add targets with **Add Files** / **Add Folders**. Paths may be absolute or start with `~`.
+4. Add exclusions only where needed: **Add Path** for a directory tree, **Add Pattern** for names such as `*.tmp`.
+5. Click **Save Profile**, then **Use this profile** to scan with it.
+</Steps>
+
+<Aside type="caution">
+If the exclusions cover every target, ClamUI warns you and the profile scans nothing.
+</Aside>
+
+Global exclusions in **Preferences → Exclusions** apply to every scan. Prefer profile exclusions for task-specific cases.
+
+## Import and export
+
+**Export** writes a profile as JSON; **Import** adds it with a new ID as a non-default profile. Exports can reveal user names and folder layout, so review them before sharing.
+
+```bash title="Profiles from the command line"
+clamui profile list
+clamui profile show "Full Scan"
+clamui profile export "Quick Scan" "$HOME/quick-scan.json"
+clamui profile import "$HOME/quick-scan.json"
+```
+
+The CLI takes the file path literally: a quoted `"~/x.json"` is not expanded. Use `$HOME` or an unquoted `~`.
+
+File format: [configuration reference](/docs/reference/configuration/#profilesjson).

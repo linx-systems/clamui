@@ -5,7 +5,7 @@ Priority: optional
 Architecture: ARCHITECTURE
 Depends: pkexec | policykit-1
 Replaces: clamui (<= VERSION)
-Maintainer: ClamUI Contributors <clamui@rooki.xyz>
+Maintainer: ClamUI Contributors <security@clamui.com>
 Homepage: https://github.com/linx-systems/clamui
 Description: Root-owned native pkexec helper and polkit policy for ClamUI
  Root-owned Rust helper (/usr/bin/clamui-apply-preferences) and the matching
