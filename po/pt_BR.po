@@ -6369,3 +6369,12 @@ msgstr ""
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Contagem estimada de arquivos excedida"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "O auxiliar com privilégios instalado não corresponde a esta versão do ClamUI."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "Versão instalada do auxiliar: {installed}. Versão esperada: {expected}."
+
+msgid "Update Helper"
+msgstr "Atualizar auxiliar"

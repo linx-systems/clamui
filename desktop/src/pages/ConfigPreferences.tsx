@@ -3,7 +3,7 @@ import { forwardRef, type ReactNode, useCallback, useEffect, useId, useImperativ
 import { notify, openExternal, openPaths, request } from "../api";
 import { cloneValues, isConfigDirty, mergeAuthorizedConfig, type ConfigDocument, type ConfigValues, valuesEqual } from "../configAuthorize";
 import { type ManualConfiguration, useConfigurationRecovery } from "../ConfigurationRecovery";
-import { isHelperTrustError } from "../helperTrustError";
+import { recheckHelperAfterSave } from "../helperTrustError";
 import { Icon } from "../Icon";
 import { _ } from "../i18n";
 import { addNewestFirst, moveEntry, parseListDraft } from "../pathList";
@@ -54,6 +54,7 @@ type Schedule = {
 type ApplyResult = {
   status: "applied" | "partially_applied" | "failed" | "no_changes";
   manual_configurations: readonly ManualConfiguration[];
+  privileged_write_failed?: boolean;
   durable_groups?: string[];
   failures?: Array<{ group: string; message: string; path?: string }>;
   configs?: Array<{ kind: ConfigKind; path: string; changed: boolean; written: boolean; error?: string }>;
@@ -736,9 +737,6 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
           .map((config) => ({ context: config.path, rawError: config.error })),
         ...(result.schedule?.error ? [{ context: "schedule", rawError: result.schedule.error }] : []),
       ];
-      const helperFailure = tone === "warning" || tone === "error"
-        ? diagnostics.find(({ rawError }) => isHelperTrustError(rawError))?.rawError
-        : undefined;
       const technicalDetails = diagnostics
         .map(({ context, rawError }) => `${context}: ${rawError}`)
         .filter((failure, index, allFailures) => allFailures.indexOf(failure) === index)
@@ -759,7 +757,12 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         const message = _("Some changes could not be applied.");
         setManualConfigurations(recoveryConfigurations);
         setReport({ tone, message, ...(technicalDetails ? { technicalDetails } : {}) });
-        if (helperFailure) {
+        const helperFailure = await recheckHelperAfterSave(
+          result.privileged_write_failed === true,
+          diagnostics.map(({ rawError }) => rawError),
+          () => request("privileged.status"),
+        );
+        if (isCurrentAttempt() && helperFailure) {
           helperFailed(helperFailure, recoveryConfigurations);
         }
       }

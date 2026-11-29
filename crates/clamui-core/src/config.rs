@@ -499,6 +499,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
         }
     }
 
+    let mut privileged_write_failed = false;
     if !direct_failed && !protected.is_empty() {
         let staged = protected
             .iter()
@@ -514,6 +515,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
                     if result.applied_paths.iter().any(|applied| applied == path) {
                         outcomes[index].written = true;
                     } else {
+                        privileged_write_failed = true;
                         let error = result
                             .failures
                             .iter()
@@ -528,6 +530,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
                 }
             }
             Err(error) => {
+                privileged_write_failed = true;
                 for index in protected {
                     outcomes[index].error = Some(error.clone());
                     failures.push(failure(
@@ -688,6 +691,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
 
     let mut response = json!({
         "status": status,
+        "privileged_write_failed": privileged_write_failed,
         "durable_groups": durable_groups,
         "failures": failures,
         "configs": outcomes.iter().map(ConfigOutcome::value).collect::<Vec<_>>(),

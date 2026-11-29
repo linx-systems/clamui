@@ -233,6 +233,8 @@ pub struct PrivilegedHelperStatus {
     pub state: String,
     pub package_name: String,
     pub version: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mismatched_installed_version: Option<String>,
     pub detail: Option<String>,
     pub installed: bool,
     pub installable: bool,
@@ -2492,61 +2494,95 @@ fn installed_deb_version_matches(expected: &str, installed: &str) -> bool {
         && bytes.all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'.' | b'~'))
 }
 
-fn installed_deb_package_identity_matches<'a>(
-    mut fields: impl Iterator<Item = &'a str>,
-    host_architecture: &str,
-) -> bool {
-    let version = env!("CARGO_PKG_VERSION");
-    fields.next() == Some("ii ")
-        && fields
-            .next()
-            .is_some_and(|installed| installed_deb_version_matches(version, installed))
-        && matches!(
-            fields.next(),
-            Some(architecture) if architecture == host_architecture || architecture == "all"
-        )
-        && fields.next().is_none()
+#[derive(Default)]
+struct InstalledPackageCheck {
+    matches: bool,
+    mismatched_version: Option<String>,
 }
 
-fn installed_version_matches(host_architecture: &str) -> AppResult<bool> {
-    let output = host_command(
-        "/usr/bin/dpkg-query",
-        &[
-            "--show",
-            "--showformat=${db:Status-Abbrev}\n${Version}\n${Architecture}\n",
-            HELPER_PACKAGE,
-        ],
-    )?;
-    let decoded = String::from_utf8_lossy(&output.stdout);
-    Ok(output.status.success()
-        && installed_deb_package_identity_matches(decoded.lines(), host_architecture))
+fn reported_package_version(version: &str) -> bool {
+    version.as_bytes().first().is_some_and(u8::is_ascii_digit)
+        && version.bytes().all(|byte| {
+            byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'+' | b'-' | b'~' | b':')
+        })
 }
 
-fn installed_rpm_version_matches(host_architecture: &str) -> AppResult<bool> {
-    let output = host_command(
-        "/usr/bin/rpm",
-        &[
-            "--query",
-            "--queryformat",
-            "%{NAME}\n%{EPOCHNUM}\n%{VERSION}\n%{RELEASE}\n%{ARCH}\n",
-            HELPER_PACKAGE,
-        ],
-    )?;
-    let decoded = String::from_utf8_lossy(&output.stdout);
-    let fields: Vec<_> = decoded.lines().collect();
-    Ok(output.status.success() && rpm_package_identity_matches(&fields, host_architecture))
+fn installed_deb_package_check(fields: &[&str], host_architecture: &str) -> InstalledPackageCheck {
+    let ["ii ", version, architecture] = fields else {
+        return InstalledPackageCheck::default();
+    };
+    if *architecture != host_architecture && *architecture != "all" {
+        return InstalledPackageCheck::default();
+    }
+    let matches = installed_deb_version_matches(env!("CARGO_PKG_VERSION"), version);
+    InstalledPackageCheck {
+        matches,
+        mismatched_version: (!matches && reported_package_version(version))
+            .then(|| (*version).to_owned()),
+    }
 }
 
-fn installed_backend_version_matches(
+fn installed_rpm_package_check(fields: &[&str], host_architecture: &str) -> InstalledPackageCheck {
+    let [HELPER_PACKAGE, epoch, version, release, architecture] = fields else {
+        return InstalledPackageCheck::default();
+    };
+    if *architecture != host_architecture {
+        return InstalledPackageCheck::default();
+    }
+    let matches = rpm_package_identity_matches(fields, host_architecture);
+    let mismatched_version = (!matches
+        && !epoch.is_empty()
+        && epoch.bytes().all(|byte| byte.is_ascii_digit())
+        && reported_package_version(version)
+        && reported_package_version(release))
+    .then(|| {
+        if *epoch == "0" {
+            format!("{version}-{release}")
+        } else {
+            format!("{epoch}:{version}-{release}")
+        }
+    });
+    InstalledPackageCheck {
+        matches,
+        mismatched_version,
+    }
+}
+
+fn installed_backend_package_check(
     backend: HelperBackend,
     host_architecture: &str,
-) -> AppResult<bool> {
-    match backend {
-        HelperBackend::Debian => installed_version_matches(host_architecture),
-        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
-            installed_rpm_version_matches(host_architecture)
-        }
+) -> AppResult<InstalledPackageCheck> {
+    let (program, args): (_, &[&str]) = match backend {
+        HelperBackend::Debian => (
+            "/usr/bin/dpkg-query",
+            &[
+                "--show",
+                "--showformat=${db:Status-Abbrev}\n${Version}\n${Architecture}\n",
+                HELPER_PACKAGE,
+            ],
+        ),
+        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => (
+            "/usr/bin/rpm",
+            &[
+                "--query",
+                "--queryformat",
+                "%{NAME}\n%{EPOCHNUM}\n%{VERSION}\n%{RELEASE}\n%{ARCH}\n",
+                HELPER_PACKAGE,
+            ],
+        ),
+    };
+    let output = host_command(program, args)?;
+    if !output.status.success() {
+        return Ok(InstalledPackageCheck::default());
     }
+    let decoded = String::from_utf8_lossy(&output.stdout);
+    let fields: Vec<_> = decoded.lines().collect();
+    Ok(match backend {
+        HelperBackend::Debian => installed_deb_package_check(&fields, host_architecture),
+        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
+            installed_rpm_package_check(&fields, host_architecture)
+        }
+    })
 }
 
 fn atomic_deployments_ready(deployments: &[Value]) -> bool {
@@ -2644,6 +2680,7 @@ fn unavailable_helper_status(
         },
         package_name: HELPER_PACKAGE.to_owned(),
         version,
+        mismatched_installed_version: None,
         detail: Some(detail),
         installed: false,
         installable: false,
@@ -2656,6 +2693,7 @@ fn installed_helper_status(version: String) -> PrivilegedHelperStatus {
         state: "installed".to_owned(),
         package_name: HELPER_PACKAGE.to_owned(),
         version,
+        mismatched_installed_version: None,
         detail: None,
         installed: true,
         installable: false,
@@ -2667,23 +2705,25 @@ fn trusted_helper_status(
     version: String,
     flatpak_host: bool,
     backend_installable: bool,
-    package_matches: AppResult<bool>,
+    package_check: AppResult<InstalledPackageCheck>,
 ) -> PrivilegedHelperStatus {
-    match package_matches {
-        Ok(true) => installed_helper_status(version),
-        Ok(false) if flatpak_host && backend_installable => PrivilegedHelperStatus {
+    match package_check {
+        Ok(check) if check.matches => installed_helper_status(version),
+        Ok(check) if flatpak_host && backend_installable => PrivilegedHelperStatus {
             state: "installable".to_owned(),
             package_name: HELPER_PACKAGE.to_owned(),
             version,
+            mismatched_installed_version: check.mismatched_version,
             detail: None,
             installed: false,
             installable: true,
             needs_onboarding: true,
         },
-        Ok(false) => PrivilegedHelperStatus {
+        Ok(check) => PrivilegedHelperStatus {
             state: "outdated".to_owned(),
             package_name: HELPER_PACKAGE.to_owned(),
             version,
+            mismatched_installed_version: check.mismatched_version,
             detail: Some(
                 "The host helper package version does not match this ClamUI version.".to_owned(),
             ),
@@ -2696,6 +2736,7 @@ fn trusted_helper_status(
             state: "unsupported".to_owned(),
             package_name: HELPER_PACKAGE.to_owned(),
             version,
+            mismatched_installed_version: None,
             detail: Some(
                 "The host helper was found, but its installed package version could not be verified."
                     .to_owned(),
@@ -2713,18 +2754,18 @@ pub fn status() -> PrivilegedHelperStatus {
     let backend = helper_backend();
     match trusted_helper_path() {
         Ok(_) => {
-            let package_matches = backend
+            let package_check = backend
                 .filter(|backend| backend_available(*backend))
                 .ok_or_else(|| "the host package manager is unavailable".to_owned())
                 .and_then(|backend| {
                     backend_architecture(backend).and_then(|architecture| {
-                        installed_backend_version_matches(backend, &architecture)
+                        installed_backend_package_check(backend, &architecture)
                     })
                 });
             let backend_installable = flatpak_host
-                && package_matches.as_ref().is_ok_and(|matches| !*matches)
+                && package_check.as_ref().is_ok_and(|check| !check.matches)
                 && backend.is_some_and(helper_backend_available);
-            trusted_helper_status(version, flatpak_host, backend_installable, package_matches)
+            trusted_helper_status(version, flatpak_host, backend_installable, package_check)
         }
         Err(detail) => {
             let state = if flatpak_host {
@@ -2737,6 +2778,7 @@ pub fn status() -> PrivilegedHelperStatus {
                     state: "installable".to_owned(),
                     package_name: HELPER_PACKAGE.to_owned(),
                     version,
+                    mismatched_installed_version: None,
                     detail: None,
                     installed: false,
                     installable: true,
@@ -3459,14 +3501,8 @@ mod installed_deb_package_tests {
     #[test]
     fn installed_debian_package_identity_accepts_native_and_all_architectures() {
         let version = app_version();
-        assert!(installed_deb_package_identity_matches(
-            ["ii ", version.as_str(), "amd64"].into_iter(),
-            "amd64"
-        ));
-        assert!(installed_deb_package_identity_matches(
-            ["ii ", version.as_str(), "all"].into_iter(),
-            "amd64"
-        ));
+        assert!(installed_deb_package_check(&["ii ", version.as_str(), "amd64"], "amd64").matches);
+        assert!(installed_deb_package_check(&["ii ", version.as_str(), "all"], "amd64").matches);
     }
 
     #[test]
@@ -3474,10 +3510,9 @@ mod installed_deb_package_tests {
         let version = app_version();
         for revision in ["1", "1ubuntu1", "1~noble1", "1+deb12u1", "1.2"] {
             let installed = format!("{version}-{revision}");
-            assert!(installed_deb_package_identity_matches(
-                ["ii ", installed.as_str(), "amd64"].into_iter(),
-                "amd64"
-            ));
+            assert!(
+                installed_deb_package_check(&["ii ", installed.as_str(), "amd64"], "amd64").matches
+            );
         }
     }
 
@@ -3506,26 +3541,21 @@ mod installed_deb_package_tests {
     #[test]
     fn installed_debian_package_identity_rejects_invalid_status_version_or_architecture() {
         let version = app_version();
-        assert!(!installed_deb_package_identity_matches(
-            ["ii ", "unexpected-version", "amd64"].into_iter(),
-            "amd64"
-        ));
-        assert!(!installed_deb_package_identity_matches(
-            ["ii ", version.as_str(), "aarch64"].into_iter(),
-            "amd64"
-        ));
-        assert!(!installed_deb_package_identity_matches(
-            ["rc ", version.as_str(), "amd64"].into_iter(),
-            "amd64"
-        ));
-        assert!(!installed_deb_package_identity_matches(
-            ["ii ", version.as_str()].into_iter(),
-            "amd64"
-        ));
-        assert!(!installed_deb_package_identity_matches(
-            ["ii ", version.as_str(), "amd64", "unexpected-field"].into_iter(),
-            "amd64"
-        ));
+        assert!(
+            !installed_deb_package_check(&["ii ", "unexpected-version", "amd64"], "amd64").matches
+        );
+        assert!(
+            !installed_deb_package_check(&["ii ", version.as_str(), "aarch64"], "amd64").matches
+        );
+        assert!(!installed_deb_package_check(&["rc ", version.as_str(), "amd64"], "amd64").matches);
+        assert!(!installed_deb_package_check(&["ii ", version.as_str()], "amd64").matches);
+        assert!(
+            !installed_deb_package_check(
+                &["ii ", version.as_str(), "amd64", "unexpected-field"],
+                "amd64"
+            )
+            .matches
+        );
     }
 }
 
@@ -3565,7 +3595,12 @@ mod helper_status_tests {
     #[test]
     fn known_native_helper_mismatch_remains_outdated() {
         assert_status(
-            trusted_helper_status("0.5.1".to_owned(), false, true, Ok(false)),
+            trusted_helper_status(
+                "0.5.1".to_owned(),
+                false,
+                true,
+                Ok(InstalledPackageCheck::default()),
+            ),
             "outdated",
             false,
             false,
@@ -3576,7 +3611,15 @@ mod helper_status_tests {
     #[test]
     fn verified_flatpak_helper_match_is_installed() {
         assert_status(
-            trusted_helper_status("0.5.1".to_owned(), true, true, Ok(true)),
+            trusted_helper_status(
+                "0.5.1".to_owned(),
+                true,
+                true,
+                Ok(InstalledPackageCheck {
+                    matches: true,
+                    mismatched_version: None,
+                }),
+            ),
             "installed",
             true,
             false,
@@ -3587,14 +3630,24 @@ mod helper_status_tests {
     #[test]
     fn flatpak_package_checks_remain_strict() {
         assert_status(
-            trusted_helper_status("0.5.1".to_owned(), true, true, Ok(false)),
+            trusted_helper_status(
+                "0.5.1".to_owned(),
+                true,
+                true,
+                Ok(InstalledPackageCheck::default()),
+            ),
             "installable",
             false,
             true,
             true,
         );
         assert_status(
-            trusted_helper_status("0.5.1".to_owned(), true, false, Ok(false)),
+            trusted_helper_status(
+                "0.5.1".to_owned(),
+                true,
+                false,
+                Ok(InstalledPackageCheck::default()),
+            ),
             "outdated",
             false,
             false,
@@ -3612,6 +3665,24 @@ mod helper_status_tests {
             false,
             true,
         );
+    }
+
+    #[test]
+    fn verified_package_mismatch_reports_the_installed_version() {
+        let expected = app_version();
+        let installed = format!("{expected}0");
+        let package = installed_deb_package_check(&["ii ", &installed, "amd64"], "amd64");
+        let status = trusted_helper_status(expected.clone(), true, true, Ok(package));
+        assert_eq!(status.version, expected);
+        assert_eq!(
+            status.mismatched_installed_version.as_deref(),
+            Some(installed.as_str())
+        );
+        assert!(status.installable);
+
+        let package = installed_deb_package_check(&["rc ", &installed, "amd64"], "amd64");
+        let status = trusted_helper_status(expected, true, true, Ok(package));
+        assert!(status.mismatched_installed_version.is_none());
     }
 
     #[test]
