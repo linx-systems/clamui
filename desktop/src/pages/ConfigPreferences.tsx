@@ -7,6 +7,7 @@ import { isHelperTrustError } from "../helperTrustError";
 import { Icon } from "../Icon";
 import { _ } from "../i18n";
 import { addNewestFirst, moveEntry, parseListDraft } from "../pathList";
+import { NumberStepper } from "../NumberStepper";
 import { type ConfigProposal, isDocumentPending, partitionByElevation, pendingProposals } from "../savePlan";
 
 type ConfigKind = ConfigDocument["kind"];
@@ -219,7 +220,7 @@ function NumberField({ label, field, value: currentValue, min, max, onChange, no
   const id = fieldId(field);
   return <label className="field field-control" htmlFor={id}>
     <span>{label}</span>
-    <input id={id} type="number" min={min} max={max} step="1" value={currentValue} onChange={(event) => onChange(Number(event.target.value))} />
+    <NumberStepper id={id} min={min} max={max} step="1" value={currentValue} onChange={(event) => onChange(Number(event.target.value))} />
     {note && <small className="muted">{note}</small>}
   </label>;
 }
