@@ -29,8 +29,8 @@ Then pick a package:
 | Your system | Get ClamUI |
 | --- | --- |
 | Most desktops | [Flathub](https://flathub.org/apps/io.github.linx_systems.ClamUI) |
-| Debian, Ubuntu, Mint, Pop!_OS | `.deb` app + helper pair from [v0.6.1](https://github.com/linx-systems/clamui/releases/tag/v0.6.1) |
-| Any distro | `ClamUI-0.6.1-x86_64.AppImage` from [v0.6.1](https://github.com/linx-systems/clamui/releases/tag/v0.6.1) |
+| Debian, Ubuntu, Mint, Pop!_OS | `.deb` app + helper pair from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
+| Any distro | `ClamUI-<version>-x86_64.AppImage` from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
 | Fedora | Flathub or AppImage, plus the helper RPM |
 
 ```bash

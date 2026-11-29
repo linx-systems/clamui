@@ -43,7 +43,7 @@ For a source build, install the [development prerequisites](/docs/contributing/d
 
 ## Blank window or Wayland `Error 71`
 
-A blank main window with a working tray has several possible causes ([#315](https://github.com/linx-systems/clamui/issues/315)). WebKitGTK's DMA-BUF path can also fail on some Wayland systems with `Error 71` ([#282](https://github.com/linx-systems/clamui/issues/282)). The v0.6.1 Flatpak forces shared-memory buffers to avoid both.
+A blank main window with a working tray has several possible causes ([#315](https://github.com/linx-systems/clamui/issues/315)). WebKitGTK's DMA-BUF path can also fail on some Wayland systems with `Error 71` ([#282](https://github.com/linx-systems/clamui/issues/282)). Since v0.6.1, the Flatpak forces shared-memory buffers to avoid both.
 
 <Steps>
 1. Quit ClamUI fully with **Quit** in the tray menu. Closing the window may leave it running.

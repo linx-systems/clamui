@@ -4,6 +4,7 @@ description: Install host ClamAV, then ClamUI from Flathub, Debian packages, App
 ---
 
 import { Tabs, TabItem, Steps, Aside, LinkCard } from '@astrojs/starlight/components';
+import Versioned from '../../../components/Versioned.astro';
 
 Installing takes two parts: **ClamAV on the host** and **ClamUI itself**. ClamUI never bundles the ClamAV engine or its definitions, whatever package you pick.
 
@@ -19,10 +20,14 @@ Installing takes two parts: **ClamAV on the host** and **ClamUI itself**. ClamUI
 | Snap (preview) | [Snap](#snap-preview) | amd64, arm64 |
 | Development | [Source](#source) | host |
 
-All downloads are on the [v0.6.1 release page](https://github.com/linx-systems/clamui/releases/tag/v0.6.1).
+<Versioned>
+
+All downloads are on the [v@VERSION@ release page](https://github.com/linx-systems/clamui/releases/tag/v@VERSION@).
+
+</Versioned>
 
 <Aside type="note" title="Flathub version">
-Flathub ships v0.6.1. Check what your remote offers:
+Flathub updates separately and can trail a GitHub release for a short time. Check what your remote offers:
 
 ```bash
 flatpak remote-info --user flathub io.github.linx_systems.ClamUI | grep Version
@@ -122,37 +127,49 @@ flatpak install --user "./clamui-${ARCH}.flatpak"
 
 Install the **application and helper pair** for the same version and architecture.
 
+<Versioned>
+
 <Steps>
-1. Download `clamui_0.6.1_<arch>.deb` and `clamui-privileged-helper_0.6.1_<arch>.deb` from the [release](https://github.com/linx-systems/clamui/releases/tag/v0.6.1).
+1. Download `clamui_@VERSION@_<arch>.deb` and `clamui-privileged-helper_@VERSION@_<arch>.deb` from the [release](https://github.com/linx-systems/clamui/releases/tag/v@VERSION@).
 2. [Verify](/docs/contributing/signing/#debian-packages) both packages.
 3. Install them together:
 
    ```bash
    DEB_ARCH="$(dpkg --print-architecture)"
-   sudo apt install "./clamui_0.6.1_${DEB_ARCH}.deb" \
-     "./clamui-privileged-helper_0.6.1_${DEB_ARCH}.deb"
+   sudo apt install "./clamui_@VERSION@_${DEB_ARCH}.deb" \
+     "./clamui-privileged-helper_@VERSION@_${DEB_ARCH}.deb"
    ```
 </Steps>
 
-The application package provides `clamui` and `clamui-scheduled-scan`. The helper package provides `/usr/bin/clamui-apply-preferences` and its polkit policy. Do not mix versions or architectures; a Debian revision such as `0.6.1-1` is accepted.
+The application package provides `clamui` and `clamui-scheduled-scan`. The helper package provides `/usr/bin/clamui-apply-preferences` and its polkit policy. Do not mix versions or architectures; a Debian revision such as `@VERSION@-1` is accepted.
+
+</Versioned>
 
 ## Fedora helper RPM
 
 Fedora has no ClamUI GUI RPM. Install ClamUI from [Flathub](#flathub) or as an [AppImage](#appimage), then add the helper RPM if you want to edit host ClamAV settings from **Preferences**.
 
-- Assets: `clamui-privileged-helper-0.6.1-1.x86_64.rpm` and `.aarch64.rpm`, each with a `.rpm.asc` signature.
+<Versioned>
+
+- Assets: `clamui-privileged-helper-@VERSION@-1.x86_64.rpm` and `.aarch64.rpm`, each with a `.rpm.asc` signature.
 - [Verify the RPM](/docs/contributing/signing/#fedora-rpm-packages) first.
 - **Workstation / Server:** the in-app offer installs it with DNF after you accept that the ClamUI key becomes trusted system-wide.
 - **Atomic (Silverblue, Kinoite):** the offer runs `rpm-ostree install --apply-live` for a missing helper, then refreshes polkit. It never imports a key or reboots. Repairs of an existing helper need [manual layering](/docs/troubleshooting/#privileged-helper-is-not-trusted).
 
+</Versioned>
+
 ## AppImage
 
+<Versioned>
+
 ```bash title="Run the AppImage"
-chmod +x ClamUI-0.6.1-x86_64.AppImage
-./ClamUI-0.6.1-x86_64.AppImage
+chmod +x ClamUI-@VERSION@-x86_64.AppImage
+./ClamUI-@VERSION@-x86_64.AppImage
 ```
 
-[Verify it](/docs/contributing/signing/#appimage) before running. `ClamUI-0.6.1-x86_64.AppImage.zsync` enables delta updates with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate).
+[Verify it](/docs/contributing/signing/#appimage) before running. `ClamUI-@VERSION@-x86_64.AppImage.zsync` enables delta updates with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate).
+
+</Versioned>
 
 ## Snap (preview)
 
@@ -212,8 +229,12 @@ After installing, click **Save** in the Preferences header to retry pending chan
 
 Release `.deb` and `.rpm` assets carry GitHub build provenance. With GitHub CLI 2.49 or newer:
 
+<Versioned>
+
 ```bash title="Check build provenance"
-gh attestation verify clamui_0.6.1_amd64.deb --repo linx-systems/clamui
+gh attestation verify clamui_@VERSION@_amd64.deb --repo linx-systems/clamui
 ```
+
+</Versioned>
 
 Full GPG and AppImage signature checks: [package signing](/docs/contributing/signing/).

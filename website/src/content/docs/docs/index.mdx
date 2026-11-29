@@ -4,8 +4,9 @@ description: Install ClamUI, run your first scan, and fix common problems.
 ---
 
 import { CardGrid, LinkCard, Aside } from '@astrojs/starlight/components';
+import Versioned from '../../../components/Versioned.astro';
 
-ClamUI is a Linux desktop app for [ClamAV](https://www.clamav.net/). ClamAV does the scanning; ClamUI gives it a window, profiles, schedules, quarantine, and a security audit. The current release is **[v0.6.1](https://github.com/linx-systems/clamui/releases/tag/v0.6.1)**.
+ClamUI is a Linux desktop app for [ClamAV](https://www.clamav.net/). ClamAV does the scanning; ClamUI gives it a window, profiles, schedules, quarantine, and a security audit. The current release is **<Versioned inline>[v@VERSION@](https://github.com/linx-systems/clamui/releases/tag/v@VERSION@)</Versioned>**.
 
 <Aside>
 ClamUI never bundles ClamAV. Every package format needs host `clamscan` and `freshclam`. See [required host software](/docs/installation/#install-clamav-on-the-host).

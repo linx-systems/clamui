@@ -4,6 +4,7 @@ description: Verify ClamUI release packages and maintain the signing workflow.
 ---
 
 import { Steps, Aside } from '@astrojs/starlight/components';
+import Versioned from '../../../../components/Versioned.astro';
 
 Download only from the [GitHub releases page](https://github.com/linx-systems/clamui/releases). If a check fails, do not install the package.
 
@@ -23,12 +24,16 @@ All GPG checks pin the ClamUI signing key fingerprint:
 
 ## Quick check: build provenance
 
-The v0.6.1 `.deb` and `.rpm` assets carry [GitHub artifact attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds). They prove the file was built by this repository's workflow. Needs [GitHub CLI](https://cli.github.com/) 2.49 or newer:
+Release `.deb` and `.rpm` assets carry [GitHub artifact attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds). They prove the file was built by this repository's workflow. Needs [GitHub CLI](https://cli.github.com/) 2.49 or newer:
+
+<Versioned>
 
 ```bash title="Check provenance"
-gh attestation verify clamui_0.6.1_amd64.deb --repo linx-systems/clamui
-gh attestation verify clamui-privileged-helper-0.6.1-1.x86_64.rpm --repo linx-systems/clamui
+gh attestation verify clamui_@VERSION@_amd64.deb --repo linx-systems/clamui
+gh attestation verify clamui-privileged-helper-@VERSION@-1.x86_64.rpm --repo linx-systems/clamui
 ```
+
+</Versioned>
 
 This complements the GPG checks below; it does not replace them.
 
@@ -44,10 +49,12 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 The release is an architecture-specific application and helper pair. Verify both:
 
+<Versioned>
+
 ```bash title="Verify the Debian pair"
 DEB_ARCH="$(dpkg --print-architecture)"
-APP="clamui_0.6.1_${DEB_ARCH}.deb"
-HELPER="clamui-privileged-helper_0.6.1_${DEB_ARCH}.deb"
+APP="clamui_@VERSION@_${DEB_ARCH}.deb"
+HELPER="clamui-privileged-helper_@VERSION@_${DEB_ARCH}.deb"
 test -f "$APP" && test -f "$HELPER"
 curl -fsSLo signing-key.asc https://raw.githubusercontent.com/linx-systems/clamui/master/signing-key.asc
 EXPECTED_FINGERPRINT=037273A518BE90BA6EA27B3CDEF2A3E473DE1E26
@@ -57,15 +64,19 @@ gpg --import signing-key.asc
 dpkg-sig --verify "$APP" "$HELPER"
 ```
 
+</Versioned>
+
 Success prints `GOODSIG` for the expected fingerprint. `BADSIG` means stop: install neither package. An `_gpgbuilder` member alone proves nothing.
 
 ## Fedora RPM packages
 
-Assets: `clamui-privileged-helper-0.6.1-1.x86_64.rpm` and `.aarch64.rpm`, each with a `.rpm.asc`. The RPM holds only the helper, not the GUI or ClamAV. This check uses a temporary GPG home and RPM database, so your trust stores stay untouched:
+<Versioned>
+
+Assets: `clamui-privileged-helper-@VERSION@-1.x86_64.rpm` and `.aarch64.rpm`, each with a `.rpm.asc`. The RPM holds only the helper, not the GUI or ClamAV. This check uses a temporary GPG home and RPM database, so your trust stores stay untouched:
 
 ```bash title="Verify the helper RPM in a throwaway keyring"
 set -euo pipefail
-VERSION=0.6.1
+VERSION=@VERSION@
 ARCH="$(rpm --eval '%{_arch}')"
 case "$ARCH" in x86_64|aarch64) ;; *) echo "Unsupported ClamUI helper RPM architecture: $ARCH" >&2; exit 1 ;; esac
 RPM="clamui-privileged-helper-${VERSION}-1.${ARCH}.rpm"
@@ -97,6 +108,8 @@ rpm --dbpath "$RPMDB" --define '_keyring rpmdb' --define '_pkgverify_level all' 
 test "$(rpm --query --package --queryformat '%{NAME} %{EPOCH}:%{VERSION}-%{RELEASE}.%{ARCH}' "$RPM")" = "clamui-privileged-helper 0:${VERSION}-1.${ARCH}"
 ```
 
+</Versioned>
+
 <details>
 <summary>Why not just <code>rpmkeys --checksig</code>?</summary>
 
@@ -125,7 +138,11 @@ Never use `--nogpgcheck`, turn off global signature checks, or substitute a repo
 
 ## AppImage
 
-The asset is `ClamUI-0.6.1-x86_64.AppImage` with `ClamUI-0.6.1-x86_64.AppImage.zsync`.
+<Versioned>
+
+The asset is `ClamUI-@VERSION@-x86_64.AppImage` with `ClamUI-@VERSION@-x86_64.AppImage.zsync`.
+
+</Versioned>
 
 <Aside type="caution">
 Do **not** run the AppImage with `--appimage-signature`: that executes the unverified file.
@@ -147,9 +164,11 @@ Do **not** run the AppImage with `--appimage-signature`: that executes the unver
 3. Run the check below. It never executes the AppImage, uses a private keyring and `/tmp` inside bubblewrap, and requires the line `Good signature from`. If your validator needs extra shared libraries, set `VALIDATOR_LIBRARY_PATH` to their directory first.
 </Steps>
 
+<Versioned>
+
 ```bash title="Verify the AppImage without running it"
 set -euo pipefail
-APPIMAGE="$(realpath ClamUI-0.6.1-x86_64.AppImage)"
+APPIMAGE="$(realpath ClamUI-@VERSION@-x86_64.AppImage)"
 VALIDATE="$(realpath build/src/validate)"
 VALIDATOR_LIBRARY_PATH="${VALIDATOR_LIBRARY_PATH:-}"
 EXPECTED_FINGERPRINT=037273A518BE90BA6EA27B3CDEF2A3E473DE1E26
@@ -193,6 +212,8 @@ bwrap --unshare-all --die-with-parent --new-session \
   "$VALIDATE" "$APPIMAGE" >"$VALIDATE_LOG" 2>&1
 LC_ALL=C grep -F 'Good signature from' "$VALIDATE_LOG" >/dev/null
 ```
+
+</Versioned>
 
 An exit code of 0 or the presence of a signature section alone is not verification.
 
