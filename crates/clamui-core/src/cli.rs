@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-use std::{fs, path::Path, time::Instant};
+use std::{ffi::OsStr, fs, path::Path, time::Instant};
 
 use crate::{
     common::{atomic_write, expand_path, sanitize_line},
@@ -14,23 +14,24 @@ macro_rules! tr {
     };
 }
 /// Returns whether arguments select the headless CLI route. `args` excludes argv0.
-pub fn is_cli(args: &[String]) -> bool {
-    matches!(
-        args.first().map(String::as_str),
+pub fn is_cli(args: &[impl AsRef<OsStr>]) -> bool {
+    is_cli_in(args, Path::new("."))
+}
+
+fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
+    match args.first().and_then(|argument| argument.as_ref().to_str()) {
+        Some("--help" | "-h" | "--version" | "-V") => true,
         Some(
-            "scan"
-                | "quarantine"
-                | "profile"
-                | "status"
-                | "history"
-                | "help"
-                | "install-privileged-helper"
-                | "--help"
-                | "-h"
-                | "--version"
-                | "-V"
-        )
-    )
+            command @ ("scan"
+            | "quarantine"
+            | "profile"
+            | "status"
+            | "history"
+            | "help"
+            | "install-privileged-helper"),
+        ) => args.len() > 1 || !cwd.join(command).exists(),
+        _ => false,
+    }
 }
 
 /// Runs the ClamUI headless CLI. `args` excludes argv0.
@@ -158,6 +159,21 @@ fn print_root_help(ctx: Option<&Context>) {
             ctx,
             // Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are command syntax.
             "  clamui <command> [args]   Run a CLI command\n"
+        )
+    );
+    println!(
+        "{}",
+        tr(
+            ctx,
+            // Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
+            "  clamui --open <path>...  Open paths in the graphical interface\n  clamui -- <path>...      Same as --open\n",
+        )
+    );
+    println!(
+        "{}\n",
+        tr(
+            ctx,
+            "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow.",
         )
     );
     println!("{}", tr(ctx, "Commands:"));
@@ -507,6 +523,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
         .unwrap_or(threats.len() as u64);
     let has_errors = scan_has_errors(&result);
     let cancelled = scan_is_cancelled(&result);
+    let infected = infected_count > 0 || scan_is_infected(&result);
 
     let quarantine_info = if quarantine && !threats.is_empty() {
         Some(quarantine_threats(ctx, &threats))
@@ -516,7 +533,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
 
     if json_output {
         let mut output = json!({
-            "status": if cancelled { "cancelled" } else if infected_count > 0 { "infected" } else if has_errors { "error" } else { "clean" },
+            "status": if cancelled { "cancelled" } else if infected { "infected" } else if has_errors { "error" } else { "clean" },
             "scanned_files": result["scanned_files"].as_u64().unwrap_or(0),
             "infected_count": infected_count,
             "duration_seconds": round_hundredths(duration),
@@ -550,12 +567,13 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
             &threats,
             quarantine_info.as_ref(),
             has_errors,
+            infected,
         );
     }
 
     if cancelled {
         130
-    } else if infected_count > 0 {
+    } else if infected {
         1
     } else if has_errors {
         2
@@ -637,6 +655,17 @@ fn collect_threats(result: &Value) -> Vec<Value> {
         .unwrap_or_default()
 }
 
+fn scan_is_infected(result: &Value) -> bool {
+    result["status"].as_str() == Some("infected")
+        || result["per_target_results"]
+            .as_array()
+            .is_some_and(|targets| {
+                targets
+                    .iter()
+                    .any(|target| target["status"].as_str() == Some("infected"))
+            })
+}
+
 fn scan_has_errors(result: &Value) -> bool {
     result["status"].as_str() == Some("error")
         || result["per_target_results"]
@@ -694,6 +723,7 @@ fn print_scan_text(
     threats: &[Value],
     quarantine_info: Option<&(u64, Vec<Value>)>,
     has_errors: bool,
+    infected: bool,
 ) {
     let count = result["scanned_files"].as_u64().unwrap_or(0);
     let count_display = count.to_string();
@@ -758,13 +788,21 @@ fn print_scan_text(
                 }
             }
         }
-    } else if has_errors {
-        println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
-        for error in scan_errors(result) {
-            println!("  {}", sanitize_line(&error));
-        }
     } else {
-        println!("{}", tr(Some(ctx), "No threats found."));
+        if infected {
+            println!("{}", tr(Some(ctx), "Threats Detected"));
+            if let Some(warning) = result["warning_message"].as_str() {
+                println!("{}", sanitize_line(warning));
+            }
+        }
+        if has_errors {
+            println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
+            for error in scan_errors(result) {
+                println!("  {}", sanitize_line(&error));
+            }
+        } else if !infected {
+            println!("{}", tr(Some(ctx), "No threats found."));
+        }
     }
 }
 
@@ -1799,4 +1837,31 @@ fn print_table(headers: &[String], rows: &[Vec<String>]) {
 
 fn round_hundredths(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
+}
+
+#[cfg(test)]
+mod routing_tests {
+    use super::*;
+
+    #[test]
+    fn existing_entry_takes_precedence_only_over_bare_subcommand() {
+        let cwd = tempfile::tempdir().unwrap();
+        assert!(is_cli_in(&["scan", "target"], cwd.path()));
+        fs::create_dir(cwd.path().join("scan")).unwrap();
+        assert!(!is_cli_in(&["scan"], cwd.path()));
+        assert!(is_cli_in(&["scan", "target"], cwd.path()));
+        fs::write(cwd.path().join("status"), "").unwrap();
+        assert!(!is_cli_in(&["status"], cwd.path()));
+        assert!(is_cli_in(&["status", "--json"], cwd.path()));
+    }
+
+    #[test]
+    fn gui_path_markers_never_select_cli() {
+        let cwd = tempfile::tempdir().unwrap();
+        for marker in ["--open", "--"] {
+            assert!(!is_cli_in(&[marker, "scan"], cwd.path()));
+        }
+        fs::write(cwd.path().join("--help"), "").unwrap();
+        assert!(is_cli_in(&["--help"], cwd.path()));
+    }
 }

@@ -1,0 +1,10 @@
+/scan/clean.txt: OK
+
+----------- SCAN SUMMARY -----------
+Known viruses: 3670721
+Engine version: 1.5.4
+Scanned directories: 0
+Scanned files: 1
+Infected files: 0
+Data scanned: 38 B
+Data read: 19 B (ratio 2.00:1)

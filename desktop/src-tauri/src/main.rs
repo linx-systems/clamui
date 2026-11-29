@@ -1,8 +1,12 @@
+mod accent_color;
+#[cfg(target_os = "linux")]
+mod clipboard;
 mod model;
 mod notifications;
 mod policy;
 mod runtime;
 mod scan_progress;
+mod startup_trace;
 mod tray;
 
 use clamui_core::common::path_to_wire;
@@ -38,26 +42,23 @@ fn main() {
 }
 
 fn route_main(executable: &Path, raw_args: &[OsString]) -> i32 {
-    if let Ok(args) = unicode_args(raw_args) {
-        if args
-            .first()
-            .is_some_and(|argument| argument == "--scheduled-scan")
-        {
-            return clamui_core::scheduler::run_scheduled(&args[1..]);
-        }
-        if clamui_core::cli::is_cli(&args) {
-            return clamui_core::cli::run(&args);
-        }
-        return run_gui(args);
+    if raw_args
+        .first()
+        .is_some_and(|arg| arg == "--scheduled-scan")
+    {
+        return unicode_args(&raw_args[1..])
+            .map(|args| clamui_core::scheduler::run_scheduled(&args))
+            .unwrap_or_else(report_non_unicode_cli_argument);
     }
-
-    let Some(first) = raw_args.first().and_then(|argument| argument.to_str()) else {
-        return normalize_and_reexec_gui(executable, raw_args);
-    };
-    if first == "--scheduled-scan" || clamui_core::cli::is_cli(&[first.to_owned()]) {
-        return report_non_unicode_cli_argument(());
+    if clamui_core::cli::is_cli(raw_args) {
+        return unicode_args(raw_args)
+            .map(|args| clamui_core::cli::run(&args))
+            .unwrap_or_else(report_non_unicode_cli_argument);
     }
-    normalize_and_reexec_gui(executable, raw_args)
+    match unicode_args(raw_args) {
+        Ok(args) => run_gui(args),
+        Err(()) => normalize_and_reexec_gui(executable, raw_args),
+    }
 }
 
 fn run_gui(args: Vec<String>) -> i32 {

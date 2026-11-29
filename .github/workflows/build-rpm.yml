@@ -1,11 +1,10 @@
 name: Build RPM Helper Package
 
 on:
+  # Pull requests and pushes to master are started by packages.yml, which only
+  # builds when package-relevant paths changed.
   push:
-    branches: [master]
     tags: ["v*"]
-  pull_request:
-    branches: [master]
   workflow_dispatch:
     inputs:
       sign:
@@ -38,16 +37,16 @@ jobs:
           - arch: aarch64
             runner: ubuntu-22.04-arm
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
 
       - name: Install core helper build dependencies
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
+          sudo bash .github/workflows/install-ubuntu-build-deps.sh \
             binutils \
             build-essential \
             ca-certificates \
@@ -57,7 +56,17 @@ jobs:
             rpm
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          toolchain: stable
+
+      # Release and signed builds start from a clean target directory.
+      - name: Cache Rust build
+        if: ${{ !startsWith(github.ref, 'refs/tags/') && inputs.sign != true }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: ${{ matrix.arch }}
+          save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Build RPM helper package
         env:
@@ -77,7 +86,7 @@ jobs:
 
       - name: Import GPG key
         if: startsWith(github.ref, 'refs/tags/') || inputs.sign == true
-        uses: crazy-max/ghaction-import-gpg@v7
+        uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
         with:
           gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
           passphrase: ${{ secrets.GPG_PASSPHRASE }}
@@ -154,7 +163,7 @@ jobs:
           esac
 
       - name: Upload RPM helper package artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rpm-package-${{ matrix.arch }}
           path: |

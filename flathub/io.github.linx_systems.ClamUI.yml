@@ -6,19 +6,22 @@ add-build-extensions:
   org.freedesktop.Sdk.Extension.node24:
     version: "26.08"
     directory: lib/sdk/node24
+    remove-after-build: true
   org.freedesktop.Sdk.Extension.rust-stable:
     version: "26.08"
     directory: lib/sdk/rust-stable
+    remove-after-build: true
 command: clamui
-# This checkout recipe is intentionally the source of truth while the Rust/Tauri
-# migration has no release tag. Generate a release manifest with
-# scripts/generate-flatpak-sources.sh --release-url URL --release-commit SHA
-# only after a published source commit and its generated locked sources exist.
+# This checkout recipe builds the local source tree. Generate an immutable
+# release manifest with scripts/generate-flatpak-sources.sh --release-url URL
+# --release-commit SHA after the release source commit exists.
 finish-args:
   - --socket=fallback-x11
   - --socket=wayland
   - --share=ipc
   - --device=dri
+  # Avoid hardware DMA-BUF issues without disabling WebKitGTK's backing store (#282, #315).
+  - --env=WEBKIT_DMABUF_RENDERER_FORCE_SHM=1
   - --share=network
 
 
@@ -85,6 +88,6 @@ modules:
         path: ..
       # Generated only from an actual Cargo.lock; never hand-edit checksums.
       - cargo-sources.json
-      # Generated only from Bun's exported desktop/yarn.lock. It includes the
-      # x86_64 and aarch64 optional esbuild/Rollup packages used by Vite.
+      # Generated only from Bun's exported desktop/yarn.lock, including native
+      # frontend packages for both x86_64 and aarch64.
       - bun-sources.json

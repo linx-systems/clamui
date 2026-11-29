@@ -287,6 +287,32 @@ pub fn is_flatpak() -> bool {
     Path::new("/.flatpak-info").is_file()
 }
 
+/// Root of the running snap (`$SNAP`), when this executable was started from
+/// it. The executable must live below `$SNAP`: other classic snaps such as
+/// editors leak `SNAP*` variables into terminals that start unrelated builds.
+pub fn snap_root() -> Option<PathBuf> {
+    env::var_os("SNAP_NAME")?;
+    let root = PathBuf::from(env::var_os("SNAP")?);
+    let executable = env::current_exe().ok()?;
+    (root.is_absolute() && executable.starts_with(&root)).then_some(root)
+}
+
+pub fn is_snap() -> bool {
+    snap_root().is_some()
+}
+
+/// Variables the classic-snap launcher sets so the bundled GTK/WebKitGTK
+/// runtime loads its modules from the snap. Host tools must not inherit them.
+const SNAP_RUNTIME_VARIABLES: &[&str] = &[
+    "GDK_PIXBUF_MODULEDIR",
+    "GIO_MODULE_DIR",
+    "LIBGL_DRIVERS_PATH",
+    "__EGL_VENDOR_LIBRARY_DIRS",
+    "GST_PLUGIN_SYSTEM_PATH",
+    "GST_PLUGIN_SCANNER",
+    "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
+];
+
 pub fn host_command(program: &str, args: &[String]) -> Command {
     build_host_command(program, args, false)
 }
@@ -326,6 +352,19 @@ fn build_host_command(program: &str, args: &[String], watch_bus: bool) -> Comman
     ] {
         command.env_remove(variable);
     }
+    if let Some(root) = snap_root() {
+        for variable in SNAP_RUNTIME_VARIABLES {
+            command.env_remove(variable);
+        }
+        if let Some(data_dirs) = env::var_os("XDG_DATA_DIRS") {
+            let host_dirs = without_snap_entries(&data_dirs.to_string_lossy(), &root);
+            if host_dirs.is_empty() {
+                command.env_remove("XDG_DATA_DIRS");
+            } else {
+                command.env("XDG_DATA_DIRS", host_dirs);
+            }
+        }
+    }
     for (key, _) in env::vars_os() {
         if key.to_string_lossy().starts_with("APPIMAGE")
             || key.to_string_lossy().starts_with("APPDIR")
@@ -334,6 +373,15 @@ fn build_host_command(program: &str, args: &[String], watch_bus: bool) -> Comman
         }
     }
     command
+}
+
+/// Drops the entries below the snap root from a colon-separated search path.
+pub fn without_snap_entries(search_path: &str, snap_root: &Path) -> String {
+    search_path
+        .split(':')
+        .filter(|entry| !entry.is_empty() && !Path::new(entry).starts_with(snap_root))
+        .collect::<Vec<_>>()
+        .join(":")
 }
 
 pub fn expand_path(path: &str) -> PathBuf {
@@ -500,7 +548,56 @@ pub fn now_iso() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsStr;
     use std::sync::atomic::Ordering;
+
+    #[test]
+    fn host_command_clears_bundled_runtime_environment() {
+        const CHILD: &str = "CLAMUI_HOST_COMMAND_ENV_TEST";
+        let variables = [
+            ("LD_LIBRARY_PATH", "/bundled/lib"),
+            ("LD_PRELOAD", ""),
+            ("PYTHONHOME", "/bundled/python"),
+            ("PYTHONPATH", "/bundled/python/lib"),
+            ("PYTHONDONTWRITEBYTECODE", "1"),
+            ("GI_TYPELIB_PATH", "/bundled/typelib"),
+            ("GTK_PATH", "/bundled/gtk"),
+            ("GTK_EXE_PREFIX", "/bundled"),
+            ("GTK_DATA_PREFIX", "/bundled/share"),
+            ("GSETTINGS_SCHEMA_DIR", "/bundled/schemas"),
+            ("GDK_PIXBUF_MODULE_FILE", "/bundled/loaders.cache"),
+            ("GDK_PIXBUF_MODULEDIR", "/bundled/loaders"),
+            ("APPIMAGE", "/tmp/ClamUI.AppImage"),
+            ("APPDIR", "/bundled"),
+        ];
+
+        // Supply the environment in a child to keep parallel tests isolated.
+        if env::var_os(CHILD).is_none() {
+            let status = Command::new(env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "common::tests::host_command_clears_bundled_runtime_environment",
+                ])
+                .env(CHILD, "1")
+                .env("LC_ALL", "POSIX")
+                .envs(variables)
+                .status()
+                .expect("run isolated host-command test");
+            assert!(status.success());
+            return;
+        }
+
+        let command = host_command("firewall-cmd", &[]);
+        let overrides: HashMap<_, _> = command.get_envs().collect();
+        for (key, value) in variables {
+            assert_eq!(env::var(key).as_deref(), Ok(value));
+            assert_eq!(overrides.get(OsStr::new(key)), Some(&None), "{key}");
+        }
+        assert_eq!(
+            overrides.get(OsStr::new("LC_ALL")),
+            Some(&Some(OsStr::new("C")))
+        );
+    }
 
     #[test]
     fn jobs_are_isolated_and_unregistered_on_drop() {

@@ -4,6 +4,7 @@ import { copyText, notify, openExternal, openPath, openPaths, request, saveBinar
 import { _, activeCatalog, ngettext } from "../i18n";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
+import { NumberStepper } from "../NumberStepper";
 type Settings = Record<string, unknown>;
 type SaveSetting = (key: string, value: unknown) => Promise<boolean>;
 type Integration = {
@@ -61,6 +62,7 @@ const LANGUAGE_FALLBACK = [
   { code: "it", name: "Italiano" },
   { code: "nb", name: "Norsk bokmål" },
   { code: "pt_BR", name: "Português (Brasil)" },
+  { code: "vi", name: "Tiếng Việt" },
   { code: "zh_CN", name: "简体中文" },
 ];
 const CLOSE_BEHAVIOR = ["minimize", "quit", "ask"] as const;
@@ -123,7 +125,7 @@ function addPickedExclusions(current: Exclusion[], paths: string[], type: "direc
 }
 
 function Field({ label, children, detail }: { label: string; children: ReactNode; detail?: string }) {
-  return <label className="preference-row setting-row"><span className="row-copy"><strong>{label}</strong>{detail && <small>{detail}</small>}</span><span className="field-control">{children}</span></label>;
+  return <label className="preference-row setting-row"><span className="row-copy"><strong>{label}</strong>{detail && <small>{detail}</small>}</span><span className="field-control switch-control">{children}</span></label>;
 }
 
 function Section({ title, children, description }: { title: string; children?: ReactNode; description?: string }) {
@@ -174,6 +176,9 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, isFlatpak }: { set
   const [dialogOpen, setDialogOpen] = useState(false);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [busyManager, setBusyManager] = useState<string | null>(null);
+  const [timeoutDraft, setTimeoutDraft] = useState<string | null>(null);
+  const configuredTimeout = valueNumber(settings, "update_inactivity_timeout_minutes", 10);
+  const timeoutMinutes = Number.isInteger(configuredTimeout) && configuredTimeout >= 1 && configuredTimeout <= 1440 ? configuredTimeout : 10;
 
   useEffect(() => {
     void request<{ languages?: Array<{ code: string; name: string }> }>("i18n.catalog")
@@ -235,6 +240,20 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, isFlatpak }: { set
     <Section title={_("Scan Behavior")}>
       <Field label={_("Show Live Scan Progress")} detail={_("Display files being scanned in real time.")}><input type="checkbox" checked={valueBoolean(settings, "show_live_progress", true)} onChange={(event) => void saveSetting("show_live_progress", event.target.checked)} /></Field>
       <Field label={_("Desktop Notifications")} detail={_("Allow scan, update, device, and VirusTotal notifications.")}><input type="checkbox" checked={valueBoolean(settings, "notifications_enabled", true)} onChange={(event) => void saveSetting("notifications_enabled", event.target.checked)} /></Field>
+    </Section>
+    <Section title={_("Database Updates")}>
+      <Field label={_("Update inactivity timeout (minutes)")} detail={_("Minutes without output before stopping a manual database update. Active updates have no total time limit.")}>
+        <NumberStepper min={1} max={1440} step="1" value={timeoutDraft ?? String(timeoutMinutes)} onChange={(event) => setTimeoutDraft(event.target.value)} onKeyDown={(event) => {
+          if (event.key === "Enter") event.currentTarget.blur();
+        }} onBlur={(event) => {
+          const raw = event.target.value;
+          const minutes = Number(raw);
+          if (/^\d+$/.test(raw) && Number.isSafeInteger(minutes) && minutes >= 1 && minutes <= 1440 && minutes !== timeoutMinutes) {
+            void saveSetting("update_inactivity_timeout_minutes", minutes);
+          }
+          setTimeoutDraft(null);
+        }} />
+      </Field>
     </Section>
     {isFlatpak && <Section title={_("File Manager Integration")} description={_("Add context menu actions for supported file managers.")}><button type="button" onClick={() => setDialogOpen(true)}>{_("Configure Integration")}</button></Section>}
     {dialogOpen && <Modal title={_("File Manager Integration")} onClose={() => setDialogOpen(false)}>
@@ -339,10 +358,10 @@ function DeviceScanPage({ settings, saveSetting }: { settings: Settings; saveSet
     const parsed = Number.parseInt(raw, 10);
     void saveSetting(key, Number.isFinite(parsed) ? Math.max(lower, Math.min(upper, parsed)) : lower);
   };
-  return <div className="settings-preferences"><Section title={_("General")} description={_("Automatically scan storage devices when they are connected.")}><Field label={_("Enable Device Auto-Scan")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_enabled", false)} onChange={(event) => void saveSetting("device_auto_scan_enabled", event.target.checked)} /></Field></Section><Section title={_("Device Types")} description={_("Select which kinds of mounted devices may be scanned.")}>{DEVICE_TYPES.map((type) => <Field key={type.id} label={type.label()} detail={type.detail()}><input type="checkbox" checked={selectedTypes.includes(type.id)} onChange={(event) => { const types = event.target.checked ? [...selectedTypes, type.id] : selectedTypes.filter((entry) => entry !== type.id); void saveSetting("device_auto_scan_types", types); }} /></Field>)}</Section><Section title={_("Options")}><Field label={_("Max Device Size (GB)")} detail={_("0 means no size limit; devices larger than 10,000 GB are not accepted.")}><input type="number" min="0" max="10000" step="1" value={valueNumber(settings, "device_auto_scan_max_size_gb", 32)} onChange={(event) => saveNumber("device_auto_scan_max_size_gb", event.target.value, 0, 10000)} /></Field><Field label={_("Scan Delay (seconds)")} detail={_(
+  return <div className="settings-preferences"><Section title={_("General")} description={_("Automatically scan storage devices when they are connected.")}><Field label={_("Enable Device Auto-Scan")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_enabled", false)} onChange={(event) => void saveSetting("device_auto_scan_enabled", event.target.checked)} /></Field></Section><Section title={_("Device Types")} description={_("Select which kinds of mounted devices may be scanned.")}>{DEVICE_TYPES.map((type) => <Field key={type.id} label={type.label()} detail={type.detail()}><input type="checkbox" checked={selectedTypes.includes(type.id)} onChange={(event) => { const types = event.target.checked ? [...selectedTypes, type.id] : selectedTypes.filter((entry) => entry !== type.id); void saveSetting("device_auto_scan_types", types); }} /></Field>)}</Section><Section title={_("Options")}><Field label={_("Max Device Size (GB)")} detail={_("0 means no size limit; devices larger than 10,000 GB are not accepted.")}><NumberStepper min={0} max={10000} step="1" value={valueNumber(settings, "device_auto_scan_max_size_gb", 32)} onChange={(event) => saveNumber("device_auto_scan_max_size_gb", event.target.value, 0, 10000)} /></Field><Field label={_("Scan Delay (seconds)")} detail={_(
     // Translators: The en dash marks the inclusive 0–60-second delay range; use your language's usual range typography.
     "Wait after mounting before scanning (0–60 seconds).",
-  )}><input type="number" min="0" max="60" step="1" value={valueNumber(settings, "device_auto_scan_delay_seconds", 3)} onChange={(event) => saveNumber("device_auto_scan_delay_seconds", event.target.value, 0, 60)} /></Field><Field label={_("Auto-Quarantine Threats")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_auto_quarantine", false)} onChange={(event) => void saveSetting("device_auto_scan_auto_quarantine", event.target.checked)} /></Field><Field label={_("Notifications")} detail={_("Show desktop notifications for device scan events.")}><input type="checkbox" disabled={!valueBoolean(settings, "notifications_enabled", true)} checked={valueBoolean(settings, "device_auto_scan_notify", true)} onChange={(event) => void saveSetting("device_auto_scan_notify", event.target.checked)} /></Field>{!valueBoolean(settings, "notifications_enabled", true) && <p className="muted">{_("Desktop notifications are globally disabled in Behavior.")}</p>}<Field label={_("Skip on Battery")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_skip_on_battery", true)} onChange={(event) => void saveSetting("device_auto_scan_skip_on_battery", event.target.checked)} /></Field></Section></div>;
+  )}><NumberStepper min={0} max={60} step="1" value={valueNumber(settings, "device_auto_scan_delay_seconds", 3)} onChange={(event) => saveNumber("device_auto_scan_delay_seconds", event.target.value, 0, 60)} /></Field><Field label={_("Auto-Quarantine Threats")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_auto_quarantine", false)} onChange={(event) => void saveSetting("device_auto_scan_auto_quarantine", event.target.checked)} /></Field><Field label={_("Notifications")} detail={_("Show desktop notifications for device scan events.")}><input type="checkbox" disabled={!valueBoolean(settings, "notifications_enabled", true)} checked={valueBoolean(settings, "device_auto_scan_notify", true)} onChange={(event) => void saveSetting("device_auto_scan_notify", event.target.checked)} /></Field>{!valueBoolean(settings, "notifications_enabled", true) && <p className="muted">{_("Desktop notifications are globally disabled in Behavior.")}</p>}<Field label={_("Skip on Battery")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_skip_on_battery", true)} onChange={(event) => void saveSetting("device_auto_scan_skip_on_battery", event.target.checked)} /></Field></Section></div>;
 }
 
 function VirusTotalPage({ settings, saveSetting }: { settings: Settings; saveSetting: SaveSetting }) {

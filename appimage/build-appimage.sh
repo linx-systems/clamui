@@ -95,6 +95,15 @@ clean_build_environment() {
     unset GTK_PATH GTK_DATA_PREFIX GTK_EXE_PREFIX GTK_THEME GI_TYPELIB_PATH
     unset GDK_PIXBUF_MODULE_FILE GDK_PIXBUF_MODULEDIR GSETTINGS_SCHEMA_DIR
     unset LD_LIBRARY_PATH LD_PRELOAD
+    # linuxdeploy's AppImage plugin tests whether these metadata variables
+    # exist, not whether they contain metadata.  Do not let a CI expression
+    # that resolves to an empty string become an invalid `appimagetool -u ""`.
+    if [ -z "${UPDATE_INFORMATION:-}" ]; then
+        unset UPDATE_INFORMATION
+    fi
+    if [ -z "${LDAI_UPDATE_INFORMATION:-}" ]; then
+        unset LDAI_UPDATE_INFORMATION
+    fi
 }
 
 build_tauri_bundle() {
@@ -108,10 +117,11 @@ build_tauri_bundle() {
     # checkout and `bun run tauri` resolves the project-local CLI.
     log "Installing locked Bun dependencies"
     (cd "$PROJECT_ROOT/desktop" && bun install --frozen-lockfile)
-    # The Bun-locked Tauri CLI runs the frontend command from tauri.conf and
-    # bundles the native Tauri/WebKitGTK application. No Python app is copied.
+    # Keep linuxdeploy diagnostics visible: Tauri otherwise suppresses its
+    # stderr at the default error log level, turning packaging failures into
+    # an unactionable generic error.
     (cd "$PROJECT_ROOT/desktop" && \
-        bun run tauri build --config "$TAURI_CONFIG" --bundles appimage)
+        bun run tauri build --verbose --config "$TAURI_CONFIG" --bundles appimage)
     [ -x "$RELEASE_DIR/clamui" ] || die "Tauri did not produce target/release/clamui"
     [ -x "$RELEASE_DIR/clamui-scheduled-scan" ] || die "scheduled scan helper was not built"
     [ -x "$RELEASE_DIR/clamui-apply-preferences" ] || die "privileged helper was not built"
@@ -196,6 +206,29 @@ EOF
     chmod 0755 "$APPDIR/AppRun"
 }
 
+normalize_appdir_permissions() {
+    # `--appimage-extract` recreates the Tauri AppDir with owner-only (0700)
+    # directories, and squashfs stores them with uid 0. A loop-mounted
+    # AppImage (firejail --appimage, AppImageLauncher, the appimage.github.io
+    # catalog test) then denies a normal user access to AppRun and usr/.
+    # Make the whole tree world-readable and directories traversable.
+    chmod -R u+rwX,go+rX,go-w "$APPDIR"
+}
+
+check_appimage_permissions() {
+    local image="$1" offset closed
+    command -v unsquashfs >/dev/null 2>&1 || {
+        log "unsquashfs not found; skipping squashfs permission check"
+        return
+    }
+    offset="$("$image" --appimage-offset)"
+    closed="$(unsquashfs -o "$offset" -lln "$image" | awk '
+        $1 !~ /^l/ && (substr($1, 2, 1) != "r" || substr($1, 5, 1) != "r" || substr($1, 8, 1) != "r" ||
+            ($1 ~ /^d/ && (substr($1, 4, 1) != "x" || substr($1, 7, 1) != "x" || substr($1, 10, 1) != "x"))) {print}')"
+    [ -z "$closed" ] || die "AppImage contains entries not readable by all users:
+$closed"
+}
+
 create_appimage() {
     local version="$1"
     local appimagetool="$2"
@@ -209,6 +242,7 @@ create_appimage() {
     "$appimagetool" "${args[@]}" "$APPDIR" "$output"
     [ -f "$output" ] || die "appimagetool did not produce $output"
     chmod 0755 "$output"
+    check_appimage_permissions "$output"
     if [ -n "${UPDATE_INFORMATION:-}" ] && [ ! -f "$output.zsync" ]; then
         die "UPDATE_INFORMATION was supplied but no zsync sidecar was generated"
     fi
@@ -225,6 +259,7 @@ main() {
     install_packaging_assets
     verify_bundled_gui_runtime
     write_clean_apprun
+    normalize_appdir_permissions
     appimagetool="$(appimagetool_path)"
     create_appimage "$version" "$appimagetool"
     rm -rf "$BUILD_DIR"

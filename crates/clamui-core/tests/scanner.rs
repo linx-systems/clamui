@@ -3,6 +3,7 @@ use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::ffi::OsString;
 use std::fs;
+use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
@@ -63,6 +64,8 @@ fn install_daemon_fixture(temp: &TempDir) -> EnvironmentGuard {
     fs::write(
         &executable,
         r#"#!/bin/sh
+LC_ALL=C
+export LC_ALL
 for argument in "$@"; do
     case "$argument" in
         --version) printf 'ClamAV fixture\n'; exit 0 ;;
@@ -82,12 +85,26 @@ for argument; do
     fi
     previous=$argument
 done
+if [ -n "$file_list" ] && [ -n "${CLAMUI_FIXTURE_LIST_LOG:-}" ]; then
+    cat -- "$file_list" >> "$CLAMUI_FIXTURE_LIST_LOG.$$"
+fi
 
 infected=0
 errors=0
 scanned=0
 scan_file() {
     file=$1
+    # clamd cannot fstat descriptors of FUSE files owned by another user.
+    if [ "$stream" -ne 1 ] && [ -n "${CLAMUI_FIXTURE_FUSE_ROOT:-}" ]; then
+        case "$file" in
+            "$CLAMUI_FIXTURE_FUSE_ROOT"/*)
+                printf '%s: Not a regular file ERROR\n' "$file"
+                errors=$((errors + 1))
+                scanned=$((scanned + 1))
+                return
+                ;;
+        esac
+    fi
     if [ ! -r "$file" ]; then
         printf '%s: Failed to open file ERROR\n' "$file"
         errors=$((errors + 1))
@@ -102,7 +119,16 @@ scan_file() {
 
 if [ -n "$file_list" ]; then
     while IFS= read -r file || [ -n "$file" ]; do
-        scan_file "$file"
+        if [ "${#file}" -eq 1023 ]; then
+            scan_file "$file"
+            printf 'file-list remainder: Failed to open file ERROR\n'
+            errors=$((errors + 1))
+        elif [ "${#file}" -ge 1024 ]; then
+            printf 'file-list fragment: Failed to open file ERROR\n'
+            errors=$((errors + 1))
+        else
+            scan_file "$file"
+        fi
     done < "$file_list"
     if [ -n "${CLAMUI_FIXTURE_REPLACE_PATH:-}" ]; then
         rm -f -- "$CLAMUI_FIXTURE_REPLACE_PATH"
@@ -118,6 +144,12 @@ else
     fi
     if [ -n "${CLAMUI_FIXTURE_BLOCK:-}" ]; then
         while :; do sleep 1; done
+    fi
+    if [ "$stream" -ne 1 ] && [ -n "${CLAMUI_FIXTURE_FUSE_STDIN:-}" ]; then
+        # The stdin route names the descriptor, not the file, and exits 0.
+        printf 'fd[10]: Not a regular file ERROR\n'
+        printf 'Scanned files: 1\nInfected files: 0\n'
+        exit 0
     fi
     if grep -q INFECTED; then
         if [ "$stream" -eq 1 ]; then label=stream; else label=fd[0]; fi
@@ -142,12 +174,76 @@ exit 0
     prepend_fixture_path(&bin)
 }
 
+fn install_clamscan_progress_fixture(temp: &TempDir) {
+    let executable = temp.path().join("bin/clamscan");
+    fs::write(
+        &executable,
+        r#"#!/bin/sh
+for target; do :; done
+if [ "${CLAMUI_FIXTURE_GROW_TARGET:-}" = "$target" ]; then
+    printf 'clean\n' > "$target/extra.txt"
+fi
+scanned=0
+infected=0
+for file in "$target"/*; do
+    [ -f "$file" ] || continue
+    printf 'Scanning %s\n' "$file"
+    if grep -q INFECTED -- "$file"; then
+        printf '%s: Fixture.Signature FOUND\n' "$file"
+        infected=$((infected + 1))
+    fi
+    scanned=$((scanned + 1))
+done
+printf 'Scanned files: %s\nInfected files: %s\n' "$scanned" "$infected"
+if [ "$infected" -gt 0 ]; then exit 1; fi
+exit 0
+"#,
+    )
+    .expect("clamscan fixture scanner");
+    fs::set_permissions(&executable, fs::Permissions::from_mode(0o700))
+        .expect("clamscan fixture mode");
+}
+
 fn scan_progress(events: &[Event]) -> Vec<&Value> {
-    events
+    let mut progress: Vec<&Value> = Vec::new();
+    for event in events
         .iter()
         .filter(|event| event.event == "scan-progress")
         .map(|event| &event.data)
-        .collect()
+        .filter(|event| {
+            event["current_file"]
+                .as_str()
+                .is_some_and(|path| !path.is_empty())
+        })
+    {
+        let key = (
+            event["target_index"].as_u64(),
+            event["files_scanned"].as_u64(),
+        );
+        let has_threat = event["new_threats"]
+            .as_array()
+            .is_some_and(|threats| !threats.is_empty());
+        if let Some(previous) = progress.last_mut().filter(|previous| {
+            (
+                previous["target_index"].as_u64(),
+                previous["files_scanned"].as_u64(),
+            ) == key
+        }) {
+            if has_threat {
+                if previous["new_threats"]
+                    .as_array()
+                    .is_some_and(|threats| !threats.is_empty())
+                {
+                    progress.push(event);
+                } else {
+                    *previous = event;
+                }
+            }
+        } else {
+            progress.push(event);
+        }
+    }
+    progress
 }
 
 fn progress_paths(events: &[Event]) -> BTreeSet<String> {
@@ -186,6 +282,23 @@ fn fixture_context() -> (TempDir, Context) {
     fs::create_dir_all(&paths.home).expect("home");
     let context = Context::with_paths(paths).expect("context");
     (temp, context)
+}
+
+fn file_with_path_length(root: &Path, length: usize, unicode: bool) -> std::path::PathBuf {
+    let mut path = root.to_path_buf();
+    let mut remaining = length - path.as_os_str().as_bytes().len();
+    while remaining > 201 {
+        path.push(if unicode {
+            "é".repeat(90)
+        } else {
+            "d".repeat(180)
+        });
+        remaining -= 181;
+    }
+    path.push("x".repeat(remaining - 1));
+    fs::create_dir_all(path.parent().expect("file parent")).expect("long path directories");
+    assert_eq!(path.as_os_str().as_bytes().len(), length);
+    path
 }
 
 fn install_status_probe_fixtures(temp: &TempDir) -> EnvironmentGuard {
@@ -348,6 +461,11 @@ fn classifier_preserves_priority_and_all_user_visible_severity_levels() {
 fn scanner_process_fixture_drains_stderr_and_keeps_found_output() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
     let bin = temp.path().join("bin");
     fs::create_dir_all(&bin).expect("bin directory");
     let executable = bin.join("clamscan");
@@ -380,6 +498,109 @@ fn scanner_process_fixture_drains_stderr_and_keeps_found_output() {
         result["per_target_results"][0]["threat_details"][0]["file_path"],
         target.to_string_lossy().as_ref()
     );
+    let events = events.lock().expect("event lock");
+    let progress = events
+        .iter()
+        .filter(|event| event.event == "scan-progress")
+        .map(|event| &event.data)
+        .collect::<Vec<_>>();
+    let last = progress.last().expect("final progress");
+    assert_eq!(last["target_index"], 1);
+    assert_eq!(last["target_count"], 1);
+    assert_eq!(last["files_scanned_total"], 1);
+    assert_eq!(last["total_estimate"], 1);
+    assert_eq!(last["percentage"], 100.0);
+    assert_eq!(
+        progress
+            .iter()
+            .map(|event| event["new_threats"].as_array().expect("threats").len())
+            .sum::<usize>(),
+        1
+    );
+}
+
+#[test]
+fn multiple_targets_report_cumulative_live_counts_without_changing_summaries() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
+    let bin = temp.path().join("bin");
+    fs::create_dir_all(&bin).expect("bin directory");
+    let executable = bin.join("clamscan");
+    fs::write(
+        &executable,
+        "#!/bin/sh\nfor last; do :; done\nprintf 'Scanning %s\\n' \"$last\"\ncase \"$last\" in *first) n=7 ;; *) n=11 ;; esac\nprintf 'Scanned files: %s\\nInfected files: 0\\n' \"$n\"\n",
+    )
+    .expect("fixture scanner");
+    fs::set_permissions(&executable, fs::Permissions::from_mode(0o700)).expect("fixture mode");
+    let first = temp.path().join("first");
+    let second = temp.path().join("second");
+    fs::write(&first, b"first").expect("first target");
+    fs::write(&second, b"second").expect("second target");
+    context
+        .update_settings(json!({"scan_backend": "clamscan"}))
+        .expect("settings");
+    let _path = prepend_fixture_path(&bin);
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "multi-progress", "paths": [first, second]}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["per_target_results"][0]["scanned_files"], 7);
+    assert_eq!(result["per_target_results"][1]["scanned_files"], 11);
+    assert_eq!(result["scanned_files"], 18);
+    let events = events.lock().expect("event lock");
+    let progress = events
+        .iter()
+        .filter(|event| event.event == "scan-progress")
+        .map(|event| &event.data)
+        .collect::<Vec<_>>();
+    assert!(progress.iter().all(|event| {
+        event["target_count"] == 2
+            && event["total_estimate"].is_null()
+            && ((event["target_index"] == 1 && event["path"] == first.to_string_lossy().as_ref())
+                || (event["target_index"] == 2
+                    && event["path"] == second.to_string_lossy().as_ref()))
+    }));
+    let totals = progress
+        .iter()
+        .map(|event| {
+            event["files_scanned_total"]
+                .as_u64()
+                .expect("overall count")
+        })
+        .collect::<Vec<_>>();
+    assert!(totals.windows(2).all(|pair| pair[0] <= pair[1]));
+    let first_final = progress
+        .iter()
+        .rev()
+        .find(|event| event["target_index"] == 1)
+        .expect("first target event");
+    let second_initial = progress
+        .iter()
+        .find(|event| event["target_index"] == 2)
+        .expect("second target event");
+    let last = progress.last().expect("final progress");
+    assert_eq!(first_final["files_scanned"], 7);
+    assert_eq!(first_final["files_scanned_total"], 7);
+    assert_eq!(first_final["percentage"], Value::Null);
+    assert_eq!(first_final["estimate_exceeded"], true);
+    assert_eq!(first_final["estimate_approximate"], true);
+    assert_eq!(second_initial["files_scanned"], 7);
+    assert_eq!(second_initial["files_scanned_total"], 7);
+    assert_eq!(last["files_scanned"], 18);
+    assert_eq!(last["files_scanned_total"], 18);
+    assert_eq!(last["percentage"], Value::Null);
+    assert_eq!(last["estimate_exceeded"], true);
+    assert_eq!(last["estimate_approximate"], true);
+    assert_eq!(events.last().expect("last event").event, "scan-complete");
 }
 
 #[test]
@@ -451,6 +672,535 @@ fn directly_selected_daemon_file_respects_pattern_exclusions() {
 
     assert_eq!(result["status"], "clean");
     assert_eq!(result["scanned_files"], 0);
+}
+
+#[test]
+fn daemon_file_list_is_split_across_concurrent_clamdscan_workers() {
+    let _environment = environment_lock();
+    for force_stream in [false, true] {
+        let (temp, context) = fixture_context();
+        let mut environment = install_daemon_fixture(&temp);
+        let log_dir = temp.path().join("lists");
+        fs::create_dir_all(&log_dir).expect("list log directory");
+        environment.set("CLAMUI_FIXTURE_LIST_LOG", log_dir.join("list").as_os_str());
+        let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+        let captured_events = Arc::clone(&events);
+        let context = context.with_emitter(move |event| {
+            captured_events.lock().expect("event lock").push(event);
+        });
+        context
+            .update_settings(json!({"scan_backend": "daemon"}))
+            .expect("settings");
+        let target = temp.path().join("target");
+        fs::create_dir_all(&target).expect("target directory");
+        let mut expected = BTreeSet::new();
+        for index in 0..96 {
+            let file = target.join(format!("file-{index:03}.txt"));
+            let body: &[u8] = if index == 41 { b"INFECTED" } else { b"clean" };
+            fs::write(&file, body).expect("fixture file");
+            expected.insert(file.to_string_lossy().into_owned());
+        }
+
+        let result = scanner::dispatch(
+            &context,
+            "scan",
+            json!({
+                "id": "parallel-daemon",
+                "paths": [target],
+                "backend_override": "daemon",
+                "force_stream": force_stream,
+            }),
+        )
+        .expect("scan result");
+
+        assert_eq!(result["status"], "infected");
+        assert_eq!(result["scanned_files"], 96);
+        assert_eq!(result["infected_count"], 1);
+        assert_eq!(result["skipped_count"], 0);
+
+        let mut listed = Vec::new();
+        let mut workers = 0;
+        for entry in fs::read_dir(&log_dir).expect("list logs") {
+            workers += 1;
+            let text = fs::read_to_string(entry.expect("list log").path()).expect("list log");
+            listed.extend(text.lines().map(str::to_owned));
+        }
+        let unique: BTreeSet<String> = listed.iter().cloned().collect();
+        assert_eq!(listed.len(), 96, "every file is listed exactly once");
+        assert_eq!(unique, expected);
+        let cpus = thread::available_parallelism().map_or(1, usize::from);
+        if cpus > 1 {
+            assert!(
+                workers > 1,
+                "expected parallel clamdscan workers, got {workers}"
+            );
+        }
+
+        let events = events.lock().expect("event lock");
+        assert_eq!(progress_paths(&events), expected);
+        let last = scan_progress(&events)
+            .into_iter()
+            .last()
+            .expect("progress events");
+        assert_eq!(last["files_scanned"], 96);
+        assert_eq!(last["infected_count"], 1);
+    }
+}
+
+#[test]
+fn concurrent_clamdscan_workers_report_unreadable_files_for_the_whole_scan() {
+    if thread::available_parallelism().map_or(1, usize::from) < 2 {
+        return;
+    }
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let _environment_guard = install_daemon_fixture(&temp);
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
+    context
+        .update_settings(json!({"scan_backend": "daemon", "language": "en"}))
+        .expect("settings");
+    let target = temp.path().join("target");
+    fs::create_dir_all(&target).expect("target directory");
+    for index in 0..96 {
+        fs::write(target.join(format!("file-{index:03}.txt")), b"clean").expect("fixture file");
+    }
+    // Neighbouring files land on different workers (round-robin sharding).
+    for index in [10, 11] {
+        fs::set_permissions(
+            target.join(format!("file-{index:03}.txt")),
+            fs::Permissions::from_mode(0o000),
+        )
+        .expect("unreadable fixture file");
+    }
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "parallel-unreadable", "paths": [target], "backend_override": "daemon"}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "clean");
+    assert_eq!(result["scanned_files"], 96);
+    assert_eq!(result["skipped_count"], 2);
+    assert_eq!(result["warning_message"], "2 files could not be accessed");
+    let last = scan_progress(&events.lock().expect("event lock"))
+        .into_iter()
+        .last()
+        .cloned()
+        .expect("progress events");
+    assert_eq!(last["files_scanned"], 96);
+    assert_eq!(last["files_total"], 96);
+}
+
+#[test]
+fn multi_target_progress_is_cumulative_for_both_backends() {
+    let _environment = environment_lock();
+    for backend in ["clamscan", "daemon"] {
+        let (temp, context) = fixture_context();
+        let mut environment = install_daemon_fixture(&temp);
+        environment.set("CLAMUI_FIXTURE_GROW_TARGET", "");
+        install_clamscan_progress_fixture(&temp);
+        let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+        let captured_events = Arc::clone(&events);
+        let context = context.with_emitter(move |event| {
+            captured_events.lock().expect("event lock").push(event);
+        });
+        let first = temp.path().join("first");
+        let second = temp.path().join("second");
+        fs::create_dir_all(&first).expect("first directory");
+        fs::create_dir_all(&second).expect("second directory");
+        let infected = first.join("infected.txt");
+        let clean = second.join("clean.txt");
+        fs::write(&infected, b"INFECTED").expect("infected target");
+        fs::write(&clean, b"clean").expect("clean target");
+        let first_wire = first.to_string_lossy();
+        let second_wire = second.to_string_lossy();
+        let infected_wire = infected.to_string_lossy();
+        let clean_wire = clean.to_string_lossy();
+
+        let result = scanner::dispatch(
+            &context,
+            "scan",
+            json!({
+                "id": "multi-target-progress",
+                "paths": [first, second],
+                "backend_override": backend,
+            }),
+        )
+        .expect("scan result");
+
+        assert_eq!(result["id"], "multi-target-progress");
+        assert_eq!(result["status"], "infected");
+        assert_eq!(result["scanned_files"], 2);
+        assert_eq!(result["infected_count"], 1);
+        assert_eq!(result["per_target_results"][0]["path"], first_wire.as_ref());
+        assert_eq!(result["per_target_results"][0]["scanned_files"], 1);
+        assert_eq!(result["per_target_results"][0]["infected_count"], 1);
+        assert_eq!(
+            result["per_target_results"][1]["path"],
+            second_wire.as_ref()
+        );
+        assert_eq!(result["per_target_results"][1]["scanned_files"], 1);
+        assert_eq!(result["per_target_results"][1]["infected_count"], 0);
+
+        let events = events.lock().expect("event lock");
+        let progress = scan_progress(&events);
+        assert!(progress.iter().all(|event| {
+            event["id"] == "multi-target-progress" && event["backend"] == backend
+        }));
+        let first_events: Vec<_> = progress
+            .iter()
+            .filter(|event| event["path"] == first_wire.as_ref())
+            .collect();
+        let second_events: Vec<_> = progress
+            .iter()
+            .filter(|event| event["path"] == second_wire.as_ref())
+            .collect();
+        assert!(
+            !first_events.is_empty(),
+            "{backend}: no first-target progress"
+        );
+        assert!(
+            !second_events.is_empty(),
+            "{backend}: no second-target progress"
+        );
+        assert_eq!(first_events.len() + second_events.len(), progress.len());
+        assert!(progress.windows(2).all(|pair| {
+            pair[0]["files_scanned"].as_u64() <= pair[1]["files_scanned"].as_u64()
+                && pair[0]["infected_count"].as_u64() <= pair[1]["infected_count"].as_u64()
+        }));
+        assert!(first_events.iter().all(|event| {
+            event["current_file"] == infected_wire.as_ref()
+                && event["files_total"].is_null()
+                && event["total_files"].is_null()
+                && event["percentage"].is_null()
+        }));
+        let first_last = first_events.last().expect("first-target progress");
+        assert_eq!(first_last["files_scanned"], 1);
+        assert_eq!(first_last["infected_count"], 1);
+        assert_eq!(
+            first_last["new_threats"][0]["file_path"],
+            infected_wire.as_ref()
+        );
+        assert!(second_events.iter().all(|event| {
+            event["current_file"] == clean_wire.as_ref()
+                && event["files_scanned"] == 2
+                && event["infected_count"] == 1
+                && event["files_total"] == 2
+                && event["total_files"] == 2
+                && event["percentage"] == 100.0
+                && event["new_threats"] == json!([])
+                && event["estimate_exceeded"] == false
+        }));
+        assert_eq!(
+            progress
+                .iter()
+                .map(|event| event["new_threats"]
+                    .as_array()
+                    .expect("threat deltas")
+                    .len())
+                .sum::<usize>(),
+            1
+        );
+    }
+}
+
+#[test]
+fn multi_target_progress_retains_exceeded_estimate_from_earlier_target() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let mut environment = install_daemon_fixture(&temp);
+    install_clamscan_progress_fixture(&temp);
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
+    let first = temp.path().join("first");
+    let second = temp.path().join("second");
+    fs::create_dir_all(&first).expect("first directory");
+    fs::create_dir_all(&second).expect("second directory");
+    fs::write(first.join("initial.txt"), b"clean").expect("initial target");
+    fs::write(second.join("clean.txt"), b"clean").expect("second target");
+    environment.set("CLAMUI_FIXTURE_GROW_TARGET", first.as_os_str());
+    let first_wire = first.to_string_lossy();
+    let second_wire = second.to_string_lossy();
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({
+            "id": "multi-target-exceeded",
+            "paths": [first, second],
+            "backend_override": "clamscan",
+        }),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["scanned_files"], 3);
+    assert_eq!(result["per_target_results"][0]["scanned_files"], 2);
+    assert_eq!(result["per_target_results"][1]["scanned_files"], 1);
+    let events = events.lock().expect("event lock");
+    let progress = scan_progress(&events);
+    assert!(progress.iter().any(|event| {
+        event["path"] == first_wire.as_ref() && event["estimate_exceeded"] == true
+    }));
+    let later = progress
+        .iter()
+        .find(|event| event["path"] == second_wire.as_ref())
+        .expect("second-target progress");
+    assert_eq!(later["files_scanned"], 3);
+    assert_eq!(later["files_total"], 2);
+    assert_eq!(later["total_files"], 2);
+    assert_eq!(later["percentage"], Value::Null);
+    assert_eq!(later["estimate_exceeded"], true);
+}
+#[test]
+fn daemon_long_paths_preserve_detections_and_progress_across_batch_and_stdin() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
+    let target = temp.path().join("scan");
+    let clean = target.join("ordinary.txt");
+    let excluded = target.join("ignored.infected");
+    fs::create_dir_all(&target).expect("scan directory");
+    fs::write(&clean, b"clean").expect("ordinary target");
+    fs::write(&excluded, b"INFECTED").expect("excluded target");
+    let boundary_1022 = file_with_path_length(&target.join("p1022"), 1022, false);
+    let boundary_1023 = file_with_path_length(&target.join("p1023"), 1023, false);
+    let boundary_1024 = file_with_path_length(&target.join("p1024"), 1024, false);
+    let longer = file_with_path_length(&target.join("p1500"), 1500, false);
+    let unicode = file_with_path_length(&target.join("unicode"), 1023, true);
+    assert!(unicode.to_str().expect("UTF-8 path").chars().count() < 1023);
+    let infected = [
+        &boundary_1022,
+        &boundary_1023,
+        &boundary_1024,
+        &longer,
+        &unicode,
+    ];
+    for path in &infected {
+        fs::write(path, b"INFECTED").expect("infected target");
+    }
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let _path = install_daemon_fixture(&temp);
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({
+            "id": "daemon-long-mixed",
+            "paths": [target],
+            "exclusions": [{"type": "pattern", "pattern": "*.infected", "enabled": true}],
+        }),
+    )
+    .expect("daemon scan result");
+
+    let expected_threats = infected
+        .iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect::<BTreeSet<_>>();
+    let actual_threats = result["threat_details"]
+        .as_array()
+        .expect("threat details")
+        .iter()
+        .map(|threat| {
+            threat["file_path"]
+                .as_str()
+                .expect("threat path")
+                .to_owned()
+        })
+        .collect::<BTreeSet<_>>();
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["scanned_files"], 6);
+    assert_eq!(result["infected_count"], 5);
+    assert_eq!(result["skipped_count"], 0);
+    assert_eq!(result["skipped_files"], json!([]));
+    assert!(result["error_message"].is_null());
+    assert_eq!(actual_threats, expected_threats);
+    assert_eq!(
+        result["threat_details"]
+            .as_array()
+            .expect("threat details")
+            .len(),
+        5
+    );
+
+    let events = events.lock().expect("event lock");
+    let progress = scan_progress(&events);
+    assert_eq!(progress.len(), 6);
+    assert_eq!(
+        progress
+            .iter()
+            .map(|event| event["files_scanned"].as_u64().expect("progress count"))
+            .collect::<Vec<_>>(),
+        vec![1, 2, 3, 4, 5, 6]
+    );
+    assert!(progress
+        .iter()
+        .all(|event| event["files_total"] == 6 && event["total_files"] == 6));
+    let mut expected_paths = expected_threats;
+    expected_paths.insert(clean.to_string_lossy().into_owned());
+    assert_eq!(progress_paths(&events), expected_paths);
+}
+
+#[test]
+fn daemon_all_long_paths_honor_force_stream_and_keep_original_identities() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
+    let target = temp.path().join("scan");
+    let clean = file_with_path_length(&target.join("clean"), 1023, false);
+    let infected = file_with_path_length(&target.join("infected"), 1500, false);
+    fs::write(&clean, b"clean").expect("clean target");
+    fs::write(&infected, b"INFECTED").expect("infected target");
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set("CLAMUI_FIXTURE_REQUIRE_STREAM", "1");
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "daemon-long-stream", "paths": [target], "force_stream": true}),
+    )
+    .expect("stream scan result");
+
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["scanned_files"], 2);
+    assert_eq!(result["infected_count"], 1);
+    assert_eq!(result["skipped_count"], 0);
+    assert_eq!(result["skipped_files"], json!([]));
+    assert!(result["error_message"].is_null());
+    assert_eq!(
+        result["threat_details"]
+            .as_array()
+            .expect("threat details")
+            .len(),
+        1
+    );
+    assert_eq!(
+        result["threat_details"][0]["file_path"],
+        infected.to_string_lossy().as_ref()
+    );
+    let events = events.lock().expect("event lock");
+    let progress = scan_progress(&events);
+    assert_eq!(progress.len(), 2);
+    assert_eq!(
+        progress
+            .iter()
+            .map(|event| event["files_scanned"].as_u64().expect("progress count"))
+            .collect::<Vec<_>>(),
+        vec![1, 2]
+    );
+    assert!(progress
+        .iter()
+        .all(|event| event["files_total"] == 2 && event["total_files"] == 2));
+    assert_eq!(
+        progress_paths(&events),
+        BTreeSet::from([
+            clean.to_string_lossy().into_owned(),
+            infected.to_string_lossy().into_owned(),
+        ])
+    );
+}
+
+#[test]
+fn daemon_long_path_open_failure_keeps_other_results_and_exact_skip() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
+    let target = temp.path().join("scan");
+    let safe = target.join("safe.txt");
+    let failed = file_with_path_length(&target.join("failed"), 1023, false);
+    let infected = file_with_path_length(&target.join("infected"), 1024, false);
+    fs::write(&safe, b"clean").expect("safe target");
+    fs::write(&failed, b"clean").expect("replaceable target");
+    fs::write(&infected, b"INFECTED").expect("infected target");
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set(
+        "CLAMUI_FIXTURE_REPLACE_PATH",
+        failed.as_os_str().to_os_string(),
+    );
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "daemon-long-open-failure", "paths": [target]}),
+    )
+    .expect("partial daemon scan result");
+
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["scanned_files"], 2);
+    assert_eq!(result["infected_count"], 1);
+    assert_eq!(
+        result["threat_details"]
+            .as_array()
+            .expect("threat details")
+            .len(),
+        1
+    );
+    assert_eq!(
+        result["threat_details"][0]["file_path"],
+        infected.to_string_lossy().as_ref()
+    );
+    assert_eq!(result["skipped_count"], 1);
+    assert_eq!(
+        result["skipped_files"],
+        json!([failed.to_string_lossy().as_ref()])
+    );
+    let events = events.lock().expect("event lock");
+    let progress = scan_progress(&events);
+    assert_eq!(progress.len(), 2);
+    assert_eq!(
+        progress
+            .iter()
+            .map(|event| event["files_scanned"].as_u64().expect("progress count"))
+            .collect::<Vec<_>>(),
+        vec![1, 2]
+    );
+    assert!(progress
+        .iter()
+        .all(|event| event["files_total"] == 3 && event["total_files"] == 3));
+    assert_eq!(
+        progress_paths(&events),
+        BTreeSet::from([
+            safe.to_string_lossy().into_owned(),
+            infected.to_string_lossy().into_owned(),
+        ])
+    );
 }
 
 #[test]
@@ -749,4 +1499,189 @@ fn daemon_crlf_rejects_invalid_nul_wire_target() {
     assert_eq!(result["scanned_files"], 0);
     assert_eq!(result["infected_count"], 0);
     assert_eq!(result["per_target_results"][0]["status"], "error");
+}
+
+/// A real user-owned FUSE mount (no `allow_other`), the situation of
+/// squashfuse, AppImage and sshfs mounts. `None` when no FUSE helper works.
+struct FuseMount {
+    mountpoint: std::path::PathBuf,
+}
+
+impl FuseMount {
+    fn overlay(temp: &TempDir, populate: impl FnOnce(&Path)) -> Option<Self> {
+        let lower = temp.path().join("fuse-lower");
+        let mountpoint = temp.path().join("fuse-mnt");
+        fs::create_dir_all(&lower).ok()?;
+        fs::create_dir_all(&mountpoint).ok()?;
+        fs::write(lower.join("clean.txt"), b"clean").ok()?;
+        fs::write(lower.join("infected.txt"), b"INFECTED").ok()?;
+        populate(&lower);
+        let mounted = std::process::Command::new("fuse-overlayfs")
+            .arg("-o")
+            .arg(format!("lowerdir={}", lower.display()))
+            .arg(&mountpoint)
+            .status()
+            .ok()?
+            .success();
+        mounted.then_some(Self { mountpoint })
+    }
+}
+
+impl Drop for FuseMount {
+    fn drop(&mut self) {
+        let _ = std::process::Command::new("fusermount3")
+            .arg("-u")
+            .arg(&self.mountpoint)
+            .status();
+    }
+}
+
+fn fuse_context(
+    temp: &TempDir,
+    context: &Context,
+    populate: impl FnOnce(&Path),
+) -> Option<FuseMount> {
+    let mount = FuseMount::overlay(temp, populate)?;
+    let magic = std::process::Command::new("stat")
+        .args(["-f", "-c", "%t"])
+        .arg(&mount.mountpoint)
+        .output()
+        .ok()?;
+    if String::from_utf8_lossy(&magic.stdout).trim() != "65735546" {
+        eprintln!("skipping: mount is not a FUSE filesystem");
+        return None;
+    }
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    Some(mount)
+}
+
+#[test]
+fn daemon_scans_files_on_a_fuse_mount_through_the_stream_transport() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let Some(mount) = fuse_context(&temp, &context, |_| {}) else {
+        eprintln!("skipping: fuse-overlayfs is unavailable");
+        return;
+    };
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set("CLAMUI_FIXTURE_FUSE_ROOT", &mount.mountpoint);
+    // A regular directory next to the mount must keep using --fdpass.
+    let plain = temp.path().join("plain");
+    fs::create_dir_all(&plain).expect("plain directory");
+    fs::write(plain.join("clean.txt"), b"clean").expect("plain file");
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "fuse-stream", "paths": [mount.mountpoint, plain]}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "infected", "{result}");
+    assert_eq!(result["scanned_files"], 3);
+    assert_eq!(result["infected_count"], 1);
+    assert_eq!(result["skipped_count"], 0);
+    assert!(result["error_message"].is_null(), "{result}");
+    assert!(!result["stdout"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("Not a regular file"));
+    assert_eq!(
+        result["threat_details"][0]["file_path"],
+        mount
+            .mountpoint
+            .join("infected.txt")
+            .to_string_lossy()
+            .as_ref()
+    );
+}
+
+#[test]
+fn daemon_scans_a_single_file_on_a_fuse_mount_through_the_stream_transport() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let Some(mount) = fuse_context(&temp, &context, |_| {}) else {
+        eprintln!("skipping: fuse-overlayfs is unavailable");
+        return;
+    };
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set("CLAMUI_FIXTURE_FUSE_ROOT", &mount.mountpoint);
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "fuse-file", "paths": [mount.mountpoint.join("clean.txt")]}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "clean", "{result}");
+    assert_eq!(result["scanned_files"], 1);
+}
+
+#[test]
+fn daemon_fuse_files_with_long_paths_use_the_stream_transport_on_stdin() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    // The mount root is short, so a path above 1022 bytes needs deep directories
+    // inside the lower layer that the overlay exposes.
+    let relative = std::cell::RefCell::new(std::path::PathBuf::new());
+    let Some(mount) = fuse_context(&temp, &context, |lower| {
+        let long = file_with_path_length(&lower.join("long"), 1100, false);
+        fs::write(&long, b"clean").expect("long file");
+        *relative.borrow_mut() = long
+            .strip_prefix(lower)
+            .expect("relative path")
+            .to_path_buf();
+    }) else {
+        eprintln!("skipping: fuse-overlayfs is unavailable");
+        return;
+    };
+    let mut environment = install_daemon_fixture(&temp);
+    // Only a FUSE file sent over stdin with --fdpass would hit the fd[N] error.
+    environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
+    let target = mount.mountpoint.join(&*relative.borrow());
+    assert!(target.as_os_str().as_bytes().len() > 1022);
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"id": "fuse-stdin", "paths": [target]}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "clean", "{result}");
+    assert_eq!(result["scanned_files"], 1);
+    assert!(result["error_message"].is_null(), "{result}");
+}
+
+#[test]
+fn daemon_stdin_errors_without_a_path_are_attributed_to_the_scanned_file() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
+    let long = file_with_path_length(&temp.path().join("scan"), 1100, false);
+    fs::write(&long, b"clean").expect("long file");
+
+    let result = scanner::dispatch(&context, "scan", json!({"id": "fd-error", "paths": [long]}))
+        .expect("scan result");
+
+    assert_eq!(result["status"], "error", "{result}");
+    let expected = format!("{}: Not a regular file ERROR", long.display());
+    assert_eq!(result["error_message"], expected.as_str());
+    assert!(!result["stdout"]
+        .as_str()
+        .unwrap_or_default()
+        .contains("fd[10]"));
 }

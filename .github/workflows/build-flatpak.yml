@@ -1,13 +1,15 @@
 name: Build Flatpak
 
 on:
+  # Pull requests and pushes to master are started by packages.yml, which only
+  # builds when package-relevant paths changed.
   push:
-    branches: [master]
     tags: ['v*']
-  pull_request:
-    branches: [master]
   workflow_dispatch:
   workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build-flatpak:
@@ -22,12 +24,13 @@ jobs:
             runner: ubuntu-24.04-arm
       fail-fast: false
     runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     container:
       image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-51
       options: --privileged
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install pinned Flatpak SDK extensions
         run: |
@@ -41,7 +44,7 @@ jobs:
 
 
       - name: Build Flatpak
-        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
         with:
           manifest-path: flathub/io.github.linx_systems.ClamUI.local.yml
           bundle: clamui-${{ matrix.arch }}.flatpak
@@ -49,7 +52,7 @@ jobs:
           cache-key: flatpak-builder-${{ matrix.runner }}-${{ matrix.arch }}
 
       - name: Upload Flatpak bundle artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flatpak-bundle-${{ matrix.arch }}
           path: clamui-${{ matrix.arch }}.flatpak
