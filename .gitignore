@@ -141,3 +141,5 @@ desktop/.vite/
 
 # Local task tracking
 /TODO.md
+# Local agent knowledge base
+.knowledge/
