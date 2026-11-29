@@ -5286,6 +5286,10 @@ msgstr "单独指定应用程序使用的语言。语言更改需重启 ClamUI �
 msgid "Restart ClamUI to apply the new language"
 msgstr "重启 ClamUI 以应用新的语言设置"
 
+#: desktop/src/pages/SettingsPreferences.tsx:232
+msgid "Restart Now"
+msgstr "立即重启"
+
 #: desktop/src/pages/SettingsPreferences.tsx:233
 msgid "Automatic (System)"
 msgstr "自动（跟随系统）"
@@ -6064,3 +6068,11 @@ msgstr "辅助程序的已安装版本：{installed}。所需版本：{expected}
 
 msgid "Update Helper"
 msgstr "更新辅助程序"
+
+#: desktop/src/restart.ts:8
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "扫描正在进行。请在扫描完成后重启 ClamUI。"
+
+#: desktop/src/restart.ts:10
+msgid "Could not restart ClamUI: {error}"
+msgstr "无法重启 ClamUI：{error}"

@@ -105,14 +105,32 @@ export async function onEvent(
   }
 }
 
-/** Show an in-app notification. Native OS delivery applies its own preferences. */
-export function notify(message: string, type: NotificationType = "info"): void {
+/** An optional button on a notification, for example "Restart Now". */
+export type NotificationAction = { label: string; onClick: () => void };
+
+/**
+ * Show an in-app notification. Native OS delivery applies its own preferences.
+ * A notification with an action stays until it is used or dismissed.
+ */
+export function notify(message: string, type: NotificationType = "info", action?: NotificationAction): void {
   if (!message.trim()) {
     return;
   }
-  window.dispatchEvent(new CustomEvent("clamui-notify", { detail: { message, type } }));
+  window.dispatchEvent(new CustomEvent("clamui-notify", { detail: { message, type, action } }));
 }
 
+/** Ask the shell to restart ClamUI; it saves pending preferences first. */
+export function requestRestart(): void {
+  window.dispatchEvent(new CustomEvent("clamui-restart-request"));
+}
+
+/** Error the native runtime returns when a restart would interrupt a scan. */
+export const RESTART_BLOCKED_BY_SCAN = "scan_active";
+
+/** Start a fresh instance and exit this one. Refused while a scan is running. */
+export async function restartApplication(): Promise<void> {
+  await invoke<void>("app_restart");
+}
 
 /** Ask the shell to switch pages without coupling pages to App. */
 export function navigate(page: string, args: Record<string, unknown> = {}): void {

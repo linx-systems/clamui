@@ -5466,6 +5466,10 @@ msgstr ""
 msgid "Restart ClamUI to apply the new language"
 msgstr "Khởi động lại ClamUI để áp dụng ngôn ngữ mới"
 
+#: desktop/src/pages/SettingsPreferences.tsx:232
+msgid "Restart Now"
+msgstr "Khởi động lại ngay"
+
 #: desktop/src/pages/SettingsPreferences.tsx:233
 msgid "Automatic (System)"
 msgstr "Tự động (theo hệ thống)"
@@ -6267,3 +6271,11 @@ msgstr "Phiên bản trình trợ giúp đã cài đặt: {installed}. Phiên b�
 
 msgid "Update Helper"
 msgstr "Cập nhật trình trợ giúp"
+
+#: desktop/src/restart.ts:8
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "Đang có một lượt quét. Hãy khởi động lại ClamUI sau khi quét xong."
+
+#: desktop/src/restart.ts:10
+msgid "Could not restart ClamUI: {error}"
+msgstr "Không thể khởi động lại ClamUI: {error}"

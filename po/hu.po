@@ -5556,6 +5556,10 @@ msgstr ""
 msgid "Restart ClamUI to apply the new language"
 msgstr "Indítsa újra a ClamUI-t az új nyelv alkalmazásához"
 
+#: desktop/src/pages/SettingsPreferences.tsx:232
+msgid "Restart Now"
+msgstr "Újraindítás most"
+
 #: desktop/src/pages/SettingsPreferences.tsx:233
 msgid "Automatic (System)"
 msgstr "Automatikus (rendszer)"
@@ -6375,3 +6379,11 @@ msgstr "A segédprogram telepített verziója: {installed}. Elvárt verzió: {ex
 
 msgid "Update Helper"
 msgstr "Segédprogram frissítése"
+
+#: desktop/src/restart.ts:8
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "Vizsgálat fut. Indítsa újra a ClamUI-t, miután befejeződött."
+
+#: desktop/src/restart.ts:10
+msgid "Could not restart ClamUI: {error}"
+msgstr "A ClamUI újraindítása nem sikerült: {error}"

@@ -5583,6 +5583,10 @@ msgstr ""
 msgid "Restart ClamUI to apply the new language"
 msgstr "Reinicie ClamUI para aplicar el nuevo idioma"
 
+#: desktop/src/pages/SettingsPreferences.tsx:232
+msgid "Restart Now"
+msgstr "Reiniciar ahora"
+
 #: desktop/src/pages/SettingsPreferences.tsx:233
 msgid "Automatic (System)"
 msgstr "Automático (Sistema)"
@@ -6413,3 +6417,11 @@ msgstr "Versión instalada del asistente: {installed}. Versión esperada: {expec
 
 msgid "Update Helper"
 msgstr "Actualizar asistente"
+
+#: desktop/src/restart.ts:8
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "Hay un análisis en curso. Reinicie ClamUI cuando termine."
+
+#: desktop/src/restart.ts:10
+msgid "Could not restart ClamUI: {error}"
+msgstr "No se pudo reiniciar ClamUI: {error}"

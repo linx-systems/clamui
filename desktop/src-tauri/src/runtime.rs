@@ -2,6 +2,7 @@ use crate::{
     model::{ChoosePathsOptions, ChosenPaths, CloseResult, SavedExport, StartupState},
     notifications::Notifications,
     policy::{decode_open_target, is_safe_external_url, select_close_action, CloseAction},
+    restart,
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
     tray::{TrayController, TrayEvent, TrayLabels},
@@ -68,6 +69,16 @@ impl RunningJobs {
         }
         entries.insert(token, action);
         Ok(OperationGuard { jobs: self, token })
+    }
+
+    /// A restart ends every running job, so it is refused while a scan runs
+    /// instead of silently discarding the user's work.
+    fn ensure_restart_allowed(&self) -> Result<(), String> {
+        if self.scan_active() {
+            Err(restart::SCAN_ACTIVE.into())
+        } else {
+            Ok(())
+        }
     }
 
     fn scan_active(&self) -> bool {
@@ -138,6 +149,9 @@ impl AppState {
 }
 
 pub fn run(arguments: Vec<String>) -> Result<(), String> {
+    // Before anything else: the previous instance of an in-app restart must be
+    // gone before this one touches the single-instance D-Bus name.
+    let restarted = restart::await_previous_instance();
     let trace = StartupTrace::new();
     trace.mark("native runtime started");
     let targets = parse_startup_targets(
@@ -290,6 +304,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             open_external,
             open_path,
             app_close,
+            app_restart,
             startup_state
         ])
         .on_window_event(|window, event| match event {
@@ -365,7 +380,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .and_then(|value| value.get("start_minimized").and_then(Value::as_bool))
                 .unwrap_or(false);
             state.start_minimized_pending.store(
-                start_minimized && startup.paths.is_empty(),
+                // After a restart the user is looking at the window that asked
+                // for it; do not hide it in the tray.
+                start_minimized && startup.paths.is_empty() && !restarted,
                 Ordering::Release,
             );
             apply_start_minimize(app.handle());
@@ -697,6 +714,25 @@ fn request_close(
     }
 }
 
+/// Starts a fresh instance and exits through the normal shutdown path. The new
+/// process waits for this one to finish before it claims the single-instance
+/// name, so the restart cannot be mistaken for a second launch.
+#[tauri::command]
+fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    state.active_jobs.ensure_restart_allowed()?;
+    let launch = restart::Install::detect()?.launch();
+    restart::spawn(&launch)
+        .map_err(|error| format!("could not start the new ClamUI process: {error}"))?;
+    let _ = clamui_core::logs::write_debug(
+        &state.ctx,
+        "INFO",
+        "native-runtime",
+        "restart requested; new instance started",
+    );
+    app.exit(0);
+    Ok(())
+}
+
 #[tauri::command]
 fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
     let mut startup = state
@@ -905,5 +941,26 @@ mod tests {
         assert_eq!(jobs.snapshot().len(), 1);
         drop(second);
         assert!(!jobs.scan_active());
+    }
+
+    #[test]
+    fn restart_is_refused_while_a_scan_runs_and_allowed_for_other_jobs() {
+        let jobs = RunningJobs {
+            entries: Mutex::new(HashMap::new()),
+            next_token: AtomicU64::new(1),
+            accepting: AtomicBool::new(true),
+            idle: Condvar::new(),
+        };
+        assert_eq!(jobs.ensure_restart_allowed(), Ok(()));
+        let update = jobs.register("updater.update".into()).unwrap();
+        assert_eq!(jobs.ensure_restart_allowed(), Ok(()));
+        let scan = jobs.register("scanner.scan".into()).unwrap();
+        assert_eq!(
+            jobs.ensure_restart_allowed(),
+            Err(restart::SCAN_ACTIVE.to_owned())
+        );
+        drop(scan);
+        assert_eq!(jobs.ensure_restart_allowed(), Ok(()));
+        drop(update);
     }
 }
