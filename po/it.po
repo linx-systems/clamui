@@ -2418,10 +2418,6 @@ msgstr "Scansiona il sistema (scansione rapida)"
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Menu dell'applicazione"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "Informazioni"

@@ -2433,10 +2433,6 @@ msgstr "Skann systemet (rask skanning)"
 msgid "Menu"
 msgstr "Meny"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Applikasjonsmeny"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "Om"

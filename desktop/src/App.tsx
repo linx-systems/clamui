@@ -249,11 +249,9 @@ export default function App(): ReactNode {
   const [scanJobId, setScanJobId] = useState<string | null>(null);
   const scanJobIdRef = useRef<string | null>(null);
   const helperInstallInFlightRef = useRef(false);
-  const [openMenu, setOpenMenu] = useState<"application" | "targets" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"targets" | null>(null);
   const targetMenuRef = useRef<HTMLDivElement>(null);
-  const applicationMenuRef = useRef<HTMLDivElement>(null);
   const targetMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const applicationMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [startupInfo, setStartupInfo] = useState<StartupInfo>({ version: "", trayAvailable: false });
   const [rememberCloseChoice, setRememberCloseChoice] = useState(false);
   const [closeIntent, setCloseIntent] = useState<"window" | "quit">("window");
@@ -380,15 +378,15 @@ export default function App(): ReactNode {
     setUpdateStartRequest((current) => current + 1);
   }, [selectPage]);
 
-  const focusMenuItem = useCallback((menu: "application" | "targets", index: number): void => {
-    const root = menu === "targets" ? targetMenuRef.current : applicationMenuRef.current;
+  const focusMenuItem = useCallback((menu: "targets", index: number): void => {
+    const root = targetMenuRef.current;
     const items = root ? Array.from(root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')) : [];
     if (items.length > 0) {
       items[(index + items.length) % items.length]?.focus();
     }
   }, []);
 
-  const openMenuWithFocus = useCallback((menu: "application" | "targets", index = 0): void => {
+  const openMenuWithFocus = useCallback((menu: "targets", index = 0): void => {
     setOpenMenu(menu);
     window.requestAnimationFrame(() => focusMenuItem(menu, index));
   }, [focusMenuItem]);
@@ -441,13 +439,13 @@ export default function App(): ReactNode {
     selectPage("scan", { quickScan: true });
   }, [selectPage]);
 
-  const handleMenuKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>, menu: "application" | "targets"): void => {
+  const handleMenuKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>, menu: "targets"): void => {
     const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
     const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === "Escape") {
       event.preventDefault();
       setOpenMenu(null);
-      (menu === "targets" ? targetMenuButtonRef : applicationMenuButtonRef).current?.focus();
+      targetMenuButtonRef.current?.focus();
       return;
     }
     if (event.key === "Home") {
@@ -554,11 +552,7 @@ export default function App(): ReactNode {
       return;
     }
     const closeOnOutsidePointer = (event: PointerEvent): void => {
-      if (
-        event.target instanceof Node &&
-        !targetMenuRef.current?.contains(event.target) &&
-        !applicationMenuRef.current?.contains(event.target)
-      ) {
+      if (event.target instanceof Node && !targetMenuRef.current?.contains(event.target)) {
         setOpenMenu(null);
       }
     };
@@ -819,7 +813,7 @@ export default function App(): ReactNode {
           if (openMenu) {
             event.preventDefault();
             setOpenMenu(null);
-            (openMenu === "targets" ? targetMenuButtonRef : applicationMenuButtonRef).current?.focus();
+            targetMenuButtonRef.current?.focus();
             return;
           }
           setAboutOpen(false);
@@ -974,54 +968,15 @@ export default function App(): ReactNode {
               <Icon name="bolt" className="header-action-icon" />
               <span className="header-action-label">{_("Scan System (Quick Scan)")}</span>
             </button>
-            <div className="application-menu" ref={applicationMenuRef}>
-              <button
-                className="button icon-button"
-                type="button"
-                ref={applicationMenuButtonRef}
-                aria-label={_("Menu")}
-                title={_("Menu")}
-                aria-haspopup="menu"
-                aria-expanded={openMenu === "application"}
-                aria-controls="application-menu"
-                onClick={() => openMenu === "application" ? setOpenMenu(null) : openMenuWithFocus("application")}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault();
-                    openMenuWithFocus("application");
-                  }
-                }}
-              >
-                <Icon name="menu" />
-              </button>
-              {openMenu === "application" ? (
-                <div
-                  className="menu-items"
-                  id="application-menu"
-                  role="menu"
-                  aria-label={_("Application menu")}
-                  onKeyDown={(event) => handleMenuKeyDown(event, "application")}
-                  onBlur={(event) => {
-                    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-                      setOpenMenu(null);
-                    }
-                  }}
-                >
-                  <button className="menu-item" role="menuitem" type="button" onClick={() => { setOpenMenu(null); selectPage("preferences"); }}>
-                    <Icon name="settings" />
-                    {_("Preferences")}
-                  </button>
-                  <button className="menu-item" role="menuitem" type="button" onClick={() => { setOpenMenu(null); openAbout(); }}>
-                    <Icon name="info" />
-                    {_("About")}
-                  </button>
-                  <button className="menu-item" role="menuitem" type="button" onClick={() => { setOpenMenu(null); void requestQuit(); }}>
-                    <Icon name="close" />
-                    {_("Quit")}
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            <button
+              className="button icon-button"
+              type="button"
+              aria-label={_("About")}
+              title={_("About")}
+              onClick={openAbout}
+            >
+              <Icon name="info" />
+            </button>
           </div>
         ) : null}
       </header>

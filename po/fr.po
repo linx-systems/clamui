@@ -2432,10 +2432,6 @@ msgstr "Analyser le système (analyse rapide)"
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1002
-msgid "Application menu"
-msgstr "Menu de l’application"
-
 #: desktop/src/App.tsx:1016
 msgid "About"
 msgstr "À propos"

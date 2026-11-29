@@ -6,6 +6,10 @@
 
 - Existing files and folders named like CLI subcommands now open in the graphical scan view. Use `clamui --open` or `clamui --` to pass paths explicitly. (#379)
 
+### Changed
+
+- Replaced the header bar's menu button with an About button that opens the About dialog directly. Preferences stay in the sidebar, and `Ctrl+,` and `Ctrl+Q` keep working. (#398)
+
 ### Removed
 
 - Removed the unused tray-minimize preference. Use **When closing window** or **Start in System Tray** to configure tray behavior. (#379)
