@@ -207,22 +207,46 @@ input[type="range"] {
   accent-color: var(--accent);
 }
 
+/* Text entry shows an accent edge whenever it has focus. The accent border plus a
+   1px ring stays within 1px of the field, so neighbours never overlap. The
+   transparent outline becomes visible in forced-colors mode. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+select:focus,
+textarea:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+  outline: 2px solid transparent;
+  outline-offset: 0;
+}
+
+/* Buttons and other activatable controls show a ring for keyboard focus only,
+   drawn over their own border so it extends just 1px outward. */
 button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible,
 summary:focus-visible,
-[tabindex]:focus-visible {
+a:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+button:focus:not(:focus-visible),
+summary:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Accent-filled buttons get an inner contrast ring so the outline stays visible. */
+.primary:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-fg); }
+
+/* Small toggles keep their outset ring. */
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible,
+input[type="range"]:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
 
-button:focus:not(:focus-visible),
-input:focus:not(:focus-visible),
-select:focus:not(:focus-visible),
-textarea:focus:not(:focus-visible) {
-  outline: none;
-}
+/* Containers that only receive programmatic focus, such as an opening dialog. */
+[tabindex="-1"]:focus { outline: none; }
 
 [hidden] { display: none !important; }
 

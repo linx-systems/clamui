@@ -34,6 +34,7 @@ export function Modal({ title, children, onClose, className, busy = false }: Mod
   const lastFocusedRef = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   const busyRef = useRef(busy);
+  const lastInputRef = useRef<"pointer" | "keyboard" | null>(null);
   const titleId = useId();
 
   useEffect(() => {
@@ -49,6 +50,8 @@ export function Modal({ title, children, onClose, className, busy = false }: Mod
     lastFocusedRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!dialog.open) {
       dialog.showModal();
+      // Start on the dialog itself so a pointer-opened dialog shows no ring on its first button.
+      dialog.focus({ preventScroll: true });
     }
     const cancel = (event: Event): void => {
       event.preventDefault();
@@ -83,15 +86,29 @@ export function Modal({ title, children, onClose, className, busy = false }: Mod
       (event.shiftKey ? last : first).focus({ preventScroll: true });
     };
     dialog.addEventListener("keydown", trapTab);
+    // Remember the last input inside the dialog so focus returns to its opener with a
+    // ring only after keyboard use, matching :focus-visible for the opening click.
+    const markPointer = (): void => { lastInputRef.current = "pointer"; };
+    const markKeyboard = (): void => { lastInputRef.current = "keyboard"; };
+    dialog.addEventListener("pointerdown", markPointer);
+    dialog.addEventListener("keydown", markKeyboard);
 
     return () => {
       dialog.removeEventListener("cancel", cancel);
       dialog.removeEventListener("keydown", trapTab);
+      dialog.removeEventListener("pointerdown", markPointer);
+      dialog.removeEventListener("keydown", markKeyboard);
       if (dialog.open) {
         dialog.close();
       }
-      if (lastFocusedRef.current?.isConnected) {
-        lastFocusedRef.current.focus({ preventScroll: true });
+      const opener = lastFocusedRef.current;
+      if (opener?.isConnected) {
+        // close() may already have refocused the opener with a ring; refocus it explicitly.
+        if (document.activeElement === opener) {
+          opener.blur();
+        }
+        const lastInput = lastInputRef.current;
+        opener.focus(lastInput ? { preventScroll: true, focusVisible: lastInput === "keyboard" } : { preventScroll: true });
       }
     };
   }, []);
