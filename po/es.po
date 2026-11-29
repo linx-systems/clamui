@@ -6352,6 +6352,22 @@ msgstr ""
 msgid "Scan of the user's home directory and personal files"
 msgstr "Análisis del directorio personal del usuario y sus archivos personales"
 
+#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+msgid "Minimize"
+msgstr "Minimizar"
+
+#: desktop/src/WindowControls.tsx:87
+msgid "Maximize"
+msgstr "Maximizar"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Usar la barra de título del sistema"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Mostrar la barra de título y los botones de ventana del escritorio en lugar de los botones de la cabecera de ClamUI."
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

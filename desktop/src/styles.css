@@ -305,8 +305,52 @@ small,
   min-width: 0;
   min-height: var(--header-height);
   padding: 10px 22px;
-  border-bottom: 1px solid var(--border);
-  background: var(--sidebar-bg);
+  /* The headerbar shares the content surface; the divider only appears once
+     the page scrolls underneath it. */
+  border-bottom: 1px solid transparent;
+  background: var(--bg);
+  transition: border-color 120ms ease;
+}
+
+.content-scrolled > .headerbar { border-bottom-color: var(--border); }
+
+.client-decorations > .headerbar {
+  padding-inline-end: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.window-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 6px;
+  padding-inline-start: 10px;
+}
+
+.window-control {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  min-height: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hover-bg);
+  color: var(--fg);
+  cursor: default;
+}
+
+.window-control .ui-icon { inline-size: 14px; block-size: 14px; }
+.window-control:hover { background: var(--selected-bg); }
+.window-control:active { background: var(--border); }
+.window-control-close:hover { background: var(--danger); color: #ffffff; }
+.window-control:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .headerbar { transition: none; }
 }
 
 .header-title,
@@ -2278,6 +2322,8 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   #root { min-width: 360px; }
 
   .headerbar { gap: 8px; padding-inline: 14px; }
+  .client-decorations > .headerbar { padding-inline-end: 8px; }
+  .window-controls { gap: 6px; margin-inline-start: 2px; padding-inline-start: 4px; }
   .header-actions { flex-wrap: nowrap; }
   .header-actions > .button,
   .header-actions > .application-menu > .button { padding: 8px; }

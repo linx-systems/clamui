@@ -48,6 +48,7 @@ import Quarantine from "./pages/Quarantine";
 import Results from "./pages/Results";
 import Scan from "./pages/Scan";
 import Statistics from "./pages/Statistics";
+import { useHeaderbarDrag, WindowControls } from "./WindowControls";
 
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
 type Toast = ToastRequest & { id: number; pending?: boolean };
@@ -231,6 +232,10 @@ export default function App(): ReactNode {
   const targetMenuRef = useRef<HTMLDivElement>(null);
   const targetMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [startupInfo, setStartupInfo] = useState<StartupInfo>({ version: "", trayAvailable: false });
+  // null until the runtime reports which title bar the window uses.
+  const [systemTitlebar, setSystemTitlebar] = useState<boolean | null>(null);
+  const [contentScrolled, setContentScrolled] = useState(false);
+  const pageScrollRef = useRef<HTMLDivElement>(null);
   const [rememberCloseChoice, setRememberCloseChoice] = useState(false);
   const [closeIntent, setCloseIntent] = useState<"window" | "quit">("window");
   const [updateStartRequest, setUpdateStartRequest] = useState(0);
@@ -671,6 +676,16 @@ export default function App(): ReactNode {
         setStartupInfo((current) => ({ ...current, trayAvailable }));
         return;
       }
+      if (
+        event.event === "window-chrome" &&
+        typeof event.data === "object" &&
+        event.data !== null &&
+        "system_titlebar" in event.data &&
+        typeof event.data.system_titlebar === "boolean"
+      ) {
+        setSystemTitlebar(event.data.system_titlebar);
+        return;
+      }
       if (event.event === "close-requested") {
         setCloseIntent("window");
         const data = event.data;
@@ -775,6 +790,7 @@ export default function App(): ReactNode {
 
       const state = startupResult.value;
       setStartupInfo({ version: state.version, trayAvailable: state.tray_available });
+      setSystemTitlebar(state.system_titlebar === true);
       if (state.accent) {
         applyAccentColor(state.accent);
       }
@@ -903,13 +919,18 @@ export default function App(): ReactNode {
     });
   }, [activePage, mountedPages, scanJobId, updateStartRequest]);
 
+  useEffect(() => {
+    setContentScrolled((pageScrollRef.current?.scrollTop ?? 0) > 0);
+  }, [activePage]);
+  const onHeaderbarMouseDown = useHeaderbarDrag(systemTitlebar === false);
+
   const catalog = activeCatalog();
   const translatorCredits = aboutCredits?.translator_credits?.trim();
   const preferencesOpen = activePage === "preferences";
 
   return (
-    <div className={`app-shell${preferencesOpen ? " preferences-shell" : ""}`}>
-      <header className="headerbar">
+    <div className={`app-shell${preferencesOpen ? " preferences-shell" : ""}${contentScrolled ? " content-scrolled" : ""}${systemTitlebar === false ? " client-decorations" : ""}`}>
+      <header className="headerbar" onMouseDown={onHeaderbarMouseDown}>
         {preferencesOpen ? (
           <div className="header-title">
             <button className="button back-button" type="button" onClick={() => selectPage(previousPage)}>
@@ -991,6 +1012,7 @@ export default function App(): ReactNode {
             </button>
           </div>
         ) : null}
+        {systemTitlebar === false ? <WindowControls /> : null}
       </header>
         <aside className="sidebar" aria-label={_("Main navigation")}>
           <div className="brand" aria-label="ClamUI"><img className="brand-mark" src={clamuiLogo} alt="" aria-hidden="true" /><span className="brand-name">ClamUI</span></div>
@@ -1023,7 +1045,7 @@ export default function App(): ReactNode {
       <ConfigurationRecoveryProvider actions={configurationRecoveryActions}>
         <main className="main-content">
           {activity ? <div className="activity-banner notice" role="status"><span>{activity}</span><button className="button" type="button" onClick={() => setActivity(null)}>{_("Dismiss")}</button></div> : null}
-          <div className="page-scroll">{renderedPages}</div>
+          <div className="page-scroll" ref={pageScrollRef} onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 0)}>{renderedPages}</div>
         </main>
       </ConfigurationRecoveryProvider>
       <div className="toast-region" role="status" aria-live="polite">

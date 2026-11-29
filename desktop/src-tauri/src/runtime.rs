@@ -6,6 +6,7 @@ use crate::{
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
     tray::{TrayController, TrayEvent, TrayLabels},
+    window_chrome,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clamui_core::{
@@ -43,6 +44,8 @@ pub struct AppState {
     tray: Arc<TrayController>,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
     notifications: Notifications,
+    /// Desktop default for the native title bar, decided once at startup.
+    titlebar_default: bool,
 }
 
 struct RunningJobs {
@@ -274,6 +277,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             version: env!("CARGO_PKG_VERSION").into(),
             active_jobs: Vec::new(),
             accent: None,
+            system_titlebar: false,
+            system_titlebar_default: false,
         }),
         active_jobs: RunningJobs {
             entries: Mutex::new(HashMap::new()),
@@ -286,6 +291,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         tray,
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
+        titlebar_default: window_chrome::desktop_default(),
     };
 
     let builder = tauri::Builder::default()
@@ -351,11 +357,13 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             let trace = trace.clone();
             move |app| {
             trace.mark("setup entered");
+            let system_titlebar = current_system_titlebar(&app.state::<AppState>());
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ClamUI")
                 .inner_size(900.0, 700.0)
                 .min_inner_size(360.0, 480.0)
                 .resizable(true)
+                .decorations(system_titlebar)
                 .on_navigation(allow_navigation)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
@@ -488,6 +496,8 @@ async fn request(
     } else {
         None
     };
+    let titlebar_changed =
+        action == "settings.update" && window_chrome::patch_changes_titlebar(&args);
     let ctx = state.ctx.clone();
     let action_for_work = action.clone();
     let result =
@@ -508,6 +518,12 @@ async fn request(
     let value = result??;
     if action.starts_with("profiles.") {
         sync_profiles(&state.ctx, &state.tray);
+    }
+    if titlebar_changed {
+        apply_window_chrome(
+            &app,
+            window_chrome::use_system_titlebar(&value, state.titlebar_default),
+        );
     }
     Ok(value)
 }
@@ -785,7 +801,26 @@ fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
     startup.tray_available = state.tray.available();
     startup.active_jobs = state.active_jobs.snapshot();
     startup.accent = app.state::<crate::accent_color::AccentColor>().current();
+    startup.system_titlebar = current_system_titlebar(&state);
+    startup.system_titlebar_default = state.titlebar_default;
     startup
+}
+
+fn current_system_titlebar(state: &AppState) -> bool {
+    let settings = state.ctx.settings().unwrap_or(Value::Null);
+    window_chrome::use_system_titlebar(&settings, state.titlebar_default)
+}
+
+/// Switches between native decorations and ClamUI's headerbar controls and
+/// tells the frontend which one is active.
+fn apply_window_chrome(app: &AppHandle, system_titlebar: bool) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_decorations(system_titlebar);
+    }
+    let _ = app.emit(
+        "clamui-event",
+        json!({ "event": "window-chrome", "data": { "system_titlebar": system_titlebar } }),
+    );
 }
 
 fn install_notification_actions(app: &AppHandle, ctx: &Context) {

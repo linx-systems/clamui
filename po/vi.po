@@ -6209,6 +6209,22 @@ msgstr "Quét toàn diện toàn hệ thống, bao gồm mọi thư mục có th
 msgid "Scan of the user's home directory and personal files"
 msgstr "Quét thư mục cá nhân và các tệp riêng của người dùng"
 
+#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+msgid "Minimize"
+msgstr "Thu nhỏ"
+
+#: desktop/src/WindowControls.tsx:87
+msgid "Maximize"
+msgstr "Phóng to"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Dùng thanh tiêu đề của hệ thống"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Hiện thanh tiêu đề và các nút cửa sổ của môi trường máy tính thay cho các nút ở đầu trang ClamUI."
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

@@ -6360,6 +6360,22 @@ msgstr "Umfassender systemweiter Scan aller zugänglichen Verzeichnisse"
 msgid "Scan of the user's home directory and personal files"
 msgstr "Scan des Home-Verzeichnisses und persönlicher Dateien"
 
+#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+msgid "Minimize"
+msgstr "Minimieren"
+
+#: desktop/src/WindowControls.tsx:87
+msgid "Maximize"
+msgstr "Maximieren"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Systemtitelleiste verwenden"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Die Titelleiste und Fensterknöpfe der Arbeitsumgebung statt der Knöpfe in der ClamUI-Kopfleiste anzeigen."
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

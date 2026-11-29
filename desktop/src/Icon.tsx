@@ -36,6 +36,10 @@ const paths = {
   save: "M5 3h12l4 4v14H3V3z M7 3v6h10V3 M7 21v-8h10v8",
   expand: "M9 3H3v6 M15 3h6v6 M21 15v6h-6 M3 15v6h6",
   close: "m5 5 14 14 M19 5 5 19",
+  "window-minimize": "M6 12h12",
+  "window-maximize": "M6.5 6.5h11v11h-11z",
+  "window-restore": "M6 9h9v9H6z M9 9V6h9v9h-3",
+  "window-close": "m7 7 10 10 M17 7 7 17",
 } as const;
 
 export type IconName = keyof typeof paths;

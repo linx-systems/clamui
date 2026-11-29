@@ -6300,6 +6300,22 @@ msgstr "Omfattende systemomfattende skanning av alle tilgjengelige mapper"
 msgid "Scan of the user's home directory and personal files"
 msgstr "Skanning av brukerens hjemmemappe og personlige filer"
 
+#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+msgid "Minimize"
+msgstr "Minimer"
+
+#: desktop/src/WindowControls.tsx:87
+msgid "Maximize"
+msgstr "Maksimer"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Bruk systemets tittellinje"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Vis tittellinjen og vindusknappene til skrivebordet i stedet for knappene i ClamUI-toppfeltet."
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

@@ -242,6 +242,8 @@ export type StartupState = {
   version: string;
   active_jobs?: string[];
   accent?: string;
+  system_titlebar: boolean;
+  system_titlebar_default: boolean;
 };
 
 export function startupState(): Promise<StartupState> {

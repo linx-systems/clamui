@@ -6009,6 +6009,22 @@ msgstr "对系统中所有可访问的目录进行全面扫描"
 msgid "Scan of the user's home directory and personal files"
 msgstr "扫描用户主目录和个人文件"
 
+#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+msgid "Minimize"
+msgstr "最小化"
+
+#: desktop/src/WindowControls.tsx:87
+msgid "Maximize"
+msgstr "最大化"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "使用系统标题栏"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "显示桌面环境的标题栏和窗口按钮，而不是 ClamUI 标题区中的按钮。"
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

@@ -6315,6 +6315,22 @@ msgstr "Az összes elérhető könyvtár átfogó, rendszerszintű vizsgálata"
 msgid "Scan of the user's home directory and personal files"
 msgstr "A felhasználó saját könyvtárának és személyes fájljainak vizsgálata"
 
+#: desktop/src/WindowControls.tsx:94 desktop/src/WindowControls.tsx:95
+msgid "Minimize"
+msgstr "Kis méret"
+
+#: desktop/src/WindowControls.tsx:87
+msgid "Maximize"
+msgstr "Teljes méret"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Rendszer címsorának használata"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Az asztali környezet címsorának és ablakgombjainak megjelenítése a ClamUI fejlécében lévő gombok helyett."
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

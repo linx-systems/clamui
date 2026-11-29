@@ -1,0 +1,120 @@
+import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
+
+import { notify } from "./api";
+import { Icon } from "./Icon";
+import { _ } from "./i18n";
+
+function reportFailure(error: unknown) {
+  notify(error instanceof Error ? error.message : String(error), "error");
+}
+
+const DRAG_THRESHOLD_PX = 4;
+const INTERACTIVE_SELECTOR = "button, a, input, select, textarea, label, [role='menu'], [role='menuitem'], [contenteditable='true']";
+
+/** Whether a press on `target` should move the window instead of reaching a control. */
+export function isHeaderbarDragTarget(target: EventTarget | null): boolean {
+  if (typeof Element === "undefined" || !(target instanceof Element)) return false;
+  return target.closest(INTERACTIVE_SELECTOR) === null;
+}
+
+/**
+ * Mouse handling for the headerbar while it replaces the native title bar:
+ * double-click toggles maximize, and pressing then moving starts a window
+ * drag. The drag only starts after the pointer moves, so the window manager
+ * does not grab the pointer between the two clicks of a double-click.
+ */
+export function useHeaderbarDrag(enabled: boolean) {
+  return useCallback((event: ReactMouseEvent<HTMLElement>) => {
+    if (!enabled || event.button !== 0 || !isHeaderbarDragTarget(event.target)) return;
+    event.preventDefault();
+    const appWindow = getCurrentWindow();
+    if (event.detail === 2) {
+      void appWindow.toggleMaximize().catch(reportFailure);
+      return;
+    }
+    if (event.detail !== 1) return;
+    const startX = event.screenX;
+    const startY = event.screenY;
+    const stop = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", stop);
+    };
+    const onMove = (move: MouseEvent) => {
+      if ((move.buttons & 1) === 0) return stop(); // released outside the window
+      if (Math.abs(move.screenX - startX) < DRAG_THRESHOLD_PX && Math.abs(move.screenY - startY) < DRAG_THRESHOLD_PX) return;
+      stop();
+      void appWindow.startDragging().catch(reportFailure);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", stop);
+  }, [enabled]);
+}
+
+/**
+ * Minimize, maximize and close buttons for the client-side headerbar. Only
+ * rendered while the window has no native decorations. Close goes through the
+ * regular window close request, so the close dialog and the tray behavior stay
+ * exactly as with the native title bar.
+ */
+export function WindowControls() {
+  const [maximized, setMaximized] = useState(false);
+
+  useEffect(() => {
+    let disposed = false;
+    let stopListening: (() => void) | undefined;
+    const appWindow = getCurrentWindow();
+    const refresh = () => {
+      void appWindow.isMaximized()
+        .then((value) => {
+          if (!disposed) setMaximized(value);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    void appWindow.onResized(refresh)
+      .then((unlisten) => {
+        if (disposed) unlisten();
+        else stopListening = unlisten;
+      })
+      .catch(() => undefined);
+    return () => {
+      disposed = true;
+      stopListening?.();
+    };
+  }, []);
+
+  const maximizeLabel = maximized ? _("Restore") : _("Maximize");
+
+  return (
+    <div className="window-controls">
+      <button
+        className="window-control"
+        type="button"
+        aria-label={_("Minimize")}
+        title={_("Minimize")}
+        onClick={() => void getCurrentWindow().minimize().catch(reportFailure)}
+      >
+        <Icon name="window-minimize" />
+      </button>
+      <button
+        className="window-control"
+        type="button"
+        aria-label={maximizeLabel}
+        title={maximizeLabel}
+        onClick={() => void getCurrentWindow().toggleMaximize().catch(reportFailure)}
+      >
+        <Icon name={maximized ? "window-restore" : "window-maximize"} />
+      </button>
+      <button
+        className="window-control window-control-close"
+        type="button"
+        aria-label={_("Close")}
+        title={_("Close")}
+        onClick={() => void getCurrentWindow().close().catch(reportFailure)}
+      >
+        <Icon name="window-close" />
+      </button>
+    </div>
+  );
+}
