@@ -1,0 +1,251 @@
+---
+title: Troubleshooting
+description: Fix missing ClamAV, a blank window, daemon, helper, tray, schedule, and scan problems.
+---
+
+import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
+
+Jump to your symptom:
+
+| Symptom | Section |
+| --- | --- |
+| "Scanner unavailable" or old definitions | [ClamAV is missing](#clamav-is-missing-or-definitions-are-old) |
+| Window is blank or gray | [Blank window](#blank-window-or-wayland-error-71) |
+| Daemon backend fails | [Daemon unavailable](#daemon-backend-unavailable) |
+| Flatpak cannot reach a folder | [Flatpak access](#flatpak-cannot-scan-a-location-or-update-clamav) |
+| Preferences cannot save host settings | [Helper not trusted](#privileged-helper-is-not-trusted) |
+| No tray icon or file-manager action | [Integration](#file-manager-action-or-tray-icon-is-absent) |
+| Scheduled scan never ran | [Schedules](#quarantine-schedules-and-logs) |
+
+## ClamAV is missing or definitions are old
+
+ClamUI uses host ClamAV for every package format, including Flatpak.
+
+```bash title="Check host ClamAV"
+clamscan --version
+freshclam --version
+sudo freshclam
+```
+
+If a command is missing, follow [install ClamAV on the host](/docs/installation/#install-clamav-on-the-host). The **Components** view shows what ClamUI found. More: [ClamAV FAQ](https://docs.clamav.net/faq/faq-freshclam.html).
+
+If a manual update stops for inactivity, check `freshclam` output and network access. **Preferences → Behavior → Database Updates** sets the allowed time without output (default 10 minutes). Active updates have no total time limit.
+
+## The desktop does not start
+
+The native app needs WebKitGTK 4.1 and GTK 3.
+
+```bash title="Debian / Ubuntu"
+dpkg -l libwebkit2gtk-4.1-0 libgtk-3-0
+```
+
+For a source build, install the [development prerequisites](/docs/contributing/development/#prerequisites).
+
+## Blank window or Wayland `Error 71`
+
+A blank main window with a working tray has several possible causes ([#315](https://github.com/linx-systems/clamui/issues/315)). WebKitGTK's DMA-BUF path can also fail on some Wayland systems with `Error 71` ([#282](https://github.com/linx-systems/clamui/issues/282)). Since v0.6.1, the Flatpak forces shared-memory buffers to avoid both.
+
+<Steps>
+1. Quit ClamUI fully with **Quit** in the tray menu. Closing the window may leave it running.
+2. Try shared-memory transport for one launch. This also works on the 0.6.0 Flatpak:
+
+   ```bash
+   flatpak run --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 \
+     --env=WEBKIT_DMABUF_RENDERER_FORCE_SHM=1 io.github.linx_systems.ClamUI
+   ```
+3. Look for old renderer overrides and remove only those:
+
+   ```bash
+   flatpak override --user --show io.github.linx_systems.ClamUI
+   flatpak override --system --show io.github.linx_systems.ClamUI
+   ```
+4. Still blank? Trace startup (next section) and [report it](https://github.com/linx-systems/clamui/issues/new/choose) with the terminal output, ClamUI and Flatpak versions, GPU and driver, and session type (Wayland or X11).
+</Steps>
+
+<details>
+<summary>Opt out of the shared-memory workaround</summary>
+
+Hardware DMA-BUF may be used again and `Error 71` can return:
+
+```bash
+flatpak run --env=WEBKIT_DISABLE_DMABUF_RENDERER=0 \
+  --env=WEBKIT_DMABUF_RENDERER_FORCE_SHM=0 io.github.linx_systems.ClamUI
+```
+
+Background: [WebKit bug 324730](https://bugs.webkit.org/show_bug.cgi?id=324730).
+</details>
+
+### Find out where startup stops
+
+If the interface fails to render, ClamUI shows the error in the window. Include that text in reports. To print every native startup stage:
+
+```bash title="Trace startup"
+flatpak run --env=CLAMUI_STARTUP_TRACE=1 io.github.linx_systems.ClamUI
+```
+
+After ten seconds without an interface, the terminal and debug log (`~/.var/app/io.github.linx_systems.ClamUI/data/clamui/debug/clamui.log` for Flatpak) get a `startup-watchdog` line:
+
+| Message starts with | Where it is stuck |
+| --- | --- |
+| `native startup did not finish; the last milestone was ...` | Native setup. The milestone names the last completed stage. |
+| `the UI thread did not run a queued task` | The GTK thread is blocked, usually by a D-Bus, portal, or accessibility call. |
+| `... but the web page never reported that it mounted` | The web view: bundle not loaded, JavaScript error, or IPC not answering. A `frontend-startup` line carries the error if the page reported one. |
+
+<details>
+<summary>Inspect the web view with WebKit's remote inspector</summary>
+
+Start ClamUI with the local inspector, then run the read-only diagnostic script from a checkout in a second terminal. It talks only to `127.0.0.1`.
+
+```bash
+flatpak run --env=WEBKIT_INSPECTOR_HTTP_SERVER=127.0.0.1:9222 io.github.linx_systems.ClamUI
+python3 scripts/inspect-blank-window.py
+```
+
+Script source: [`scripts/inspect-blank-window.py`](https://github.com/linx-systems/clamui/blob/master/scripts/inspect-blank-window.py).
+
+:::caution
+The inspector itself can freeze startup on some systems (seen on Zorin OS 17.3 with GNOME 51). A hang with the inspector on is not evidence of a blank-window bug. Compare with a start using only `CLAMUI_STARTUP_TRACE=1`: if it reaches `frontend mounted`, the inspector caused the hang.
+:::
+</details>
+
+## Daemon backend unavailable
+
+The **Daemon** backend needs a running `clamd`. Pick **Auto** or **Clamscan** in **Preferences → Scanner** if you do not need it.
+
+<Tabs syncKey="distro">
+<TabItem label="Debian / Ubuntu">
+```bash
+sudo systemctl enable --now clamav-daemon
+systemctl status clamav-daemon
+clamdscan --ping 1
+```
+</TabItem>
+<TabItem label="Fedora">
+```bash
+sudo systemctl enable --now clamd@scan
+systemctl status clamd@scan
+clamdscan --config-file=/etc/clamd.d/scan.conf --ping 1
+```
+If it runs but is not reachable, check `LocalSocket`, `LocalSocketMode`, and `LocalSocketGroup` in `/etc/clamd.d/scan.conf`.
+</TabItem>
+<TabItem label="Arch Linux">
+```bash
+sudo systemctl enable --now clamav-daemon
+clamdscan --ping 1
+```
+</TabItem>
+<TabItem label="openSUSE">
+```bash
+sudo systemctl enable --now clamd
+clamdscan --ping 1
+```
+</TabItem>
+</Tabs>
+
+Socket paths and the `daemon_socket_path` override: [scan backends](/docs/reference/scan-backends/#sockets-and-exit-codes).
+
+## Flatpak cannot scan a location or update ClamAV
+
+Grant only the directory you need:
+
+```bash
+flatpak override --user --filesystem=/path/to/directory io.github.linx_systems.ClamUI
+```
+
+Database updates run host `freshclam` with its usual permissions.
+
+## Privileged helper is not trusted
+
+**Preferences → Database, Scanner, On-Access** need the helper at `/usr/bin/clamui-apply-preferences`. ClamUI blocks a helper unless it is a regular file, owned by root, not a symlink, owner-executable, and not group- or world-writable. It never runs an untrusted helper.
+
+```bash title="Inspect the helper"
+ls -l /usr/bin/clamui-apply-preferences
+ls -l /usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy
+```
+
+<Aside type="caution">
+Do not `chown` or `chmod` an unknown executable to get past this check. Reinstall it from a verified package instead.
+</Aside>
+
+**Missing helper:** on Debian-family and Fedora hosts ClamUI offers **Install Helper**. It installs only the signed package published for your exact version and architecture. See [privileged helper](/docs/installation/#privileged-helper).
+
+**Outdated, untrusted, or no published package:** repair it manually.
+
+<Tabs>
+<TabItem label="Debian packages">
+Reinstall the application and helper `.deb` pair for the same version and architecture, after [verifying them](/docs/contributing/signing/#debian-packages). See [Debian packages](/docs/installation/#debian-packages).
+</TabItem>
+<TabItem label="Fedora Workstation">
+Run the [Fedora RPM verification](/docs/contributing/signing/#fedora-rpm-packages) first, then continue **in the same shell** so `$PINNED_KEY` and `$RPM` are set:
+
+```bash
+sudo rpm --import "$PINNED_KEY"
+sudo dnf --setopt=localpkg_gpgcheck=1 install -y "./$RPM"
+```
+</TabItem>
+<TabItem label="Fedora Atomic">
+After the same verification, layer the package and reboot:
+
+```bash
+sudo rpm-ostree install "./$RPM"
+systemctl reboot
+```
+Never use the source installer against immutable `/usr`.
+</TabItem>
+<TabItem label="Source build">
+On a mutable host, from a `master` checkout with the [Rust prerequisites](/docs/contributing/development/#prerequisites):
+
+```bash
+cargo build --locked -p clamui-core --bins
+sudo ./target/debug/clamui-cli install-privileged-helper
+```
+</TabItem>
+<TabItem label="Flatpak">
+Use the in-app offer on Debian-family or Fedora hosts, or install the helper on the host through one of the other tabs. Never use `sudo flatpak`.
+</TabItem>
+</Tabs>
+
+After a repair, click **Save** in the Preferences header to retry the pending changes. Settings saved before the failure stay saved. If it still fails, open **Technical details** in the error dialog and include the text, package format, version, and architecture in an [issue](https://github.com/linx-systems/clamui/issues/new/choose).
+
+## Recover a failed save
+
+If a save fails after ClamUI prepared `clamd.conf` or `freshclam.conf`, click **See Configuration** in the failure report. It shows each target path and the exact content from that attempt, read-only.
+
+<Steps>
+1. Click **Copy Path** and **Copy Configuration**.
+2. Inspect the existing target first: the helper may have written some files before it failed.
+3. Edit with an administrative editor:
+
+   ```bash
+   sudoedit /etc/clamav/clamd.conf
+   ```
+</Steps>
+
+## File-manager action or tray icon is absent
+
+- **File manager:** rerun **Preferences → Behavior → Configure Integration**, then restart the file manager or sign out and in.
+- **Tray:** needs a StatusNotifierItem host. GNOME needs [AppIndicator Support](https://extensions.gnome.org/extension/615/appindicator-support/). ClamUI stays fully usable without a tray. See [tray](/docs/guides/tray/).
+
+## Scans are slow, fail, or find a false positive
+
+- Use **Auto** with a running daemon for frequent scans; `clamscan` reloads definitions every time.
+- Make sure your account can read the targets. Do not unplug media during a scan.
+- Daemon scans pass very long paths and names with line breaks to `clamd` one by one instead of through the file list, so they are still scanned.
+- Keep archive limits finite. Malicious archives can exhaust resources.
+- False positive? See the [FAQ](/docs/guides/faq/#are-false-positives-possible).
+
+## Quarantine, schedules, and logs
+
+- A **restore refusal** means the destination exists or the hash check failed. Never bypass the hash check.
+- **Clear All** in Logs is permanent. Export first.
+- **Scheduled scans** need a user systemd timer or cron, and a running machine at that time.
+
+```bash title="Check the scheduler"
+clamui-scheduled-scan --dry-run
+systemctl --user list-timers clamui-scheduled-scan.timer
+crontab -l | grep clamui
+```
+
+## Still stuck?
+
+Collect the log entry, `clamscan --version`, package format, desktop environment, and the exact error, then [search or open an issue](https://github.com/linx-systems/clamui/issues). Report vulnerabilities through the [security policy](/docs/contributing/security/), not a public issue.

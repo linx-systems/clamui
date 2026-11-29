@@ -2,7 +2,7 @@
 # This file follows the security.txt standard (RFC 9116)
 # https://securitytxt.org/
 
-Contact: clamui[at]rooki.xyz
+Contact: mailto:security@clamui.com
 Preferred-Languages: en
-Canonical: https://github.com/linx-systems/clamui/blob/main/SECURITY.txt
+Canonical: https://github.com/linx-systems/clamui/blob/master/SECURITY.txt
 Policy: https://github.com/linx-systems/clamui/security/advisories

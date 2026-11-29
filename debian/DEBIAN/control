@@ -4,7 +4,7 @@ Section: utils
 Priority: optional
 Architecture: ARCHITECTURE
 Depends: clamav, clamav-freshclam, libwebkit2gtk-4.1-0, libgtk-3-0, pkexec | policykit-1, clamui-privileged-helper (= VERSION)
-Maintainer: ClamUI Contributors <clamui@rooki.xyz>
+Maintainer: ClamUI Contributors <security@clamui.com>
 Homepage: https://github.com/linx-systems/clamui
 Description: Native desktop interface for the ClamAV antivirus scanner
  ClamUI is a Rust/Tauri desktop application that provides a graphical

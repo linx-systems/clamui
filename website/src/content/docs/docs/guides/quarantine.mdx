@@ -1,0 +1,54 @@
+---
+title: Manage quarantine
+description: Review, restore, or permanently delete detected files.
+---
+
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Quarantine moves a detected file into owner-only storage and records its original path, detection name, size, date, and SHA-256 hash. The file can no longer run from where it was.
+
+## Decide what to do
+
+| Situation | Action |
+| --- | --- |
+| Unsure, or high severity | **Quarantine** and investigate |
+| Confirmed false positive | **Restore**. ClamUI checks the hash and never overwrites an existing file. |
+| Confirmed malware | **Delete** permanently |
+
+<Aside type="danger">
+**Delete** and **Clear Old Items** (older than 30 days) cannot be undone. Quarantine is isolation, not a backup.
+</Aside>
+
+## In the app
+
+Open **Quarantine** (`Ctrl+6`). Search by threat name or original path, then choose **Restore** or **Delete**. **Previous** / **Next** page through items; **Refresh** picks up new ones. If a restore fails its integrity check, do not restore the file by hand.
+
+## On the command line
+
+```bash title="Quarantine CLI"
+clamui quarantine list
+clamui quarantine list --json
+clamui quarantine restore 42
+clamui quarantine delete 42
+```
+
+The number is the item ID from `list`.
+
+## Where files are stored
+
+<Tabs syncKey="package">
+<TabItem label="Native">
+```text
+~/.local/share/clamui/quarantine/
+~/.local/share/clamui/quarantine.db
+```
+</TabItem>
+<TabItem label="Flatpak">
+```text
+~/.var/app/io.github.linx_systems.ClamUI/data/clamui/quarantine/
+~/.var/app/io.github.linx_systems.ClamUI/data/clamui/quarantine.db
+```
+</TabItem>
+</Tabs>
+
+`quarantine_directory` in [settings](/docs/reference/configuration/#general) moves where **new** items go; the database stays put and existing items are not moved. Editing these files by hand skips all integrity checks. Back up `quarantine.db` first if you must.

@@ -5,7 +5,7 @@ description: Report vulnerabilities privately and use ClamUI securely.
 
 ## Report a vulnerability
 
-**Do not open a public issue.** Use [GitHub Security Advisories](https://github.com/linx-systems/clamui/security/advisories/new) for private disclosure and discussion, or email [clamui@rooki.xyz](mailto:clamui@rooki.xyz). Include a description, impact, reproduction steps or proof of concept, affected version, and any suggested mitigation.
+**Do not open a public issue.** Use [GitHub Security Advisories](https://github.com/linx-systems/clamui/security/advisories/new) for private disclosure and discussion, or email [security@clamui.com](mailto:security@clamui.com). Include a description, impact, reproduction steps or proof of concept, affected version, and any suggested mitigation.
 
 ClamUI aims to acknowledge reports within 48 hours. Security updates currently target the latest minor release.
 
