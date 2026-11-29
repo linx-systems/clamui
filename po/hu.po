@@ -827,8 +827,8 @@ msgstr ""
 "  clamui -- <path>...      Azonos a --open kapcsolóval\n"
 
 #: crates/clamui-core/src/cli.rs:176
-msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name."
-msgstr "Az aktuális könyvtárban létező fájl vagy mappa elsőbbséget élvez az azonos nevű alparanccsal szemben."
+msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow."
+msgstr "Az aktuális könyvtárban létező fájl vagy mappa csak akkor élvez elsőbbséget az azonos nevű alparanccsal szemben, ha nem követi további argumentum."
 
 #: crates/clamui-core/src/cli.rs:163
 msgid "Commands:"

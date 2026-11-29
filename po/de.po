@@ -838,8 +838,8 @@ msgstr ""
 "  clamui -- <path>...      Wie --open\n"
 
 #: crates/clamui-core/src/cli.rs:176
-msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name."
-msgstr "Eine vorhandene Datei oder ein vorhandener Ordner im aktuellen Verzeichnis hat Vorrang vor einem gleichnamigen Unterbefehl."
+msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow."
+msgstr "Eine vorhandene Datei oder ein vorhandener Ordner im aktuellen Verzeichnis hat nur dann Vorrang vor einem gleichnamigen Unterbefehl, wenn keine weiteren Argumente folgen."
 
 #: crates/clamui-core/src/cli.rs:163
 msgid "Commands:"

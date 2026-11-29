@@ -29,7 +29,7 @@ fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
             | "history"
             | "help"
             | "install-privileged-helper"),
-        ) => !cwd.join(command).exists(),
+        ) => args.len() > 1 || !cwd.join(command).exists(),
         _ => false,
     }
 }
@@ -173,7 +173,7 @@ fn print_root_help(ctx: Option<&Context>) {
         "{}\n",
         tr(
             ctx,
-            "An existing file or directory in the current directory takes precedence over a subcommand of the same name.",
+            "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow.",
         )
     );
     println!("{}", tr(ctx, "Commands:"));
@@ -1844,12 +1844,15 @@ mod routing_tests {
     use super::*;
 
     #[test]
-    fn existing_scan_directory_takes_precedence_over_cli() {
+    fn existing_entry_takes_precedence_only_over_bare_subcommand() {
         let cwd = tempfile::tempdir().unwrap();
         assert!(is_cli_in(&["scan", "target"], cwd.path()));
         fs::create_dir(cwd.path().join("scan")).unwrap();
         assert!(!is_cli_in(&["scan"], cwd.path()));
-        assert!(!is_cli_in(&["scan", "target"], cwd.path()));
+        assert!(is_cli_in(&["scan", "target"], cwd.path()));
+        fs::write(cwd.path().join("status"), "").unwrap();
+        assert!(!is_cli_in(&["status"], cwd.path()));
+        assert!(is_cli_in(&["status", "--json"], cwd.path()));
     }
 
     #[test]
