@@ -30,8 +30,8 @@ The settings file is an object. ClamUI merges missing defaults, preserves unknow
 | --- | --- | --- |
 | `language` | `"auto"` | Automatic system locale, or one of `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, or `zh_CN`; unsupported saved or system locales use English |
 | `notifications_enabled` | `true` | Global application notifications |
-| `minimize_to_tray` / `start_minimized` | `false` | Optional tray behavior |
-| `close_behavior` | `null` | `unset`, `minimize`, `quit`, or `ask` |
+| `start_minimized` | `false` | Start hidden when a tray is available and no scan target was passed |
+| `close_behavior` | `null` | What happens when the window closes. Use `minimize`, `quit`, or `ask` |
 | `scan_backend` | `"auto"` | `auto`, `clamd`, or `clamscan` |
 | `daemon_socket_path` | `""` | Optional daemon socket override |
 | `show_live_progress` | `true` | Detailed scan progress |

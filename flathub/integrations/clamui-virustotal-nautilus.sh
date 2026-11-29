@@ -51,8 +51,12 @@ else
 	# Fallback: try to use positional arguments
 	if [[ $# -gt 0 ]]; then
 		log "Using positional argument: $1"
-		log "Launching: flatpak run io.github.linx_systems.ClamUI --virustotal \"$1\""
-		flatpak run io.github.linx_systems.ClamUI --virustotal "$1" 2>&1 | tee -a "$LOG_FILE"
+		case "$1" in
+			/*|file:*) file="$1" ;;
+			*) file="$PWD/$1" ;;
+		esac
+		log "Launching: flatpak run io.github.linx_systems.ClamUI --virustotal $file"
+		flatpak run io.github.linx_systems.ClamUI --virustotal "$file" 2>&1 | tee -a "$LOG_FILE"
 		log "clamui exited with code: $?"
 	else
 		log "ERROR: No files provided (neither env var nor arguments)"

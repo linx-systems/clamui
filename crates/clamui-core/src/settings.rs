@@ -14,6 +14,7 @@ use std::{
 
 const SETTINGS_FILE: &str = "settings.json";
 const SETTINGS_LOCK_FILE: &str = ".settings.lock";
+const RETIRED_TRAY_KEY: &str = "minimize_to_tray";
 const SECRET_SETTING_KEYS: &[&str] = &["virustotal_api_key", "portmaster_api_token"];
 const DEFAULT_UPDATE_INACTIVITY_TIMEOUT_MINUTES: u64 = 10;
 const UPDATE_INACTIVITY_TIMEOUT_KEY: &str = "update_inactivity_timeout_minutes";
@@ -86,7 +87,6 @@ pub fn default_settings() -> Value {
     json!({
         "language": "auto",
         "notifications_enabled": true,
-        "minimize_to_tray": false,
         "start_minimized": false,
         "close_behavior": null,
         "quarantine_directory": "",
@@ -246,6 +246,7 @@ fn normalize_settings(settings: &mut Value) {
     let Some(object) = settings.as_object_mut() else {
         return;
     };
+    object.remove(RETIRED_TRAY_KEY);
     let exclusions = normalize_exclusion_patterns(object.get("exclusion_patterns"));
     object.insert("exclusion_patterns".to_owned(), exclusions);
     object.insert(
@@ -354,6 +355,27 @@ mod tests {
             assert_eq!(settings["update_inactivity_timeout_minutes"], minutes);
             assert_eq!(settings["future_setting"], json!({"retained": true}));
         }
+    }
+
+    #[test]
+    fn retired_tray_setting_is_ignored_and_dropped_on_save() {
+        let temp = TempDir::new().expect("temporary directory");
+        let paths = paths(&temp);
+        fs::create_dir_all(&paths.config_dir).expect("config directory");
+        let settings_path = paths.config_dir.join(SETTINGS_FILE);
+        let legacy = json!({(RETIRED_TRAY_KEY): true, "future_setting": {"retained": true}});
+        fs::write(&settings_path, serde_json::to_vec(&legacy).unwrap()).expect("write settings");
+
+        let settings = read(&paths).expect("read legacy settings");
+        assert!(settings.get(RETIRED_TRAY_KEY).is_none());
+        let on_disk: Value = serde_json::from_slice(&fs::read(&settings_path).unwrap()).unwrap();
+        assert_eq!(on_disk, legacy);
+
+        update(&paths, json!({"start_minimized": true})).expect("save settings");
+        let saved: Value = serde_json::from_slice(&fs::read(&settings_path).unwrap()).unwrap();
+        assert!(saved.get(RETIRED_TRAY_KEY).is_none());
+        assert_eq!(saved["future_setting"], legacy["future_setting"]);
+        assert_eq!(saved["start_minimized"], true);
     }
 
     #[test]

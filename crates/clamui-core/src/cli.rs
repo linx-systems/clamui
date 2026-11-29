@@ -1,5 +1,5 @@
 use serde_json::{json, Value};
-use std::{fs, path::Path, time::Instant};
+use std::{ffi::OsStr, fs, path::Path, time::Instant};
 
 use crate::{
     common::{atomic_write, expand_path, sanitize_line},
@@ -14,23 +14,24 @@ macro_rules! tr {
     };
 }
 /// Returns whether arguments select the headless CLI route. `args` excludes argv0.
-pub fn is_cli(args: &[String]) -> bool {
-    matches!(
-        args.first().map(String::as_str),
+pub fn is_cli(args: &[impl AsRef<OsStr>]) -> bool {
+    is_cli_in(args, Path::new("."))
+}
+
+fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
+    match args.first().and_then(|argument| argument.as_ref().to_str()) {
+        Some("--help" | "-h" | "--version" | "-V") => true,
         Some(
-            "scan"
-                | "quarantine"
-                | "profile"
-                | "status"
-                | "history"
-                | "help"
-                | "install-privileged-helper"
-                | "--help"
-                | "-h"
-                | "--version"
-                | "-V"
-        )
-    )
+            command @ ("scan"
+            | "quarantine"
+            | "profile"
+            | "status"
+            | "history"
+            | "help"
+            | "install-privileged-helper"),
+        ) => !cwd.join(command).exists(),
+        _ => false,
+    }
 }
 
 /// Runs the ClamUI headless CLI. `args` excludes argv0.
@@ -158,6 +159,21 @@ fn print_root_help(ctx: Option<&Context>) {
             ctx,
             // Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are command syntax.
             "  clamui <command> [args]   Run a CLI command\n"
+        )
+    );
+    println!(
+        "{}",
+        tr(
+            ctx,
+            // Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
+            "  clamui --open <path>...  Open paths in the graphical interface\n  clamui -- <path>...      Same as --open\n",
+        )
+    );
+    println!(
+        "{}\n",
+        tr(
+            ctx,
+            "An existing file or directory in the current directory takes precedence over a subcommand of the same name.",
         )
     );
     println!("{}", tr(ctx, "Commands:"));
@@ -1821,4 +1837,28 @@ fn print_table(headers: &[String], rows: &[Vec<String>]) {
 
 fn round_hundredths(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
+}
+
+#[cfg(test)]
+mod routing_tests {
+    use super::*;
+
+    #[test]
+    fn existing_scan_directory_takes_precedence_over_cli() {
+        let cwd = tempfile::tempdir().unwrap();
+        assert!(is_cli_in(&["scan", "target"], cwd.path()));
+        fs::create_dir(cwd.path().join("scan")).unwrap();
+        assert!(!is_cli_in(&["scan"], cwd.path()));
+        assert!(!is_cli_in(&["scan", "target"], cwd.path()));
+    }
+
+    #[test]
+    fn gui_path_markers_never_select_cli() {
+        let cwd = tempfile::tempdir().unwrap();
+        for marker in ["--open", "--"] {
+            assert!(!is_cli_in(&[marker, "scan"], cwd.path()));
+        }
+        fs::write(cwd.path().join("--help"), "").unwrap();
+        assert!(is_cli_in(&["--help"], cwd.path()));
+    }
 }

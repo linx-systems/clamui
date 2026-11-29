@@ -548,7 +548,56 @@ pub fn now_iso() -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::ffi::OsStr;
     use std::sync::atomic::Ordering;
+
+    #[test]
+    fn host_command_clears_bundled_runtime_environment() {
+        const CHILD: &str = "CLAMUI_HOST_COMMAND_ENV_TEST";
+        let variables = [
+            ("LD_LIBRARY_PATH", "/bundled/lib"),
+            ("LD_PRELOAD", ""),
+            ("PYTHONHOME", "/bundled/python"),
+            ("PYTHONPATH", "/bundled/python/lib"),
+            ("PYTHONDONTWRITEBYTECODE", "1"),
+            ("GI_TYPELIB_PATH", "/bundled/typelib"),
+            ("GTK_PATH", "/bundled/gtk"),
+            ("GTK_EXE_PREFIX", "/bundled"),
+            ("GTK_DATA_PREFIX", "/bundled/share"),
+            ("GSETTINGS_SCHEMA_DIR", "/bundled/schemas"),
+            ("GDK_PIXBUF_MODULE_FILE", "/bundled/loaders.cache"),
+            ("GDK_PIXBUF_MODULEDIR", "/bundled/loaders"),
+            ("APPIMAGE", "/tmp/ClamUI.AppImage"),
+            ("APPDIR", "/bundled"),
+        ];
+
+        // Supply the environment in a child to keep parallel tests isolated.
+        if env::var_os(CHILD).is_none() {
+            let status = Command::new(env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "common::tests::host_command_clears_bundled_runtime_environment",
+                ])
+                .env(CHILD, "1")
+                .env("LC_ALL", "POSIX")
+                .envs(variables)
+                .status()
+                .expect("run isolated host-command test");
+            assert!(status.success());
+            return;
+        }
+
+        let command = host_command("firewall-cmd", &[]);
+        let overrides: HashMap<_, _> = command.get_envs().collect();
+        for (key, value) in variables {
+            assert_eq!(env::var(key).as_deref(), Ok(value));
+            assert_eq!(overrides.get(OsStr::new(key)), Some(&None), "{key}");
+        }
+        assert_eq!(
+            overrides.get(OsStr::new("LC_ALL")),
+            Some(&Some(OsStr::new("C")))
+        );
+    }
 
     #[test]
     fn jobs_are_isolated_and_unregistered_on_drop() {

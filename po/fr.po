@@ -833,6 +833,19 @@ msgstr "  clamui                   Lancer l’interface graphique"
 msgid "  clamui <command> [args]   Run a CLI command\n"
 msgstr "  clamui <command> [args]   Exécuter une commande CLI\n"
 
+#. Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
+#: crates/clamui-core/src/cli.rs:169
+msgid ""
+"  clamui --open <path>...  Open paths in the graphical interface\n"
+"  clamui -- <path>...      Same as --open\n"
+msgstr ""
+"  clamui --open <path>...  Ouvrir les chemins dans l’interface graphique\n"
+"  clamui -- <path>...      Identique à --open\n"
+
+#: crates/clamui-core/src/cli.rs:176
+msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name."
+msgstr "Un fichier ou un dossier présent dans le répertoire courant a priorité sur une sous-commande du même nom."
+
 #: crates/clamui-core/src/cli.rs:163
 msgid "Commands:"
 msgstr "Commandes :"

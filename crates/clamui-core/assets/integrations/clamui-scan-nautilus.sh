@@ -50,8 +50,15 @@ else
 	# Fallback: try to use positional arguments
 	if [[ $# -gt 0 ]]; then
 		log "Using positional arguments: $*"
-		log "Launching: flatpak run io.github.linx_systems.ClamUI $*"
-		flatpak run io.github.linx_systems.ClamUI "$@" 2>&1 | tee -a "$LOG_FILE"
+		files=()
+		for file in "$@"; do
+			case "$file" in
+				/*|file:*) files+=("$file") ;;
+				*) files+=("$PWD/$file") ;;
+			esac
+		done
+		log "Launching: flatpak run io.github.linx_systems.ClamUI ${files[*]}"
+		flatpak run io.github.linx_systems.ClamUI "${files[@]}" 2>&1 | tee -a "$LOG_FILE"
 		log "clamui exited with code: $?"
 	else
 		log "ERROR: No files provided (neither env var nor arguments)"

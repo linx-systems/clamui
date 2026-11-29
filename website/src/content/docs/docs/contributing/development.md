@@ -66,7 +66,7 @@ The `clamui` command preserves seven subcommands: `scan`, `quarantine`, `profile
 
 The CLI accepts conventional bundled scan flags and compatible attached `history` arguments. Use `--` before a target whose name looks like an option, for example `clamui scan -- --virustotal`; this keeps it a scan target rather than treating it as a flag.
 
-The installed command surface is:
+The [command-line reference](/docs/reference/cli/) explains how the installed binary chooses between CLI commands and graphical scans. Common commands:
 
 ```bash
 clamui scan /path/to/target

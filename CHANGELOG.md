@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Existing files and folders named like CLI subcommands now open in the graphical scan view. Use `clamui --open` or `clamui --` to pass paths explicitly. (#379)
+
+### Removed
+
+- Removed the unused tray-minimize preference. Use **When closing window** or **Start in System Tray** to configure tray behavior. (#379)
+
 ## [0.6.1] - 2026-11-28
 
 ### Added
