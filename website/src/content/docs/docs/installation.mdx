@@ -117,6 +117,12 @@ flatpak override --user --filesystem=/path/to/directory io.github.linx_systems.C
 
 For offline installs. A bundle does not update itself.
 
+<Versioned>
+
+Download [`clamui-x86_64.flatpak`](https://github.com/linx-systems/clamui/releases/download/v@VERSION@/clamui-x86_64.flatpak) or [`clamui-aarch64.flatpak`](https://github.com/linx-systems/clamui/releases/download/v@VERSION@/clamui-aarch64.flatpak) and [`SHA256SUMS`](https://github.com/linx-systems/clamui/releases/download/v@VERSION@/SHA256SUMS) from the [v@VERSION@ release page](https://github.com/linx-systems/clamui/releases/tag/v@VERSION@), then install the bundle from the same folder:
+
+</Versioned>
+
 ```bash title="Install a GitHub Flatpak bundle"
 ARCH="$(flatpak --default-arch)"   # x86_64 or aarch64
 sha256sum --ignore-missing -c SHA256SUMS
