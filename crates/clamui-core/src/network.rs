@@ -90,6 +90,9 @@ pub struct NetworkSocket {
     pub kind: NetworkSocketKind,
     pub reachability: NetworkReachability,
     pub service: Option<String>,
+    /// Port that identifies the socket: the local port of a listener, and for
+    /// a connection the port that `service` names, otherwise the peer's port.
+    pub port: Option<u16>,
     pub local: NetworkEndpoint,
     pub remote: Option<NetworkEndpoint>,
     pub processes: Vec<NetworkProcess>,
@@ -447,17 +450,20 @@ fn parse_socket_line(line: &str) -> Option<NetworkSocket> {
         NetworkSocketKind::Listener if local.is_loopback => NetworkReachability::Local,
         NetworkSocketKind::Listener => NetworkReachability::Network,
     };
-    let service = remote
-        .as_ref()
-        .and_then(|endpoint| endpoint.port)
-        .and_then(|port| service_name(protocol, port))
-        .or_else(|| {
-            local
-                .endpoint
-                .port
-                .and_then(|port| service_name(protocol, port))
-        })
-        .map(str::to_owned);
+    let local_port = local.endpoint.port;
+    let remote_port = remote.as_ref().and_then(|endpoint| endpoint.port);
+    let named =
+        |port: Option<u16>| port.and_then(|port| Some((port, service_name(protocol, port)?)));
+    // A connection's ephemeral port says nothing about the service, so show
+    // the side whose port is well known, preferring the peer.
+    let (port, service) = match kind {
+        NetworkSocketKind::Listener => (local_port, named(local_port).map(|(_, name)| name)),
+        NetworkSocketKind::Connection => match named(remote_port).or_else(|| named(local_port)) {
+            Some((port, name)) => (Some(port), Some(name)),
+            None => (remote_port.or(local_port), None),
+        },
+    };
+    let service = service.map(str::to_owned);
 
     Some(NetworkSocket {
         protocol,
@@ -465,6 +471,7 @@ fn parse_socket_line(line: &str) -> Option<NetworkSocket> {
         kind,
         reachability,
         service,
+        port,
         local: local.endpoint,
         remote,
         processes: parse_processes(remainder),
@@ -882,6 +889,38 @@ mod tests {
             assert_eq!(socket.reachability, reachability, "{row}");
             assert_eq!(socket.service.as_deref(), service, "{row}");
         }
+    }
+
+    #[test]
+    fn shows_the_service_port_of_connections_and_the_local_port_of_listeners() {
+        for (row, port, service) in [
+            (
+                "tcp ESTAB 0 0 192.168.1.35:51234 140.82.121.4:443 users:((\"firefox\",pid=9,fd=7))",
+                Some(443),
+                Some("HTTPS"),
+            ),
+            (
+                "tcp ESTAB 0 0 192.168.1.35:22 192.168.1.20:51234",
+                Some(22),
+                Some("SSH"),
+            ),
+            (
+                "tcp ESTAB 0 0 192.168.1.35:51234 192.0.2.7:40000",
+                Some(40000),
+                None,
+            ),
+            ("tcp LISTEN 0 1 0.0.0.0:443 0.0.0.0:*", Some(443), Some("HTTPS")),
+            ("tcp LISTEN 0 1 0.0.0.0:2021 0.0.0.0:*", Some(2021), None),
+            ("udp UNCONN 0 0 *:* *:*", None, None),
+        ] {
+            let socket = parse(row);
+            assert_eq!(socket.port, port, "{row}");
+            assert_eq!(socket.service.as_deref(), service, "{row}");
+        }
+        let wire =
+            serde_json::to_value(parse("tcp ESTAB 0 0 10.0.0.2:51234 192.0.2.9:443")).unwrap();
+        assert_eq!(wire["port"], 443);
+        assert_eq!(wire["local"]["port"], 51234);
     }
 
     #[test]

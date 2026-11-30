@@ -44,6 +44,9 @@ describe("network snapshot parser", () => {
       { ...socket, reachability: "LISTEN" },
       { ...socket, reachability: undefined },
       { ...socket, service: 53 },
+      { ...socket, port: "53" },
+      { ...socket, port: 70000 },
+      (({ port: _port, ...rest }) => rest)(socket),
       (({ service: _service, ...rest }) => rest)(socket),
       { ...socket, local: { ...socket.local, ip: null } },
       { ...socket, local: { ...socket.local, scope: 1 } },
@@ -123,8 +126,17 @@ describe("network snapshot parser", () => {
 describe("network sorting", () => {
   test("sorts by port ascending and descending", () => {
     const sockets = parsed().sockets;
-    expect(sortSockets(sockets, { key: "port", direction: "ascending" }).map((socket) => socket.local.port)).toEqual([53, 53, 67, 68, 2021, 5353, 51234]);
-    expect(sortSockets(sockets, { key: "port", direction: "descending" }).map((socket) => socket.local.port)).toEqual([51234, 5353, 2021, 68, 67, 53, 53]);
+    expect(sortSockets(sockets, { key: "port", direction: "ascending" }).map((socket) => socket.port)).toEqual([53, 53, 67, 67, 443, 2021, 5353]);
+    expect(sortSockets(sockets, { key: "port", direction: "descending" }).map((socket) => socket.port)).toEqual([5353, 2021, 443, 67, 67, 53, 53]);
+  });
+
+  test("uses the service port of a connection, not its ephemeral local port", () => {
+    const firefox = parsed().sockets.find((socket) => socket.processes[0]?.name === "firefox");
+    expect(firefox?.local.port).toBe(51234);
+    expect(firefox?.port).toBe(443);
+    expect(firefox?.service).toBe("HTTPS");
+    const byPort = sortSockets(parsed().sockets, { key: "port", direction: "ascending" });
+    expect(byPort[4].processes[0]?.name).toBe("firefox");
   });
 
   test("keeps empty values last in both directions", () => {

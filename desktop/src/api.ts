@@ -287,6 +287,11 @@ export type NetworkSocket = {
   reachability: NetworkReachability;
   /** A well-known service name such as "DNS"; never translated. */
   service: string | null;
+  /**
+   * Port that identifies the socket: the local port of a listener, and for a
+   * connection the port that `service` names, otherwise the peer's port.
+   */
+  port: number | null;
 };
 
 export type NetworkReachability = "network" | "local" | "connection";

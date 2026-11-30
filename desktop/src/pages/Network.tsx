@@ -165,7 +165,7 @@ export function SocketTable({ sockets, sort, onSort, showProcess, label, onVirus
       <tbody>
         {sockets.map((socket, index) => <tr key={socketKey(socket, index)} data-network-row={socket.reachability}>
           <td><span className="network-protocol">{socket.protocol.toUpperCase()}</span></td>
-          <td className="network-port">{socket.local.port ?? "–"}</td>
+          <td className="network-port">{socket.port ?? "–"}</td>
           <td>{socket.service ?? <span className="muted">–</span>}</td>
           <td>
             <EndpointCell endpoint={socket.local} label={_("Local address")} onVirusTotal={onVirusTotal} />

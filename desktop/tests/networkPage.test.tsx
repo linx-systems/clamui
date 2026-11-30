@@ -38,6 +38,13 @@ describe("network table markup", () => {
     expect(markup).not.toMatch(/<button[^>]*disabled/);
   });
 
+  test("shows the peer's service port for a connection and the local port for a listener", () => {
+    expect(markup).toContain('<td class="network-port">443</td>');
+    expect(markup).not.toContain('<td class="network-port">51234</td>');
+    expect(markup).toContain(">192.168.1.35:51234</code>");
+    expect(markup).toContain('<td class="network-port">2021</td>');
+  });
+
   test("keeps the table in its own keyboard-scrollable region", () => {
     expect(markup).toMatch(/<div class="network-table-scroll" role="region" aria-label="Network sockets" tabindex="0">/);
   });
@@ -53,6 +60,11 @@ describe("grouped network markup", () => {
     expect(markup).toContain("4 entries");
     expect(markup).toContain("2 open to the network");
     expect(markup).toContain("Without process information");
+  });
+
+  test("uses the same port column as the table", () => {
+    expect(markup).toContain('<td class="network-port">443</td>');
+    expect(markup).not.toContain('<td class="network-port">51234</td>');
   });
 
   test("does not repeat the program column inside a group", () => {

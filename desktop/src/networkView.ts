@@ -146,13 +146,14 @@ export function endpointFrom(value: unknown): NetworkEndpoint | null {
 export function socketFrom(value: unknown): NetworkSocket | null {
   if (
     !isObject(value) ||
-    !has(value, "protocol", "kind", "state", "local", "remote", "processes", "reachability", "service") ||
+    !has(value, "protocol", "kind", "state", "local", "remote", "processes", "reachability", "service", "port") ||
     (value.protocol !== "tcp" && value.protocol !== "udp") ||
     (value.kind !== "listener" && value.kind !== "connection") ||
     typeof value.state !== "string" ||
     !Array.isArray(value.processes) ||
     !REACHABILITY.includes(value.reachability as NetworkReachability) ||
-    !isNullableString(value.service)
+    !isNullableString(value.service) ||
+    (value.port !== null && (typeof value.port !== "number" || !Number.isSafeInteger(value.port) || value.port < 0 || value.port > 65535))
   ) {
     return null;
   }
@@ -184,6 +185,7 @@ export function socketFrom(value: unknown): NetworkSocket | null {
     processes,
     reachability: value.reachability as NetworkReachability,
     service: value.service || null,
+    port: value.port,
   };
 }
 
@@ -392,7 +394,7 @@ function compareBy(key: SortKey, left: NetworkSocket, right: NetworkSocket): num
     case "protocol":
       return left.protocol.localeCompare(right.protocol);
     case "port":
-      return (left.local.port ?? -1) - (right.local.port ?? -1);
+      return (left.port ?? -1) - (right.port ?? -1);
     case "service":
       return compareText(left.service, right.service);
     case "local":
