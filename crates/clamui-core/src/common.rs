@@ -24,6 +24,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
         Arc, LazyLock, Mutex,
     },
+    time::{Duration, Instant, SystemTime},
 };
 use uuid::Uuid;
 
@@ -591,13 +592,7 @@ pub fn now_iso() -> String {
 #[derive(Clone)]
 pub(crate) struct LocalTimeZone {
     pub(crate) zone: TimeZone,
-    rules: ZoneRules,
-}
-
-#[derive(Clone)]
-enum ZoneRules {
-    System,
-    Resolved(Arc<TransitionRules>),
+    rules: Arc<TransitionRules>,
 }
 
 #[derive(Default)]
@@ -610,24 +605,15 @@ pub(crate) struct TransitionRules {
 }
 
 impl LocalTimeZone {
-    pub(crate) fn transition_rules(&self) -> Option<Arc<TransitionRules>> {
-        match &self.rules {
-            ZoneRules::Resolved(rules) => Some(Arc::clone(rules)),
-            ZoneRules::System => {
-                type Cache = Option<(TimeZone, Option<Arc<TransitionRules>>)>;
-                static CACHE: Mutex<Cache> = Mutex::new(None);
-                let mut cache = CACHE.lock().ok()?;
-                if let Some((_, rules)) = cache.as_ref().filter(|(zone, _)| zone == &self.zone) {
-                    return rules.clone();
-                }
-                // Read the explicit transitions once per system zone rather
-                // than reopening /etc/localtime for each legacy log entry.
-                let rules = read_time_zone(Path::new("/etc/localtime"))
-                    .and_then(|local| local.transition_rules());
-                *cache = Some((self.zone.clone(), rules.clone()));
-                rules
-            }
+    fn utc() -> Self {
+        Self {
+            zone: TimeZone::UTC,
+            rules: Arc::default(),
         }
+    }
+
+    pub(crate) fn transition_rules(&self) -> &TransitionRules {
+        &self.rules
     }
 }
 
@@ -877,16 +863,58 @@ pub(crate) fn local_time_zone() -> LocalTimeZone {
         Some(
             resolve_time_zone(&setting)
                 .or_else(fallback_time_zone)
-                .unwrap_or(LocalTimeZone {
-                    zone: TimeZone::UTC,
-                    rules: ZoneRules::Resolved(Arc::default()),
-                }),
+                .unwrap_or_else(LocalTimeZone::utc),
         )
     });
-    OVERRIDE.clone().unwrap_or_else(|| LocalTimeZone {
-        zone: TimeZone::system(),
-        rules: ZoneRules::System,
-    })
+    OVERRIDE
+        .clone()
+        .unwrap_or_else(|| system_time_zone(Path::new(SYSTEM_TIME_ZONE)))
+}
+
+const SYSTEM_TIME_ZONE: &str = "/etc/localtime";
+
+/// Chrono read /etc/localtime with its own TZif parser, fell back to the
+/// IANA system zone and then UTC, and rechecked the file's mtime at most once
+/// per second.
+fn system_time_zone(path: &Path) -> LocalTimeZone {
+    struct Cached {
+        path: PathBuf,
+        checked: Instant,
+        mtime: Option<SystemTime>,
+        zone: LocalTimeZone,
+    }
+    static CACHE: Mutex<Option<Cached>> = Mutex::new(None);
+    let load = || {
+        read_time_zone(path)
+            .or_else(fallback_time_zone)
+            .unwrap_or_else(LocalTimeZone::utc)
+    };
+    let Ok(mut cache) = CACHE.lock() else {
+        return load();
+    };
+    let cached = cache.as_mut().filter(|cached| cached.path == path);
+    if let Some(cached) = &cached {
+        if cached.checked.elapsed() < Duration::from_secs(1) {
+            return cached.zone.clone();
+        }
+    }
+    let mtime = fs::symlink_metadata(path)
+        .and_then(|metadata| metadata.modified())
+        .ok();
+    if let Some(cached) = cached {
+        cached.checked = Instant::now();
+        if mtime.is_some() && cached.mtime == mtime {
+            return cached.zone.clone();
+        }
+    }
+    let zone = load();
+    *cache = Some(Cached {
+        path: path.to_owned(),
+        checked: Instant::now(),
+        mtime,
+        zone: zone.clone(),
+    });
+    zone
 }
 
 fn fallback_time_zone() -> Option<LocalTimeZone> {
@@ -903,12 +931,7 @@ fn fallback_time_zone() -> Option<LocalTimeZone> {
 
 pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     match setting {
-        "" => {
-            return Some(LocalTimeZone {
-                zone: TimeZone::UTC,
-                rules: ZoneRules::Resolved(Arc::default()),
-            })
-        }
+        "" => return Some(LocalTimeZone::utc()),
         "localtime" => return read_time_zone(Path::new("/etc/localtime")),
         _ => {}
     }
@@ -937,10 +960,10 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     let zone = TimeZone::posix(setting).ok()?;
     Some(LocalTimeZone {
         zone,
-        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+        rules: Arc::new(TransitionRules {
             recurring: RecurringRule::parse(setting),
             ..TransitionRules::default()
-        })),
+        }),
     })
 }
 
@@ -1126,13 +1149,13 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     }
     Some(LocalTimeZone {
         zone,
-        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+        rules: Arc::new(TransitionRules {
             explicit,
             recurring,
             last_transition,
             leaps,
             has_footer,
-        })),
+        }),
     })
 }
 
@@ -1404,6 +1427,34 @@ mod tests {
         let path = temp.path().join("zone");
         fs::write(&path, &tzif).unwrap();
         (temp, path)
+    }
+
+    #[test]
+    fn system_zone_uses_the_chrono_parser_and_fallback() {
+        let fallback = fallback_time_zone().unwrap_or_else(LocalTimeZone::utc).zone;
+        let footer = "STD0DST,M3.2.0/-1,M11.1.0/2";
+        let (_temp, path) = tzif_with_footer(b'3', footer);
+        let expected = resolve_time_zone(path.to_str().unwrap()).unwrap().zone;
+        assert_eq!(system_time_zone(&path).zone, expected);
+
+        // Chrono rejected TZif v4 in /etc/localtime too and used the IANA
+        // system zone, then UTC. It reread the file once its mtime changed.
+        let (_v4_temp, v4) = tzif_with_footer(b'4', footer);
+        fs::copy(&v4, &path).unwrap();
+        let mtime = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(mtime)
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(system_time_zone(&path).zone, fallback);
+        assert_eq!(system_time_zone(&v4).zone, fallback);
+        assert_eq!(
+            system_time_zone(&path.with_extension("missing")).zone,
+            fallback
+        );
     }
 
     #[test]
