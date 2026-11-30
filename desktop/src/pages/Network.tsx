@@ -179,25 +179,32 @@ export function SocketTable({ sockets, sort, onSort, showProcess, label, onVirus
   </div>;
 }
 
-/**
- * Explains missing program names once, and offers an administrator snapshot when the
- * backend can take one. Nothing renders when every socket has a program or the snapshot
- * already has administrator rights.
- */
-export function ProcessNotice({ snapshot, busy, waiting, onLoadAll }: { snapshot: NetworkSnapshot; busy: boolean; waiting: boolean; onLoadAll: () => void }): JSX.Element | null {
+/** Explains missing program names once. Nothing renders when every socket has a program or the snapshot already has administrator rights. */
+export function ProcessNotice({ snapshot }: { snapshot: NetworkSnapshot }): JSX.Element | null {
   if (snapshot.privileged || !hasSocketsWithoutProcess(snapshot)) {
     return null;
   }
-  return <section className="notice network-process-notice" data-network-process-notice="true">
-    <span>{_("Some entries show no program. Without administrator rights, the system hides programs that belong to other users.")}</span>
-    {snapshot.privileged_available
-      ? <button className="button" disabled={busy} onClick={onLoadAll} type="button" data-network-privileged="true">
-        {waiting ? _("Waiting for authorization…") : _("Show All Processes (Administrator)")}
-      </button>
-      : snapshot.privileged_unavailable_reason
-        ? <span className="muted network-privileged-reason" data-network-privileged-reason="true">{snapshot.privileged_unavailable_reason}</span>
-        : null}
-  </section>;
+  return <p className="notice network-process-notice" data-network-process-notice="true">
+    {_("Some entries show no program. Without administrator rights, the system hides programs that belong to other users.")}
+  </p>;
+}
+
+/** Offers an administrator snapshot whenever the backend can take one; otherwise nothing. */
+export function AdminButton({ snapshot, busy, waiting, onLoadAll }: { snapshot: NetworkSnapshot; busy: boolean; waiting: boolean; onLoadAll: () => void }): JSX.Element | null {
+  if (snapshot.privileged || !snapshot.privileged_available) {
+    return null;
+  }
+  return <button className="button" disabled={busy} onClick={onLoadAll} type="button" data-network-privileged="true">
+    <Icon name="shield" />{waiting ? _("Waiting for authorization…") : _("Show All Processes (Administrator)")}
+  </button>;
+}
+
+/** The backend's reason why no administrator snapshot is possible, shown only when it gave one. */
+export function AdminUnavailableReason({ snapshot }: { snapshot: NetworkSnapshot }): JSX.Element | null {
+  if (snapshot.privileged || snapshot.privileged_available || !snapshot.privileged_unavailable_reason) {
+    return null;
+  }
+  return <span className="network-privileged-reason" data-network-privileged-reason="true">{snapshot.privileged_unavailable_reason}</span>;
 }
 
 export function GroupedView({ groups, sort, expanded, onVirusTotal }: { groups: ProcessGroup[]; sort: SocketSort; expanded: boolean; onVirusTotal: OnVirusTotal }): JSX.Element {
@@ -328,9 +335,8 @@ export default function Network(): JSX.Element {
   }, []);
 
   const chooseView = (next: NetworkView): void => {
-    if (next !== view) {
-      void layout.current?.choose(next);
-    }
+    // Every explicit click counts, including one on the layout already shown.
+    void layout.current?.choose(next);
   };
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -390,9 +396,12 @@ export default function Network(): JSX.Element {
         <h1 id="network-title">{_("Network Connections")}</h1>
         <p>{_("View the current listening ports and socket peers from one local snapshot.")}</p>
       </div>
-      <button className="button" disabled={loading || privilegedBusy} onClick={() => void refresh()} type="button" data-network-refresh="true">
-        <Icon name="refresh" />{loading ? (snapshot ? _("Refreshing…") : _("Loading…")) : _("Refresh")}
-      </button>
+      <div className="actions">
+        {snapshot && !isUnavailable ? <AdminButton snapshot={snapshot} busy={privilegedBusy || loading} waiting={privilegedBusy} onLoadAll={() => void loadPrivileged()} /> : null}
+        <button className="button" disabled={loading || privilegedBusy} onClick={() => void refresh()} type="button" data-network-refresh="true">
+          <Icon name="refresh" />{loading ? (snapshot ? _("Refreshing…") : _("Loading…")) : _("Refresh")}
+        </button>
+      </div>
     </header>
 
     {loading && !snapshot ? <div className="status-banner" role="status">{_("Loading network connections…")}</div> : null}
@@ -402,7 +411,7 @@ export default function Network(): JSX.Element {
     {snapshot && !isUnavailable ? <>
       {(snapshot.status === "partial" || snapshot.limited) ? <p className="notice warning" role="status">{snapshot.limited ? _("The socket list was limited. This snapshot may be incomplete.") : _("Some socket records could not be read. This snapshot may be incomplete.")}</p> : null}
       {privilegedError ? <p className="notice error" role="alert">{privilegedError}</p> : null}
-      <ProcessNotice snapshot={snapshot} busy={privilegedBusy || loading} waiting={privilegedBusy} onLoadAll={() => void loadPrivileged()} />
+      <ProcessNotice snapshot={snapshot} />
       <p className="network-capture-time muted">
         {_(
           // Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
@@ -410,6 +419,7 @@ export default function Network(): JSX.Element {
           { time: formatCapturedAt(snapshot.captured_at, document.documentElement.lang) },
         )}
         {snapshot.privileged ? <span className="network-privileged-badge" data-network-privileged-badge="true"><Icon name="shield" />{_("Captured with administrator rights")}</span> : null}
+        <AdminUnavailableReason snapshot={snapshot} />
       </p>
       <div className="network-toolbar">
         <div className="segmented-control" role="group" aria-label={_("Network socket filter")}>

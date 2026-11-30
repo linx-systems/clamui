@@ -94,6 +94,16 @@ describe("network snapshot parser", () => {
     }
   });
 
+  test("accepts only real IPv4 or IPv6 addresses and the wildcard as ip", () => {
+    const withIp = (ip: string) => rawSnapshot({ sockets: [{ ...rawSockets[1], local: { ...rawSockets[1].local, ip, scope: null, address: ip } }] });
+    for (const ip of ["127.0.0.53", "0.0.0.0", "::", "::1", "fe80::1", "2001:db8::a:b", "::ffff:192.0.2.1", "1:2:3:4:5:6:7:8", "*"]) {
+      expect(snapshotFrom(withIp(ip))).not.toBeNull();
+    }
+    for (const ip of ["localhost", "256.0.0.1", "1.2.3", "01.2.3.4", "1.2.3.4.5", "fe80:::1", "1::2::3", "12345::1", "1:2:3:4:5:6:7:8:9", "::ffff:1.2.3", "g::1", "**", " 127.0.0.1"]) {
+      expect(snapshotFrom(withIp(ip))).toBeNull();
+    }
+  });
+
   test("falls back to the table view for unknown settings", () => {
     expect(networkViewFrom("grouped")).toBe("grouped");
     expect(networkViewFrom("table")).toBe("table");
@@ -236,6 +246,14 @@ describe("network layout preference", () => {
     void preference.choose("grouped");
     preference.loaded("table");
     expect(shown).toEqual(["grouped", "table", "grouped"]);
+  });
+
+  test("counts a click on the layout already shown before the stored value arrives", () => {
+    const { preference, saves, shown } = setup();
+    void preference.choose("table");
+    preference.loaded("grouped");
+    expect(shown).toEqual(["table"]);
+    expect(saves.map((save) => save.view)).toEqual(["table"]);
   });
 
   test("saves one at a time and writes only the newest pending choice", async () => {

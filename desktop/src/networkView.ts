@@ -24,7 +24,7 @@ export const DEFAULT_SORT: SocketSort = { key: "port", direction: "ascending" };
 
 const VIRUSTOTAL_PREFIX = "https://www.virustotal.com/gui/ip-address/";
 const VIRUSTOTAL_SUFFIX = "/detection";
-const DECIMAL = /^\d+$/;
+const OCTET = /^(0|[1-9]\d{0,2})$/;
 const HEX_HEXTET = /^[0-9a-fA-F]{1,4}$/;
 // Mirrors the backend: interface names as the kernel allows them, without separators.
 const SCOPE_NAME = /^[A-Za-z0-9_.-]{1,15}$/;
@@ -50,7 +50,7 @@ function isCanonicalIpAddress(address: string): boolean {
   }
   const ipv4 = address.split(".");
   if (ipv4.length === 4) {
-    return ipv4.every((part) => DECIMAL.test(part) && Number(part) <= 255 && String(Number(part)) === part);
+    return ipv4.every((part) => OCTET.test(part) && Number(part) <= 255 && String(Number(part)) === part);
   }
   if (address.includes(".") || !address.includes(":")) {
     return false;
@@ -134,8 +134,7 @@ export function endpointFrom(value: unknown): NetworkEndpoint | null {
     !isNullableString(value.scope) ||
     (value.port !== null && (typeof value.port !== "number" || !Number.isSafeInteger(value.port) || value.port < 0 || value.port > 65535)) ||
     !isNullableString(value.virustotal_url) ||
-    !value.ip ||
-    value.ip.includes("%") ||
+    !isIpAddress(value.ip) ||
     (value.scope !== null && !SCOPE_NAME.test(value.scope)) ||
     value.address !== (value.scope === null ? value.ip : `${value.ip}%${value.scope}`)
   ) {
@@ -304,7 +303,7 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 
 function ipv4Octets(ip: string): number[] | null {
   const parts = ip.split(".");
-  if (parts.length !== 4 || !parts.every((part) => DECIMAL.test(part) && Number(part) <= 255)) {
+  if (parts.length !== 4 || !parts.every((part) => OCTET.test(part) && Number(part) <= 255)) {
     return null;
   }
   return parts.map(Number);
@@ -343,6 +342,11 @@ function ipv6Hextets(ip: string): number[] | null {
     return null;
   }
   return [...head, ...Array<number>(8 - known).fill(0), ...rest];
+}
+
+/** Only a well-formed IPv4 or IPv6 address, or the `*` wildcard, is a socket IP. */
+function isIpAddress(ip: string): boolean {
+  return ip === "*" || ipv4Octets(ip) !== null || ipv6Hextets(ip) !== null;
 }
 
 /** Family rank and numeric parts of an IP: IPv4 before IPv6, anything unparsable (such as `*`) last. */

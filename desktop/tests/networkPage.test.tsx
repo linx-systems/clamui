@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { GroupedView, ProcessNotice, SocketTable } from "../src/pages/Network";
+import { GroupedView, AdminButton, AdminUnavailableReason, ProcessNotice, SocketTable } from "../src/pages/Network";
 import { DEFAULT_SORT, groupByProcess, snapshotFrom, sortSockets } from "../src/networkView";
 import { rawSnapshot } from "./fixtures/networkSnapshot";
 
@@ -61,38 +61,49 @@ describe("grouped network markup", () => {
   });
 });
 
-describe("process notice", () => {
-  const notice = (overrides: Record<string, unknown>) => {
+describe("process notice and administrator access", () => {
+  const parsed = (overrides: Record<string, unknown>) => {
     const snapshot = snapshotFrom(rawSnapshot(overrides));
     if (!snapshot) throw new Error("did not parse");
-    return renderToStaticMarkup(createElement(ProcessNotice, { snapshot, busy: false, waiting: false, onLoadAll: noop }));
+    return snapshot;
   };
+  const notice = (overrides: Record<string, unknown>) => renderToStaticMarkup(createElement(ProcessNotice, { snapshot: parsed(overrides) }));
+  const button = (overrides: Record<string, unknown>) => renderToStaticMarkup(createElement(AdminButton, { snapshot: parsed(overrides), busy: false, waiting: false, onLoadAll: noop }));
+  const reason = (overrides: Record<string, unknown>) => renderToStaticMarkup(createElement(AdminUnavailableReason, { snapshot: parsed(overrides) }));
   const withPrograms = rawSnapshot().sockets as Record<string, unknown>[];
   const allOwned = withPrograms.map((socket) => ({ ...socket, processes: [{ name: "x", pid: 1 }] }));
 
-  test("offers the administrator snapshot when programs are missing", () => {
+  test("explains missing programs once, without the button", () => {
     const markup = notice({});
-    expect(markup).toContain("data-network-privileged=\"true\"");
-    expect(markup).not.toContain("data-network-privileged-reason");
-  });
-
-  test("shows the reason instead of a button when the backend cannot elevate", () => {
-    const markup = notice({ privileged_available: false, privileged_unavailable_reason: "pkexec is not installed." });
-    expect(markup).toContain("pkexec is not installed.");
+    expect(markup).toContain("data-network-process-notice=\"true\"");
     expect(markup).not.toContain("<button");
   });
 
-  test("renders nothing when every socket has a program, even without a reason", () => {
-    expect(notice({ sockets: allOwned, privileged_available: false, privileged_unavailable_reason: null })).toBe("");
-  });
-
-  test("renders nothing for an administrator snapshot", () => {
+  test("shows no process notice when every socket has a program or the snapshot is privileged", () => {
+    expect(notice({ sockets: allOwned })).toBe("");
     expect(notice({ privileged: true })).toBe("");
   });
 
-  test("shows no empty reason when elevation is off without one", () => {
-    const markup = notice({ privileged_available: false, privileged_unavailable_reason: null });
-    expect(markup).not.toContain("<button");
-    expect(markup).not.toContain("network-privileged-reason");
+  test("offers the administrator snapshot even when every socket has a program", () => {
+    expect(button({ sockets: allOwned, privileged_available: true })).toContain("data-network-privileged=\"true\"");
+    expect(button({})).toContain("Show All Processes (Administrator)");
+    expect(reason({ sockets: allOwned, privileged_available: true })).toBe("");
+  });
+
+  test("shows the backend reason instead of the button when it cannot elevate", () => {
+    const overrides = { sockets: allOwned, privileged_available: false, privileged_unavailable_reason: "pkexec is not installed." };
+    expect(button(overrides)).toBe("");
+    expect(reason(overrides)).toContain("pkexec is not installed.");
+  });
+
+  test("shows nothing when elevation is off without a reason", () => {
+    const overrides = { privileged_available: false, privileged_unavailable_reason: null };
+    expect(button(overrides)).toBe("");
+    expect(reason(overrides)).toBe("");
+  });
+
+  test("hides button and reason for an administrator snapshot", () => {
+    expect(button({ privileged: true, privileged_available: true })).toBe("");
+    expect(reason({ privileged: true, privileged_available: false, privileged_unavailable_reason: "x" })).toBe("");
   });
 });

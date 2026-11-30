@@ -2513,7 +2513,7 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
 }
 
 /* Network snapshot page */
-.network-page .page-header > .button { flex: 0 0 auto; }
+.network-page .page-header > .actions { flex: 0 0 auto; }
 
 .network-state {
   align-items: center;
@@ -2554,16 +2554,7 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   max-width: 420px;
 }
 
-.network-process-notice {
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-bottom: 12px;
-}
-
-.network-process-notice > span:first-child { flex: 1 1 280px; }
-.network-privileged-reason { font-size: 13px; }
+.network-process-notice { margin: 0 0 12px; }
 
 /* Reachability pills: colour plus words, never colour alone. */
 .network-pill {
