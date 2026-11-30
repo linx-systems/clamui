@@ -1403,6 +1403,10 @@ mod tests {
             data_dir: root.join("data/clamui"),
         })
         .expect("context");
+        // The assertions below compare English text; keep the host locale out of it.
+        context
+            .update_settings(serde_json::json!({"language": "en"}))
+            .expect("set test language");
         let observed_details = battery_skip_details(&context, Some(57.0));
         assert!(
             observed_details.contains("57%"),

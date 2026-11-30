@@ -970,12 +970,15 @@ mod tests {
     }
 
     fn test_context(temp: &TempDir) -> Context {
-        Context::with_paths(Paths {
+        let ctx = Context::with_paths(Paths {
             home: temp.path().join("home"),
             config_dir: temp.path().join("config"),
             data_dir: temp.path().join("data"),
         })
-        .expect("create test context")
+        .expect("create test context");
+        ctx.update_settings(serde_json::json!({"language": "en"}))
+            .expect("set test language");
+        ctx
     }
 
     fn nft_consumer_status(ctx: &Context, assessment: Option<NativeAssessment>) -> AuditStatus {
