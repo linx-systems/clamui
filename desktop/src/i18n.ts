@@ -89,6 +89,11 @@ export function activeCatalog(): Catalog | null {
   return catalog;
 }
 
+/** Test-only: forget the loaded catalog so a test file leaves no catalog behind for later files. */
+export function resetCatalogForTests(): void {
+  catalog = null;
+}
+
 export function _(message: string, values?: FormatValues): string {
   const translated = translations()[message]?.[0] ?? message;
   return format(translated, values);

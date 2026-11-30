@@ -1,17 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
-import { loadCatalog, ngettext } from "../src/i18n";
+import { activeCatalog, loadCatalog, ngettext, resetCatalogForTests } from "../src/i18n";
 
-// loadCatalog sets document.documentElement.lang. Stub it only for this file and restore it
-// afterwards, because bun runs all test files in one process.
+// loadCatalog sets document.documentElement.lang and the module-wide catalog. Stub the document
+// only for this file and undo both afterwards, because bun runs all test files in one process.
 const hadDocument = "document" in globalThis;
 const previousDocument = (globalThis as { document?: unknown }).document;
 
 beforeAll(() => {
+  expect(activeCatalog()).toBeNull();
   Object.assign(globalThis, { document: { documentElement: { lang: "" } } });
 });
 
 afterAll(() => {
+  resetCatalogForTests();
   if (hadDocument) {
     Object.assign(globalThis, { document: previousDocument });
   } else {

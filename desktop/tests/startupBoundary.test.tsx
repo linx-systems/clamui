@@ -1,25 +1,24 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// src/startup touches window when it is first evaluated. Provide a stub for that import only
-// and restore the previous global afterwards, because bun runs all test files in one process.
-// No module mocks: those are process-wide in bun and leak into other test files.
-const hadWindow = "window" in globalThis;
-const previousWindow = (globalThis as { window?: unknown }).window;
-if (!hadWindow) {
+// src/startup touches window when it is first evaluated. Provide a stub for that import only and
+// remove it right away, because bun runs all test files in one process. An existing window global
+// is left alone. No module mocks: those are process-wide in bun and leak into other test files.
+const stubWindow = !("window" in globalThis);
+if (stubWindow) {
   Object.assign(globalThis, { window: {} });
 }
 
-const { StartupFailure, describeFailure } = await import("../src/StartupBoundary");
-
-afterAll(() => {
-  if (hadWindow) {
-    Object.assign(globalThis, { window: previousWindow });
-  } else {
+let startupBoundary: typeof import("../src/StartupBoundary");
+try {
+  startupBoundary = await import("../src/StartupBoundary");
+} finally {
+  if (stubWindow) {
     delete (globalThis as { window?: unknown }).window;
   }
-});
+}
+const { StartupFailure, describeFailure } = startupBoundary;
 
 describe("startup failure display", () => {
   test("describes an Error with its name, message and component stack", () => {
