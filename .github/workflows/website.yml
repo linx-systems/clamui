@@ -7,6 +7,7 @@ on:
       - "website/**"
       - ".github/workflows/website.yml"
       - "scripts/check-built-links.py"
+      - "scripts/axe-support.mjs"
   # Weekly Lighthouse run against the current master build, plus manual runs.
   schedule:
     - cron: "0 5 * * 1"
@@ -70,3 +71,7 @@ jobs:
           CHROME_PATH="$(node -e "import('playwright').then((p) => console.log(p.chromium.executablePath()))")"
           export CHROME_PATH
           bunx --no-install lhci autorun --config=lighthouserc.cjs
+
+      - name: Check accessibility with axe-core
+        working-directory: website
+        run: bun run a11y

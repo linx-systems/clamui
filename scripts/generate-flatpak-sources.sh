@@ -127,6 +127,13 @@ python3 -I "$SCRIPT_DIR/fix-yarn-lock-specs.py" "$YARN_LOCK" || die "desktop/yar
 # back to the registry under `--offline`.
 grep -Fq '"dest": "flatpak-node/yarn-mirror"' "$work_dir/bun-sources.json" || die "Bun source set lacks a Yarn offline mirror"
 
+# Playwright downloads browsers (hundreds of MB) from cdn.playwright.dev. The
+# Flatpak build never runs browser tests, so such a dependency must not be in
+# desktop/package.json. Keep test tooling like that in desktop/a11y/ instead.
+if grep -Fq 'cdn.playwright.dev' "$work_dir/bun-sources.json"; then
+    die "Bun source set contains Playwright browser downloads; move browser tooling out of desktop/package.json (see desktop/a11y/README.md)"
+fi
+
 grep -qi 'linux-x64' "$work_dir/bun-sources.json" || die "Bun source set lacks x86_64 optional native packages"
 grep -qi 'linux-arm64' "$work_dir/bun-sources.json" || die "Bun source set lacks aarch64 optional native packages"
 

@@ -1,0 +1,65 @@
+name: Desktop Accessibility
+
+on:
+  # Pull requests only run when the desktop frontend or the shared axe code
+  # changes. The weekly schedule catches new axe-core rules.
+  pull_request:
+    branches: [master]
+    paths:
+      - "desktop/**"
+      - "!desktop/src-tauri/**"
+      - "scripts/axe-support.mjs"
+      - ".github/workflows/a11y-desktop.yml"
+  schedule:
+    - cron: "0 5 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older run. Runs on master,
+# manual runs and schedules are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  axe:
+    name: axe-core on the desktop UI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22.23.4"
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: "1.3.14"
+
+      - name: Install dependencies
+        working-directory: desktop
+        run: bun install --frozen-lockfile
+
+      # Playwright lives in its own package so that it and its browser
+      # downloads never reach desktop/yarn.lock or the Flatpak sources.
+      - name: Install axe-core and Playwright
+        working-directory: desktop/a11y
+        run: bun install --frozen-lockfile
+
+      - name: Install Chromium
+        working-directory: desktop/a11y
+        run: bunx playwright install --with-deps chromium
+
+      # Builds the real frontend with a mocked native bridge (desktop/a11y), then
+      # runs axe-core on every page and the main dialogs in light and dark mode.
+      - name: Check accessibility
+        working-directory: desktop/a11y
+        run: bun run a11y
