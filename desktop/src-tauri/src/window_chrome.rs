@@ -96,38 +96,84 @@ pub(crate) fn min_window_size(font_dpi: f64) -> (f64, f64) {
     )
 }
 
+/// Caps a native minimum size at the monitor work area, so a large text
+/// scale cannot push the window past the visible screen. The page then
+/// scrolls inside the smaller viewport. A missing or invalid work area
+/// leaves the size unchanged.
+pub(crate) fn fit_work_area(size: (f64, f64), work_area: Option<(f64, f64)>) -> (f64, f64) {
+    let cap = |value: f64, limit: f64| {
+        if limit.is_finite() && limit > 0.0 {
+            value.min(limit)
+        } else {
+            value
+        }
+    };
+    match work_area {
+        Some((width, height)) => (cap(size.0, width), cap(size.1, height)),
+        None => size,
+    }
+}
+
 #[cfg(target_os = "linux")]
 mod min_size {
     use gtk::prelude::*;
 
-    /// The font DPI WebKitGTK uses for its page zoom: `gtk-xft-dpi` (in
-    /// 1024ths) when set, otherwise the screen resolution.
+    /// The font DPI WebKitGTK 2.52 uses for its page zoom. Under GTK 3 it
+    /// reads the screen resolution first, which includes `GDK_DPI_SCALE`,
+    /// and falls back to `gtk-xft-dpi` (in 1024ths).
     fn font_dpi(settings: &gtk::Settings) -> f64 {
+        if let Some(dpi) = gtk::gdk::Screen::default()
+            .map(|screen| screen.resolution())
+            .filter(|dpi| *dpi > 0.0)
+        {
+            return dpi;
+        }
         let xft = settings.gtk_xft_dpi();
         if xft > 0 {
             return f64::from(xft) / 1024.0;
         }
-        gtk::gdk::Screen::default()
-            .map(|screen| screen.resolution())
-            .filter(|dpi| *dpi > 0.0)
-            .unwrap_or(96.0)
+        96.0
     }
 
-    fn apply(window: &tauri::WebviewWindow, settings: &gtk::Settings) {
-        let (width, height) = super::min_window_size(font_dpi(settings));
+    /// Work area of the monitor showing the window, in GTK units.
+    fn work_area(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
+        let gdk_window = window.gtk_window().ok()?.window()?;
+        let monitor = gdk_window.display().monitor_at_window(&gdk_window)?;
+        let area = monitor.workarea();
+        Some((f64::from(area.width()), f64::from(area.height())))
+    }
+
+    fn apply(window: &tauri::WebviewWindow) {
+        let Some(settings) = gtk::Settings::default() else {
+            return;
+        };
+        let (width, height) = super::fit_work_area(
+            super::min_window_size(font_dpi(&settings)),
+            work_area(window),
+        );
         // Best effort: without the hint the window keeps its earlier minimum.
         let _ = window.set_min_size(Some(tauri::LogicalSize::new(width, height)));
     }
 
     /// Scales the native minimum size with the font DPI now and whenever the
-    /// desktop changes its text scaling.
+    /// desktop changes its text scaling or monitor layout.
     pub(crate) fn follow_font_dpi(window: &tauri::WebviewWindow) {
-        let Some(settings) = gtk::Settings::default() else {
-            return;
-        };
-        apply(window, &settings);
-        let window = window.clone();
-        settings.connect_gtk_xft_dpi_notify(move |settings| apply(&window, settings));
+        apply(window);
+        // The work area is known only once the window is on a monitor.
+        if let Ok(gtk_window) = window.gtk_window() {
+            let map_window = window.clone();
+            gtk_window.connect_map(move |_| apply(&map_window));
+        }
+        if let Some(settings) = gtk::Settings::default() {
+            let window = window.clone();
+            settings.connect_gtk_xft_dpi_notify(move |_| apply(&window));
+        }
+        if let Some(screen) = gtk::gdk::Screen::default() {
+            let resolution_window = window.clone();
+            screen.connect_resolution_notify(move |_| apply(&resolution_window));
+            let monitors_window = window.clone();
+            screen.connect_monitors_changed(move |_| apply(&monitors_window));
+        }
     }
 }
 
@@ -390,6 +436,36 @@ mod tests {
         assert_eq!(min_window_size(-1.0), (360.0, 480.0));
         assert_eq!(min_window_size(f64::NAN), (360.0, 480.0));
         assert_eq!(min_window_size(f64::INFINITY), (360.0, 480.0));
+    }
+
+    #[test]
+    fn fit_work_area_caps_the_minimum_at_the_visible_screen() {
+        // 150 % text scaling on a 1024x600 work area.
+        assert_eq!(
+            fit_work_area(min_window_size(144.0), Some((1024.0, 600.0))),
+            (540.0, 600.0)
+        );
+        assert_eq!(
+            fit_work_area((540.0, 720.0), Some((500.0, 700.0))),
+            (500.0, 700.0)
+        );
+        assert_eq!(
+            fit_work_area((450.0, 600.0), Some((1920.0, 1050.0))),
+            (450.0, 600.0)
+        );
+    }
+
+    #[test]
+    fn fit_work_area_keeps_the_minimum_without_a_valid_work_area() {
+        assert_eq!(fit_work_area((450.0, 600.0), None), (450.0, 600.0));
+        assert_eq!(
+            fit_work_area((450.0, 600.0), Some((0.0, -1.0))),
+            (450.0, 600.0)
+        );
+        assert_eq!(
+            fit_work_area((450.0, 600.0), Some((f64::NAN, f64::INFINITY))),
+            (450.0, 600.0)
+        );
     }
     use serde_json::json;
     use std::collections::HashMap;
