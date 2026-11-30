@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 
+import { showWindowMenu } from "./api";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
 
@@ -47,6 +48,28 @@ export function useHeaderbarDrag(enabled: boolean, onError: WindowErrorHandler) 
     window.addEventListener("mousemove", onMove);
     window.addEventListener("mouseup", stop);
   }, [enabled, onError]);
+}
+
+/**
+ * Secondary click on an empty part of the headerbar opens the window manager's
+ * menu, as on a native title bar. Clicks on controls keep their own behavior.
+ */
+export function openHeaderbarWindowMenu(
+  event: Pick<ReactMouseEvent<HTMLElement>, "target" | "preventDefault">,
+  enabled: boolean,
+  onError: WindowErrorHandler,
+  open: () => Promise<void> = showWindowMenu,
+): void {
+  if (!enabled || !isHeaderbarDragTarget(event.target)) return;
+  event.preventDefault();
+  void Promise.resolve().then(open).catch(onError);
+}
+
+export function useHeaderbarContextMenu(enabled: boolean, onError: WindowErrorHandler) {
+  return useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => openHeaderbarWindowMenu(event, enabled, onError),
+    [enabled, onError],
+  );
 }
 
 /**

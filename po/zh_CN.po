@@ -6025,6 +6025,10 @@ msgstr "使用系统标题栏"
 msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
 msgstr "显示桌面环境的标题栏和窗口按钮，而不是 ClamUI 标题区中的按钮。"
 
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "重启 ClamUI 以应用标题栏更改"
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

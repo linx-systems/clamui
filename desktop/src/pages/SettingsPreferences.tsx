@@ -236,7 +236,9 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
       }}><option value="auto">{_("Automatic (System)")}</option>{languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}</select></Field>
     </Section>
     <Section title={_("Window Behavior")} description={trayAvailable ? _("Configure what happens when closing the main window.") : undefined}>
-      <Field label={_("Use System Title Bar")} detail={_("Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header.")}><input type="checkbox" checked={valueBoolean(settings, "system_titlebar", systemTitlebarDefault)} onChange={(event) => void saveSetting("system_titlebar", event.target.checked)} /></Field>
+      <Field label={_("Use System Title Bar")} detail={_("Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header.")}><input type="checkbox" checked={valueBoolean(settings, "system_titlebar", systemTitlebarDefault)} onChange={async (event) => {
+        if (await saveSetting("system_titlebar", event.target.checked)) notify(_("Restart ClamUI to apply the title bar change"), "info");
+      }} /></Field>
       {trayAvailable ? <>
       <Field label={_("When closing window")}><select value={valueString(settings, "close_behavior", "ask")} onChange={(event) => void saveSetting("close_behavior", event.target.value)}>{CLOSE_BEHAVIOR.map((value) => <option key={value} value={value}>{_(value === "minimize" ? "Minimize to tray" : value === "quit" ? "Quit completely" : "Always ask")}</option>)}</select></Field>
       <Field label={_("Start in System Tray")} detail={_("Launch in the background and show only the tray icon.")}><input type="checkbox" checked={valueBoolean(settings, "start_minimized", false)} onChange={(event) => void saveSetting("start_minimized", event.target.checked)} /></Field>

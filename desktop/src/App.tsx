@@ -48,7 +48,7 @@ import Quarantine from "./pages/Quarantine";
 import Results from "./pages/Results";
 import Scan from "./pages/Scan";
 import Statistics from "./pages/Statistics";
-import { useHeaderbarDrag, WindowControls } from "./WindowControls";
+import { useHeaderbarContextMenu, useHeaderbarDrag, WindowControls } from "./WindowControls";
 
 function reportWindowError(error: unknown): void {
   notify(error instanceof Error ? error.message : String(error), "error");
@@ -680,16 +680,6 @@ export default function App(): ReactNode {
         setStartupInfo((current) => ({ ...current, trayAvailable }));
         return;
       }
-      if (
-        event.event === "window-chrome" &&
-        typeof event.data === "object" &&
-        event.data !== null &&
-        "system_titlebar" in event.data &&
-        typeof event.data.system_titlebar === "boolean"
-      ) {
-        setSystemTitlebar(event.data.system_titlebar);
-        return;
-      }
       if (event.event === "close-requested") {
         setCloseIntent("window");
         const data = event.data;
@@ -778,9 +768,15 @@ export default function App(): ReactNode {
       })
       .catch((error: unknown) => notify(error instanceof Error ? error.message : String(error), "error"));
 
+    const startup = startupState();
+    // The window controls must not wait for the slower helper status below.
+    void startup.then((state) => {
+      if (!disposed) setSystemTitlebar(state.system_titlebar === true);
+    }).catch(() => undefined);
+
     void (async () => {
       const [startupResult, settingsResult, helperResult] = await Promise.allSettled([
-        startupState(),
+        startup,
         request<unknown>("settings.get"),
         request<unknown>("privileged.status"),
       ]);
@@ -794,7 +790,6 @@ export default function App(): ReactNode {
 
       const state = startupResult.value;
       setStartupInfo({ version: state.version, trayAvailable: state.tray_available });
-      setSystemTitlebar(state.system_titlebar === true);
       if (state.accent) {
         applyAccentColor(state.accent);
       }
@@ -927,6 +922,7 @@ export default function App(): ReactNode {
     setContentScrolled((pageScrollRef.current?.scrollTop ?? 0) > 0);
   }, [activePage]);
   const onHeaderbarMouseDown = useHeaderbarDrag(systemTitlebar === false, reportWindowError);
+  const onHeaderbarContextMenu = useHeaderbarContextMenu(systemTitlebar === false, reportWindowError);
 
   const catalog = activeCatalog();
   const translatorCredits = aboutCredits?.translator_credits?.trim();
@@ -934,7 +930,7 @@ export default function App(): ReactNode {
 
   return (
     <div className={`app-shell${preferencesOpen ? " preferences-shell" : ""}${contentScrolled ? " content-scrolled" : ""}${systemTitlebar === false ? " client-decorations" : ""}`}>
-      <header className="headerbar" onMouseDown={onHeaderbarMouseDown}>
+      <header className="headerbar" onMouseDown={onHeaderbarMouseDown} onContextMenu={onHeaderbarContextMenu}>
         {preferencesOpen ? (
           <div className="header-title">
             <button className="button back-button" type="button" onClick={() => selectPage(previousPage)}>

@@ -347,7 +347,6 @@ small,
 .window-control:hover { background: var(--selected-bg); }
 .window-control:active { background: var(--border); }
 .window-control-close:hover { background: var(--danger); color: #ffffff; }
-.window-control:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .headerbar { transition: none; }

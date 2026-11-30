@@ -46,6 +46,11 @@ pub struct AppState {
     notifications: Notifications,
     /// Desktop default for the native title bar, decided once at startup.
     titlebar_default: bool,
+    /// Title bar the main window was created with. Decorations are fixed for
+    /// the life of the window: on Wayland, GTK cannot add a native title bar
+    /// to a window created without one, so a changed setting applies on the
+    /// next start.
+    active_system_titlebar: AtomicBool,
 }
 
 struct RunningJobs {
@@ -292,6 +297,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
         titlebar_default: window_chrome::desktop_default(),
+        active_system_titlebar: AtomicBool::new(false),
     };
 
     let builder = tauri::Builder::default()
@@ -337,7 +343,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             open_path,
             app_close,
             app_restart,
-            startup_state
+            startup_state,
+            show_window_menu
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
@@ -358,7 +365,10 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             move |app| {
             trace.mark("setup entered");
             let system_titlebar = current_system_titlebar(&app.state::<AppState>());
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            app.state::<AppState>()
+                .active_system_titlebar
+                .store(system_titlebar, Ordering::SeqCst);
+            let main_window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ClamUI")
                 .inner_size(900.0, 700.0)
                 .min_inner_size(360.0, 480.0)
@@ -368,6 +378,12 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
                 .map_err(|error| error.to_string())?;
+            #[cfg(target_os = "linux")]
+            if !system_titlebar {
+                window_chrome::track_secondary_clicks(&main_window);
+            }
+            #[cfg(not(target_os = "linux"))]
+            let _ = main_window;
             trace.mark("main window created");
             *app_slot.lock().expect("app handle poisoned") = Some(app.handle().clone());
             let state = app.state::<AppState>();
@@ -496,8 +512,6 @@ async fn request(
     } else {
         None
     };
-    let titlebar_changed =
-        action == "settings.update" && window_chrome::patch_changes_titlebar(&args);
     let ctx = state.ctx.clone();
     let action_for_work = action.clone();
     let result =
@@ -518,12 +532,6 @@ async fn request(
     let value = result??;
     if action.starts_with("profiles.") {
         sync_profiles(&state.ctx, &state.tray);
-    }
-    if titlebar_changed {
-        apply_window_chrome(
-            &app,
-            window_chrome::use_system_titlebar(&value, state.titlebar_default),
-        );
     }
     Ok(value)
 }
@@ -801,7 +809,7 @@ fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
     startup.tray_available = state.tray.available();
     startup.active_jobs = state.active_jobs.snapshot();
     startup.accent = app.state::<crate::accent_color::AccentColor>().current();
-    startup.system_titlebar = current_system_titlebar(&state);
+    startup.system_titlebar = state.active_system_titlebar.load(Ordering::SeqCst);
     startup.system_titlebar_default = state.titlebar_default;
     startup
 }
@@ -811,16 +819,23 @@ fn current_system_titlebar(state: &AppState) -> bool {
     window_chrome::use_system_titlebar(&settings, state.titlebar_default)
 }
 
-/// Switches between native decorations and ClamUI's headerbar controls and
-/// tells the frontend which one is active.
-fn apply_window_chrome(app: &AppHandle, system_titlebar: bool) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_decorations(system_titlebar);
+/// Opens the window manager's menu (move, resize, always on top, ...) for a
+/// secondary click on an empty part of ClamUI's headerbar.
+#[tauri::command]
+fn show_window_menu(app: AppHandle) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        let Some(window) = app.get_webview_window("main") else {
+            return Ok(());
+        };
+        let target = window.clone();
+        window
+            .run_on_main_thread(move || window_chrome::show_window_menu(&target))
+            .map_err(|error| error.to_string())?;
     }
-    let _ = app.emit(
-        "clamui-event",
-        json!({ "event": "window-chrome", "data": { "system_titlebar": system_titlebar } }),
-    );
+    #[cfg(not(target_os = "linux"))]
+    let _ = app;
+    Ok(())
 }
 
 fn install_notification_actions(app: &AppHandle, ctx: &Context) {

@@ -6368,6 +6368,10 @@ msgstr "Usar la barra de título del sistema"
 msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
 msgstr "Mostrar la barra de título y los botones de ventana del escritorio en lugar de los botones de la cabecera de ClamUI."
 
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "Reinicie ClamUI para aplicar el cambio de la barra de título"
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "

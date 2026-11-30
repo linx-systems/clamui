@@ -12,7 +12,7 @@ mock.module("@tauri-apps/api/window", () => ({
   }),
 }));
 
-const { WindowControls } = await import("../src/WindowControls");
+const { openHeaderbarWindowMenu, WindowControls } = await import("../src/WindowControls");
 
 describe("WindowControls", () => {
   test("renders labelled minimize, maximize and close buttons", () => {
@@ -21,5 +21,40 @@ describe("WindowControls", () => {
     expect(markup).toContain('aria-label="Maximize"');
     expect(markup).toContain('aria-label="Close"');
     expect(markup.match(/<button\b[^>]*type="button"/g)?.length).toBe(3);
+  });
+
+  test("opens the window menu only for empty headerbar areas", async () => {
+    // bun test has no DOM; a minimal Element stands in for headerbar nodes.
+    const previousElement = (globalThis as { Element?: unknown }).Element;
+    class FakeElement {
+      constructor(private readonly interactive: boolean) {}
+      closest(): FakeElement | null { return this.interactive ? this : null; }
+    }
+    (globalThis as { Element?: unknown }).Element = FakeElement;
+    try {
+      const press = (target: unknown, enabled: boolean) => {
+        let prevented = false;
+        let opened = 0;
+        openHeaderbarWindowMenu(
+          { target: target as EventTarget, preventDefault: () => { prevented = true; } },
+          enabled,
+          () => undefined,
+          async () => { opened += 1; },
+        );
+        return { prevented, opened: () => opened };
+      };
+      const empty = press(new FakeElement(false), true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(empty.prevented).toBe(true);
+      expect(empty.opened()).toBe(1);
+
+      const button = press(new FakeElement(true), true);
+      const native = press(new FakeElement(false), false);
+      await Promise.resolve();
+      expect([button.prevented, button.opened(), native.prevented, native.opened()]).toEqual([false, 0, false, 0]);
+    } finally {
+      (globalThis as { Element?: unknown }).Element = previousElement;
+    }
   });
 });

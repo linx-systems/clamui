@@ -76,10 +76,61 @@ pub(crate) fn use_system_titlebar(settings: &Value, desktop_default: bool) -> bo
         .unwrap_or(desktop_default)
 }
 
-/// Whether a `settings.update` patch touches the title bar choice.
-pub(crate) fn patch_changes_titlebar(args: &Value) -> bool {
-    args.get(SETTING_KEY).is_some()
+#[cfg(target_os = "linux")]
+mod window_menu {
+    use gtk::prelude::*;
+    use std::cell::RefCell;
+    use std::time::{Duration, Instant};
+
+    /// How long a secondary click stays usable for the menu request the
+    /// frontend sends after its `contextmenu` event.
+    const CLICK_LIFETIME: Duration = Duration::from_secs(2);
+
+    thread_local! {
+        // GTK objects live on the main thread only.
+        static GESTURE: RefCell<Option<gtk::GestureMultiPress>> = const { RefCell::new(None) };
+        static LAST_CLICK: RefCell<Option<(gtk::gdk::Event, Instant)>> = const { RefCell::new(None) };
+    }
+
+    /// Remembers each secondary click on the main window, without consuming it.
+    /// The window manager needs the original input event (on Wayland its serial)
+    /// to open the window menu, and the webview still gets the click, so the
+    /// frontend can decide whether it landed on an empty part of the headerbar.
+    pub(crate) fn track_secondary_clicks(window: &tauri::WebviewWindow) {
+        let Ok(gtk_window) = window.gtk_window() else {
+            return;
+        };
+        let gesture = gtk::GestureMultiPress::new(&gtk_window);
+        gesture.set_button(3);
+        gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
+        gesture.connect_pressed(|gesture, _, _, _| {
+            let event = gesture.last_event(gesture.current_sequence().as_ref());
+            LAST_CLICK
+                .with(|click| *click.borrow_mut() = event.map(|event| (event, Instant::now())));
+        });
+        GESTURE.with(|slot| *slot.borrow_mut() = Some(gesture));
+    }
+
+    /// Opens the window menu for the secondary click that just happened.
+    pub(crate) fn show_window_menu(window: &tauri::WebviewWindow) {
+        let Some((mut event, at)) = LAST_CLICK.with(|click| click.borrow_mut().take()) else {
+            return;
+        };
+        if at.elapsed() > CLICK_LIFETIME {
+            return;
+        }
+        if let Some(gdk_window) = window
+            .gtk_window()
+            .ok()
+            .and_then(|gtk_window| gtk_window.window())
+        {
+            gdk_window.show_window_menu(&mut event);
+        }
+    }
 }
+
+#[cfg(target_os = "linux")]
+pub(crate) use window_menu::{show_window_menu, track_secondary_clicks};
 
 #[cfg(test)]
 mod tests {
@@ -144,13 +195,5 @@ mod tests {
             true
         ));
         assert!(!use_system_titlebar(&json!({}), false));
-    }
-
-    #[test]
-    fn only_titlebar_patches_trigger_a_decoration_change() {
-        assert!(patch_changes_titlebar(&json!({ "system_titlebar": null })));
-        assert!(!patch_changes_titlebar(
-            &json!({ "close_behavior": "quit" })
-        ));
     }
 }
