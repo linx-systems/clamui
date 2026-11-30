@@ -73,8 +73,8 @@ const READY_FILE_PREFIX: &str = "clamui-restart-v2-";
 const WAIT_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long the old process waits for the new one to confirm its start.
 const CONFIRM_TIMEOUT: Duration = Duration::from_secs(15);
-/// Allow shutdown after bus acceptance without depending on delivery of its reply.
-const BUS_SHUTDOWN_GRACE: Duration = Duration::from_secs(60);
+/// How long an accepted replacement waits for the predecessor to shut down.
+const SHUTDOWN_GRACE: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 const BUS_CALL_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -774,14 +774,14 @@ impl Replacement {
         )
         .and_then(Result::ok);
         let file = ready_dir().map(|dir| ReadyFile::new(&dir, &self.token));
-        self.handover_with(bus.as_ref(), file.as_ref(), BUS_SHUTDOWN_GRACE)
+        self.handover_with(bus.as_ref(), file.as_ref(), SHUTDOWN_GRACE)
     }
 
     fn handover_with(
         &self,
         bus: Option<&zbus::Connection>,
         file: Option<&ReadyFile>,
-        bus_shutdown_grace: Duration,
+        shutdown_grace: Duration,
     ) -> Result<(), String> {
         let unconfirmed = || START_UNCONFIRMED.to_owned();
         if Instant::now() >= self.deadline || (bus.is_none() && self.pid.is_none()) {
@@ -810,7 +810,7 @@ impl Replacement {
                 )
                 .is_some_and(|result| result.is_ok())
             {
-                return self.wait_for_predecessor(predecessor.as_ref(), Some(self.deadline));
+                return self.wait_for_predecessor(predecessor.as_ref(), self.deadline);
             }
             return Err(unconfirmed());
         }
@@ -847,17 +847,11 @@ impl Replacement {
             });
         }
         let file_accepted = file.is_some_and(|(file, published)| file.withdraw(&published));
-        if file_accepted {
-            // The atomic rename commits the predecessor to exiting. The
-            // startup deadline no longer applies while it shuts down.
-            return self.wait_for_predecessor(predecessor.as_ref(), None);
-        }
-        if *accepted.lock().expect("restart acceptance poisoned") {
-            // A lost Accept reply can leave the predecessor running.
-            return self.wait_for_predecessor(
-                predecessor.as_ref(),
-                Some(Instant::now() + bus_shutdown_grace),
-            );
+        if file_accepted || *accepted.lock().expect("restart acceptance poisoned") {
+            // Once accepted, the predecessor gets a separate grace period to
+            // exit. It might hang or miss the D-Bus Accept reply.
+            return self
+                .wait_for_predecessor(predecessor.as_ref(), Instant::now() + shutdown_grace);
         }
         Err(unconfirmed())
     }
@@ -865,22 +859,20 @@ impl Replacement {
     fn wait_for_predecessor(
         &self,
         bus: Option<&BusPredecessor<'_>>,
-        deadline: Option<Instant>,
+        deadline: Instant,
     ) -> Result<(), String> {
         loop {
-            if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+            if Instant::now() >= deadline {
                 return Err(START_UNCONFIRMED.into());
             }
             let bus_released = bus
-                .map(BusPredecessor::released)
+                .map(|old| old.released(remaining(deadline).min(BUS_CALL_TIMEOUT)))
                 .transpose()?
                 .unwrap_or(true);
             if bus_released && self.pid.is_none_or(|pid| !process_alive(pid)) {
                 return Ok(());
             }
-            thread::sleep(deadline.map_or(POLL_INTERVAL, |deadline| {
-                POLL_INTERVAL.min(remaining(deadline))
-            }));
+            thread::sleep(POLL_INTERVAL.min(remaining(deadline)));
         }
     }
 }
@@ -900,8 +892,8 @@ impl<'a> BusPredecessor<'a> {
         })
     }
 
-    fn released(&self) -> Result<bool, String> {
-        let current = application_name_owners(self.bus, BUS_CALL_TIMEOUT)?;
+    fn released(&self, limit: Duration) -> Result<bool, String> {
+        let current = application_name_owners(self.bus, limit)?;
         for (owner, previous) in current.iter().zip(&self.owners) {
             if owner.is_some() && owner != previous {
                 // Another instance won activation. Leave its registrations alone.
@@ -1463,7 +1455,7 @@ flatpak-version=1.18.6
 
         // Even if the old PID is gone, the replacement needs acceptance.
         assert_eq!(
-            replacement.handover_with(None, Some(&file), BUS_SHUTDOWN_GRACE),
+            replacement.handover_with(None, Some(&file), SHUTDOWN_GRACE),
             Err(START_UNCONFIRMED.to_owned())
         );
         assert!(!file.accept());
@@ -1485,7 +1477,7 @@ flatpak-version=1.18.6
         };
         thread::scope(|scope| {
             let waiter =
-                scope.spawn(|| replacement.handover_with(None, Some(&file), BUS_SHUTDOWN_GRACE));
+                scope.spawn(|| replacement.handover_with(None, Some(&file), SHUTDOWN_GRACE));
             assert!(wait_until(deadline, || file.accept()));
             assert!(wait_until(deadline, || !file.accepted.exists()));
             thread::sleep(remaining(deadline) + 2 * POLL_INTERVAL);
@@ -1497,6 +1489,41 @@ flatpak-version=1.18.6
                 "accepted replacement left while predecessor was still active"
             );
             assert_eq!(waiter.join().unwrap(), Ok(()));
+        });
+        fs::remove_dir(&dir).unwrap();
+    }
+
+    #[test]
+    fn file_acceptance_expires_while_the_predecessor_is_still_running() {
+        let dir = env::temp_dir().join(format!("clamui-restart-test-{}", new_ready_token()));
+        fs::create_dir(&dir).unwrap();
+        let file = ReadyFile::new(&dir, TOKEN);
+        let mut predecessor = Command::new("sleep").arg("10").spawn().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(2);
+        let replacement = Replacement {
+            pid: Some(predecessor.id()),
+            token: TOKEN.into(),
+            deadline,
+        };
+
+        thread::scope(|scope| {
+            let (sender, result) = mpsc::channel();
+            let ready_file = &file;
+            scope.spawn(move || {
+                let outcome =
+                    replacement.handover_with(None, Some(ready_file), Duration::from_millis(200));
+                let _ = sender.send(outcome);
+            });
+            let accepted = wait_until(deadline, || file.accept());
+            let outcome = result.recv_timeout(Duration::from_secs(1));
+            let still_running = predecessor.try_wait().unwrap().is_none();
+            stop_unconfirmed_launcher(&mut predecessor);
+
+            assert!(accepted);
+            assert!(still_running);
+            assert_eq!(outcome.unwrap(), Err(START_UNCONFIRMED.to_owned()));
+            assert!(!file.ready.exists());
+            assert!(!file.accepted.exists());
         });
         fs::remove_dir(&dir).unwrap();
     }
@@ -1639,7 +1666,7 @@ flatpak-version=1.18.6
                 deadline,
             };
             let file = ReadyFile::new(&dir, &replacement.token);
-            let outcome = replacement.handover_with(Some(&bus), Some(&file), BUS_SHUTDOWN_GRACE);
+            let outcome = replacement.handover_with(Some(&bus), Some(&file), SHUTDOWN_GRACE);
             let _ = fs::remove_dir_all(&dir);
             let _ = sender.send(outcome);
         });
