@@ -16,4 +16,7 @@ regexes = ['''^rV2xIntegration$''']
 # file was removed with the Python app; only this historical commit has it.
 [[allowlists]]
 description = "Synthetic API key in removed Python test"
+condition = "AND"
 commits = ["48991866318c153398c723e94f641f5292cda016"]
+paths = ['''^tests/core/test_keyring_manager\.py$''']
+regexes = ['''^0123456789abcdefABCDEF$''']
