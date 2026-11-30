@@ -1744,6 +1744,14 @@ msgstr "未在宿主机的标准位置找到 ClamAV 数据库文件"
 msgid "Scan cancelled by user"
 msgstr "用户已取消扫描"
 
+#. Translators: Keep the Linux group name 'clamav' unchanged.
+#: crates/clamui-core/src/scanner.rs:2303
+msgid ""
+"ClamAV could not read its virus database. Check that the database files "
+"exist and that you have read access (for example, through the 'clamav' "
+"group), or use the ClamAV daemon backend."
+msgstr "ClamAV 无法读取病毒数据库。请检查数据库文件是否存在，并确认您拥有读取权限（例如通过加入“clamav”组获得），或使用 ClamAV 守护进程进行扫描。"
+
 #: crates/clamui-core/src/scanner.rs:2292
 msgid "No files could be scanned"
 msgstr "未能扫描任何文件"

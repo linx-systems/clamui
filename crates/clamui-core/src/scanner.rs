@@ -26,6 +26,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod host_count;
 
+pub(crate) const DATABASE_READ_ERROR: &str = "ClamAV could not read its virus database. Check that the database files exist and that you have read access (for example, through the 'clamav' group), or use the ClamAV daemon backend.";
+
 const OUTPUT_LIMIT: usize = 64 * 1024 * 1024;
 const EICAR: &[u8] = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*";
 static REQUEST_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -555,6 +557,8 @@ fn scan(ctx: &Context, mut request: ScanRequest) -> AppResult<Value> {
         return Err("backend_override must be auto, daemon, or clamscan".into());
     }
     let selected_backend = select_backend(ctx, &configured);
+    let database_unreadable =
+        selected_backend == "clamscan" && crate::host::clamscan_database_is_unreadable();
     let mut results = Vec::with_capacity(request.paths.len());
     let mut completed_files = 0_u64;
     let mut completed_infected = 0_u64;
@@ -604,6 +608,7 @@ fn scan(ctx: &Context, mut request: ScanRequest) -> AppResult<Value> {
             request.recursive,
             request.force_stream,
             &exclusions,
+            database_unreadable,
         );
         // Summaries can account for files that never produced a live line.
         reporter.last.files_scanned = reporter.last.files_scanned.max(result.scanned_files);
@@ -688,6 +693,7 @@ fn scan_target(
     recursive: bool,
     force_stream: bool,
     exclusions: &Exclusions,
+    database_unreadable: bool,
 ) -> ScanResult {
     let ctx = reporter.ctx;
     let job = reporter.job;
@@ -704,6 +710,11 @@ fn scan_target(
             "Scan target does not exist or contains an invalid NUL byte",
             backend,
         );
+    }
+    if database_unreadable {
+        let mut result = ScanResult::error(raw_path, DATABASE_READ_ERROR, backend);
+        result.stderr.clear();
+        return result;
     }
     let traversal_mode = if backend == "daemon" {
         TraversalMode::CollectPaths
@@ -2283,6 +2294,19 @@ fn trnf(
 fn localize_result(ctx: &Context, result: &mut ScanResult) {
     if result.error_message.as_deref() == Some("Scan cancelled by user") {
         result.error_message = Some(crate::i18n::translate(ctx, "Scan cancelled by user"));
+    } else if let Some(suffix) = result
+        .error_message
+        .as_deref()
+        .and_then(|message| message.strip_prefix(DATABASE_READ_ERROR))
+        .filter(|suffix| suffix.is_empty() || suffix.starts_with('\n'))
+    {
+        let mut translated = crate::i18n::translate(
+            ctx,
+            // Translators: Keep the Linux group name 'clamav' unchanged.
+            "ClamAV could not read its virus database. Check that the database files exist and that you have read access (for example, through the 'clamav' group), or use the ClamAV daemon backend.",
+        );
+        translated.push_str(suffix);
+        result.error_message = Some(translated);
     } else if let Some(suffix) = result
         .error_message
         .as_deref()

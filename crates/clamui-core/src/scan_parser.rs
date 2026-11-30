@@ -1,5 +1,5 @@
 use crate::common::path_to_wire;
-use crate::scanner::{ScanResult, ScanStatus, ThreatDetail};
+use crate::scanner::{ScanResult, ScanStatus, ThreatDetail, DATABASE_READ_ERROR};
 use crate::threat::{categorize, classify_severity};
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
@@ -470,6 +470,14 @@ fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
         status = ScanStatus::Infected;
         warning_message = Some("Threats were detected, but details are unavailable.".into());
     } else if exit_code == 2 {
+        let database_read_failed = backend == BackendEvidence::Clamscan
+            && evidence.hard_errors.iter().any(|(line, _)| {
+                line.starts_with("LibClamAV Error: cli_load(): Can't open file ")
+                    || line.starts_with("LibClamAV Error: cli_loaddbdir: Can't open directory ")
+                    || line.starts_with(
+                        "LibClamAV Error: cli_loaddbdir: No supported database files found in ",
+                    )
+            });
         let positive = !evidence.skipped_files.is_empty()
             || !evidence.nonfatal_warnings.is_empty()
             || total_errors > 0;
@@ -481,7 +489,9 @@ fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
         } else {
             scanned_files == 0
         };
-        if positive && evidence.hard_errors.is_empty() && !all_failed {
+        if database_read_failed {
+            error_message = Some(DATABASE_READ_ERROR.into());
+        } else if positive && evidence.hard_errors.is_empty() && !all_failed {
             status = ScanStatus::Clean;
             warning_message = if !evidence.skipped_files.is_empty() {
                 let count = evidence.skipped_files.len();

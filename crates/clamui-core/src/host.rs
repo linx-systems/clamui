@@ -486,6 +486,65 @@ fn database_in_dir(dir: &str, require_readable: bool) -> AppResult<bool> {
     Ok(false)
 }
 
+/// Checks the directory selected by ClamAV's standalone database resolver.
+pub(crate) fn clamscan_database_is_unreadable() -> bool {
+    // With no config files of its own to print, clamconf reports freshdbdir(),
+    // the same resolver clamscan uses when no --database argument is given.
+    // Use its sibling so a custom clamscan does not pick up another install's
+    // clamconf through PATH.
+    let output = run_limited_command(
+        "sh",
+        &[
+            "-c",
+            r#"
+                scanner=$(command -v clamscan) || exit 1
+                case "$scanner" in */*) ;; *) exit 1 ;; esac
+                exec "${scanner%/*}/clamconf" --non-default --config-dir=/dev/null
+            "#,
+            "clamui-clamscan-db-directory",
+        ],
+        Duration::from_secs(5),
+        64 * 1024,
+    );
+    if output.code != Some(0) || output.invalid_utf8 {
+        return false;
+    }
+    let Some(directory) = output
+        .stdout
+        .lines()
+        .skip_while(|line| *line != "Database information")
+        .nth(2)
+        .and_then(|line| line.strip_prefix("Database directory: "))
+        .filter(|path| Path::new(path).is_absolute())
+    else {
+        return false;
+    };
+
+    // Run both probes on the host. In Flatpak, testing /var in the sandbox
+    // would use a different filesystem and potentially different group access.
+    let script = r#"
+        [ -d "$1" ] || exit 0
+        if [ ! -r "$1" ] || [ ! -x "$1" ]; then exit 2; fi
+        for file in "$1"/*.[cC][vV][dD] "$1"/*.[cC][lL][dD]; do
+            [ -f "$file" ] && [ ! -r "$file" ] || continue
+            case "${file##*/}" in
+                daily.cvd) [ -f "$1/daily.cld" ] && [ -r "$1/daily.cld" ] && continue ;;
+                daily.cld) [ -f "$1/daily.cvd" ] && [ -r "$1/daily.cvd" ] && continue ;;
+            esac
+            exit 2
+        done
+        exit 0
+    "#;
+    run_limited_command(
+        "sh",
+        &["-c", script, "clamui-clamscan-db-probe", directory],
+        Duration::from_secs(5),
+        4096,
+    )
+    .code
+        == Some(2)
+}
+
 /// Returns database-file metadata from the host filesystem.
 ///
 /// Flatpak must not inspect its sandbox's `/var` directly. The host branch
