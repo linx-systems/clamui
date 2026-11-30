@@ -293,8 +293,10 @@ mod tests {
             code: Some(0),
             stdout: text.to_owned(),
             timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         }
     }
 
@@ -339,8 +341,10 @@ mod tests {
             code: result.status.code(),
             stdout: String::from_utf8(result.stdout).expect("UTF-8 inventory"),
             timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         })
     }
 
@@ -528,8 +532,10 @@ mod tests {
             code: None,
             stdout: String::new(),
             timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         };
         assert_eq!(inspect_gui(&unavailable), GuiTarget::Unknown);
     }

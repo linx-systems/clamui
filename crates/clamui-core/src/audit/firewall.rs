@@ -2,14 +2,17 @@ use super::{
     tr, AuditCategory, AuditCheck, AuditSection, AuditStatus, Context, URL_FIREWALLD, URL_NFTABLES,
     URL_UFW,
 };
-use crate::host_probe::{run_limited_command, LimitedCommandOutput};
+use crate::common::new_operation_id;
+use crate::host_probe::{
+    privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
+    trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
+};
 use serde_json::Value;
-use std::collections::{BTreeMap, VecDeque};
-use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
-const AUTH_TIMEOUT: Duration = Duration::from_secs(120);
 const PROBE_OUTPUT_LIMIT: usize = 256 * 1024;
 const UFW_PATHS: [&str; 3] = ["/usr/sbin/ufw", "/usr/bin/ufw", "/sbin/ufw"];
 
@@ -71,7 +74,7 @@ fn build_firewall(ctx: &Context, ufw: UfwState, ufw_service_active: bool) -> Aud
         ufw,
         firewalld == FirewalldOwner::Present,
         ufw_service_active,
-        || trusted_ufw_path().is_some(),
+        || trusted_ufw_path(None).is_some(),
     );
     add_firewalld(ctx, &mut section, firewalld);
     add_firewalld_command(ctx, &mut section, command_available("firewall-cmd"));
@@ -103,121 +106,44 @@ fn probe(program: &str, args: &[&str]) -> LimitedCommandOutput {
     run_limited_command(program, args, PROBE_TIMEOUT, PROBE_OUTPUT_LIMIT)
 }
 
-fn trusted_ufw_path() -> Option<&'static str> {
+fn trusted_ufw_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
     UFW_PATHS
         .into_iter()
-        .find(|path| trusted_host_executable(path))
-}
-
-fn trusted_host_executable(path: &str) -> bool {
-    trusted_path_with(
-        path,
-        |path| {
-            let path = path.to_str()?;
-            let output = probe("/usr/bin/stat", &["--format=%u:%f", "--", path]);
-            if !usable(&output) {
-                return None;
-            }
-            let (uid, mode) = output.stdout.trim().split_once(':')?;
-            Some((
-                uid.parse::<u32>().ok()?,
-                u32::from_str_radix(mode, 16).ok()?,
-            ))
-        },
-        |path| {
-            let path = path.to_str()?;
-            let output = probe("/usr/bin/readlink", &["--", path]);
-            if !usable(&output) {
-                return None;
-            }
-            Some(output.stdout.strip_suffix('\n')?.to_owned())
-        },
-    )
-}
-
-fn trusted_path_with(
-    path: &str,
-    metadata: impl Fn(&Path) -> Option<(u32, u32)>,
-    read_link: impl Fn(&Path) -> Option<String>,
-) -> bool {
-    fn components(path: &str) -> Option<VecDeque<String>> {
-        Path::new(path)
-            .components()
-            .map(|part| part.as_os_str().to_str().map(str::to_owned))
-            .collect()
-    }
-    let Some(mut pending) = components(path) else {
-        return false;
-    };
-    let Some((0, root_mode)) = metadata(Path::new("/")) else {
-        return false;
-    };
-    if root_mode & 0o170000 != 0o040000 || root_mode & 0o022 != 0 {
-        return false;
-    }
-    let mut current = PathBuf::from("/");
-    // Bound both symlink cycles and hostile host path lengths.
-    for _ in 0..40 {
-        let Some(part) = pending.pop_front() else {
-            return false;
-        };
-        match part.as_str() {
-            "/" => {
-                current = PathBuf::from("/");
-                continue;
-            }
-            "." => continue,
-            ".." => {
-                current.pop();
-                continue;
-            }
-            _ => current.push(part),
-        }
-        let Some((0, mode)) = metadata(&current) else {
-            return false;
-        };
-        match mode & 0o170000 {
-            0o120000 => {
-                let Some(target) = read_link(&current) else {
-                    return false;
-                };
-                let Some(mut target_parts) = components(&target) else {
-                    return false;
-                };
-                if target_parts.is_empty() {
-                    return false;
-                }
-                current.pop();
-                target_parts.append(&mut pending);
-                pending = target_parts;
-            }
-            0o040000 if !pending.is_empty() && mode & 0o022 == 0 => {}
-            0o100000 if pending.is_empty() && mode & 0o022 == 0 && mode & 0o100 != 0 => {
-                return true;
-            }
-            _ => return false,
-        }
-    }
-    false
+        .find(|path| trusted_host_executable(path, cancelled))
 }
 
 pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
-    let Some(path) = trusted_ufw_path() else {
+    let job = ctx.job(&new_operation_id(None))?;
+    let path = trusted_ufw_path(Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    let Some(path) = path else {
         // Translators: UFW is the name of the firewall application.
         return Err(tr(ctx, "UFW was not found at a trusted system path."));
     };
-    if !trusted_host_executable("/usr/bin/pkexec") {
+    let pkexec_available = trusted_host_executable(PKEXEC_PATH, Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    if !pkexec_available {
         return Err(tr(
             ctx,
             // Translators: UFW is the name of the firewall application.
             "Administrator authorization for the UFW status check was denied or unavailable.",
         ));
     }
-    let output = run_limited_command(
-        "/usr/bin/pkexec",
-        &["--disable-internal-agent", path, "status", "verbose"],
-        AUTH_TIMEOUT,
+    let timeout = trusted_timeout_path(Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    let timeout = timeout.ok_or_else(|| timeout_unavailable(ctx))?;
+    let output = run_privileged_probe(
+        timeout,
+        path,
+        &["status", "verbose"],
         PROBE_OUTPUT_LIMIT,
+        &job.cancelled,
     );
     finish_ufw_status(ctx, &output, |state| build_firewall(ctx, state, false))
 }
@@ -227,19 +153,24 @@ fn finish_ufw_status(
     output: &LimitedCommandOutput,
     build: impl FnOnce(UfwState) -> AuditSection,
 ) -> crate::AppResult<Value> {
+    if output.cancelled {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
     if output.timed_out {
         // Translators: UFW is the name of the firewall application.
         return Err(tr(ctx, "The UFW status check timed out."));
     }
-    if output.truncated || output.invalid_utf8 || output.code.is_none() {
+    if output.truncated || output.invalid_utf8 {
         return Err(tr(
             ctx,
             // Translators: UFW is the name of the firewall application.
             "The UFW status check returned incomplete or invalid output.",
         ));
     }
+    if let Some(message) = privileged_probe_error(ctx, output) {
+        return Err(message);
+    }
     match output.code {
-        Some(126) => return Ok(serde_json::json!({"cancelled": true})),
         Some(127) => {
             return Err(tr(
                 ctx,
@@ -964,8 +895,10 @@ mod tests {
             code: Some(0),
             stdout,
             timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8,
+            signal: None,
         }
     }
 
@@ -990,43 +923,6 @@ mod tests {
         );
         add_nftables(ctx, &mut section, assessment);
         section.checks.pop().expect("nftables row").status
-    }
-
-    #[test]
-    fn trusted_ufw_path_rejects_unsafe_owners_modes_and_symlink_resolution() {
-        let mut entries = BTreeMap::from([
-            ("/", (0, 0o040755)),
-            ("/usr", (0, 0o040755)),
-            ("/usr/sbin", (0, 0o040755)),
-            ("/usr/sbin/ufw", (0, 0o120777)),
-            ("/usr/lib", (0, 0o040755)),
-            ("/usr/lib/ufw", (0, 0o100755)),
-            ("/tmp", (0, 0o041777)),
-        ]);
-        let trusted = |entries: &BTreeMap<&str, (u32, u32)>, target: &str| {
-            trusted_path_with(
-                "/usr/sbin/ufw",
-                |path| entries.get(path.to_str()?).copied(),
-                |_| Some(target.to_owned()),
-            )
-        };
-        assert!(trusted(&entries, "../lib/ufw"));
-        assert!(!trusted(&entries, "/tmp/ufw"));
-        assert!(!trusted(&entries, "/usr/sbin/ufw"));
-        entries.insert("/usr/lib/ufw", (1000, 0o100755));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100775));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100757));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100644));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100755));
-        entries.insert("/usr/lib", (0, 0o040775));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib", (0, 0o040755));
-        entries.insert("/usr/sbin/ufw", (1000, 0o120777));
-        assert!(!trusted(&entries, "../lib/ufw"));
     }
 
     #[test]
@@ -1125,18 +1021,31 @@ mod tests {
             received.lock().expect("event lock").push(event);
         });
         let mut output = completed_output(b"Status: active\nDefault: deny (incoming)\n".to_vec());
-        output.code = Some(126);
-        let cancelled = finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild"));
+        output.code = None;
+        output.cancelled = true;
         assert_eq!(
-            cancelled.expect("cancelled"),
-            serde_json::json!({"cancelled": true})
+            finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap(),
+            serde_json::json!({"cancelled": true}),
         );
+        output.cancelled = false;
 
-        output.code = Some(127);
-        assert_eq!(
-            finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
-            "Administrator authorization for the UFW status check was denied or unavailable."
-        );
+        for (code, expected) in [
+            (124, "The administrator command timed out."),
+            (125, "The administrator command failed or was stopped."),
+            (
+                126,
+                "Administrator authorization was cancelled or the system command could not start.",
+            ),
+            (
+                127,
+                "Administrator authorization for the UFW status check was denied or unavailable.",
+            ),
+            (137, "The administrator command failed or was stopped."),
+        ] {
+            output.code = Some(code);
+            let result = finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild"));
+            assert_eq!(result.unwrap_err(), expected, "exit {code}");
+        }
         output.code = Some(1);
         assert_eq!(
             finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
@@ -1159,7 +1068,10 @@ mod tests {
         assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
         output.invalid_utf8 = false;
         output.code = None;
-        assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
+        assert_eq!(
+            finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
+            "The administrator command failed or was stopped.",
+        );
         output.code = Some(0);
         output.stdout = "Status: active-ish\n".to_owned();
         assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
@@ -1173,6 +1085,17 @@ mod tests {
         output.stdout = "Status: active\nDefault: deny (incoming), allow (incoming)\n".to_owned();
         assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
         assert!(events.lock().expect("event lock").is_empty());
+    }
+
+    #[test]
+    fn queued_ufw_status_returns_cancelled_after_shutdown() {
+        let temp = TempDir::new().expect("create temporary context root");
+        let ctx = test_context(&temp);
+        ctx.shutdown_jobs();
+        assert_eq!(
+            request_ufw_status(&ctx).unwrap(),
+            serde_json::json!({"cancelled": true}),
+        );
     }
 
     #[test]

@@ -74,6 +74,7 @@ pub struct Context {
     emitter: Arc<EventSink>,
     settings_lock: Arc<Mutex<()>>,
     jobs: JobRegistry,
+    jobs_shutting_down: Arc<AtomicBool>,
     shared_state: SharedStateRegistry,
     interrupt_latch: Option<Arc<AtomicBool>>,
 }
@@ -95,6 +96,7 @@ impl Context {
             emitter: Arc::new(|_| {}),
             settings_lock: Arc::new(Mutex::new(())),
             jobs: Arc::new(Mutex::new(HashMap::new())),
+            jobs_shutting_down: Arc::new(AtomicBool::new(false)),
             shared_state: Arc::new(Mutex::new(HashMap::new())),
             interrupt_latch: None,
         })
@@ -176,11 +178,11 @@ impl Context {
             return Err(format!("operation '{id}' is already running"));
         }
 
-        // The signal worker stores the latch before taking this registry lock
-        // for cancel_all. Reading it while the registration lock is held closes
-        // the SIGINT-before-registration race without sharing flags between
-        // unrelated jobs.
-        let cancelled = Arc::new(AtomicBool::new(self.interrupted()));
+        // Read both latches under the same lock used by cancel_all so a
+        // request queued before shutdown or SIGINT starts out cancelled.
+        let cancelled = Arc::new(AtomicBool::new(
+            self.jobs_shutting_down.load(Ordering::Acquire) || self.interrupted(),
+        ));
         jobs.insert(id.to_owned(), Arc::clone(&cancelled));
         Ok(Job {
             id: id.to_owned(),
@@ -198,6 +200,12 @@ impl Context {
         };
         cancelled.store(true, Ordering::Release);
         true
+    }
+
+    /// Cancels current jobs and starts any subsequently registered job cancelled.
+    pub fn shutdown_jobs(&self) {
+        self.jobs_shutting_down.store(true, Ordering::Release);
+        self.cancel_all();
     }
 
     pub fn cancel_all(&self) {
@@ -1706,6 +1714,23 @@ mod tests {
         assert!(!update.cancelled.load(Ordering::Acquire));
         drop(scan);
         assert!(context.job("scan-a").is_ok());
+    }
+
+    #[test]
+    fn shutdown_cancels_jobs_registered_before_and_after_it() {
+        let context = Context::with_paths(Paths {
+            home: PathBuf::from("/tmp"),
+            config_dir: PathBuf::from("/tmp/clamui-shutdown-test"),
+            data_dir: PathBuf::from("/tmp/clamui-shutdown-data"),
+        })
+        .expect("context");
+        let queued_context = context.clone();
+        let running = context.job("running").expect("running job");
+        context.shutdown_jobs();
+        let queued = queued_context.job("queued").expect("queued job");
+
+        assert!(running.cancelled.load(Ordering::Acquire));
+        assert!(queued.cancelled.load(Ordering::Acquire));
     }
 
     #[test]
