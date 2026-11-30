@@ -2407,6 +2407,23 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   div.header-title { gap: 4px; }
   .header-title .back-button { gap: 0; padding: 6px; font-size: 0; }
   .header-title .preferences-save-button { padding-inline: 8px; }
+  /* The title gives way first, then Save shrinks instead of running into
+     the window controls. */
+  div.header-title > h1 { flex-shrink: 100; }
+  .header-title .preferences-save-button {
+    /* A block box, so the label can end in an ellipsis. */
+    display: block;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The scan menu opens along the headerbar instead of its trigger's right
+     edge, which would push it past the left edge of the viewport. */
+  .headerbar { position: relative; }
+  .headerbar .application-menu { position: static; }
+  .headerbar .menu-items { top: calc(100% - 4px); right: 8px; left: 8px; min-width: 0; }
 }
 
 @media (max-width: 480px) {

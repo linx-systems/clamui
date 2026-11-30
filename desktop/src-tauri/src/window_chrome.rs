@@ -117,6 +117,19 @@ pub(crate) fn client_work_area(work_area: (f64, f64), frame: (f64, f64)) -> (f64
     (work_area.0 - frame.0, work_area.1 - frame.1)
 }
 
+/// The smallest width and the smallest height among the given work areas.
+/// Invalid or empty areas are skipped; `None` when none is left.
+pub(crate) fn smallest_work_area(
+    areas: impl IntoIterator<Item = (f64, f64)>,
+) -> Option<(f64, f64)> {
+    areas
+        .into_iter()
+        .filter(|(width, height)| {
+            width.is_finite() && height.is_finite() && *width > 0.0 && *height > 0.0
+        })
+        .reduce(|a, b| (a.0.min(b.0), a.1.min(b.1)))
+}
+
 /// Remembers the minimum size last handed to the window, so frequent
 /// configure events only touch the size hints when the result changes.
 #[derive(Default)]
@@ -178,13 +191,38 @@ mod min_size {
         96.0
     }
 
-    /// Work area left for the client area on the monitor showing the window,
-    /// in GTK units. A native title bar and borders count against it once the
-    /// window manager reports them.
+    fn is_wayland(display: &gtk::gdk::Display) -> bool {
+        display.type_().name() == "GdkWaylandDisplay"
+    }
+
+    fn area_size(monitor: &gtk::gdk::Monitor) -> (f64, f64) {
+        let area = monitor.workarea();
+        (f64::from(area.width()), f64::from(area.height()))
+    }
+
+    /// Work area left for the client area, in GTK units.
+    ///
+    /// On X11 this is the monitor showing the window, and a native title bar
+    /// and borders count against it once the window manager reports them.
+    ///
+    /// Wayland is an approximation: GTK 3 may not send a configure event
+    /// when the window enters another output, so the smallest monitor is
+    /// used, and the work area is the full monitor. `frame_extents()` equals
+    /// the surface size there, so a server-side frame (KDE with the system
+    /// title bar) is not subtracted; client-side shadows are already part of
+    /// the surface and GDK removes them from the hints it sends.
     fn work_area(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
         let gdk_window = window.gtk_window().ok()?.window()?;
-        let monitor = gdk_window.display().monitor_at_window(&gdk_window)?;
-        let area = monitor.workarea();
+        let display = gdk_window.display();
+        let area = if is_wayland(&display) {
+            super::smallest_work_area(
+                (0..display.n_monitors())
+                    .filter_map(|index| display.monitor(index))
+                    .map(|monitor| area_size(&monitor)),
+            )?
+        } else {
+            area_size(&display.monitor_at_window(&gdk_window)?)
+        };
         let frame = gdk_window.frame_extents();
         let frame = super::frame_size(
             (f64::from(frame.width()), f64::from(frame.height())),
@@ -193,10 +231,7 @@ mod min_size {
                 f64::from(gdk_window.height()),
             ),
         );
-        Some(super::client_work_area(
-            (f64::from(area.width()), f64::from(area.height())),
-            frame,
-        ))
+        Some(super::client_work_area(area, frame))
     }
 
     fn apply(window: &tauri::WebviewWindow) {
@@ -505,6 +540,20 @@ mod tests {
         assert_eq!(min_window_size(-1.0), (360.0, 480.0));
         assert_eq!(min_window_size(f64::NAN), (360.0, 480.0));
         assert_eq!(min_window_size(f64::INFINITY), (360.0, 480.0));
+    }
+
+    #[test]
+    fn the_smallest_monitor_limits_both_dimensions() {
+        // A wide but short monitor next to a narrow but tall one.
+        assert_eq!(
+            smallest_work_area([(1920.0, 1050.0), (1280.0, 1200.0)]),
+            Some((1280.0, 1050.0))
+        );
+        assert_eq!(
+            smallest_work_area([(0.0, 600.0), (f64::NAN, 400.0), (1024.0, 768.0)]),
+            Some((1024.0, 768.0))
+        );
+        assert_eq!(smallest_work_area([]), None);
     }
 
     #[test]
