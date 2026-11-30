@@ -22,7 +22,7 @@ jobs:
     secrets: inherit
 
   build-sbom:
-    uses: ./.github/workflows/build-sbom.yml
+    uses: $/.github/workflows/build-sbom.yml
 
   release:
     needs: [build-deb, build-rpm, build-sbom]
