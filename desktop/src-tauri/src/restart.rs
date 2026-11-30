@@ -72,6 +72,8 @@ const READY_FILE_PREFIX: &str = "clamui-restart-v2-";
 const WAIT_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long the old process waits for the new one to confirm its start.
 const CONFIRM_TIMEOUT: Duration = Duration::from_secs(15);
+/// Allow shutdown after bus acceptance without depending on delivery of its reply.
+const BUS_SHUTDOWN_GRACE: Duration = Duration::from_secs(60);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 const BUS_CALL_TIMEOUT: Duration = Duration::from_millis(500);
 
@@ -771,13 +773,14 @@ impl Replacement {
         )
         .and_then(Result::ok);
         let file = ready_dir().map(|dir| ReadyFile::new(&dir, &self.token));
-        self.handover_with(bus.as_ref(), file.as_ref())
+        self.handover_with(bus.as_ref(), file.as_ref(), BUS_SHUTDOWN_GRACE)
     }
 
     fn handover_with(
         &self,
         bus: Option<&zbus::Connection>,
         file: Option<&ReadyFile>,
+        bus_shutdown_grace: Duration,
     ) -> Result<(), String> {
         let unconfirmed = || START_UNCONFIRMED.to_owned();
         if Instant::now() >= self.deadline || (bus.is_none() && self.pid.is_none()) {
@@ -837,11 +840,21 @@ impl Replacement {
             });
         }
         let file_accepted = file.is_some_and(|(file, published)| file.withdraw(&published));
-        if !file_accepted && !*accepted.lock().expect("restart acceptance poisoned") {
+        if !file_accepted {
+            // The predecessor may have timed out before receiving the Accept
+            // reply. In that case it stays open, so give up after a grace period.
+            let bus_accepted = *accepted.lock().expect("restart acceptance poisoned");
+            if bus_accepted
+                && wait_until(Instant::now() + bus_shutdown_grace, || {
+                    self.previous_exited(bus)
+                })
+            {
+                return Ok(());
+            }
             return Err(unconfirmed());
         }
-        // Acceptance commits the predecessor to exiting. From here the
-        // startup deadline no longer applies, including during shutdown.
+        // The atomic rename commits the predecessor to exiting. The startup
+        // deadline no longer applies while it shuts down.
         while !self.previous_exited(bus) {
             thread::sleep(POLL_INTERVAL);
         }
@@ -1387,7 +1400,7 @@ flatpak-version=1.18.6
 
         // Even if the old PID is gone, the replacement needs acceptance.
         assert_eq!(
-            replacement.handover_with(None, Some(&file)),
+            replacement.handover_with(None, Some(&file), BUS_SHUTDOWN_GRACE),
             Err(START_UNCONFIRMED.to_owned())
         );
         assert!(!file.accept());
@@ -1408,7 +1421,8 @@ flatpak-version=1.18.6
             deadline,
         };
         thread::scope(|scope| {
-            let waiter = scope.spawn(|| replacement.handover_with(None, Some(&file)));
+            let waiter =
+                scope.spawn(|| replacement.handover_with(None, Some(&file), BUS_SHUTDOWN_GRACE));
             assert!(wait_until(deadline, || file.accept()));
             assert!(wait_until(deadline, || !file.accepted.exists()));
             thread::sleep(remaining(deadline) + 2 * POLL_INTERVAL);
@@ -1468,30 +1482,43 @@ flatpak-version=1.18.6
         let limit = Duration::from_secs(5);
         let connect =
             || block_on_with_timeout(zbus::Connection::session(), limit).and_then(Result::ok);
-        let (Some(new), Some(old)) = (connect(), connect()) else {
+        let Some(old) = connect() else {
             assert!(env::var_os("DBUS_SESSION_BUS_ADDRESS").is_none());
             return;
         };
         let token = new_ready_token();
         let name = ready_name(&token);
-        let deadline = Instant::now() + limit;
-        let replacement = Replacement {
-            pid: None,
-            token,
-            deadline,
-        };
         assert_eq!(name_owned_within(&old, &name, limit), Some(false));
-        thread::scope(|scope| {
-            let waiter = scope.spawn(|| replacement.handover_with(Some(&new), None));
-            assert!(wait_until(deadline, || name_owned_within(
-                &old,
-                &name,
-                BUS_CALL_TIMEOUT
-            ) == Some(true)));
-            assert!(!waiter.is_finished());
-            assert!(accept_on_bus(&old, &name, BUS_CALL_TIMEOUT));
-            assert_eq!(waiter.join().unwrap(), Ok(()));
-        });
+        let run = |token: String, pid| {
+            let new = connect().unwrap();
+            let name = ready_name(&token);
+            let deadline = Instant::now() + limit;
+            let replacement = Replacement {
+                pid,
+                token,
+                deadline,
+            };
+            thread::scope(|scope| {
+                let waiter = scope.spawn(|| {
+                    replacement.handover_with(Some(&new), None, Duration::from_millis(200))
+                });
+                assert!(wait_until(deadline, || name_owned_within(
+                    &old,
+                    &name,
+                    BUS_CALL_TIMEOUT
+                ) == Some(true)));
+                assert!(!waiter.is_finished());
+                assert!(accept_on_bus(&old, &name, BUS_CALL_TIMEOUT));
+                waiter.join().unwrap()
+            })
+        };
+        assert_eq!(run(token, None), Ok(()));
+        // Simulate acceptance with a predecessor that stays open. Give the
+        // subprocess its own limit so a regression cannot hang the test.
+        let mut predecessor = Command::new("sleep").arg("8").spawn().unwrap();
+        let unconfirmed = run(new_ready_token(), Some(predecessor.id()));
+        stop_unconfirmed_launcher(&mut predecessor);
+        assert_eq!(unconfirmed, Err(START_UNCONFIRMED.to_owned()));
     }
 
     #[test]
