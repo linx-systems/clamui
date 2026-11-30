@@ -216,11 +216,14 @@ pub fn is_legacy_flatpak_config(path: &str, name: &str) -> bool {
             .unwrap_or(false)
 }
 
+pub(crate) fn configured_freshclam_conf_path(configured: Option<&str>) -> Option<&str> {
+    configured.filter(|path| {
+        !is_legacy_flatpak_config(path, "freshclam.conf") && config_file_exists(path)
+    })
+}
+
 pub fn resolve_freshclam_conf_path(configured: Option<&str>) -> Option<String> {
-    configured
-        .filter(|path| {
-            !is_legacy_flatpak_config(path, "freshclam.conf") && config_file_exists(path)
-        })
+    configured_freshclam_conf_path(configured)
         .map(str::to_owned)
         .or_else(detect_freshclam_conf_path)
 }

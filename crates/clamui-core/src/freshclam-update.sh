@@ -55,12 +55,6 @@ if [ ! -f "$config" ]; then
   printf '%s\n' 'Cannot locate the FreshClam configuration file. Select the FreshClam configuration file explicitly.' >&2
   exit 1
 fi
-# Keep FreshClam's permission check on the original proxy password file.
-config_mode=$(stat -Lc '%a' -- "$config")
-case "$config_mode" in
-  0|*00) private_source=1 ;;
-  *) private_source=0 ;;
-esac
 private=$(mktemp -d /tmp/clamui-freshclam.XXXXXX)
 # FreshClam stats the config after dropping privileges when it contains a
 # proxy password. Allow traversal, while keeping the config readable only
@@ -68,13 +62,23 @@ private=$(mktemp -d /tmp/clamui-freshclam.XXXXXX)
 chmod 0711 "$private"
 # FreshClam reads a 1024-byte buffer with fgets. Reject lines that cannot
 # fit in one read, and remove the file logger's command-line alias too.
-if ! (umask 077; awk -v private_source="$private_source" '
+# Suppress shell diagnostics that can expose the original config path.
+if ! (
+  # Keep FreshClam's permission check on the original proxy password file.
+  config_mode=$(stat -Lc '%a' -- "$config") || exit 1
+  case "$config_mode" in
+    0|*00) private_source=1 ;;
+    *) private_source=0 ;;
+  esac
+  umask 077
+  awk -v private_source="$private_source" '
   !private_source && /^[ \t]*HTTPProxyPassword[ \t]/ { exit 1 }
   length($0) > 1023 || index($0, sprintf("%c", 0)) { exit 1 }
   /^[ \t]*(UpdateLogFile|log|LogSyslog|quiet|no-warnings|daemon)([ \t]|$)/ { next }
   { print }
   END { print "LogSyslog no" }
-' < "$config" > "$private/freshclam.conf"); then
+' < "$config" > "$private/freshclam.conf"
+) 2>/dev/null; then
   printf '%s\n' 'Cannot prepare the FreshClam configuration file.' >&2
   exit 1
 fi

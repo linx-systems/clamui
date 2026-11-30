@@ -314,6 +314,42 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd";; esac
 
 #[cfg(unix)]
 #[test]
+fn unreadable_config_with_a_colon_reports_only_the_generic_error() {
+    use std::os::unix::{fs::PermissionsExt, process::CommandExt};
+
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("private:config.conf");
+    fs::write(&config, "DatabaseMirror example.test\n").unwrap();
+    fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+
+    let mut command = Command::new("sh");
+    command
+        .args([
+            "-c",
+            force_update_script(),
+            "clamui-freshclam",
+            "0",
+            "/bin/false",
+        ])
+        .arg(&config)
+        .args(["", "", ""]);
+    // Run without root's permission bypass so opening the file fails.
+    if unsafe { libc::geteuid() } == 0 {
+        fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o711)).unwrap();
+        command.gid(65534).uid(65534);
+    }
+
+    let output = command.output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        output.stderr,
+        b"Cannot prepare the FreshClam configuration file.\n"
+    );
+}
+
+#[cfg(unix)]
+#[test]
 fn forced_update_keeps_all_live_databases_when_freshclam_exits_zero_after_a_429() {
     let temp = tempfile::tempdir().unwrap();
     let database_dir = temp.path();

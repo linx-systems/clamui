@@ -1,7 +1,7 @@
 use crate::common::{host_command, sanitize_line, sanitize_text, Context};
 use crate::host::{
-    check_tool, database_status, detect_freshclam_conf_path, freshclam_database_dir, host_binary,
-    resolve_freshclam_conf_path, run_host, FRESHCLAM_CONFIGS,
+    check_tool, configured_freshclam_conf_path, database_status, detect_freshclam_conf_path,
+    freshclam_database_dir, host_binary, run_host, FRESHCLAM_CONFIGS,
 };
 use crate::host_probe::run_limited_command;
 use crate::AppResult;
@@ -1585,7 +1585,7 @@ fn selected_config(ctx: &Context, requested: Option<&str>) -> Option<String> {
             .filter(|path| !path.is_empty())
             .map(str::to_owned)
     });
-    resolve_freshclam_conf_path(configured.as_deref())
+    configured_freshclam_conf_path(configured.as_deref()).map(str::to_owned)
 }
 
 fn complete_update(
@@ -1608,7 +1608,8 @@ fn complete_update(
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "status" => {
-            let config = selected_config(ctx, args.get("config_path").and_then(Value::as_str));
+            let config = selected_config(ctx, args.get("config_path").and_then(Value::as_str))
+                .or_else(detect_freshclam_conf_path);
             let probe = check_tool("freshclam");
             let (status, pid) = freshclam_service();
             Ok(json!({
@@ -1653,9 +1654,12 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 );
                 return complete_update(ctx, &id, result, started.elapsed());
             }
-            let service_default = detect_freshclam_conf_path();
-            let custom_config = config.as_deref() != service_default.as_deref();
-            let mut result = if !force && prefer_service && !custom_config {
+            let use_service = !force
+                && prefer_service
+                && config
+                    .as_deref()
+                    .is_none_or(|path| detect_freshclam_conf_path().as_deref() == Some(path));
+            let mut result = if use_service {
                 let (service, pid) = freshclam_service();
                 if service == FreshclamServiceStatus::Running {
                     match pid
@@ -2292,11 +2296,13 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
         let entrypoint = root.path().join("freshclam");
         symlink(freshclam, &entrypoint).unwrap();
 
-        let update = |force, selected| {
+        let ctx = context(root.path());
+        let update = |force, requested| {
+            let selected = super::selected_config(&ctx, requested);
             let mut args = super::freshclam_update_args(
                 entrypoint.to_str().unwrap().to_owned(),
                 force,
-                selected,
+                selected.as_deref(),
             );
             // Replace the system candidates to keep the test independent of the host.
             args.truncate(args.len() - super::FRESHCLAM_CONFIGS.len());
