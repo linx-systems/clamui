@@ -35,7 +35,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 18:25+0100\n"
+"POT-Creation-Date: 2026-11-30 19:12+0100\n"
 "PO-Revision-Date: 2026-11-03 21:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -44,28 +44,6 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-
-#. Translators: Keep the executable name timeout unchanged.
-#: crates/clamui-core/src/host_probe.rs:58
-msgid "Administrator access requires timeout at a trusted system path."
-msgstr ""
-"Quyền truy cập quản trị yêu cầu timeout nằm ở một đường dẫn hệ thống đáng "
-"tin cậy."
-
-#: crates/clamui-core/src/host_probe.rs:99
-msgid "The administrator command timed out."
-msgstr "Lệnh chạy với quyền quản trị đã hết thời gian chờ."
-
-#: crates/clamui-core/src/host_probe.rs:102
-msgid "The administrator command failed or was stopped."
-msgstr "Lệnh chạy với quyền quản trị đã thất bại hoặc bị dừng."
-
-#: crates/clamui-core/src/host_probe.rs:109
-msgid ""
-"Administrator authorization was cancelled or the system command could not "
-"start."
-msgstr ""
-"Việc cấp quyền quản trị đã bị hủy hoặc không thể khởi chạy lệnh hệ thống."
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -179,7 +157,7 @@ msgstr[0] "{count} cổng đang lắng nghe"
 msgid "Review open ports and close unnecessary services"
 msgstr "Xem lại các cổng đang mở và tắt các dịch vụ không cần thiết"
 
-#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:305
+#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:355
 msgid "Some network socket rows could not be read."
 msgstr "Không thể đọc một số dòng socket mạng."
 
@@ -439,11 +417,11 @@ msgstr[0] "Phát hiện {count} rootkit tiềm ẩn"
 msgid "Investigate the detected threats immediately"
 msgstr "Hãy điều tra ngay các mối đe dọa đã phát hiện"
 
-#: crates/clamui-core/src/audit/firewall.rs:89
+#: crates/clamui-core/src/audit/firewall.rs:91
 msgid "Firewall manager overlap"
 msgstr "Các trình quản lý tường lửa chồng chéo"
 
-#: crates/clamui-core/src/audit/firewall.rs:90
+#: crates/clamui-core/src/audit/firewall.rs:92
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
@@ -451,34 +429,34 @@ msgstr ""
 "UFW đang hoạt động trong khi Firewalld đang giữ tên D-Bus của nó; tương tác "
 "giữa các quy tắc của hai bên chưa được đánh giá."
 
-#: crates/clamui-core/src/audit/firewall.rs:116
+#: crates/clamui-core/src/audit/firewall.rs:123
 msgid "UFW was not found at a trusted system path."
 msgstr "Không tìm thấy UFW tại đường dẫn hệ thống đáng tin cậy."
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:119
-#: crates/clamui-core/src/audit/firewall.rs:153
+#: crates/clamui-core/src/audit/firewall.rs:130
+#: crates/clamui-core/src/audit/firewall.rs:175
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
 msgstr ""
 "Quyền quản trị để kiểm tra trạng thái UFW đã bị từ chối hoặc không khả dụng."
 
-#: crates/clamui-core/src/audit/firewall.rs:141
+#: crates/clamui-core/src/audit/firewall.rs:161
 msgid "The UFW status check timed out."
 msgstr "Đã hết thời gian kiểm tra trạng thái UFW."
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:144
-#: crates/clamui-core/src/audit/firewall.rs:174
+#: crates/clamui-core/src/audit/firewall.rs:164
+#: crates/clamui-core/src/audit/firewall.rs:196
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr "Kiểm tra trạng thái UFW trả về kết quả không đầy đủ hoặc không hợp lệ."
 
-#: crates/clamui-core/src/audit/firewall.rs:162
+#: crates/clamui-core/src/audit/firewall.rs:184
 msgid "The UFW status check failed."
 msgstr "Không thể kiểm tra trạng thái UFW."
 
-#: crates/clamui-core/src/audit/firewall.rs:291
+#: crates/clamui-core/src/audit/firewall.rs:313
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
@@ -486,7 +464,7 @@ msgstr ""
 "UFW đang hoạt động; chính sách mặc định cho kết nối đến là chặn (deny). Các "
 "quy tắc được liệt kê có thể cho phép ngoại lệ."
 
-#: crates/clamui-core/src/audit/firewall.rs:298
+#: crates/clamui-core/src/audit/firewall.rs:320
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
@@ -494,29 +472,29 @@ msgstr ""
 "UFW đang hoạt động; chính sách mặc định cho kết nối đến là từ chối (reject). "
 "Các quy tắc được liệt kê có thể cho phép ngoại lệ."
 
-#: crates/clamui-core/src/audit/firewall.rs:305
+#: crates/clamui-core/src/audit/firewall.rs:327
 msgid "UFW is active; the default incoming policy is deny."
 msgstr ""
 "UFW đang hoạt động; chính sách mặc định cho kết nối đến là chặn (deny)."
 
-#: crates/clamui-core/src/audit/firewall.rs:309
+#: crates/clamui-core/src/audit/firewall.rs:331
 msgid "UFW is active; the default incoming policy is reject."
 msgstr ""
 "UFW đang hoạt động; chính sách mặc định cho kết nối đến là từ chối (reject)."
 
-#: crates/clamui-core/src/audit/firewall.rs:313
+#: crates/clamui-core/src/audit/firewall.rs:335
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr ""
 "UFW đang hoạt động nhưng chính sách mặc định cho kết nối đến lại cho phép "
 "lưu lượng đi qua."
 
-#: crates/clamui-core/src/audit/firewall.rs:320
+#: crates/clamui-core/src/audit/firewall.rs:342
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr ""
 "UFW đang hoạt động nhưng không thể xác minh chính sách mặc định cho kết nối "
 "đến."
 
-#: crates/clamui-core/src/audit/firewall.rs:324
+#: crates/clamui-core/src/audit/firewall.rs:346
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
@@ -524,11 +502,11 @@ msgstr ""
 "UFW đang tắt, nhưng một trình quản lý tường lửa khác đang hoạt động và bảo "
 "vệ hệ thống."
 
-#: crates/clamui-core/src/audit/firewall.rs:328
+#: crates/clamui-core/src/audit/firewall.rs:350
 msgid "UFW reports inactive."
 msgstr "UFW cho biết đang không hoạt động."
 
-#: crates/clamui-core/src/audit/firewall.rs:329
+#: crates/clamui-core/src/audit/firewall.rs:351
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
@@ -536,19 +514,19 @@ msgstr ""
 "Dịch vụ UFW đang hoạt động, nhưng không thể xác minh chính sách tường lửa "
 "mặc định của nó mà không có quyền quản trị."
 
-#: crates/clamui-core/src/audit/firewall.rs:333
+#: crates/clamui-core/src/audit/firewall.rs:355
 msgid "UFW status could not be inspected safely."
 msgstr "Không thể kiểm tra trạng thái UFW một cách an toàn."
 
-#: crates/clamui-core/src/audit/firewall.rs:345
+#: crates/clamui-core/src/audit/firewall.rs:367
 msgid "UFW Firewall"
 msgstr "Tường lửa UFW"
 
-#: crates/clamui-core/src/audit/firewall.rs:350
+#: crates/clamui-core/src/audit/firewall.rs:372
 msgid "Check UFW with administrator access"
 msgstr "Kiểm tra UFW bằng quyền quản trị"
 
-#: crates/clamui-core/src/audit/firewall.rs:352
+#: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
@@ -556,11 +534,11 @@ msgstr ""
 "Có thể cần quyền quản trị để đọc trạng thái UFW. Việc kiểm tra này không "
 "thay đổi cài đặt tường lửa."
 
-#: crates/clamui-core/src/audit/firewall.rs:390
+#: crates/clamui-core/src/audit/firewall.rs:412
 msgid "Firewalld"
 msgstr "Firewalld"
 
-#: crates/clamui-core/src/audit/firewall.rs:392
+#: crates/clamui-core/src/audit/firewall.rs:414
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
@@ -568,7 +546,7 @@ msgstr ""
 "Firewalld đang giữ tên D-Bus của nó; chưa truy vấn trạng thái sẵn sàng và "
 "chính sách tường lửa."
 
-#: crates/clamui-core/src/audit/firewall.rs:396
+#: crates/clamui-core/src/audit/firewall.rs:418
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
@@ -576,7 +554,7 @@ msgstr ""
 "Không thấy tiến trình nào giữ tên D-Bus của Firewalld; điều này không đủ để "
 "xác định chính sách tường lửa của nhân hệ điều hành."
 
-#: crates/clamui-core/src/audit/firewall.rs:400
+#: crates/clamui-core/src/audit/firewall.rs:422
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
@@ -584,23 +562,23 @@ msgstr ""
 "Không thể xác minh Firewalld có đang giữ tên D-Bus hay không; chưa truy vấn "
 "trạng thái sẵn sàng và chính sách tường lửa."
 
-#: crates/clamui-core/src/audit/firewall.rs:415
+#: crates/clamui-core/src/audit/firewall.rs:437
 msgid "firewall-cmd"
 msgstr "firewall-cmd"
 
-#: crates/clamui-core/src/audit/firewall.rs:421
+#: crates/clamui-core/src/audit/firewall.rs:443
 msgid "firewall-cmd is installed; it was not executed."
 msgstr "firewall-cmd đã được cài đặt; công cụ này chưa được chạy."
 
-#: crates/clamui-core/src/audit/firewall.rs:428
+#: crates/clamui-core/src/audit/firewall.rs:450
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr "Không thể xác nhận firewall-cmd nếu không chạy nó."
 
-#: crates/clamui-core/src/audit/firewall.rs:566
+#: crates/clamui-core/src/audit/firewall.rs:588
 msgid "nftables (native rules)"
 msgstr "nftables (quy tắc gốc)"
 
-#: crates/clamui-core/src/audit/firewall.rs:568
+#: crates/clamui-core/src/audit/firewall.rs:590
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
@@ -608,7 +586,7 @@ msgstr ""
 "nftables có chính sách mặc định hạn chế cho lưu lượng vào trên IPv4 và IPv6; "
 "từng quy tắc riêng lẻ có thể cho phép ngoại lệ."
 
-#: crates/clamui-core/src/audit/firewall.rs:572
+#: crates/clamui-core/src/audit/firewall.rs:594
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
@@ -616,18 +594,18 @@ msgstr ""
 "nftables báo cáo chính sách mặc định cho lưu lượng vào là cho phép; phạm vi "
 "kiểm tra còn lại có thể chưa đầy đủ"
 
-#: crates/clamui-core/src/audit/firewall.rs:576
+#: crates/clamui-core/src/audit/firewall.rs:598
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr ""
 "Không thể xác minh phạm vi chính sách lưu lượng vào của nftables cho cả IPv4 "
 "và IPv6"
 
-#: crates/clamui-core/src/audit/firewall.rs:636
+#: crates/clamui-core/src/audit/firewall.rs:658
 msgid "iptables (IPv4)"
 msgstr "iptables (IPv4)"
 
-#: crates/clamui-core/src/audit/firewall.rs:638
+#: crates/clamui-core/src/audit/firewall.rs:660
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
@@ -635,19 +613,19 @@ msgstr ""
 "iptables có chính sách mặc định hạn chế trên chuỗi INPUT; từng quy tắc riêng "
 "lẻ có thể cho phép ngoại lệ."
 
-#: crates/clamui-core/src/audit/firewall.rs:642
+#: crates/clamui-core/src/audit/firewall.rs:664
 msgid "iptables has a permissive INPUT default policy"
 msgstr "iptables có chính sách mặc định cho phép trên chuỗi INPUT"
 
-#: crates/clamui-core/src/audit/firewall.rs:643
+#: crates/clamui-core/src/audit/firewall.rs:665
 msgid "iptables INPUT policy could not be verified"
 msgstr "Không thể xác minh chính sách chuỗi INPUT của iptables"
 
-#: crates/clamui-core/src/audit/firewall.rs:649
+#: crates/clamui-core/src/audit/firewall.rs:671
 msgid "iptables (IPv6)"
 msgstr "iptables (IPv6)"
 
-#: crates/clamui-core/src/audit/firewall.rs:651
+#: crates/clamui-core/src/audit/firewall.rs:673
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
@@ -655,19 +633,19 @@ msgstr ""
 "ip6tables có chính sách mặc định hạn chế trên chuỗi INPUT; từng quy tắc "
 "riêng lẻ có thể cho phép ngoại lệ."
 
-#: crates/clamui-core/src/audit/firewall.rs:655
+#: crates/clamui-core/src/audit/firewall.rs:677
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr "ip6tables có chính sách mặc định cho phép trên chuỗi INPUT"
 
-#: crates/clamui-core/src/audit/firewall.rs:656
+#: crates/clamui-core/src/audit/firewall.rs:678
 msgid "ip6tables INPUT policy could not be verified"
 msgstr "Không thể xác minh chính sách chuỗi INPUT của ip6tables"
 
-#: crates/clamui-core/src/audit/firewall.rs:700
+#: crates/clamui-core/src/audit/firewall.rs:722
 msgid "Firewall"
 msgstr "Tường lửa"
 
-#: crates/clamui-core/src/audit/firewall.rs:703
+#: crates/clamui-core/src/audit/firewall.rs:725
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
@@ -675,31 +653,31 @@ msgstr ""
 "UFW và Firewalld đều đang hoạt động; hãy kiểm tra xem cái nào nên kiểm soát "
 "các quy tắc tường lửa của bạn."
 
-#: crates/clamui-core/src/audit/firewall.rs:708
+#: crates/clamui-core/src/audit/firewall.rs:730
 msgid "Firewalld is active and managing the firewall."
 msgstr "Firewalld đang hoạt động và quản lý tường lửa."
 
-#: crates/clamui-core/src/audit/firewall.rs:713
+#: crates/clamui-core/src/audit/firewall.rs:735
 msgid "No active firewall manager was detected."
 msgstr "Không phát hiện trình quản lý tường lửa nào đang hoạt động."
 
-#: crates/clamui-core/src/audit/firewall.rs:717
+#: crates/clamui-core/src/audit/firewall.rs:739
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr "Hãy bật UFW hoặc Firewalld để bảo vệ hệ thống."
 
-#: crates/clamui-core/src/audit/firewall.rs:720
+#: crates/clamui-core/src/audit/firewall.rs:742
 msgid "The active firewall manager could not be verified."
 msgstr "Không thể xác minh trình quản lý tường lửa đang hoạt động."
 
-#: crates/clamui-core/src/audit/firewall.rs:736
+#: crates/clamui-core/src/audit/firewall.rs:758
 msgid "Gufw"
 msgstr "Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:742
+#: crates/clamui-core/src/audit/firewall.rs:764
 msgid "Gufw is available."
 msgstr "Gufw có sẵn."
 
-#: crates/clamui-core/src/audit/firewall.rs:745
+#: crates/clamui-core/src/audit/firewall.rs:767
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
@@ -707,19 +685,19 @@ msgstr ""
 "Chưa xác nhận được Gufw; mục kiểm kê tùy chọn này không ảnh hưởng đến việc "
 "phân tích chính sách tường lửa."
 
-#: crates/clamui-core/src/audit/firewall.rs:753
+#: crates/clamui-core/src/audit/firewall.rs:775
 msgid "Open Gufw"
 msgstr "Mở Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:759
+#: crates/clamui-core/src/audit/firewall.rs:781
 msgid "Firewall Config"
 msgstr "Firewall Config"
 
-#: crates/clamui-core/src/audit/firewall.rs:765
+#: crates/clamui-core/src/audit/firewall.rs:787
 msgid "Firewall Config is available."
 msgstr "Firewall Config có sẵn."
 
-#: crates/clamui-core/src/audit/firewall.rs:768
+#: crates/clamui-core/src/audit/firewall.rs:790
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
@@ -727,21 +705,21 @@ msgstr ""
 "Chưa xác nhận được Firewall Config; mục kiểm kê tùy chọn này không ảnh hưởng "
 "đến việc phân tích chính sách tường lửa."
 
-#: crates/clamui-core/src/audit/firewall.rs:776
+#: crates/clamui-core/src/audit/firewall.rs:798
 msgid "Open Firewall Config"
 msgstr "Mở Firewall Config"
 
-#: crates/clamui-core/src/audit/firewall.rs:814
+#: crates/clamui-core/src/audit/firewall.rs:836
 msgid "Plasma Firewall"
 msgstr "Plasma Firewall"
 
-#: crates/clamui-core/src/audit/firewall.rs:820
+#: crates/clamui-core/src/audit/firewall.rs:842
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr ""
 "Plasma Firewall đã được cài đặt; công cụ này quản lý một hệ thống tường lửa "
 "có sẵn."
 
-#: crates/clamui-core/src/audit/firewall.rs:830
+#: crates/clamui-core/src/audit/firewall.rs:852
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr "Chưa xác nhận được Plasma Firewall; đây chỉ là một mô-đun quản lý."
 
@@ -1518,6 +1496,30 @@ msgstr ""
 "{binary} chưa được cài đặt. Hãy cài đặt gói ClamAV cần thiết cho bản phân "
 "phối đang dùng."
 
+#. Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
+#: crates/clamui-core/src/host_probe.rs:83
+msgid ""
+"Administrator access requires timeout from GNU coreutils or uutils coreutils "
+"with --kill-after support at a trusted system path."
+msgstr ""
+"Quyền truy cập quản trị yêu cầu timeout của GNU coreutils hoặc uutils "
+"coreutils có hỗ trợ --kill-after nằm ở một đường dẫn hệ thống đáng tin cậy."
+
+#: crates/clamui-core/src/host_probe.rs:124
+msgid "The administrator command timed out."
+msgstr "Lệnh chạy với quyền quản trị đã hết thời gian chờ."
+
+#: crates/clamui-core/src/host_probe.rs:127
+msgid "The administrator command failed or was stopped."
+msgstr "Lệnh chạy với quyền quản trị đã thất bại hoặc bị dừng."
+
+#: crates/clamui-core/src/host_probe.rs:134
+msgid ""
+"Administrator authorization was cancelled or the system command could not "
+"start."
+msgstr ""
+"Việc cấp quyền quản trị đã bị hủy hoặc không thể khởi chạy lệnh hệ thống."
+
 #: crates/clamui-core/src/logs.rs:1139
 msgid "SCAN LOG"
 msgstr "NHẬT KÝ QUÉT"
@@ -1578,25 +1580,25 @@ msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] "Số mối đe dọa tìm thấy: {count}"
 
-#: crates/clamui-core/src/network.rs:115
+#: crates/clamui-core/src/network.rs:120
 msgid "Network action is not supported."
 msgstr "Không hỗ trợ thao tác mạng này."
 
-#: crates/clamui-core/src/network.rs:119
+#: crates/clamui-core/src/network.rs:124
 msgid "Network snapshot accepts no arguments."
 msgstr "Thao tác chụp trạng thái mạng không nhận tham số nào."
 
 #. Translators: Keep the executable name pkexec unchanged.
-#: crates/clamui-core/src/network.rs:141
+#: crates/clamui-core/src/network.rs:144
 msgid "Administrator access requires pkexec at a trusted system path."
 msgstr "Quyền quản trị yêu cầu pkexec nằm ở đường dẫn hệ thống tin cậy."
 
 #. Translators: Keep the executable name ss unchanged.
-#: crates/clamui-core/src/network.rs:151
+#: crates/clamui-core/src/network.rs:149
 msgid "Administrator access requires ss at a trusted system path."
 msgstr "Quyền quản trị yêu cầu ss nằm ở đường dẫn hệ thống tin cậy."
 
-#: crates/clamui-core/src/network.rs:173 crates/clamui-core/src/network.rs:880
+#: crates/clamui-core/src/network.rs:226
 msgid ""
 "Administrator authorization for the network socket listing was denied or "
 "unavailable."
@@ -1604,7 +1606,7 @@ msgstr ""
 "Việc cấp quyền quản trị để liệt kê socket mạng đã bị từ chối hoặc không khả "
 "dụng."
 
-#: crates/clamui-core/src/network.rs:301
+#: crates/clamui-core/src/network.rs:351
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
 "rows."
@@ -1612,27 +1614,27 @@ msgstr ""
 "Không thể đọc một số dòng socket mạng và danh sách đã bị giới hạn ở 4096 "
 "dòng."
 
-#: crates/clamui-core/src/network.rs:306
+#: crates/clamui-core/src/network.rs:356
 msgid "Network socket list was limited to 4096 rows."
 msgstr "Danh sách socket mạng đã bị giới hạn ở 4096 dòng."
 
-#: crates/clamui-core/src/network.rs:313
+#: crates/clamui-core/src/network.rs:363
 msgid "Network socket listing timed out. Try again."
 msgstr "Quá thời gian chờ khi liệt kê socket mạng. Hãy thử lại."
 
-#: crates/clamui-core/src/network.rs:317
+#: crates/clamui-core/src/network.rs:367
 msgid "Network socket listing could not be completed safely. Try again."
 msgstr ""
 "Không thể hoàn tất việc liệt kê socket mạng một cách an toàn. Hãy thử lại."
 
-#: crates/clamui-core/src/network.rs:324
+#: crates/clamui-core/src/network.rs:374
 msgid ""
 "Network socket listing returned invalid text and could not be read safely."
 msgstr ""
 "Kết quả liệt kê socket mạng chứa văn bản không hợp lệ nên không thể đọc một "
 "cách an toàn."
 
-#: crates/clamui-core/src/network.rs:331
+#: crates/clamui-core/src/network.rs:381
 msgid ""
 "Network socket listing is unavailable. Check that the system socket tool is "
 "installed and try again."
@@ -2549,7 +2551,7 @@ msgstr "Ghi nhớ lựa chọn của tôi"
 #: desktop/src/App.tsx:1110 desktop/src/App.tsx:1114
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
 #: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Network.tsx:433 desktop/src/pages/Profiles.tsx:245
+#: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
 #: desktop/src/pages/SettingsPreferences.tsx:393
@@ -2833,7 +2835,7 @@ msgid "ClamUI could not start"
 msgstr "Không thể khởi động ClamUI"
 
 #: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:42
-#: desktop/src/pages/Network.tsx:373 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Network.tsx:408 desktop/src/pages/Network.tsx:409
 msgid "Retry"
 msgstr "Thử lại"
 
@@ -2872,7 +2874,7 @@ msgstr "Đã hủy"
 
 #: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
-#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:120
+#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:121
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
 #: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
@@ -3131,7 +3133,7 @@ msgstr "Không nhận được chi tiết kiểm tra bảo mật nào."
 msgid "Unavailable"
 msgstr "Không khả dụng"
 
-#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:409
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
@@ -3139,11 +3141,11 @@ msgstr ""
 "Không có thông tin mạng. Hãy kiểm tra xem công cụ socket của hệ thống đã "
 "được cài đặt chưa rồi thử lại."
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr "Danh sách socket đã bị giới hạn. Ảnh chụp này có thể không đầy đủ."
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr ""
 "Không đọc được một số bản ghi socket. Ảnh chụp này có thể không đầy đủ."
@@ -3155,15 +3157,15 @@ msgstr ""
 "Socket đang lắng nghe không chứng minh rằng cổng có thể truy cập được qua "
 "tường lửa."
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:66
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr "Giao thức"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:68
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr "Cổng"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:170
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr "Địa chỉ cục bộ"
 
@@ -3176,8 +3178,8 @@ msgid "Process"
 msgstr "Tiến trình"
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:125
-#: desktop/src/pages/Network.tsx:189
+#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Network.tsx:218
 msgid "PID {pid}"
 msgstr "PID {pid}"
 
@@ -3209,7 +3211,7 @@ msgstr "Đang cấp quyền…"
 msgid "Checking UFW…"
 msgstr "Đang kiểm tra UFW…"
 
-#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:462
 msgid "Open in browser"
 msgstr "Mở trong trình duyệt"
 
@@ -4373,7 +4375,7 @@ msgid "Previous scan and update operations"
 msgstr "Các lượt quét và cập nhật trước đây"
 
 #: desktop/src/pages/Logs.tsx:368 desktop/src/pages/Logs.tsx:401
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/Quarantine.tsx:296
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
 #: desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:475
 #: desktop/src/pages/Statistics.tsx:234
@@ -4407,7 +4409,7 @@ msgid "{shown} of {total} loaded log shown"
 msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] "Đang hiển thị {shown}/{total} nhật ký đã tải"
 
-#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:450
 msgid "Load More"
 msgstr "Tải thêm"
 
@@ -4475,126 +4477,61 @@ msgid ""
 msgstr ""
 "Thao tác này sẽ xóa vĩnh viễn toàn bộ nhật ký lịch sử và không thể hoàn tác."
 
-#: desktop/src/pages/Network.tsx:51
+#: desktop/src/pages/Network.tsx:52
 msgid "Reachable from the network"
 msgstr "Có thể truy cập từ mạng"
 
-#: desktop/src/pages/Network.tsx:53
+#: desktop/src/pages/Network.tsx:54
 msgid "This computer only"
 msgstr "Chỉ máy tính này"
 
-#: desktop/src/pages/Network.tsx:55
+#: desktop/src/pages/Network.tsx:56
 msgid "Outgoing or connected"
 msgstr "Đi ra hoặc đã kết nối"
 
-#: desktop/src/pages/Network.tsx:71
+#: desktop/src/pages/Network.tsx:72
 msgid "Service"
 msgstr "Dịch vụ"
 
-#: desktop/src/pages/Network.tsx:74
+#: desktop/src/pages/Network.tsx:75
 msgid "Local"
 msgstr "Cục bộ"
 
-#: desktop/src/pages/Network.tsx:77
+#: desktop/src/pages/Network.tsx:78
 msgid "Peer"
 msgstr "Đầu kia"
 
-#: desktop/src/pages/Network.tsx:80
+#: desktop/src/pages/Network.tsx:81
 msgid "Program"
 msgstr "Chương trình"
 
 #. Translators: Preserve the {label} placeholder. It is the translated endpoint label, such as “Local address”.
-#: desktop/src/pages/Network.tsx:87
+#: desktop/src/pages/Network.tsx:88
 msgid "Copy {label}"
 msgstr "Sao chép {label}"
 
-#: desktop/src/pages/Network.tsx:95
+#: desktop/src/pages/Network.tsx:96
 msgid "Address copied to clipboard"
 msgstr "Đã sao chép địa chỉ vào bộ nhớ tạm"
 
 #. Translators: Preserve the {error} placeholder. It is a technical clipboard error.
-#: desktop/src/pages/Network.tsx:97
+#: desktop/src/pages/Network.tsx:98
 msgid "Could not copy address: {error}"
 msgstr "Không sao chép được địa chỉ: {error}"
 
-#: desktop/src/pages/Network.tsx:106
+#: desktop/src/pages/Network.tsx:107
 msgid "Network interface"
 msgstr "Giao diện mạng"
 
-#: desktop/src/pages/Network.tsx:111 desktop/src/pages/Network.tsx:425
+#: desktop/src/pages/Network.tsx:112 desktop/src/pages/Network.tsx:454
 msgid "Open VirusTotal IP report"
 msgstr "Mở báo cáo IP trên VirusTotal"
 
-#: desktop/src/pages/Network.tsx:173
+#: desktop/src/pages/Network.tsx:174
 msgid "Remote address"
 msgstr "Địa chỉ từ xa"
 
-#: desktop/src/pages/Network.tsx:184
-msgid "Without process information"
-msgstr "Không có thông tin tiến trình"
-
-#. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
-#: desktop/src/pages/Network.tsx:194
-msgid "{count} entry"
-msgid_plural "{count} entries"
-msgstr[0] "{count} mục"
-
-#. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
-#: desktop/src/pages/Network.tsx:200
-msgid "{count} open to the network"
-msgid_plural "{count} open to the network"
-msgstr[0] "{count} mở ra mạng"
-
-#: desktop/src/pages/Network.tsx:248
-msgid "Could not load network connections. Try again."
-msgstr "Không tải được các kết nối mạng. Hãy thử lại."
-
-#. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
-#: desktop/src/pages/Network.tsx:270
-msgid "Could not load all processes: {error}"
-msgstr "Không thể tải tất cả tiến trình: {error}"
-
-#. Translators: Preserve the {error} placeholder. It is a technical settings error.
-#: desktop/src/pages/Network.tsx:302
-msgid "Could not save the network layout: {error}"
-msgstr "Không thể lưu kiểu hiển thị mạng: {error}"
-
-#: desktop/src/pages/Network.tsx:333
-msgid "The VirusTotal report address was invalid."
-msgstr "Địa chỉ báo cáo VirusTotal không hợp lệ."
-
-#. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
-#: desktop/src/pages/Network.tsx:342
-msgid "Could not open VirusTotal: {error}"
-msgstr "Không mở được VirusTotal: {error}"
-
-#: desktop/src/pages/Network.tsx:364
-msgid "Network Connections"
-msgstr "Kết nối mạng"
-
-#: desktop/src/pages/Network.tsx:365
-msgid ""
-"View the current listening ports and socket peers from one local snapshot."
-msgstr ""
-"Xem các cổng đang lắng nghe và các đầu kết nối socket hiện tại từ một ảnh "
-"chụp cục bộ."
-
-#: desktop/src/pages/Network.tsx:368
-msgid "Refreshing…"
-msgstr "Đang làm mới…"
-
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/ScanOverview.tsx:59
-#: desktop/src/pages/ScanOverview.tsx:66
-#: desktop/src/pages/SettingsPreferences.tsx:472
-#: desktop/src/pages/SettingsPreferences.tsx:475
-msgid "Loading…"
-msgstr "Đang tải…"
-
-#: desktop/src/pages/Network.tsx:372
-msgid "Loading network connections…"
-msgstr "Đang tải các kết nối mạng…"
-
-#: desktop/src/pages/Network.tsx:380
+#: desktop/src/pages/Network.tsx:188
 msgid ""
 "Some entries show no program. Without administrator rights, the system hides "
 "programs that belong to other users."
@@ -4602,79 +4539,144 @@ msgstr ""
 "Một số mục không hiển thị chương trình. Khi không có quyền quản trị, hệ "
 "thống ẩn các chương trình của người dùng khác."
 
-#: desktop/src/pages/Network.tsx:383
+#: desktop/src/pages/Network.tsx:198
 msgid "Waiting for authorization…"
 msgstr "Đang chờ cấp quyền…"
 
-#: desktop/src/pages/Network.tsx:383
+#: desktop/src/pages/Network.tsx:198
 msgid "Show All Processes (Administrator)"
 msgstr "Hiện tất cả tiến trình (quản trị viên)"
 
+#: desktop/src/pages/Network.tsx:213
+msgid "Without process information"
+msgstr "Không có thông tin tiến trình"
+
+#. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
+#: desktop/src/pages/Network.tsx:223
+msgid "{count} entry"
+msgid_plural "{count} entries"
+msgstr[0] "{count} mục"
+
+#. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
+#: desktop/src/pages/Network.tsx:229
+msgid "{count} open to the network"
+msgid_plural "{count} open to the network"
+msgstr[0] "{count} mở ra mạng"
+
+#: desktop/src/pages/Network.tsx:277
+msgid "Could not load network connections. Try again."
+msgstr "Không tải được các kết nối mạng. Hãy thử lại."
+
+#. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
+#: desktop/src/pages/Network.tsx:299
+msgid "Could not load all processes: {error}"
+msgstr "Không thể tải tất cả tiến trình: {error}"
+
+#. Translators: Preserve the {error} placeholder. It is a technical settings error.
+#: desktop/src/pages/Network.tsx:318
+msgid "Could not save the network layout: {error}"
+msgstr "Không thể lưu kiểu hiển thị mạng: {error}"
+
+#: desktop/src/pages/Network.tsx:365
+msgid "The VirusTotal report address was invalid."
+msgstr "Địa chỉ báo cáo VirusTotal không hợp lệ."
+
+#. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
+#: desktop/src/pages/Network.tsx:374
+msgid "Could not open VirusTotal: {error}"
+msgstr "Không mở được VirusTotal: {error}"
+
+#: desktop/src/pages/Network.tsx:396
+msgid "Network Connections"
+msgstr "Kết nối mạng"
+
+#: desktop/src/pages/Network.tsx:397
+msgid ""
+"View the current listening ports and socket peers from one local snapshot."
+msgstr ""
+"Xem các cổng đang lắng nghe và các đầu kết nối socket hiện tại từ một ảnh "
+"chụp cục bộ."
+
+#: desktop/src/pages/Network.tsx:402
+msgid "Refreshing…"
+msgstr "Đang làm mới…"
+
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:475
+msgid "Loading…"
+msgstr "Đang tải…"
+
+#: desktop/src/pages/Network.tsx:407
+msgid "Loading network connections…"
+msgstr "Đang tải các kết nối mạng…"
+
 #. Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
-#: desktop/src/pages/Network.tsx:388
+#: desktop/src/pages/Network.tsx:416
 msgid "Captured at {time}"
 msgstr "Chụp lúc {time}"
 
-#: desktop/src/pages/Network.tsx:393
+#: desktop/src/pages/Network.tsx:421
 msgid "Captured with administrator rights"
 msgstr "Được ghi lại bằng quyền quản trị"
 
-#: desktop/src/pages/Network.tsx:396
+#: desktop/src/pages/Network.tsx:425
 msgid "Network socket filter"
 msgstr "Bộ lọc socket mạng"
 
-#: desktop/src/pages/Network.tsx:397
+#: desktop/src/pages/Network.tsx:426
 msgid "All"
 msgstr "Tất cả"
 
-#: desktop/src/pages/Network.tsx:399
+#: desktop/src/pages/Network.tsx:428
 msgid "Connections"
 msgstr "Kết nối"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:430
 msgid "Search sockets"
 msgstr "Tìm socket"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:430
 msgid "Search address, port, service, program, or PID"
 msgstr "Tìm địa chỉ, cổng, dịch vụ, chương trình hoặc PID"
 
-#: desktop/src/pages/Network.tsx:402
+#: desktop/src/pages/Network.tsx:431
 msgid "Network layout"
 msgstr "Kiểu hiển thị mạng"
 
-#: desktop/src/pages/Network.tsx:403
+#: desktop/src/pages/Network.tsx:432
 msgid "Table"
 msgstr "Bảng"
 
-#: desktop/src/pages/Network.tsx:404
+#: desktop/src/pages/Network.tsx:433
 msgid "By Program"
 msgstr "Theo chương trình"
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:437
 msgid "No socket records could be read from this snapshot."
 msgstr "Không đọc được bản ghi socket nào từ ảnh chụp này."
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:437
 msgid "No network sockets were found in this snapshot."
 msgstr "Không tìm thấy socket mạng nào trong ảnh chụp này."
 
-#: desktop/src/pages/Network.tsx:410
+#: desktop/src/pages/Network.tsx:439
 msgid "No sockets match the current filters."
 msgstr "Không có socket nào khớp với bộ lọc hiện tại."
 
-#: desktop/src/pages/Network.tsx:414
+#: desktop/src/pages/Network.tsx:443
 msgid "Network sockets"
 msgstr "Socket mạng"
 
 #. Translators: Preserve the {shown} and {count} placeholders. Both are socket counts.
-#: desktop/src/pages/Network.tsx:415
+#: desktop/src/pages/Network.tsx:444
 msgid "Showing {shown} of {count} matching socket"
 msgid_plural "Showing {shown} of {count} matching sockets"
 msgstr[0] "Đang hiển thị {shown}/{count} socket khớp"
 
 #. Translators: Preserve the {address} placeholder; it is an IP address that will be disclosed to VirusTotal through the browser.
-#: desktop/src/pages/Network.tsx:426
+#: desktop/src/pages/Network.tsx:455
 msgid ""
 "Opening this report sends the IP address {address} to VirusTotal through "
 "your browser. Do not check sensitive IP addresses."
@@ -4682,11 +4684,11 @@ msgstr ""
 "Mở báo cáo này sẽ gửi địa chỉ IP {address} tới VirusTotal qua trình duyệt "
 "của bạn. Không kiểm tra các địa chỉ IP nhạy cảm."
 
-#: desktop/src/pages/Network.tsx:431
+#: desktop/src/pages/Network.tsx:460
 msgid "No port, process information, or API key is sent by ClamUI."
 msgstr "ClamUI không gửi cổng, thông tin tiến trình hay khóa API."
 
-#: desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Network.tsx:462
 msgid "Opening…"
 msgstr "Đang mở…"
 

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 18:25+0100\n"
+"POT-Creation-Date: 2026-11-30 19:12+0100\n"
 "PO-Revision-Date: 2026-07-22 21:29+0800\n"
 "Last-Translator: Markson Hosben <marksonhosben@proton.me>\n"
 "Language-Team: Chinese <>\n"
@@ -16,25 +16,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Generator: Lokalize 23.08.5\n"
-
-#. Translators: Keep the executable name timeout unchanged.
-#: crates/clamui-core/src/host_probe.rs:58
-msgid "Administrator access requires timeout at a trusted system path."
-msgstr "管理员访问要求 timeout 位于可信的系统路径中。"
-
-#: crates/clamui-core/src/host_probe.rs:99
-msgid "The administrator command timed out."
-msgstr "以管理员权限运行的命令已超时。"
-
-#: crates/clamui-core/src/host_probe.rs:102
-msgid "The administrator command failed or was stopped."
-msgstr "以管理员权限运行的命令失败或已停止。"
-
-#: crates/clamui-core/src/host_probe.rs:109
-msgid ""
-"Administrator authorization was cancelled or the system command could not "
-"start."
-msgstr "管理员授权已取消，或系统命令无法启动。"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -148,7 +129,7 @@ msgstr[0] "{count} 个端口正在监听"
 msgid "Review open ports and close unnecessary services"
 msgstr "检查开放端口并关闭不必要的服务"
 
-#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:305
+#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:355
 msgid "Some network socket rows could not be read."
 msgstr "部分网络套接字记录无法读取。"
 
@@ -407,145 +388,145 @@ msgstr[0] "检测到 {count} 个疑似 rootkit"
 msgid "Investigate the detected threats immediately"
 msgstr "请立即调查检测到的威胁"
 
-#: crates/clamui-core/src/audit/firewall.rs:89
+#: crates/clamui-core/src/audit/firewall.rs:91
 msgid "Firewall manager overlap"
 msgstr "防火墙管理器并存"
 
-#: crates/clamui-core/src/audit/firewall.rs:90
+#: crates/clamui-core/src/audit/firewall.rs:92
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
 msgstr ""
 "UFW 已启用，同时 Firewalld 持有其 D-Bus 名称；未评估两者规则之间的相互影响。"
 
-#: crates/clamui-core/src/audit/firewall.rs:116
+#: crates/clamui-core/src/audit/firewall.rs:123
 msgid "UFW was not found at a trusted system path."
 msgstr "未在可信的系统路径中找到 UFW。"
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:119
-#: crates/clamui-core/src/audit/firewall.rs:153
+#: crates/clamui-core/src/audit/firewall.rs:130
+#: crates/clamui-core/src/audit/firewall.rs:175
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
 msgstr "检查 UFW 状态所需的管理员授权被拒绝或不可用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:141
+#: crates/clamui-core/src/audit/firewall.rs:161
 msgid "The UFW status check timed out."
 msgstr "检查 UFW 状态超时。"
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:144
-#: crates/clamui-core/src/audit/firewall.rs:174
+#: crates/clamui-core/src/audit/firewall.rs:164
+#: crates/clamui-core/src/audit/firewall.rs:196
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr "检查 UFW 状态返回了不完整或无效的输出。"
 
-#: crates/clamui-core/src/audit/firewall.rs:162
+#: crates/clamui-core/src/audit/firewall.rs:184
 msgid "The UFW status check failed."
 msgstr "检查 UFW 状态失败。"
 
-#: crates/clamui-core/src/audit/firewall.rs:291
+#: crates/clamui-core/src/audit/firewall.rs:313
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
 msgstr "UFW 已启用；默认入站策略为丢弃。列出的规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:298
+#: crates/clamui-core/src/audit/firewall.rs:320
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
 msgstr "UFW 已启用；默认入站策略为拒绝。列出的规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:305
+#: crates/clamui-core/src/audit/firewall.rs:327
 msgid "UFW is active; the default incoming policy is deny."
 msgstr "UFW 已启用；默认入站策略为丢弃。"
 
-#: crates/clamui-core/src/audit/firewall.rs:309
+#: crates/clamui-core/src/audit/firewall.rs:331
 msgid "UFW is active; the default incoming policy is reject."
 msgstr "UFW 已启用；默认入站策略为拒绝。"
 
-#: crates/clamui-core/src/audit/firewall.rs:313
+#: crates/clamui-core/src/audit/firewall.rs:335
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr "UFW 已启用，但默认入站策略允许流量通过。"
 
-#: crates/clamui-core/src/audit/firewall.rs:320
+#: crates/clamui-core/src/audit/firewall.rs:342
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr "UFW 已启用，但无法验证其默认入站策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:324
+#: crates/clamui-core/src/audit/firewall.rs:346
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
 msgstr "UFW 未启用，但另一个防火墙管理程序处于活动状态并正在保护系统。"
 
-#: crates/clamui-core/src/audit/firewall.rs:328
+#: crates/clamui-core/src/audit/firewall.rs:350
 msgid "UFW reports inactive."
 msgstr "UFW 报告状态为未启用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:329
+#: crates/clamui-core/src/audit/firewall.rs:351
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
 msgstr "UFW 服务已启用，但在没有管理员权限的情况下无法验证其默认防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:333
+#: crates/clamui-core/src/audit/firewall.rs:355
 msgid "UFW status could not be inspected safely."
 msgstr "无法安全地检查 UFW 状态。"
 
-#: crates/clamui-core/src/audit/firewall.rs:345
+#: crates/clamui-core/src/audit/firewall.rs:367
 msgid "UFW Firewall"
 msgstr "UFW 防火墙"
 
-#: crates/clamui-core/src/audit/firewall.rs:350
+#: crates/clamui-core/src/audit/firewall.rs:372
 msgid "Check UFW with administrator access"
 msgstr "使用管理员权限检查 UFW"
 
-#: crates/clamui-core/src/audit/firewall.rs:352
+#: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
 msgstr "读取 UFW 状态可能需要管理员权限。此检查不会更改防火墙设置。"
 
-#: crates/clamui-core/src/audit/firewall.rs:390
+#: crates/clamui-core/src/audit/firewall.rs:412
 msgid "Firewalld"
 msgstr "Firewalld"
 
-#: crates/clamui-core/src/audit/firewall.rs:392
+#: crates/clamui-core/src/audit/firewall.rs:414
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
 msgstr "Firewalld 持有其 D-Bus 名称；未查询其就绪状态和防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:396
+#: crates/clamui-core/src/audit/firewall.rs:418
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
 msgstr "未检测到 Firewalld 的 D-Bus 名称所有者；不能据此判定内核的防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:400
+#: crates/clamui-core/src/audit/firewall.rs:422
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
 msgstr ""
 "无法确认 Firewalld 是否持有其 D-Bus 名称；未查询其就绪状态和防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:415
+#: crates/clamui-core/src/audit/firewall.rs:437
 msgid "firewall-cmd"
 msgstr "firewall-cmd"
 
-#: crates/clamui-core/src/audit/firewall.rs:421
+#: crates/clamui-core/src/audit/firewall.rs:443
 msgid "firewall-cmd is installed; it was not executed."
 msgstr "firewall-cmd 已安装；未执行该命令。"
 
-#: crates/clamui-core/src/audit/firewall.rs:428
+#: crates/clamui-core/src/audit/firewall.rs:450
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr "在不执行 firewall-cmd 的前提下，未能确认其是否已安装。"
 
-#: crates/clamui-core/src/audit/firewall.rs:566
+#: crates/clamui-core/src/audit/firewall.rs:588
 msgid "nftables (native rules)"
 msgstr "nftables（原生规则）"
 
-#: crates/clamui-core/src/audit/firewall.rs:568
+#: crates/clamui-core/src/audit/firewall.rs:590
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
@@ -553,127 +534,127 @@ msgstr ""
 "nftables 对 IPv4 和 IPv6 均采用限制性的默认入站策略；个别规则可能会例外放行部"
 "分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:572
+#: crates/clamui-core/src/audit/firewall.rs:594
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
 msgstr "nftables 报告其默认入站策略为宽松策略；其余部分的策略覆盖可能不完整"
 
-#: crates/clamui-core/src/audit/firewall.rs:576
+#: crates/clamui-core/src/audit/firewall.rs:598
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr "无法验证 nftables 的入站策略是否同时覆盖 IPv4 和 IPv6"
 
-#: crates/clamui-core/src/audit/firewall.rs:636
+#: crates/clamui-core/src/audit/firewall.rs:658
 msgid "iptables (IPv4)"
 msgstr "iptables（IPv4）"
 
-#: crates/clamui-core/src/audit/firewall.rs:638
+#: crates/clamui-core/src/audit/firewall.rs:660
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 "iptables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:642
+#: crates/clamui-core/src/audit/firewall.rs:664
 msgid "iptables has a permissive INPUT default policy"
 msgstr "iptables 的 INPUT 默认策略为宽松策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:643
+#: crates/clamui-core/src/audit/firewall.rs:665
 msgid "iptables INPUT policy could not be verified"
 msgstr "无法验证 iptables 的 INPUT 策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:649
+#: crates/clamui-core/src/audit/firewall.rs:671
 msgid "iptables (IPv6)"
 msgstr "iptables（IPv6）"
 
-#: crates/clamui-core/src/audit/firewall.rs:651
+#: crates/clamui-core/src/audit/firewall.rs:673
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 "ip6tables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:655
+#: crates/clamui-core/src/audit/firewall.rs:677
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr "ip6tables 的 INPUT 默认策略为宽松策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:656
+#: crates/clamui-core/src/audit/firewall.rs:678
 msgid "ip6tables INPUT policy could not be verified"
 msgstr "无法验证 ip6tables 的 INPUT 策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:700
+#: crates/clamui-core/src/audit/firewall.rs:722
 msgid "Firewall"
 msgstr "防火墙"
 
-#: crates/clamui-core/src/audit/firewall.rs:703
+#: crates/clamui-core/src/audit/firewall.rs:725
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
 msgstr "UFW 和 Firewalld 同时处于活动状态；请确认应由哪一个来控制防火墙规则。"
 
-#: crates/clamui-core/src/audit/firewall.rs:708
+#: crates/clamui-core/src/audit/firewall.rs:730
 msgid "Firewalld is active and managing the firewall."
 msgstr "Firewalld 处于活动状态，正在管理防火墙。"
 
-#: crates/clamui-core/src/audit/firewall.rs:713
+#: crates/clamui-core/src/audit/firewall.rs:735
 msgid "No active firewall manager was detected."
 msgstr "未检测到任何处于活动状态的防火墙管理程序。"
 
-#: crates/clamui-core/src/audit/firewall.rs:717
+#: crates/clamui-core/src/audit/firewall.rs:739
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr "请启用 UFW 或 Firewalld 以保护系统。"
 
-#: crates/clamui-core/src/audit/firewall.rs:720
+#: crates/clamui-core/src/audit/firewall.rs:742
 msgid "The active firewall manager could not be verified."
 msgstr "无法验证当前活动的防火墙管理程序。"
 
-#: crates/clamui-core/src/audit/firewall.rs:736
+#: crates/clamui-core/src/audit/firewall.rs:758
 msgid "Gufw"
 msgstr "Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:742
+#: crates/clamui-core/src/audit/firewall.rs:764
 msgid "Gufw is available."
 msgstr "Gufw 可用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:745
+#: crates/clamui-core/src/audit/firewall.rs:767
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
 msgstr "未能确认 Gufw 是否可用；此项可选的软件盘点不会影响防火墙策略分析。"
 
-#: crates/clamui-core/src/audit/firewall.rs:753
+#: crates/clamui-core/src/audit/firewall.rs:775
 msgid "Open Gufw"
 msgstr "打开 Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:759
+#: crates/clamui-core/src/audit/firewall.rs:781
 msgid "Firewall Config"
 msgstr "防火墙配置"
 
-#: crates/clamui-core/src/audit/firewall.rs:765
+#: crates/clamui-core/src/audit/firewall.rs:787
 msgid "Firewall Config is available."
 msgstr "Firewall Config 可用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:768
+#: crates/clamui-core/src/audit/firewall.rs:790
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
 msgstr ""
 "未确认 Firewall Config 是否可用；此项可选的组件检查不影响防火墙策略分析。"
 
-#: crates/clamui-core/src/audit/firewall.rs:776
+#: crates/clamui-core/src/audit/firewall.rs:798
 msgid "Open Firewall Config"
 msgstr "打开 Firewall Config"
 
-#: crates/clamui-core/src/audit/firewall.rs:814
+#: crates/clamui-core/src/audit/firewall.rs:836
 msgid "Plasma Firewall"
 msgstr "Plasma Firewall"
 
-#: crates/clamui-core/src/audit/firewall.rs:820
+#: crates/clamui-core/src/audit/firewall.rs:842
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr "已安装 Plasma Firewall；它用于管理现有的防火墙后端。"
 
-#: crates/clamui-core/src/audit/firewall.rs:830
+#: crates/clamui-core/src/audit/firewall.rs:852
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr "未确认 Plasma Firewall 是否可用；它只是一个管理模块。"
 
@@ -1433,6 +1414,29 @@ msgid ""
 "distribution."
 msgstr "未安装 {binary}。请为您使用的发行版安装所需的 ClamAV 软件包。"
 
+#. Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
+#: crates/clamui-core/src/host_probe.rs:83
+msgid ""
+"Administrator access requires timeout from GNU coreutils or uutils coreutils "
+"with --kill-after support at a trusted system path."
+msgstr ""
+"管理员访问要求来自 GNU coreutils 或 uutils coreutils 且支持 --kill-after 的 "
+"timeout 位于可信的系统路径中。"
+
+#: crates/clamui-core/src/host_probe.rs:124
+msgid "The administrator command timed out."
+msgstr "以管理员权限运行的命令已超时。"
+
+#: crates/clamui-core/src/host_probe.rs:127
+msgid "The administrator command failed or was stopped."
+msgstr "以管理员权限运行的命令失败或已停止。"
+
+#: crates/clamui-core/src/host_probe.rs:134
+msgid ""
+"Administrator authorization was cancelled or the system command could not "
+"start."
+msgstr "管理员授权已取消，或系统命令无法启动。"
+
 #: crates/clamui-core/src/logs.rs:1139
 msgid "SCAN LOG"
 msgstr "扫描日志"
@@ -1493,54 +1497,54 @@ msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] "发现威胁：{count} 个"
 
-#: crates/clamui-core/src/network.rs:115
+#: crates/clamui-core/src/network.rs:120
 msgid "Network action is not supported."
 msgstr "不支持网络操作。"
 
-#: crates/clamui-core/src/network.rs:119
+#: crates/clamui-core/src/network.rs:124
 msgid "Network snapshot accepts no arguments."
 msgstr "网络快照不接受任何参数。"
 
 #. Translators: Keep the executable name pkexec unchanged.
-#: crates/clamui-core/src/network.rs:141
+#: crates/clamui-core/src/network.rs:144
 msgid "Administrator access requires pkexec at a trusted system path."
 msgstr "管理员访问要求 pkexec 位于受信任的系统路径。"
 
 #. Translators: Keep the executable name ss unchanged.
-#: crates/clamui-core/src/network.rs:151
+#: crates/clamui-core/src/network.rs:149
 msgid "Administrator access requires ss at a trusted system path."
 msgstr "管理员访问要求 ss 位于受信任的系统路径。"
 
-#: crates/clamui-core/src/network.rs:173 crates/clamui-core/src/network.rs:880
+#: crates/clamui-core/src/network.rs:226
 msgid ""
 "Administrator authorization for the network socket listing was denied or "
 "unavailable."
 msgstr "列出网络套接字所需的管理员授权被拒绝或不可用。"
 
-#: crates/clamui-core/src/network.rs:301
+#: crates/clamui-core/src/network.rs:351
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
 "rows."
 msgstr "部分网络套接字记录无法读取，且列表已限制为 4096 行。"
 
-#: crates/clamui-core/src/network.rs:306
+#: crates/clamui-core/src/network.rs:356
 msgid "Network socket list was limited to 4096 rows."
 msgstr "网络套接字列表已限制为 4096 行。"
 
-#: crates/clamui-core/src/network.rs:313
+#: crates/clamui-core/src/network.rs:363
 msgid "Network socket listing timed out. Try again."
 msgstr "获取网络套接字列表超时。请重试。"
 
-#: crates/clamui-core/src/network.rs:317
+#: crates/clamui-core/src/network.rs:367
 msgid "Network socket listing could not be completed safely. Try again."
 msgstr "获取网络套接字列表的操作无法安全完成。请重试。"
 
-#: crates/clamui-core/src/network.rs:324
+#: crates/clamui-core/src/network.rs:374
 msgid ""
 "Network socket listing returned invalid text and could not be read safely."
 msgstr "获取网络套接字列表时返回了无效文本，无法安全读取。"
 
-#: crates/clamui-core/src/network.rs:331
+#: crates/clamui-core/src/network.rs:381
 msgid ""
 "Network socket listing is unavailable. Check that the system socket tool is "
 "installed and try again."
@@ -2431,7 +2435,7 @@ msgstr "记住我的选择"
 #: desktop/src/App.tsx:1110 desktop/src/App.tsx:1114
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
 #: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Network.tsx:433 desktop/src/pages/Profiles.tsx:245
+#: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
 #: desktop/src/pages/SettingsPreferences.tsx:393
@@ -2693,7 +2697,7 @@ msgid "ClamUI could not start"
 msgstr "ClamUI 无法启动"
 
 #: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:42
-#: desktop/src/pages/Network.tsx:373 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Network.tsx:408 desktop/src/pages/Network.tsx:409
 msgid "Retry"
 msgstr "重试"
 
@@ -2732,7 +2736,7 @@ msgstr "已取消"
 
 #: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
-#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:120
+#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:121
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
 #: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
@@ -2982,17 +2986,17 @@ msgstr "未返回任何审计详情。"
 msgid "Unavailable"
 msgstr "不可用"
 
-#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:409
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr "无法获取网络信息。请确认已安装系统套接字工具，然后重试。"
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr "套接字列表受到限制。此快照可能不完整。"
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr "部分套接字记录无法读取。此快照可能不完整。"
 
@@ -3001,15 +3005,15 @@ msgid ""
 "Listening sockets do not prove that a port is reachable through the firewall."
 msgstr "侦听套接字并不能证明端口可穿过防火墙访问。"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:66
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr "协议"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:68
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr "端口"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:170
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr "本地地址"
 
@@ -3022,8 +3026,8 @@ msgid "Process"
 msgstr "进程"
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:125
-#: desktop/src/pages/Network.tsx:189
+#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Network.tsx:218
 msgid "PID {pid}"
 msgstr "进程号 {pid}"
 
@@ -3055,7 +3059,7 @@ msgstr "正在授权…"
 msgid "Checking UFW…"
 msgstr "正在检查 UFW…"
 
-#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:462
 msgid "Open in browser"
 msgstr "在浏览器中打开"
 
@@ -4196,7 +4200,7 @@ msgid "Previous scan and update operations"
 msgstr "以往的扫描和更新操作"
 
 #: desktop/src/pages/Logs.tsx:368 desktop/src/pages/Logs.tsx:401
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/Quarantine.tsx:296
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
 #: desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:475
 #: desktop/src/pages/Statistics.tsx:234
@@ -4230,7 +4234,7 @@ msgid "{shown} of {total} loaded log shown"
 msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] "已加载 {total} 条日志，当前显示 {shown} 条"
 
-#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:450
 msgid "Load More"
 msgstr "加载更多"
 
@@ -4297,202 +4301,202 @@ msgid ""
 "undone."
 msgstr "这将永久删除所有历史日志。此操作无法撤销。"
 
-#: desktop/src/pages/Network.tsx:51
+#: desktop/src/pages/Network.tsx:52
 msgid "Reachable from the network"
 msgstr "可从网络访问"
 
-#: desktop/src/pages/Network.tsx:53
+#: desktop/src/pages/Network.tsx:54
 msgid "This computer only"
 msgstr "仅限本机"
 
-#: desktop/src/pages/Network.tsx:55
+#: desktop/src/pages/Network.tsx:56
 msgid "Outgoing or connected"
 msgstr "传出或已连接"
 
-#: desktop/src/pages/Network.tsx:71
+#: desktop/src/pages/Network.tsx:72
 msgid "Service"
 msgstr "服务"
 
-#: desktop/src/pages/Network.tsx:74
+#: desktop/src/pages/Network.tsx:75
 msgid "Local"
 msgstr "本地"
 
-#: desktop/src/pages/Network.tsx:77
+#: desktop/src/pages/Network.tsx:78
 msgid "Peer"
 msgstr "对端"
 
-#: desktop/src/pages/Network.tsx:80
+#: desktop/src/pages/Network.tsx:81
 msgid "Program"
 msgstr "程序"
 
 #. Translators: Preserve the {label} placeholder. It is the translated endpoint label, such as “Local address”.
-#: desktop/src/pages/Network.tsx:87
+#: desktop/src/pages/Network.tsx:88
 msgid "Copy {label}"
 msgstr "复制{label}"
 
-#: desktop/src/pages/Network.tsx:95
+#: desktop/src/pages/Network.tsx:96
 msgid "Address copied to clipboard"
 msgstr "地址已复制到剪贴板"
 
 #. Translators: Preserve the {error} placeholder. It is a technical clipboard error.
-#: desktop/src/pages/Network.tsx:97
+#: desktop/src/pages/Network.tsx:98
 msgid "Could not copy address: {error}"
 msgstr "无法复制地址：{error}"
 
-#: desktop/src/pages/Network.tsx:106
+#: desktop/src/pages/Network.tsx:107
 msgid "Network interface"
 msgstr "网络接口"
 
-#: desktop/src/pages/Network.tsx:111 desktop/src/pages/Network.tsx:425
+#: desktop/src/pages/Network.tsx:112 desktop/src/pages/Network.tsx:454
 msgid "Open VirusTotal IP report"
 msgstr "打开 VirusTotal 的 IP 地址报告"
 
-#: desktop/src/pages/Network.tsx:173
+#: desktop/src/pages/Network.tsx:174
 msgid "Remote address"
 msgstr "远程地址"
 
-#: desktop/src/pages/Network.tsx:184
+#: desktop/src/pages/Network.tsx:188
+msgid ""
+"Some entries show no program. Without administrator rights, the system hides "
+"programs that belong to other users."
+msgstr "部分条目未显示程序。没有管理员权限时，系统会隐藏属于其他用户的程序。"
+
+#: desktop/src/pages/Network.tsx:198
+msgid "Waiting for authorization…"
+msgstr "正在等待授权…"
+
+#: desktop/src/pages/Network.tsx:198
+msgid "Show All Processes (Administrator)"
+msgstr "显示所有进程（管理员）"
+
+#: desktop/src/pages/Network.tsx:213
 msgid "Without process information"
 msgstr "无进程信息"
 
 #. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
-#: desktop/src/pages/Network.tsx:194
+#: desktop/src/pages/Network.tsx:223
 msgid "{count} entry"
 msgid_plural "{count} entries"
 msgstr[0] "{count} 个条目"
 
 #. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
-#: desktop/src/pages/Network.tsx:200
+#: desktop/src/pages/Network.tsx:229
 msgid "{count} open to the network"
 msgid_plural "{count} open to the network"
 msgstr[0] "{count} 个对网络开放"
 
-#: desktop/src/pages/Network.tsx:248
+#: desktop/src/pages/Network.tsx:277
 msgid "Could not load network connections. Try again."
 msgstr "无法加载网络连接。请重试。"
 
 #. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
-#: desktop/src/pages/Network.tsx:270
+#: desktop/src/pages/Network.tsx:299
 msgid "Could not load all processes: {error}"
 msgstr "无法加载所有进程：{error}"
 
 #. Translators: Preserve the {error} placeholder. It is a technical settings error.
-#: desktop/src/pages/Network.tsx:302
+#: desktop/src/pages/Network.tsx:318
 msgid "Could not save the network layout: {error}"
 msgstr "无法保存网络视图：{error}"
 
-#: desktop/src/pages/Network.tsx:333
+#: desktop/src/pages/Network.tsx:365
 msgid "The VirusTotal report address was invalid."
 msgstr "VirusTotal 报告地址无效。"
 
 #. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
-#: desktop/src/pages/Network.tsx:342
+#: desktop/src/pages/Network.tsx:374
 msgid "Could not open VirusTotal: {error}"
 msgstr "无法打开 VirusTotal：{error}"
 
-#: desktop/src/pages/Network.tsx:364
+#: desktop/src/pages/Network.tsx:396
 msgid "Network Connections"
 msgstr "网络连接"
 
-#: desktop/src/pages/Network.tsx:365
+#: desktop/src/pages/Network.tsx:397
 msgid ""
 "View the current listening ports and socket peers from one local snapshot."
 msgstr "通过一次本地快照查看当前的监听端口和套接字对端。"
 
-#: desktop/src/pages/Network.tsx:368
+#: desktop/src/pages/Network.tsx:402
 msgid "Refreshing…"
 msgstr "正在刷新…"
 
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:66
 #: desktop/src/pages/SettingsPreferences.tsx:472
 #: desktop/src/pages/SettingsPreferences.tsx:475
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: desktop/src/pages/Network.tsx:372
+#: desktop/src/pages/Network.tsx:407
 msgid "Loading network connections…"
 msgstr "正在加载网络连接…"
 
-#: desktop/src/pages/Network.tsx:380
-msgid ""
-"Some entries show no program. Without administrator rights, the system hides "
-"programs that belong to other users."
-msgstr "部分条目未显示程序。没有管理员权限时，系统会隐藏属于其他用户的程序。"
-
-#: desktop/src/pages/Network.tsx:383
-msgid "Waiting for authorization…"
-msgstr "正在等待授权…"
-
-#: desktop/src/pages/Network.tsx:383
-msgid "Show All Processes (Administrator)"
-msgstr "显示所有进程（管理员）"
-
 #. Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
-#: desktop/src/pages/Network.tsx:388
+#: desktop/src/pages/Network.tsx:416
 msgid "Captured at {time}"
 msgstr "采集时间：{time}"
 
-#: desktop/src/pages/Network.tsx:393
+#: desktop/src/pages/Network.tsx:421
 msgid "Captured with administrator rights"
 msgstr "以管理员权限采集"
 
-#: desktop/src/pages/Network.tsx:396
+#: desktop/src/pages/Network.tsx:425
 msgid "Network socket filter"
 msgstr "网络套接字筛选器"
 
-#: desktop/src/pages/Network.tsx:397
+#: desktop/src/pages/Network.tsx:426
 msgid "All"
 msgstr "全部"
 
-#: desktop/src/pages/Network.tsx:399
+#: desktop/src/pages/Network.tsx:428
 msgid "Connections"
 msgstr "连接"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:430
 msgid "Search sockets"
 msgstr "搜索套接字"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:430
 msgid "Search address, port, service, program, or PID"
 msgstr "搜索地址、端口、服务、程序或 PID"
 
-#: desktop/src/pages/Network.tsx:402
+#: desktop/src/pages/Network.tsx:431
 msgid "Network layout"
 msgstr "网络视图"
 
-#: desktop/src/pages/Network.tsx:403
+#: desktop/src/pages/Network.tsx:432
 msgid "Table"
 msgstr "表格"
 
-#: desktop/src/pages/Network.tsx:404
+#: desktop/src/pages/Network.tsx:433
 msgid "By Program"
 msgstr "按程序"
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:437
 msgid "No socket records could be read from this snapshot."
 msgstr "未能读取此快照中的任何套接字记录。"
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:437
 msgid "No network sockets were found in this snapshot."
 msgstr "此快照中未找到网络套接字。"
 
-#: desktop/src/pages/Network.tsx:410
+#: desktop/src/pages/Network.tsx:439
 msgid "No sockets match the current filters."
 msgstr "没有符合当前筛选条件的套接字。"
 
-#: desktop/src/pages/Network.tsx:414
+#: desktop/src/pages/Network.tsx:443
 msgid "Network sockets"
 msgstr "网络套接字"
 
 #. Translators: Preserve the {shown} and {count} placeholders. Both are socket counts.
-#: desktop/src/pages/Network.tsx:415
+#: desktop/src/pages/Network.tsx:444
 msgid "Showing {shown} of {count} matching socket"
 msgid_plural "Showing {shown} of {count} matching sockets"
 msgstr[0] "共 {count} 个匹配的套接字，当前显示 {shown} 个"
 
 #. Translators: Preserve the {address} placeholder; it is an IP address that will be disclosed to VirusTotal through the browser.
-#: desktop/src/pages/Network.tsx:426
+#: desktop/src/pages/Network.tsx:455
 msgid ""
 "Opening this report sends the IP address {address} to VirusTotal through "
 "your browser. Do not check sensitive IP addresses."
@@ -4500,11 +4504,11 @@ msgstr ""
 "打开此报告会通过您的浏览器将 IP 地址 {address} 发送给 VirusTotal。请勿查询敏"
 "感的 IP 地址。"
 
-#: desktop/src/pages/Network.tsx:431
+#: desktop/src/pages/Network.tsx:460
 msgid "No port, process information, or API key is sent by ClamUI."
 msgstr "ClamUI 不会发送端口信息、进程信息或 API 密钥。"
 
-#: desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Network.tsx:462
 msgid "Opening…"
 msgstr "正在打开…"
 

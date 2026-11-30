@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 18:25+0100\n"
+"POT-Creation-Date: 2026-11-30 19:12+0100\n"
 "PO-Revision-Date: 2026-06-30 13:00+0200\n"
 "Last-Translator: Robin GUY <contact@robinguy.fr>\n"
 "Language-Team: French\n"
@@ -17,33 +17,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "X-Generator: Poedit 3.9\n"
-
-#. Translators: Keep the executable name timeout unchanged.
-#: crates/clamui-core/src/host_probe.rs:58
-msgid "Administrator access requires timeout at a trusted system path."
-msgstr ""
-"L’accès administrateur nécessite que timeout se trouve dans un emplacement "
-"système de confiance."
-
-#: crates/clamui-core/src/host_probe.rs:99
-msgid "The administrator command timed out."
-msgstr ""
-"La commande exécutée avec les droits d’administration a dépassé le délai "
-"imparti."
-
-#: crates/clamui-core/src/host_probe.rs:102
-msgid "The administrator command failed or was stopped."
-msgstr ""
-"La commande exécutée avec les droits d’administration a échoué ou a été "
-"arrêtée."
-
-#: crates/clamui-core/src/host_probe.rs:109
-msgid ""
-"Administrator authorization was cancelled or the system command could not "
-"start."
-msgstr ""
-"L’autorisation d’administration a été annulée ou la commande système n’a pas"
-" pu démarrer."
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -166,7 +139,7 @@ msgstr[1] "{count} ports en écoute"
 msgid "Review open ports and close unnecessary services"
 msgstr "Vérifiez les ports ouverts et arrêtez les services inutiles"
 
-#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:305
+#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:355
 msgid "Some network socket rows could not be read."
 msgstr ""
 "Certaines lignes de la liste des interfaces de connexion réseau n’ont pas pu "
@@ -438,11 +411,11 @@ msgstr[1] "{count} rootkits potentiels détectés"
 msgid "Investigate the detected threats immediately"
 msgstr "Enquêtez immédiatement sur les menaces détectées"
 
-#: crates/clamui-core/src/audit/firewall.rs:89
+#: crates/clamui-core/src/audit/firewall.rs:91
 msgid "Firewall manager overlap"
 msgstr "Chevauchement entre gestionnaires de pare-feu"
 
-#: crates/clamui-core/src/audit/firewall.rs:90
+#: crates/clamui-core/src/audit/firewall.rs:92
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
@@ -450,13 +423,13 @@ msgstr ""
 "UFW est actif alors que Firewalld détient son nom D-Bus ; l’interaction "
 "entre leurs règles n’a pas été évaluée."
 
-#: crates/clamui-core/src/audit/firewall.rs:116
+#: crates/clamui-core/src/audit/firewall.rs:123
 msgid "UFW was not found at a trusted system path."
 msgstr "UFW est introuvable dans un chemin système de confiance."
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:119
-#: crates/clamui-core/src/audit/firewall.rs:153
+#: crates/clamui-core/src/audit/firewall.rs:130
+#: crates/clamui-core/src/audit/firewall.rs:175
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
@@ -464,23 +437,23 @@ msgstr ""
 "L’autorisation administrateur pour vérifier l’état d’UFW a été refusée ou "
 "n’était pas disponible."
 
-#: crates/clamui-core/src/audit/firewall.rs:141
+#: crates/clamui-core/src/audit/firewall.rs:161
 msgid "The UFW status check timed out."
 msgstr "Le délai de vérification de l’état d’UFW a expiré."
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:144
-#: crates/clamui-core/src/audit/firewall.rs:174
+#: crates/clamui-core/src/audit/firewall.rs:164
+#: crates/clamui-core/src/audit/firewall.rs:196
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr ""
 "La vérification de l’état d’UFW a renvoyé une sortie incomplète ou non "
 "valide."
 
-#: crates/clamui-core/src/audit/firewall.rs:162
+#: crates/clamui-core/src/audit/firewall.rs:184
 msgid "The UFW status check failed."
 msgstr "La vérification de l’état d’UFW a échoué."
 
-#: crates/clamui-core/src/audit/firewall.rs:291
+#: crates/clamui-core/src/audit/firewall.rs:313
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
@@ -488,7 +461,7 @@ msgstr ""
 "UFW est actif ; la politique par défaut consiste à bloquer le trafic "
 "entrant. Les règles répertoriées peuvent prévoir des exceptions."
 
-#: crates/clamui-core/src/audit/firewall.rs:298
+#: crates/clamui-core/src/audit/firewall.rs:320
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
@@ -496,28 +469,28 @@ msgstr ""
 "UFW est actif ; la politique par défaut consiste à rejeter le trafic "
 "entrant. Les règles répertoriées peuvent prévoir des exceptions."
 
-#: crates/clamui-core/src/audit/firewall.rs:305
+#: crates/clamui-core/src/audit/firewall.rs:327
 msgid "UFW is active; the default incoming policy is deny."
 msgstr ""
 "UFW est actif ; la politique par défaut consiste à bloquer le trafic entrant."
 
-#: crates/clamui-core/src/audit/firewall.rs:309
+#: crates/clamui-core/src/audit/firewall.rs:331
 msgid "UFW is active; the default incoming policy is reject."
 msgstr ""
 "UFW est actif ; la politique par défaut consiste à rejeter le trafic entrant."
 
-#: crates/clamui-core/src/audit/firewall.rs:313
+#: crates/clamui-core/src/audit/firewall.rs:335
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr ""
 "UFW est actif, mais sa politique par défaut autorise le trafic entrant."
 
-#: crates/clamui-core/src/audit/firewall.rs:320
+#: crates/clamui-core/src/audit/firewall.rs:342
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr ""
 "UFW est actif, mais sa politique par défaut pour le trafic entrant n’a pas "
 "pu être vérifiée."
 
-#: crates/clamui-core/src/audit/firewall.rs:324
+#: crates/clamui-core/src/audit/firewall.rs:346
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
@@ -525,11 +498,11 @@ msgstr ""
 "UFW est inactif, mais un autre gestionnaire de pare-feu est actif et protège "
 "le système."
 
-#: crates/clamui-core/src/audit/firewall.rs:328
+#: crates/clamui-core/src/audit/firewall.rs:350
 msgid "UFW reports inactive."
 msgstr "UFW indique être inactif."
 
-#: crates/clamui-core/src/audit/firewall.rs:329
+#: crates/clamui-core/src/audit/firewall.rs:351
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
@@ -537,19 +510,19 @@ msgstr ""
 "Le service UFW est actif, mais sa politique de pare-feu par défaut n’a pas "
 "pu être vérifiée sans accès administrateur."
 
-#: crates/clamui-core/src/audit/firewall.rs:333
+#: crates/clamui-core/src/audit/firewall.rs:355
 msgid "UFW status could not be inspected safely."
 msgstr "L’état d’UFW n’a pas pu être examiné en toute sécurité."
 
-#: crates/clamui-core/src/audit/firewall.rs:345
+#: crates/clamui-core/src/audit/firewall.rs:367
 msgid "UFW Firewall"
 msgstr "Pare-feu UFW"
 
-#: crates/clamui-core/src/audit/firewall.rs:350
+#: crates/clamui-core/src/audit/firewall.rs:372
 msgid "Check UFW with administrator access"
 msgstr "Vérifier UFW avec les droits administrateur"
 
-#: crates/clamui-core/src/audit/firewall.rs:352
+#: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
@@ -557,11 +530,11 @@ msgstr ""
 "Des droits administrateur peuvent être nécessaires pour lire l’état d’UFW. "
 "Cette vérification ne modifie pas les paramètres du pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:390
+#: crates/clamui-core/src/audit/firewall.rs:412
 msgid "Firewalld"
 msgstr "Firewalld"
 
-#: crates/clamui-core/src/audit/firewall.rs:392
+#: crates/clamui-core/src/audit/firewall.rs:414
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
@@ -569,7 +542,7 @@ msgstr ""
 "Firewalld détient son nom D-Bus ; aucune requête n’a été effectuée sur son "
 "état opérationnel ni sur sa politique de pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:396
+#: crates/clamui-core/src/audit/firewall.rs:418
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
@@ -577,7 +550,7 @@ msgstr ""
 "Aucun détenteur du nom D-Bus de Firewalld n’a été détecté ; cela ne permet "
 "pas de déterminer la politique de pare-feu du noyau."
 
-#: crates/clamui-core/src/audit/firewall.rs:400
+#: crates/clamui-core/src/audit/firewall.rs:422
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
@@ -586,23 +559,23 @@ msgstr ""
 "requête n’a été effectuée sur son état opérationnel ni sur sa politique de "
 "pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:415
+#: crates/clamui-core/src/audit/firewall.rs:437
 msgid "firewall-cmd"
 msgstr "firewall-cmd"
 
-#: crates/clamui-core/src/audit/firewall.rs:421
+#: crates/clamui-core/src/audit/firewall.rs:443
 msgid "firewall-cmd is installed; it was not executed."
 msgstr "firewall-cmd est installé ; il n’a pas été exécuté."
 
-#: crates/clamui-core/src/audit/firewall.rs:428
+#: crates/clamui-core/src/audit/firewall.rs:450
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr "La présence de firewall-cmd n’a pas pu être confirmée sans l’exécuter."
 
-#: crates/clamui-core/src/audit/firewall.rs:566
+#: crates/clamui-core/src/audit/firewall.rs:588
 msgid "nftables (native rules)"
 msgstr "nftables (règles natives)"
 
-#: crates/clamui-core/src/audit/firewall.rs:568
+#: crates/clamui-core/src/audit/firewall.rs:590
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
@@ -610,7 +583,7 @@ msgstr ""
 "nftables applique des politiques par défaut restrictives au trafic entrant "
 "en IPv4 et en IPv6 ; certaines règles peuvent prévoir des exceptions."
 
-#: crates/clamui-core/src/audit/firewall.rs:572
+#: crates/clamui-core/src/audit/firewall.rs:594
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
@@ -618,18 +591,18 @@ msgstr ""
 "nftables indique une politique par défaut permissive pour le trafic "
 "entrant ; la couverture restante peut être incomplète"
 
-#: crates/clamui-core/src/audit/firewall.rs:576
+#: crates/clamui-core/src/audit/firewall.rs:598
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr ""
 "Il n’a pas été possible de vérifier que la politique de nftables pour le "
 "trafic entrant couvre à la fois IPv4 et IPv6"
 
-#: crates/clamui-core/src/audit/firewall.rs:636
+#: crates/clamui-core/src/audit/firewall.rs:658
 msgid "iptables (IPv4)"
 msgstr "iptables (IPv4)"
 
-#: crates/clamui-core/src/audit/firewall.rs:638
+#: crates/clamui-core/src/audit/firewall.rs:660
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
@@ -637,20 +610,20 @@ msgstr ""
 "iptables applique une politique par défaut restrictive à la chaîne INPUT ; "
 "certaines règles peuvent prévoir des exceptions."
 
-#: crates/clamui-core/src/audit/firewall.rs:642
+#: crates/clamui-core/src/audit/firewall.rs:664
 msgid "iptables has a permissive INPUT default policy"
 msgstr ""
 "iptables applique une politique par défaut permissive à la chaîne INPUT"
 
-#: crates/clamui-core/src/audit/firewall.rs:643
+#: crates/clamui-core/src/audit/firewall.rs:665
 msgid "iptables INPUT policy could not be verified"
 msgstr "La politique de la chaîne INPUT d’iptables n’a pas pu être vérifiée"
 
-#: crates/clamui-core/src/audit/firewall.rs:649
+#: crates/clamui-core/src/audit/firewall.rs:671
 msgid "iptables (IPv6)"
 msgstr "iptables (IPv6)"
 
-#: crates/clamui-core/src/audit/firewall.rs:651
+#: crates/clamui-core/src/audit/firewall.rs:673
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
@@ -658,19 +631,19 @@ msgstr ""
 "La politique par défaut de la chaîne INPUT d’ip6tables est restrictive ; "
 "certaines règles peuvent autoriser des exceptions."
 
-#: crates/clamui-core/src/audit/firewall.rs:655
+#: crates/clamui-core/src/audit/firewall.rs:677
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr "La politique par défaut de la chaîne INPUT d’ip6tables est permissive"
 
-#: crates/clamui-core/src/audit/firewall.rs:656
+#: crates/clamui-core/src/audit/firewall.rs:678
 msgid "ip6tables INPUT policy could not be verified"
 msgstr "La politique de la chaîne INPUT d’ip6tables n’a pas pu être vérifiée"
 
-#: crates/clamui-core/src/audit/firewall.rs:700
+#: crates/clamui-core/src/audit/firewall.rs:722
 msgid "Firewall"
 msgstr "Pare-feu"
 
-#: crates/clamui-core/src/audit/firewall.rs:703
+#: crates/clamui-core/src/audit/firewall.rs:725
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
@@ -678,31 +651,31 @@ msgstr ""
 "UFW et Firewalld sont actifs en même temps ; vérifiez lequel doit contrôler "
 "vos règles de pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:708
+#: crates/clamui-core/src/audit/firewall.rs:730
 msgid "Firewalld is active and managing the firewall."
 msgstr "Firewalld est actif et gère le pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:713
+#: crates/clamui-core/src/audit/firewall.rs:735
 msgid "No active firewall manager was detected."
 msgstr "Aucun gestionnaire de pare-feu actif n’a été détecté."
 
-#: crates/clamui-core/src/audit/firewall.rs:717
+#: crates/clamui-core/src/audit/firewall.rs:739
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr "Activez UFW ou Firewalld pour protéger le système."
 
-#: crates/clamui-core/src/audit/firewall.rs:720
+#: crates/clamui-core/src/audit/firewall.rs:742
 msgid "The active firewall manager could not be verified."
 msgstr "Le gestionnaire de pare-feu actif n’a pas pu être vérifié."
 
-#: crates/clamui-core/src/audit/firewall.rs:736
+#: crates/clamui-core/src/audit/firewall.rs:758
 msgid "Gufw"
 msgstr "Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:742
+#: crates/clamui-core/src/audit/firewall.rs:764
 msgid "Gufw is available."
 msgstr "Gufw est disponible."
 
-#: crates/clamui-core/src/audit/firewall.rs:745
+#: crates/clamui-core/src/audit/firewall.rs:767
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
@@ -710,19 +683,19 @@ msgstr ""
 "La présence de Gufw n’a pas été confirmée ; cet inventaire facultatif "
 "n’affecte pas l’analyse de la politique du pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:753
+#: crates/clamui-core/src/audit/firewall.rs:775
 msgid "Open Gufw"
 msgstr "Ouvrir Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:759
+#: crates/clamui-core/src/audit/firewall.rs:781
 msgid "Firewall Config"
 msgstr "Firewall Config"
 
-#: crates/clamui-core/src/audit/firewall.rs:765
+#: crates/clamui-core/src/audit/firewall.rs:787
 msgid "Firewall Config is available."
 msgstr "Firewall Config est disponible."
 
-#: crates/clamui-core/src/audit/firewall.rs:768
+#: crates/clamui-core/src/audit/firewall.rs:790
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
@@ -730,19 +703,19 @@ msgstr ""
 "La présence de Firewall Config n’a pas été confirmée ; cet inventaire "
 "facultatif n’affecte pas l’analyse de la politique du pare-feu."
 
-#: crates/clamui-core/src/audit/firewall.rs:776
+#: crates/clamui-core/src/audit/firewall.rs:798
 msgid "Open Firewall Config"
 msgstr "Ouvrir Firewall Config"
 
-#: crates/clamui-core/src/audit/firewall.rs:814
+#: crates/clamui-core/src/audit/firewall.rs:836
 msgid "Plasma Firewall"
 msgstr "Plasma Firewall"
 
-#: crates/clamui-core/src/audit/firewall.rs:820
+#: crates/clamui-core/src/audit/firewall.rs:842
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr "Plasma Firewall est installé ; il gère un moteur de pare-feu existant."
 
-#: crates/clamui-core/src/audit/firewall.rs:830
+#: crates/clamui-core/src/audit/firewall.rs:852
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr ""
 "La présence de Plasma Firewall n’a pas été confirmée ; il s’agit uniquement "
@@ -1540,6 +1513,36 @@ msgstr ""
 "{binary} n’est pas installé. Installez le paquet ClamAV requis pour votre "
 "distribution."
 
+#. Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
+#: crates/clamui-core/src/host_probe.rs:83
+msgid ""
+"Administrator access requires timeout from GNU coreutils or uutils coreutils "
+"with --kill-after support at a trusted system path."
+msgstr ""
+"L’accès administrateur nécessite que timeout de GNU coreutils ou uutils "
+"coreutils, avec prise en charge de --kill-after, se trouve dans un "
+"emplacement système de confiance."
+
+#: crates/clamui-core/src/host_probe.rs:124
+msgid "The administrator command timed out."
+msgstr ""
+"La commande exécutée avec les droits d’administration a dépassé le délai "
+"imparti."
+
+#: crates/clamui-core/src/host_probe.rs:127
+msgid "The administrator command failed or was stopped."
+msgstr ""
+"La commande exécutée avec les droits d’administration a échoué ou a été "
+"arrêtée."
+
+#: crates/clamui-core/src/host_probe.rs:134
+msgid ""
+"Administrator authorization was cancelled or the system command could not "
+"start."
+msgstr ""
+"L’autorisation d’administration a été annulée ou la commande système n’a pas "
+"pu démarrer."
+
 #: crates/clamui-core/src/logs.rs:1139
 msgid "SCAN LOG"
 msgstr "JOURNAL D'ANALYSE"
@@ -1605,27 +1608,27 @@ msgid_plural "Threats found: {count}"
 msgstr[0] "Menace détectée : {count}"
 msgstr[1] "Menaces détectées : {count}"
 
-#: crates/clamui-core/src/network.rs:115
+#: crates/clamui-core/src/network.rs:120
 msgid "Network action is not supported."
 msgstr "L’action réseau n’est pas prise en charge."
 
-#: crates/clamui-core/src/network.rs:119
+#: crates/clamui-core/src/network.rs:124
 msgid "Network snapshot accepts no arguments."
 msgstr "L’instantané réseau n’accepte aucun argument."
 
 #. Translators: Keep the executable name pkexec unchanged.
-#: crates/clamui-core/src/network.rs:141
+#: crates/clamui-core/src/network.rs:144
 msgid "Administrator access requires pkexec at a trusted system path."
 msgstr ""
 "L’accès administrateur nécessite pkexec dans un chemin système de confiance."
 
 #. Translators: Keep the executable name ss unchanged.
-#: crates/clamui-core/src/network.rs:151
+#: crates/clamui-core/src/network.rs:149
 msgid "Administrator access requires ss at a trusted system path."
 msgstr ""
 "L’accès administrateur nécessite ss dans un chemin système de confiance."
 
-#: crates/clamui-core/src/network.rs:173 crates/clamui-core/src/network.rs:880
+#: crates/clamui-core/src/network.rs:226
 msgid ""
 "Administrator authorization for the network socket listing was denied or "
 "unavailable."
@@ -1633,7 +1636,7 @@ msgstr ""
 "L’autorisation administrateur pour lister les sockets réseau a été refusée "
 "ou n’est pas disponible."
 
-#: crates/clamui-core/src/network.rs:301
+#: crates/clamui-core/src/network.rs:351
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
 "rows."
@@ -1641,31 +1644,31 @@ msgstr ""
 "Certaines lignes de la liste des interfaces de connexion réseau n’ont pas pu "
 "être lues, et la liste a été limitée à 4096 lignes."
 
-#: crates/clamui-core/src/network.rs:306
+#: crates/clamui-core/src/network.rs:356
 msgid "Network socket list was limited to 4096 rows."
 msgstr ""
 "La liste des interfaces de connexion réseau a été limitée à 4096 lignes."
 
-#: crates/clamui-core/src/network.rs:313
+#: crates/clamui-core/src/network.rs:363
 msgid "Network socket listing timed out. Try again."
 msgstr ""
 "Le délai imparti pour établir la liste des interfaces de connexion réseau a "
 "été dépassé. Réessayez."
 
-#: crates/clamui-core/src/network.rs:317
+#: crates/clamui-core/src/network.rs:367
 msgid "Network socket listing could not be completed safely. Try again."
 msgstr ""
 "La liste des interfaces de connexion réseau n’a pas pu être établie en toute "
 "sécurité. Réessayez."
 
-#: crates/clamui-core/src/network.rs:324
+#: crates/clamui-core/src/network.rs:374
 msgid ""
 "Network socket listing returned invalid text and could not be read safely."
 msgstr ""
 "La liste des interfaces de connexion réseau contient du texte non valide et "
 "n’a pas pu être lue en toute sécurité."
 
-#: crates/clamui-core/src/network.rs:331
+#: crates/clamui-core/src/network.rs:381
 msgid ""
 "Network socket listing is unavailable. Check that the system socket tool is "
 "installed and try again."
@@ -2616,7 +2619,7 @@ msgstr "Se souvenir de mon choix"
 #: desktop/src/App.tsx:1110 desktop/src/App.tsx:1114
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
 #: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Network.tsx:433 desktop/src/pages/Profiles.tsx:245
+#: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
 #: desktop/src/pages/SettingsPreferences.tsx:393
@@ -2909,7 +2912,7 @@ msgid "ClamUI could not start"
 msgstr "ClamUI n’a pas pu démarrer"
 
 #: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:42
-#: desktop/src/pages/Network.tsx:373 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Network.tsx:408 desktop/src/pages/Network.tsx:409
 msgid "Retry"
 msgstr "Réessayer"
 
@@ -2950,7 +2953,7 @@ msgstr "Annulé"
 
 #: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
-#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:120
+#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:121
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
 #: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
@@ -3215,7 +3218,7 @@ msgstr "Aucun détail sur l’audit n’a été renvoyé."
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:409
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
@@ -3223,13 +3226,13 @@ msgstr ""
 "Les informations réseau sont indisponibles. Vérifiez que l’utilitaire "
 "système de gestion des connecteurs réseau est installé, puis réessayez."
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr ""
 "La liste des connecteurs réseau a été limitée. Cet instantané peut être "
 "incomplet."
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr ""
 "Certaines entrées relatives aux connecteurs réseau n’ont pas pu être lues. "
@@ -3242,15 +3245,15 @@ msgstr ""
 "Les sockets en écoute ne prouvent pas qu’un port est accessible à travers le "
 "pare-feu."
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:66
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr "Protocole"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:68
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr "Port"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:170
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr "Adresse locale"
 
@@ -3263,8 +3266,8 @@ msgid "Process"
 msgstr "Processus"
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:125
-#: desktop/src/pages/Network.tsx:189
+#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Network.tsx:218
 msgid "PID {pid}"
 msgstr "PID {pid}"
 
@@ -3296,7 +3299,7 @@ msgstr "Autorisation en cours…"
 msgid "Checking UFW…"
 msgstr "Vérification d’UFW…"
 
-#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:462
 msgid "Open in browser"
 msgstr "Ouvrir dans le navigateur"
 
@@ -4494,7 +4497,7 @@ msgid "Previous scan and update operations"
 msgstr "Opérations d’analyse et de mise à jour précédentes"
 
 #: desktop/src/pages/Logs.tsx:368 desktop/src/pages/Logs.tsx:401
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/Quarantine.tsx:296
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
 #: desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:475
 #: desktop/src/pages/Statistics.tsx:234
@@ -4529,7 +4532,7 @@ msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] "{shown} journal affiché sur {total} chargé"
 msgstr[1] "{shown} journaux affichés sur {total} chargés"
 
-#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:450
 msgid "Load More"
 msgstr "Charger la suite"
 
@@ -4599,128 +4602,61 @@ msgstr ""
 "Cette opération supprimera définitivement tous les journaux de l’historique. "
 "Cette action est irréversible."
 
-#: desktop/src/pages/Network.tsx:51
+#: desktop/src/pages/Network.tsx:52
 msgid "Reachable from the network"
 msgstr "Accessible depuis le réseau"
 
-#: desktop/src/pages/Network.tsx:53
+#: desktop/src/pages/Network.tsx:54
 msgid "This computer only"
 msgstr "Cet ordinateur uniquement"
 
-#: desktop/src/pages/Network.tsx:55
+#: desktop/src/pages/Network.tsx:56
 msgid "Outgoing or connected"
 msgstr "Sortant ou connecté"
 
-#: desktop/src/pages/Network.tsx:71
+#: desktop/src/pages/Network.tsx:72
 msgid "Service"
 msgstr "Service"
 
-#: desktop/src/pages/Network.tsx:74
+#: desktop/src/pages/Network.tsx:75
 msgid "Local"
 msgstr "Local"
 
-#: desktop/src/pages/Network.tsx:77
+#: desktop/src/pages/Network.tsx:78
 msgid "Peer"
 msgstr "Distant"
 
-#: desktop/src/pages/Network.tsx:80
+#: desktop/src/pages/Network.tsx:81
 msgid "Program"
 msgstr "Programme"
 
 #. Translators: Preserve the {label} placeholder. It is the translated endpoint label, such as “Local address”.
-#: desktop/src/pages/Network.tsx:87
+#: desktop/src/pages/Network.tsx:88
 msgid "Copy {label}"
 msgstr "Copier {label}"
 
-#: desktop/src/pages/Network.tsx:95
+#: desktop/src/pages/Network.tsx:96
 msgid "Address copied to clipboard"
 msgstr "Adresse copiée dans le presse-papiers"
 
 #. Translators: Preserve the {error} placeholder. It is a technical clipboard error.
-#: desktop/src/pages/Network.tsx:97
+#: desktop/src/pages/Network.tsx:98
 msgid "Could not copy address: {error}"
 msgstr "Impossible de copier l’adresse : {error}"
 
-#: desktop/src/pages/Network.tsx:106
+#: desktop/src/pages/Network.tsx:107
 msgid "Network interface"
 msgstr "Interface réseau"
 
-#: desktop/src/pages/Network.tsx:111 desktop/src/pages/Network.tsx:425
+#: desktop/src/pages/Network.tsx:112 desktop/src/pages/Network.tsx:454
 msgid "Open VirusTotal IP report"
 msgstr "Ouvrir le rapport VirusTotal sur l’adresse IP"
 
-#: desktop/src/pages/Network.tsx:173
+#: desktop/src/pages/Network.tsx:174
 msgid "Remote address"
 msgstr "Adresse distante"
 
-#: desktop/src/pages/Network.tsx:184
-msgid "Without process information"
-msgstr "Sans informations de processus"
-
-#. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
-#: desktop/src/pages/Network.tsx:194
-msgid "{count} entry"
-msgid_plural "{count} entries"
-msgstr[0] "{count} entrée"
-msgstr[1] "{count} entrées"
-
-#. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
-#: desktop/src/pages/Network.tsx:200
-msgid "{count} open to the network"
-msgid_plural "{count} open to the network"
-msgstr[0] "{count} ouvert au réseau"
-msgstr[1] "{count} ouverts au réseau"
-
-#: desktop/src/pages/Network.tsx:248
-msgid "Could not load network connections. Try again."
-msgstr "Impossible de charger les connexions réseau. Réessayez."
-
-#. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
-#: desktop/src/pages/Network.tsx:270
-msgid "Could not load all processes: {error}"
-msgstr "Impossible de charger tous les processus : {error}"
-
-#. Translators: Preserve the {error} placeholder. It is a technical settings error.
-#: desktop/src/pages/Network.tsx:302
-msgid "Could not save the network layout: {error}"
-msgstr "Impossible d’enregistrer l’affichage réseau : {error}"
-
-#: desktop/src/pages/Network.tsx:333
-msgid "The VirusTotal report address was invalid."
-msgstr "L’adresse du rapport VirusTotal n’était pas valide."
-
-#. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
-#: desktop/src/pages/Network.tsx:342
-msgid "Could not open VirusTotal: {error}"
-msgstr "Impossible d’ouvrir VirusTotal : {error}"
-
-#: desktop/src/pages/Network.tsx:364
-msgid "Network Connections"
-msgstr "Connexions réseau"
-
-#: desktop/src/pages/Network.tsx:365
-msgid ""
-"View the current listening ports and socket peers from one local snapshot."
-msgstr ""
-"Consultez les ports actuellement en écoute et les correspondants des "
-"connecteurs réseau à partir d’un même instantané local."
-
-#: desktop/src/pages/Network.tsx:368
-msgid "Refreshing…"
-msgstr "Actualisation…"
-
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/ScanOverview.tsx:59
-#: desktop/src/pages/ScanOverview.tsx:66
-#: desktop/src/pages/SettingsPreferences.tsx:472
-#: desktop/src/pages/SettingsPreferences.tsx:475
-msgid "Loading…"
-msgstr "Chargement…"
-
-#: desktop/src/pages/Network.tsx:372
-msgid "Loading network connections…"
-msgstr "Chargement des connexions réseau…"
-
-#: desktop/src/pages/Network.tsx:380
+#: desktop/src/pages/Network.tsx:188
 msgid ""
 "Some entries show no program. Without administrator rights, the system hides "
 "programs that belong to other users."
@@ -4728,75 +4664,142 @@ msgstr ""
 "Certaines entrées n’indiquent aucun programme. Sans droits d’administrateur, "
 "le système masque les programmes des autres utilisateurs."
 
-#: desktop/src/pages/Network.tsx:383
+#: desktop/src/pages/Network.tsx:198
 msgid "Waiting for authorization…"
 msgstr "En attente d’autorisation…"
 
-#: desktop/src/pages/Network.tsx:383
+#: desktop/src/pages/Network.tsx:198
 msgid "Show All Processes (Administrator)"
 msgstr "Afficher tous les processus (administrateur)"
 
+#: desktop/src/pages/Network.tsx:213
+msgid "Without process information"
+msgstr "Sans informations de processus"
+
+#. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
+#: desktop/src/pages/Network.tsx:223
+msgid "{count} entry"
+msgid_plural "{count} entries"
+msgstr[0] "{count} entrée"
+msgstr[1] "{count} entrées"
+
+#. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
+#: desktop/src/pages/Network.tsx:229
+msgid "{count} open to the network"
+msgid_plural "{count} open to the network"
+msgstr[0] "{count} ouvert au réseau"
+msgstr[1] "{count} ouverts au réseau"
+
+#: desktop/src/pages/Network.tsx:277
+msgid "Could not load network connections. Try again."
+msgstr "Impossible de charger les connexions réseau. Réessayez."
+
+#. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
+#: desktop/src/pages/Network.tsx:299
+msgid "Could not load all processes: {error}"
+msgstr "Impossible de charger tous les processus : {error}"
+
+#. Translators: Preserve the {error} placeholder. It is a technical settings error.
+#: desktop/src/pages/Network.tsx:318
+msgid "Could not save the network layout: {error}"
+msgstr "Impossible d’enregistrer l’affichage réseau : {error}"
+
+#: desktop/src/pages/Network.tsx:365
+msgid "The VirusTotal report address was invalid."
+msgstr "L’adresse du rapport VirusTotal n’était pas valide."
+
+#. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
+#: desktop/src/pages/Network.tsx:374
+msgid "Could not open VirusTotal: {error}"
+msgstr "Impossible d’ouvrir VirusTotal : {error}"
+
+#: desktop/src/pages/Network.tsx:396
+msgid "Network Connections"
+msgstr "Connexions réseau"
+
+#: desktop/src/pages/Network.tsx:397
+msgid ""
+"View the current listening ports and socket peers from one local snapshot."
+msgstr ""
+"Consultez les ports actuellement en écoute et les correspondants des "
+"connecteurs réseau à partir d’un même instantané local."
+
+#: desktop/src/pages/Network.tsx:402
+msgid "Refreshing…"
+msgstr "Actualisation…"
+
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:475
+msgid "Loading…"
+msgstr "Chargement…"
+
+#: desktop/src/pages/Network.tsx:407
+msgid "Loading network connections…"
+msgstr "Chargement des connexions réseau…"
+
 #. Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
-#: desktop/src/pages/Network.tsx:388
+#: desktop/src/pages/Network.tsx:416
 msgid "Captured at {time}"
 msgstr "Capture effectuée à {time}"
 
-#: desktop/src/pages/Network.tsx:393
+#: desktop/src/pages/Network.tsx:421
 msgid "Captured with administrator rights"
 msgstr "Capturé avec les droits d’administrateur"
 
-#: desktop/src/pages/Network.tsx:396
+#: desktop/src/pages/Network.tsx:425
 msgid "Network socket filter"
 msgstr "Filtre des connecteurs réseau"
 
-#: desktop/src/pages/Network.tsx:397
+#: desktop/src/pages/Network.tsx:426
 msgid "All"
 msgstr "Tous"
 
-#: desktop/src/pages/Network.tsx:399
+#: desktop/src/pages/Network.tsx:428
 msgid "Connections"
 msgstr "Connexions"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:430
 msgid "Search sockets"
 msgstr "Rechercher des connecteurs réseau"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:430
 msgid "Search address, port, service, program, or PID"
 msgstr "Rechercher une adresse, un port, un service, un programme ou un PID"
 
-#: desktop/src/pages/Network.tsx:402
+#: desktop/src/pages/Network.tsx:431
 msgid "Network layout"
 msgstr "Affichage réseau"
 
-#: desktop/src/pages/Network.tsx:403
+#: desktop/src/pages/Network.tsx:432
 msgid "Table"
 msgstr "Tableau"
 
-#: desktop/src/pages/Network.tsx:404
+#: desktop/src/pages/Network.tsx:433
 msgid "By Program"
 msgstr "Par programme"
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:437
 msgid "No socket records could be read from this snapshot."
 msgstr ""
 "Aucune entrée relative aux connecteurs réseau n’a pu être lue dans cet "
 "instantané."
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:437
 msgid "No network sockets were found in this snapshot."
 msgstr "Aucun connecteur réseau n’a été trouvé dans cet instantané."
 
-#: desktop/src/pages/Network.tsx:410
+#: desktop/src/pages/Network.tsx:439
 msgid "No sockets match the current filters."
 msgstr "Aucun connecteur réseau ne correspond aux filtres actuels."
 
-#: desktop/src/pages/Network.tsx:414
+#: desktop/src/pages/Network.tsx:443
 msgid "Network sockets"
 msgstr "Connecteurs réseau"
 
 #. Translators: Preserve the {shown} and {count} placeholders. Both are socket counts.
-#: desktop/src/pages/Network.tsx:415
+#: desktop/src/pages/Network.tsx:444
 msgid "Showing {shown} of {count} matching socket"
 msgid_plural "Showing {shown} of {count} matching sockets"
 msgstr[0] ""
@@ -4805,7 +4808,7 @@ msgstr[1] ""
 "Affichage de {shown} sur {count} connecteurs correspondant aux filtres"
 
 #. Translators: Preserve the {address} placeholder; it is an IP address that will be disclosed to VirusTotal through the browser.
-#: desktop/src/pages/Network.tsx:426
+#: desktop/src/pages/Network.tsx:455
 msgid ""
 "Opening this report sends the IP address {address} to VirusTotal through "
 "your browser. Do not check sensitive IP addresses."
@@ -4813,13 +4816,13 @@ msgstr ""
 "L’ouverture de ce rapport transmet l’adresse IP {address} à VirusTotal via "
 "votre navigateur. Ne vérifiez pas d’adresses IP sensibles."
 
-#: desktop/src/pages/Network.tsx:431
+#: desktop/src/pages/Network.tsx:460
 msgid "No port, process information, or API key is sent by ClamUI."
 msgstr ""
 "ClamUI n’envoie aucun numéro de port, aucune information sur les processus "
 "ni aucune clé d’API."
 
-#: desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Network.tsx:462
 msgid "Opening…"
 msgstr "Ouverture…"
 

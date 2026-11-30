@@ -52,28 +52,38 @@ fn run_limited_command_cancellable(
 
 pub(crate) fn trusted_timeout_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
     TRUSTED_TIMEOUT_PATHS.into_iter().find(|path| {
-        trusted_host_executable(path, cancelled)
-            && reports_gnu_timeout(&run_host_probe(
+        let probe = |args: &[&str]| {
+            run_host_probe(
                 path,
-                &["--version"],
+                args,
                 TRUST_PROBE_TIMEOUT,
                 TRUST_PROBE_OUTPUT_LIMIT,
                 cancelled,
-            ))
+            )
+        };
+        trusted_host_executable(path, cancelled)
+            && reports_supported_timeout(&probe(&["--version"]))
+            // BusyBox and older builds reject --kill-after, which the
+            // privileged call relies on to stop a stuck root process.
+            && probe(&["--kill-after=1", "1", path, "--version"]).code == Some(0)
     })
 }
 
-fn reports_gnu_timeout(output: &LimitedCommandOutput) -> bool {
+/// GNU coreutils, and uutils coreutils (the default from Ubuntu 25.10), both
+/// support `--kill-after`; `trusted_timeout_path` also confirms it on the host.
+fn reports_supported_timeout(output: &LimitedCommandOutput) -> bool {
     output.code == Some(0)
         && !output.invalid_utf8
-        && output.stdout.starts_with("timeout (GNU coreutils) ")
+        && ["timeout (GNU coreutils) ", "timeout (uutils coreutils) "]
+            .iter()
+            .any(|prefix| output.stdout.starts_with(prefix))
 }
 
 pub(crate) fn timeout_unavailable(ctx: &Context) -> String {
     translate(
         ctx,
-        // Translators: Keep the executable name timeout unchanged.
-        "Administrator access requires timeout at a trusted system path.",
+        // Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
+        "Administrator access requires timeout from GNU coreutils or uutils coreutils with --kill-after support at a trusted system path.",
     )
 }
 
@@ -524,7 +534,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn accepts_only_successful_gnu_timeout_version_output() {
+    fn accepts_only_successful_gnu_or_uutils_timeout_version_output() {
         for (code, stdout, invalid_utf8, expected) in [
             (
                 Some(0),
@@ -533,7 +543,14 @@ mod tests {
                 true,
             ),
             (Some(0), "BusyBox v1.37.0\nUsage: timeout", false, false),
-            (Some(0), "timeout (uutils coreutils) 0.7.0", false, false),
+            (Some(0), "timeout (uutils coreutils) 0.2.2", false, true),
+            (Some(0), "timeout (uutils coreutils) 0.10.0", false, true),
+            (
+                Some(0),
+                "Wrapper output\ntimeout (uutils coreutils) 0.10.0",
+                false,
+                false,
+            ),
             (
                 Some(0),
                 "Wrapper output\ntimeout (GNU coreutils) 9.4",
@@ -552,7 +569,11 @@ mod tests {
                 truncated: false,
                 invalid_utf8,
             };
-            assert_eq!(reports_gnu_timeout(&output), expected, "{code:?} {stdout}");
+            assert_eq!(
+                reports_supported_timeout(&output),
+                expected,
+                "{code:?} {stdout}"
+            );
         }
     }
 
