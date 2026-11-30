@@ -168,28 +168,28 @@ jobs:
     name: Debian
     needs: changes
     if: needs.changes.outputs.deb == 'true'
-    uses: ./.github/workflows/build-deb.yml
+    uses: $/.github/workflows/build-deb.yml
 
   rpm:
     name: RPM
     needs: changes
     if: needs.changes.outputs.rpm == 'true'
-    uses: ./.github/workflows/build-rpm.yml
+    uses: $/.github/workflows/build-rpm.yml
 
   appimage:
     name: AppImage
     needs: changes
     if: needs.changes.outputs.appimage == 'true'
-    uses: ./.github/workflows/build-appimage.yml
+    uses: $/.github/workflows/build-appimage.yml
 
   flatpak:
     name: Flatpak
     needs: changes
     if: needs.changes.outputs.flatpak == 'true'
-    uses: ./.github/workflows/build-flatpak.yml
+    uses: $/.github/workflows/build-flatpak.yml
 
   snap:
     name: Snap
     needs: changes
     if: needs.changes.outputs.snap == 'true'
-    uses: ./.github/workflows/build-snap.yml
+    uses: $/.github/workflows/build-snap.yml
