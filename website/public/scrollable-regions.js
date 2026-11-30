@@ -25,4 +25,20 @@
     update();
   }
   window.addEventListener("resize", update);
+
+  // Panels that are hidden (inactive tabs) have no width, so they were skipped
+  // above. Check again as soon as one is shown.
+  var pending = false;
+  new MutationObserver(function () {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () {
+      pending = false;
+      update();
+    });
+  }).observe(document.body || document.documentElement, {
+    attributes: true,
+    attributeFilter: ["hidden"],
+    subtree: true,
+  });
 })();
