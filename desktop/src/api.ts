@@ -263,6 +263,10 @@ export function showWindowMenu(x: number, y: number): Promise<void> {
 
 export type NetworkEndpoint = {
   address: string;
+  /** The bare IP address, without any `%scope` suffix. */
+  ip: string;
+  /** The interface scope (for example `lo` or `virbr0`), shown beside the IP. */
+  scope: string | null;
   port: number | null;
   virustotal_url: string | null;
 };
@@ -279,7 +283,13 @@ export type NetworkSocket = {
   local: NetworkEndpoint;
   remote: NetworkEndpoint | null;
   processes: NetworkProcess[];
+  /** Who can reach the socket: other hosts, only this computer, or an established peer. */
+  reachability: NetworkReachability;
+  /** A well-known service name such as "DNS"; never translated. */
+  service: string | null;
 };
+
+export type NetworkReachability = "network" | "local" | "connection";
 
 export type NetworkSnapshot = {
   status: "available" | "partial" | "unavailable";
@@ -288,9 +298,22 @@ export type NetworkSnapshot = {
   unparsed_lines: number;
   limited: boolean;
   message: string | null;
+  /** Whether this snapshot was captured with administrator rights. */
+  privileged: boolean;
+  /** Whether an administrator snapshot can be requested on this system. */
+  privileged_available: boolean;
+  privileged_unavailable_reason: string | null;
 };
 
 /** Request one current local socket snapshot with no filters or process arguments. */
 export function networkSnapshot(): Promise<unknown> {
   return request("network.snapshot", {});
+}
+
+/**
+ * Request one socket snapshot with administrator rights. The system asks for
+ * authorization; the response is `{cancelled: true}` when the person declines.
+ */
+export function networkSnapshotPrivileged(): Promise<unknown> {
+  return request("network.snapshot_privileged", {});
 }
