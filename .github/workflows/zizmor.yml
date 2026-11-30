@@ -50,3 +50,5 @@ jobs:
           version: "1.33.1"
           advanced-security: false
           annotations: true
+          # Fail instead of skipping files zizmor cannot parse.
+          strict-collection: true
