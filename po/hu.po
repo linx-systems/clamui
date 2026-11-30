@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 19:23+0100\n"
+"POT-Creation-Date: 2026-11-30 19:34+0100\n"
 "PO-Revision-Date: 2026-09-13 09:59+0200\n"
 "Last-Translator: Kálmán „KAMI” Szalai <kami911@gmail.com>\n"
 "Language-Team: Hungarian\n"
@@ -1499,7 +1499,7 @@ msgstr ""
 "ClamAV-csomagot."
 
 #. Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
-#: crates/clamui-core/src/host_probe.rs:99
+#: crates/clamui-core/src/host_probe.rs:106
 msgid ""
 "Administrator access requires timeout from GNU coreutils or uutils coreutils "
 "0.8 or later at a trusted system path."
@@ -1508,15 +1508,15 @@ msgstr ""
 "as vagy újabb verziójának timeout programjának megbízható rendszerútvonalon "
 "kell lennie."
 
-#: crates/clamui-core/src/host_probe.rs:140
+#: crates/clamui-core/src/host_probe.rs:147
 msgid "The administrator command timed out."
 msgstr "A rendszergazdai parancs túllépte az időkorlátot."
 
-#: crates/clamui-core/src/host_probe.rs:143
+#: crates/clamui-core/src/host_probe.rs:150
 msgid "The administrator command failed or was stopped."
 msgstr "A rendszergazdai parancs sikertelen volt vagy leállították."
 
-#: crates/clamui-core/src/host_probe.rs:150
+#: crates/clamui-core/src/host_probe.rs:157
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."

@@ -61,7 +61,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 19:23+0100\n"
+"POT-Creation-Date: 2026-11-30 19:34+0100\n"
 "PO-Revision-Date: 2026-10-17 12:00+0200\n"
 "Last-Translator: John Erling Blad <jeblad@gmail.com>\n"
 "Language-Team: Norwegian Bokmål\n"
@@ -1537,7 +1537,7 @@ msgstr ""
 "distribusjonen din."
 
 #. Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
-#: crates/clamui-core/src/host_probe.rs:99
+#: crates/clamui-core/src/host_probe.rs:106
 msgid ""
 "Administrator access requires timeout from GNU coreutils or uutils coreutils "
 "0.8 or later at a trusted system path."
@@ -1545,16 +1545,16 @@ msgstr ""
 "Administratortilgang krever at timeout fra GNU coreutils eller uutils "
 "coreutils 0.8 eller nyere finnes på en klarert systemsti."
 
-#: crates/clamui-core/src/host_probe.rs:140
+#: crates/clamui-core/src/host_probe.rs:147
 msgid "The administrator command timed out."
 msgstr ""
 "Tidsfristen for å kjøre kommandoen med administratorrettigheter er utløpt."
 
-#: crates/clamui-core/src/host_probe.rs:143
+#: crates/clamui-core/src/host_probe.rs:150
 msgid "The administrator command failed or was stopped."
 msgstr "Kommandoen med administratorrettigheter mislyktes eller ble stoppet."
 
-#: crates/clamui-core/src/host_probe.rs:150
+#: crates/clamui-core/src/host_probe.rs:157
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 19:23+0100\n"
+"POT-Creation-Date: 2026-11-30 19:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1396,21 +1396,21 @@ msgid ""
 msgstr ""
 
 #. Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
-#: crates/clamui-core/src/host_probe.rs:99
+#: crates/clamui-core/src/host_probe.rs:106
 msgid ""
 "Administrator access requires timeout from GNU coreutils or uutils coreutils "
 "0.8 or later at a trusted system path."
 msgstr ""
 
-#: crates/clamui-core/src/host_probe.rs:140
+#: crates/clamui-core/src/host_probe.rs:147
 msgid "The administrator command timed out."
 msgstr ""
 
-#: crates/clamui-core/src/host_probe.rs:143
+#: crates/clamui-core/src/host_probe.rs:150
 msgid "The administrator command failed or was stopped."
 msgstr ""
 
-#: crates/clamui-core/src/host_probe.rs:150
+#: crates/clamui-core/src/host_probe.rs:157
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."
