@@ -15,9 +15,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.2.tgz",
-        "sha512": "643294eef697d1539177606168efb714aaffdf44ca8db532dd23197327623e782701bf8c7ac814a21e5225c139130132063d7833927a7cae7a1ae06abd898ea7",
-        "dest-filename": "@babel-parser-8.1.2.tgz",
+        "url": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.3.tgz",
+        "sha512": "bf7724d9637b8e7f201099447c80c4c1333c74206339a7350998e896f07afebd0ed6899ee84ef14b6703404390a84491419596acbae19e3c43d2a8e667c40182",
+        "dest-filename": "@babel-parser-8.1.3.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
