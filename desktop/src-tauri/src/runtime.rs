@@ -645,7 +645,7 @@ fn open_with_desktop(target: &std::ffi::OsStr) -> Result<(), String> {
     if !clamui_core::common::is_snap() {
         return open::that(target).map_err(|error| error.to_string());
     }
-    let status = clamui_core::common::host_command("xdg-open", &[])
+    let status = clamui_core::common::host_app_command("xdg-open", &[])
         .arg(target)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())

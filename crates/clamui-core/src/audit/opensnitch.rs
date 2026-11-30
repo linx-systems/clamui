@@ -2,7 +2,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use super::{tr, AuditCheck, AuditSection, AuditStatus, Context};
-use crate::common::host_command;
+use crate::common::host_app_command;
 use crate::host_probe::{run_limited_command, LimitedCommandOutput};
 use crate::AppResult;
 
@@ -244,8 +244,8 @@ fn add_gui(ctx: &Context, section: &mut AuditSection, target: GuiTarget) {
 
 pub(super) fn launch_gui(ctx: &Context) -> AppResult<bool> {
     let mut command = match resolve_gui() {
-        GuiTarget::Command => host_command("opensnitch-ui", &[]),
-        GuiTarget::Desktop => host_command("gtk-launch", &["opensnitch_ui".to_owned()]),
+        GuiTarget::Command => host_app_command("opensnitch-ui", &[]),
+        GuiTarget::Desktop => host_app_command("gtk-launch", &["opensnitch_ui".to_owned()]),
         GuiTarget::Missing => {
             return Err(tr(
                 ctx,

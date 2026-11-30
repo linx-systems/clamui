@@ -22,7 +22,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::{
-    common::{host_command, is_flatpak, Context},
+    common::{host_app_command, host_command, is_flatpak, Context},
     AppResult,
 };
 
@@ -832,7 +832,8 @@ fn remove_assets(paths: &IntegrationPaths, assets: &[IntegrationAsset]) -> AppRe
 fn refresh_dolphin_cache() {
     for program in ["kbuildsycoca6", "kbuildsycoca5"] {
         let args = vec!["--noincremental".to_owned()];
-        let Ok(mut child) = host_command(program, &args)
+        // KDE builds one service cache per language; keep the user's.
+        let Ok(mut child) = host_app_command(program, &args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
