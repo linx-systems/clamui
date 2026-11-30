@@ -1,6 +1,14 @@
 name: Build SBOM
 
 on:
+  # Dry run for changes that affect the SBOM inputs. Releases call this workflow
+  # from release.yml.
+  pull_request:
+    paths:
+      - .github/workflows/build-sbom.yml
+      - Cargo.lock
+      - desktop/bun.lock
+      - desktop/yarn.lock
   workflow_dispatch:
   workflow_call:
 
