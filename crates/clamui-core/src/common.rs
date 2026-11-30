@@ -678,6 +678,11 @@ pub(crate) fn format_rfc3339(value: &ZonedDateTime) -> String {
 }
 
 pub(crate) fn parse_rfc3339(value: &str) -> Option<ZonedDateTime> {
+    let (datetime, offset) = parse_rfc3339_parts(value)?;
+    datetime.to_zoned_datetime(offset.to_time_zone()).ok()
+}
+
+pub(crate) fn parse_rfc3339_parts(value: &str) -> Option<(DateTime, Offset)> {
     // The temporal parser also accepts annotations and abbreviated ISO forms.
     // Keep the history format's complete date, clock and minute-precision offset.
     static RFC3339: LazyLock<Regex> = LazyLock::new(|| {
@@ -695,9 +700,7 @@ pub(crate) fn parse_rfc3339(value: &str) -> Option<ZonedDateTime> {
         Some(sign) => parse_minute_offset(sign.as_str(), &parts[4], &parts[5])?,
         None => Offset::UTC,
     };
-    date.to_datetime(time)
-        .to_zoned_datetime(offset.to_time_zone())
-        .ok()
+    Some((date.to_datetime(time), offset))
 }
 
 pub(crate) fn parse_minute_offset(sign: &str, hours: &str, minutes: &str) -> Option<Offset> {
@@ -712,11 +715,15 @@ pub(crate) fn parse_minute_offset(sign: &str, hours: &str, minutes: &str) -> Opt
 
 pub(crate) fn parse_naive_timestamp(value: &str) -> Option<DateTime> {
     let (date, rest) = parse_legacy_date_prefix(value)?;
+    Some(date.to_datetime(parse_legacy_clock(rest)?))
+}
+
+fn parse_legacy_clock(value: &str) -> Option<Time> {
     static CLOCK: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"\AT\s*([0-9]{1,2}):\s*([0-9]{1,2}):\s*([0-9]{1,2})(?:\.([0-9]+))?\z")
             .expect("static legacy clock pattern")
     });
-    let parts = CLOCK.captures(rest)?;
+    let parts = CLOCK.captures(value)?;
     let hour = parts[1].parse().ok()?;
     let minute = parts[2].parse().ok()?;
     // Jiff represents a leap second as second 59, as in its RFC 3339 parser.
@@ -729,7 +736,7 @@ pub(crate) fn parse_naive_timestamp(value: &str) -> Option<DateTime> {
         let digits = &digits[..digits.len().min(9)];
         Some(digits.parse::<i32>().ok()? * 10_i32.pow(9 - digits.len() as u32))
     })?;
-    Some(date.to_datetime(Time::new(hour, minute, second, nanos).ok()?))
+    Time::new(hour, minute, second, nanos).ok()
 }
 
 pub(crate) fn parse_naive_date(value: &str) -> Option<Date> {
@@ -737,7 +744,23 @@ pub(crate) fn parse_naive_date(value: &str) -> Option<Date> {
     rest.is_empty().then_some(date)
 }
 
+pub(crate) fn is_legacy_civil_timestamp(value: &str) -> bool {
+    let Some((year, month, day, rest)) = legacy_date_fields(value) else {
+        return false;
+    };
+    // Validate Chrono's wider year range without converting it to a Jiff
+    // timestamp. The Gregorian leap-year pattern repeats every 400 years.
+    (-262_143..=262_142).contains(&year)
+        && Date::new(year.rem_euclid(400) as i16, month, day).is_ok()
+        && (rest.is_empty() || parse_legacy_clock(rest).is_some())
+}
+
 fn parse_legacy_date_prefix(value: &str) -> Option<(Date, &str)> {
+    let (year, month, day, rest) = legacy_date_fields(value)?;
+    Some((Date::new(i16::try_from(year).ok()?, month, day).ok()?, rest))
+}
+
+fn legacy_date_fields(value: &str) -> Option<(i32, i8, i8, &str)> {
     // Chrono skipped Unicode whitespace before numeric fields and allowed
     // shorter fields. Only a signed year could exceed the usual field width.
     static DATE: LazyLock<Regex> = LazyLock::new(|| {
@@ -745,11 +768,10 @@ fn parse_legacy_date_prefix(value: &str) -> Option<(Date, &str)> {
             .expect("static legacy date pattern")
     });
     let parts = DATE.captures(value)?;
-    let year = parts[1].parse().ok()?;
-    let month = parts[2].parse().ok()?;
-    let day = parts[3].parse().ok()?;
     Some((
-        Date::new(year, month, day).ok()?,
+        parts[1].parse().ok()?,
+        parts[2].parse().ok()?,
+        parts[3].parse().ok()?,
         &value[parts.get(0)?.end()..],
     ))
 }

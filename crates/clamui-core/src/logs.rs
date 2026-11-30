@@ -1,14 +1,14 @@
 use crate::{
     common::{
-        format_rfc3339, local_now, local_time_zone, parse_naive_date, parse_naive_timestamp,
-        parse_rfc3339,
+        format_rfc3339, is_legacy_civil_timestamp, local_now, local_time_zone, parse_naive_date,
+        parse_naive_timestamp, parse_rfc3339, parse_rfc3339_parts,
     },
     AppResult, Context,
 };
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use jiff::{
-    civil::Date,
-    tz::{Disambiguation, TimeZone},
+    civil::{Date, DateTime},
+    tz::{AmbiguousOffset, TimeZone},
     SignedDuration, Span, Timestamp, ToSpan, ZonedDateTime,
 };
 use regex::Regex;
@@ -687,10 +687,16 @@ fn read_entry(path: &Path) -> AppResult<Value> {
 }
 
 fn read_entry_with_timestamp_source(path: &Path) -> AppResult<(Value, bool)> {
-    let parsed: Value =
-        serde_json::from_slice(&fs::read(path).map_err(|error| format!("reading log: {error}"))?)
-            .map_err(|error| format!("invalid log JSON: {error}"))?;
-    let object = parsed
+    sanitize_entry(&read_entry_json(path)?)
+}
+
+fn read_entry_json(path: &Path) -> AppResult<Value> {
+    serde_json::from_slice(&fs::read(path).map_err(|error| format!("reading log: {error}"))?)
+        .map_err(|error| format!("invalid log JSON: {error}"))
+}
+
+fn sanitize_entry(raw: &Value) -> AppResult<(Value, bool)> {
+    let object = raw
         .as_object()
         .ok_or_else(|| "log entry is not an object".to_owned())?;
     let id = object
@@ -756,10 +762,24 @@ fn migrate_logs(ctx: &Context, dir: &Path) -> AppResult<()> {
         );
     }
     for path in legacy_paths {
-        if let Ok(value) = read_entry(&path) {
-            let bytes = serde_json::to_vec_pretty(&value).map_err(|error| error.to_string())?;
-            crate::common::atomic_write(&path, &bytes, 0o600)?;
+        let Ok(raw) = read_entry_json(&path) else {
+            continue;
+        };
+        let Ok((mut value, generated_timestamp)) = sanitize_entry(&raw) else {
+            continue;
+        };
+        if generated_timestamp {
+            // Resolving a civil timestamp depends on the current time zone.
+            // Preserve recognized timestamp strings so a failed lookup does not
+            // permanently replace historical data with the current time.
+            if let Some(original) = raw["timestamp"].as_str().filter(|timestamp| {
+                is_legacy_civil_timestamp(timestamp) || parse_rfc3339_parts(timestamp).is_some()
+            }) {
+                value["timestamp"] = json!(original);
+            }
         }
+        let bytes = serde_json::to_vec_pretty(&value).map_err(|error| error.to_string())?;
+        crate::common::atomic_write(&path, &bytes, 0o600)?;
     }
     crate::common::atomic_write(
         &dir.join(LOG_PRIVACY_MARKER),
@@ -1799,11 +1819,38 @@ fn parse_time(value: &str, zone: &TimeZone) -> Option<ZonedDateTime> {
     if let Some(value) = parse_rfc3339(value) {
         return Some(value.with_time_zone(zone.clone()));
     }
-    let local = parse_naive_timestamp(value)
-        .or_else(|| parse_naive_date(value).map(|date| date.at(0, 0, 0, 0)))?;
-    zone.to_ambiguous_zoned_datetime(local)
-        .disambiguate(Disambiguation::Reject)
-        .ok()
+    let local = parse_legacy_local_time(value)?;
+    let offset = match zone.to_ambiguous_timestamp(local).offset() {
+        AmbiguousOffset::Gap { before, .. } => {
+            let instant = before.to_timestamp(local).ok()?;
+            let transition = zone
+                .preceding(instant.checked_add(1.nanosecond()).ok()?)
+                .next()?;
+            // Chrono accepts the first whole second of a gap with the old
+            // offset. Jiff keeps raw TZif transition times, including right/.
+            if instant.as_second() == transition.timestamp().as_second() {
+                return Some(instant.to_zoned_datetime(before.to_time_zone()));
+            }
+            return None;
+        }
+        AmbiguousOffset::Fold { .. } => return None,
+        AmbiguousOffset::Unambiguous { offset } => offset,
+    };
+    let instant = offset.to_timestamp(local).ok()?;
+    if let Some(transition) = zone.preceding(instant).next() {
+        let boundary = transition.timestamp();
+        let before = zone.to_offset(boundary.checked_sub(1.nanosecond()).ok()?);
+        // Chrono treats the final whole second of a fold as ambiguous too.
+        let change = i64::from(before.seconds()) - i64::from(offset.seconds());
+        if change > 0 && instant.as_second() == boundary.as_second() + change {
+            return None;
+        }
+    }
+    Some(instant.to_zoned_datetime(zone.clone()))
+}
+
+fn parse_legacy_local_time(value: &str) -> Option<DateTime> {
+    parse_naive_timestamp(value).or_else(|| parse_naive_date(value).map(|date| date.at(0, 0, 0, 0)))
 }
 
 fn now_iso() -> String {

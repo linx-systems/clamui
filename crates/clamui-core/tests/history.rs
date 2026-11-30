@@ -142,6 +142,16 @@ fn save_migrates_legacy_history_and_never_persists_private_values() {
 
 #[test]
 fn legacy_migration_preserves_chrono_numeric_timestamp_spellings() {
+    const CHILD: &str = "CLAMUI_NUMERIC_TIMESTAMPS_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        run_history_test_in_zone(
+            "legacy_migration_preserves_chrono_numeric_timestamp_spellings",
+            CHILD,
+            "UTC",
+        );
+        return;
+    }
+
     let (_temp, context) = context();
     let logs_dir = context.paths.data_dir.join("logs");
     fs::create_dir_all(&logs_dir).expect("legacy log directory");
@@ -158,7 +168,23 @@ fn legacy_migration_preserves_chrono_numeric_timestamp_spellings() {
         );
     }
 
+    let unrepresentable = ["+10000-02-29T00:00:00", "9999-12-31T23:59:59-01:00"];
+    for (index, timestamp) in unrepresentable.iter().enumerate() {
+        let id = format!("unrepresentable-{index}");
+        atomically_replace_json(
+            &logs_dir.join(format!("{id}.json")),
+            &history_entry(&id, timestamp, "scan", "legacy scan"),
+        );
+    }
+
     let entries = logs::dispatch(&context, "list", json!({"limit": 10})).expect("legacy list");
+    for (index, timestamp) in unrepresentable.iter().enumerate() {
+        let stored: Value = serde_json::from_slice(
+            &fs::read(logs_dir.join(format!("unrepresentable-{index}.json"))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(stored["timestamp"], *timestamp);
+    }
     for (index, timestamp) in timestamps.iter().enumerate() {
         let id = format!("legacy-{index}");
         let stored: Value =
@@ -173,45 +199,109 @@ fn legacy_migration_preserves_chrono_numeric_timestamp_spellings() {
     }
 }
 
-#[test]
-fn history_rejects_dst_gaps_and_folds_with_right_zoneinfo() {
-    const CHILD: &str = "CLAMUI_RIGHT_ZONEINFO_TEST";
-    if std::env::var_os(CHILD).is_none() {
-        if !Path::new("/usr/share/zoneinfo/right/Europe/Berlin").is_file() {
-            eprintln!("right/Europe/Berlin is unavailable");
-            return;
-        }
+fn run_history_test_in_zone(test: &str, child_flag: &str, zone: &str) {
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", test])
+        .env(child_flag, "1")
+        .env("TZ", zone)
+        .output()
+        .expect("run history test in child process");
+    assert!(
+        output.status.success(),
+        "TZ={zone}\n{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
 
-        let output = Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "history_rejects_dst_gaps_and_folds_with_right_zoneinfo",
-            ])
-            .env(CHILD, "1")
-            .env("TZ", "right/Europe/Berlin")
-            .output()
-            .expect("run history test under right/Europe/Berlin");
-        assert!(
-            output.status.success(),
-            "{}\n{}",
-            String::from_utf8_lossy(&output.stdout),
-            String::from_utf8_lossy(&output.stderr)
-        );
+#[test]
+fn history_migrates_dst_boundaries_like_chrono() {
+    const CHILD: &str = "CLAMUI_DST_BOUNDARIES_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        for zone in ["Europe/Berlin", "right/Europe/Berlin"] {
+            if Path::new("/usr/share/zoneinfo").join(zone).is_file() {
+                run_history_test_in_zone(
+                    "history_migrates_dst_boundaries_like_chrono",
+                    CHILD,
+                    zone,
+                );
+            } else {
+                eprintln!("{zone} zoneinfo is unavailable");
+            }
+        }
         return;
     }
 
     let (_temp, context) = context();
-    for (timestamp, accepted) in [
-        ("2024-03-31T02:30:00", false),
-        ("2024-10-27T02:30:00", false),
-        ("2024-10-27T03:30:00", true),
-    ] {
-        let entry = logs::save(
+    let logs_dir = context.paths.data_dir.join("logs");
+    fs::create_dir_all(&logs_dir).expect("legacy log directory");
+    // Chrono 0.4.45 compares whole seconds against the TZif transition times.
+    let right = std::env::var("TZ").unwrap().starts_with("right/");
+    let cases: &[(&str, bool)] = if right {
+        &[
+            ("2024-03-31T02:00:26", true),
+            ("2024-03-31T02:00:27", true),
+            ("2024-03-31T02:00:27.999", true),
+            ("2024-03-31T02:00:28", false),
+            ("2024-03-31T03:00:26", false),
+            ("2024-03-31T03:00:27", true),
+            ("2024-03-31T03:00:28", true),
+            ("2024-10-27T02:00:26", true),
+            ("2024-10-27T02:00:27", false),
+            ("2024-10-27T02:00:28", false),
+            ("2024-10-27T03:00:26", false),
+            ("2024-10-27T03:00:27", false),
+            ("2024-10-27T03:00:27.999", false),
+            ("2024-10-27T03:00:28", true),
+        ]
+    } else {
+        &[
+            ("2024-03-31T01:59:59", true),
+            ("2024-03-31T02:00:00", true),
+            ("2024-03-31T02:00:01", false),
+            ("2024-03-31T02:59:59", false),
+            ("2024-03-31T03:00:00", true),
+            ("2024-03-31T03:00:01", true),
+            ("2024-10-27T01:59:59", true),
+            ("2024-10-27T02:00:00", false),
+            ("2024-10-27T02:00:01", false),
+            ("2024-10-27T02:59:59", false),
+            ("2024-10-27T03:00:00", false),
+            ("2024-10-27T03:00:01", true),
+        ]
+    };
+
+    for (index, (timestamp, _)) in cases.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        atomically_replace_json(
+            &logs_dir.join(format!("{id}.json")),
+            &history_entry(&id, timestamp, "scan", "/private/target"),
+        );
+    }
+
+    let entries = logs::dispatch(&context, "list", json!({"limit": cases.len()}))
+        .expect("list migrated history");
+    for (index, &(timestamp, accepted)) in cases.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        let stored: Value =
+            serde_json::from_slice(&fs::read(logs_dir.join(format!("{id}.json"))).unwrap())
+                .unwrap();
+        assert_eq!(stored["timestamp"], timestamp);
+        assert!(!stored.to_string().contains("/private/target"));
+        let entry = entries
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["id"] == id)
+            .expect("migrated entry");
+        assert_eq!(entry["timestamp"] == timestamp, accepted, "{timestamp}");
+
+        let saved = logs::save(
             &context,
             json!({"type": "scan", "status": "success", "timestamp": timestamp}),
         )
         .expect("save scan history");
-        assert_eq!(entry["timestamp"] == timestamp, accepted, "{timestamp}");
+        assert_eq!(saved["timestamp"] == timestamp, accepted, "{timestamp}");
     }
 }
 
