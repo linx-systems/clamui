@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-27 10:13+0100\n"
+"POT-Creation-Date: 2026-11-30 18:25+0100\n"
 "PO-Revision-Date: 2026-07-22 21:29+0800\n"
 "Last-Translator: Markson Hosben <marksonhosben@proton.me>\n"
 "Language-Team: Chinese <>\n"
@@ -17,516 +17,516 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Generator: Lokalize 23.08.5\n"
 
-#: crates/clamui-core/src/audit.rs:350
+#: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
 msgstr "未安装 ClamAV"
 
-#: crates/clamui-core/src/audit.rs:352
+#: crates/clamui-core/src/audit.rs:357
 msgid "Install ClamAV to enable virus scanning"
 msgstr "安装 ClamAV 以启用病毒扫描"
 
-#: crates/clamui-core/src/audit.rs:370
+#: crates/clamui-core/src/audit.rs:375
 msgid "Installed: {version}"
 msgstr "已安装：{version}"
 
-#: crates/clamui-core/src/audit.rs:382
+#: crates/clamui-core/src/audit.rs:387
 msgid "Up to date ({days} day old, built {date})"
 msgid_plural "Up to date ({days} days old, built {date})"
 msgstr[0] "已是最新（构建于 {date}，距今 {days} 天）"
 
-#: crates/clamui-core/src/audit.rs:400 crates/clamui-core/src/audit.rs:420
+#: crates/clamui-core/src/audit.rs:405 crates/clamui-core/src/audit.rs:425
 msgid "Database is {days} day old (built {date})"
 msgid_plural "Database is {days} days old (built {date})"
 msgstr[0] "病毒库构建于 {date}（距今 {days} 天）"
 
-#: crates/clamui-core/src/audit.rs:408
+#: crates/clamui-core/src/audit.rs:413
 msgid "Update virus database to ensure protection"
 msgstr "更新病毒库以确保防护"
 
-#: crates/clamui-core/src/audit.rs:428
+#: crates/clamui-core/src/audit.rs:433
 msgid "Database is critically outdated. Update immediately."
 msgstr "病毒库已严重过期，请立即更新。"
 
-#: crates/clamui-core/src/audit.rs:449
+#: crates/clamui-core/src/audit.rs:454
 msgid "Database files exist but age could not be determined"
 msgstr "病毒库文件存在，但无法确定其生成时间"
 
-#: crates/clamui-core/src/audit.rs:451
+#: crates/clamui-core/src/audit.rs:456
 msgid "No virus database found"
 msgstr "未找到病毒库"
 
-#: crates/clamui-core/src/audit.rs:455
+#: crates/clamui-core/src/audit.rs:460
 msgid "Download virus database"
 msgstr "下载病毒库"
 
-#: crates/clamui-core/src/audit.rs:473
+#: crates/clamui-core/src/audit.rs:478
 msgid "Service {name} is running"
 msgstr "服务 {name} 正在运行"
 
-#: crates/clamui-core/src/audit.rs:485
+#: crates/clamui-core/src/audit.rs:490
 msgid "Daemon is responding"
 msgstr "守护进程响应正常"
 
-#: crates/clamui-core/src/audit.rs:493
+#: crates/clamui-core/src/audit.rs:498
 msgid "ClamAV daemon is not running"
 msgstr "ClamAV 守护进程未运行"
 
-#: crates/clamui-core/src/audit.rs:495
+#: crates/clamui-core/src/audit.rs:500
 msgid "Start the daemon for faster scanning"
 msgstr "启动守护进程以加快扫描速度"
 
-#: crates/clamui-core/src/audit.rs:512
+#: crates/clamui-core/src/audit.rs:517
 msgid "Freshclam service is active"
 msgstr "Freshclam 服务正在运行"
 
-#: crates/clamui-core/src/audit.rs:520
+#: crates/clamui-core/src/audit.rs:525
 msgid "Freshclam automatic update service is not running"
 msgstr "Freshclam 自动更新服务未运行"
 
-#: crates/clamui-core/src/audit.rs:522
+#: crates/clamui-core/src/audit.rs:527
 msgid "Enable automatic database updates"
 msgstr "启用病毒库自动更新"
 
-#: crates/clamui-core/src/audit.rs:546
+#: crates/clamui-core/src/audit.rs:551
 msgid "Scheduled scans are enabled"
 msgstr "已启用定时扫描"
 
-#: crates/clamui-core/src/audit.rs:554
+#: crates/clamui-core/src/audit.rs:559
 msgid "Scheduled scans are not enabled"
 msgstr "尚未启用定时扫描"
 
-#: crates/clamui-core/src/audit.rs:556
+#: crates/clamui-core/src/audit.rs:561
 msgid "Enable scheduled scans in Preferences → Schedule"
 msgstr "请在“首选项 → 计划”中启用定时扫描"
 
-#: crates/clamui-core/src/audit.rs:564
+#: crates/clamui-core/src/audit.rs:569
 msgid "No scheduling backend is available on this system"
 msgstr "此系统上没有可用的计划调度服务"
 
-#: crates/clamui-core/src/audit.rs:566
+#: crates/clamui-core/src/audit.rs:571
 msgid "Scheduled scans require a systemd user session or cron"
 msgstr "定时扫描需要 systemd 用户会话或 cron"
 
-#: crates/clamui-core/src/audit.rs:752
+#: crates/clamui-core/src/audit.rs:774
 msgid "Open Ports"
 msgstr "开放端口"
 
-#: crates/clamui-core/src/audit.rs:758
+#: crates/clamui-core/src/audit.rs:780
 msgid "{count} port listening, risky ports: {ports}"
 msgid_plural "{count} ports listening, risky ports: {ports}"
 msgstr[0] "{count} 个端口正在监听，风险端口：{ports}"
 
-#: crates/clamui-core/src/audit.rs:769
+#: crates/clamui-core/src/audit.rs:791
 msgid "Review if these services need to be exposed"
 msgstr "确认这些服务是否需要对外开放"
 
-#: crates/clamui-core/src/audit.rs:776
+#: crates/clamui-core/src/audit.rs:798
 msgid "{count} port listening"
 msgid_plural "{count} ports listening"
 msgstr[0] "{count} 个端口正在监听"
 
-#: crates/clamui-core/src/audit.rs:784
+#: crates/clamui-core/src/audit.rs:806
 msgid "Review open ports and close unnecessary services"
 msgstr "检查开放端口并关闭不必要的服务"
 
-#: crates/clamui-core/src/audit.rs:794 crates/clamui-core/src/network.rs:220
+#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:305
 msgid "Some network socket rows could not be read."
 msgstr "部分网络套接字记录无法读取。"
 
-#: crates/clamui-core/src/audit.rs:801
+#: crates/clamui-core/src/audit.rs:823
 msgid "No open ports detected"
 msgstr "未检测到开放端口"
 
-#: crates/clamui-core/src/audit.rs:851
+#: crates/clamui-core/src/audit.rs:873
 msgid "AppArmor is enabled"
 msgstr "AppArmor 已启用"
 
-#: crates/clamui-core/src/audit.rs:861
+#: crates/clamui-core/src/audit.rs:883
 msgid "AppArmor is not in use because SELinux is active"
 msgstr "由于 SELinux 已启用，AppArmor 未被使用"
 
-#: crates/clamui-core/src/audit.rs:869
+#: crates/clamui-core/src/audit.rs:891
 msgid "AppArmor module is loaded but not enabled"
 msgstr "AppArmor 模块已加载但未启用"
 
-#: crates/clamui-core/src/audit.rs:871
+#: crates/clamui-core/src/audit.rs:893
 msgid "Enable AppArmor for application sandboxing"
 msgstr "启用 AppArmor 以实现应用程序沙箱隔离"
 
-#: crates/clamui-core/src/audit.rs:883
+#: crates/clamui-core/src/audit.rs:905
 msgid "SELinux is enforcing"
 msgstr "SELinux 处于强制模式"
 
-#: crates/clamui-core/src/audit.rs:891
+#: crates/clamui-core/src/audit.rs:913
 msgid "SELinux is in permissive mode"
 msgstr "SELinux 处于宽容模式"
 
-#: crates/clamui-core/src/audit.rs:893
+#: crates/clamui-core/src/audit.rs:915
 msgid "Consider switching to enforcing mode for stronger protection"
 msgstr "建议切换到强制模式以增强防护"
 
-#: crates/clamui-core/src/audit.rs:906
+#: crates/clamui-core/src/audit.rs:928
 msgid "SELinux is not in use because AppArmor is active"
 msgstr "由于 AppArmor 已启用，SELinux 未被使用"
 
-#: crates/clamui-core/src/audit.rs:914
+#: crates/clamui-core/src/audit.rs:936
 msgid "SELinux is disabled"
 msgstr "SELinux 已禁用"
 
-#: crates/clamui-core/src/audit.rs:916
+#: crates/clamui-core/src/audit.rs:938
 msgid "Enable SELinux for mandatory access control"
 msgstr "启用 SELinux 以实施强制访问控制"
 
-#: crates/clamui-core/src/audit.rs:931
+#: crates/clamui-core/src/audit.rs:953
 msgid "No mandatory access control framework detected"
 msgstr "未检测到强制访问控制框架"
 
-#: crates/clamui-core/src/audit.rs:933
+#: crates/clamui-core/src/audit.rs:955
 msgid "Consider enabling AppArmor or SELinux"
 msgstr "建议启用 AppArmor 或 SELinux"
 
-#: crates/clamui-core/src/audit.rs:959
+#: crates/clamui-core/src/audit.rs:981
 msgid "Automatic security updates are enabled"
 msgstr "已启用自动安全更新"
 
-#: crates/clamui-core/src/audit.rs:970
+#: crates/clamui-core/src/audit.rs:992
 msgid "Unattended upgrades is installed but disabled"
 msgstr "Unattended upgrades 已安装但已禁用"
 
-#: crates/clamui-core/src/audit.rs:972
+#: crates/clamui-core/src/audit.rs:994
 msgid "Enable automatic security updates"
 msgstr "启用自动安全更新"
 
-#: crates/clamui-core/src/audit.rs:986
+#: crates/clamui-core/src/audit.rs:1008
 msgid "DNF automatic updates are enabled"
 msgstr "已启用 DNF 自动更新"
 
-#: crates/clamui-core/src/audit.rs:997
+#: crates/clamui-core/src/audit.rs:1019
 msgid "DNF automatic is installed but timer is not active"
 msgstr "DNF automatic 已安装，但定时器未激活"
 
-#: crates/clamui-core/src/audit.rs:999 crates/clamui-core/src/audit.rs:1027
+#: crates/clamui-core/src/audit.rs:1021 crates/clamui-core/src/audit.rs:1049
 msgid "Enable automatic updates"
 msgstr "启用自动更新"
 
-#: crates/clamui-core/src/audit.rs:1014
+#: crates/clamui-core/src/audit.rs:1036
 msgid "os-update automatic updates are enabled"
 msgstr "os-update 自动更新已启用"
 
-#: crates/clamui-core/src/audit.rs:1025
+#: crates/clamui-core/src/audit.rs:1047
 msgid "os-update is installed but timer is not active"
 msgstr "os-update 已安装，但定时器未启用"
 
-#: crates/clamui-core/src/audit.rs:1040
+#: crates/clamui-core/src/audit.rs:1062
 msgid "Could not determine automatic update status"
 msgstr "无法确定自动更新状态"
 
-#: crates/clamui-core/src/audit.rs:1042
+#: crates/clamui-core/src/audit.rs:1064
 msgid "Configure automatic security updates"
 msgstr "配置自动安全更新"
 
-#: crates/clamui-core/src/audit.rs:1061
+#: crates/clamui-core/src/audit.rs:1083
 msgid "System reboot required to apply updates"
 msgstr "需要重启系统以应用更新"
 
-#: crates/clamui-core/src/audit.rs:1063
+#: crates/clamui-core/src/audit.rs:1085
 msgid "Reboot the system to apply pending security updates"
 msgstr "重启系统以应用待处理的安全更新"
 
-#: crates/clamui-core/src/audit.rs:1109
+#: crates/clamui-core/src/audit.rs:1131
 msgid "{name} is installed but not running"
 msgstr "{name} 已安装但未运行"
 
-#: crates/clamui-core/src/audit.rs:1128
+#: crates/clamui-core/src/audit.rs:1150
 msgid "No intrusion detection system found"
 msgstr "未找到入侵检测系统"
 
-#: crates/clamui-core/src/audit.rs:1130
+#: crates/clamui-core/src/audit.rs:1152
 msgid "Install fail2ban or CrowdSec to protect against attacks"
 msgstr "安装 fail2ban 或 CrowdSec 以抵御攻击"
 
-#: crates/clamui-core/src/audit.rs:1157
+#: crates/clamui-core/src/audit.rs:1179
 msgid "SSH server is not running (no remote attack surface)"
 msgstr "SSH 服务器未运行（无远程攻击面）"
 
-#: crates/clamui-core/src/audit.rs:1168
+#: crates/clamui-core/src/audit.rs:1190
 msgid "SSH server is running"
 msgstr "SSH 服务器正在运行"
 
-#: crates/clamui-core/src/audit.rs:1178
+#: crates/clamui-core/src/audit.rs:1200
 msgid "Could not read SSH configuration"
 msgstr "无法读取 SSH 配置"
 
-#: crates/clamui-core/src/audit.rs:1197
+#: crates/clamui-core/src/audit.rs:1219
 msgid "Root login: {value}"
 msgstr "root 登录：{value}"
 
-#: crates/clamui-core/src/audit.rs:1205
+#: crates/clamui-core/src/audit.rs:1227
 msgid "Root login is allowed ({value})"
 msgstr "允许 root 登录（{value}）"
 
-#: crates/clamui-core/src/audit.rs:1211
+#: crates/clamui-core/src/audit.rs:1233
 msgid "Disable root SSH login for security"
 msgstr "禁用 root 用户的 SSH 登录以提高安全性"
 
-#: crates/clamui-core/src/audit.rs:1226
+#: crates/clamui-core/src/audit.rs:1248
 msgid "Password authentication is disabled (key-only)"
 msgstr "已禁用密码认证（仅允许密钥认证）"
 
-#: crates/clamui-core/src/audit.rs:1234
+#: crates/clamui-core/src/audit.rs:1256
 msgid "Password authentication is enabled"
 msgstr "已启用密码认证"
 
-#: crates/clamui-core/src/audit.rs:1236
+#: crates/clamui-core/src/audit.rs:1258
 msgid "Consider disabling password auth in favor of SSH keys"
 msgstr "建议禁用密码认证，改用 SSH 密钥"
 
-#: crates/clamui-core/src/audit.rs:1254
+#: crates/clamui-core/src/audit.rs:1276
 msgid "X11 forwarding is disabled"
 msgstr "已禁用 X11 转发"
 
-#: crates/clamui-core/src/audit.rs:1262
+#: crates/clamui-core/src/audit.rs:1284
 msgid "X11 forwarding is enabled"
 msgstr "已启用 X11 转发"
 
-#: crates/clamui-core/src/audit.rs:1264
+#: crates/clamui-core/src/audit.rs:1286
 msgid "Disable X11 forwarding to reduce attack surface"
 msgstr "禁用 X11 转发以缩小攻击面"
 
-#: crates/clamui-core/src/audit.rs:1324
+#: crates/clamui-core/src/audit.rs:1346
 msgid "Application firewalls"
 msgstr "应用程序防火墙"
 
-#: crates/clamui-core/src/audit.rs:1347
+#: crates/clamui-core/src/audit.rs:1369
 msgid "Portmaster is running and protecting connections"
 msgstr "Portmaster 正在运行并保护网络连接"
 
-#: crates/clamui-core/src/audit.rs:1370
+#: crates/clamui-core/src/audit.rs:1392
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr "在 Portmaster 中授权 ClamUI，以查看各模块的运行状况"
 
-#: crates/clamui-core/src/audit.rs:1373
+#: crates/clamui-core/src/audit.rs:1395
 msgid "Authorize"
 msgstr "授权"
 
-#: crates/clamui-core/src/audit.rs:1384
+#: crates/clamui-core/src/audit.rs:1406
 msgid "Portmaster is installed but not running"
 msgstr "Portmaster 已安装但未运行"
 
-#: crates/clamui-core/src/audit.rs:1386
+#: crates/clamui-core/src/audit.rs:1408
 msgid "Start the Portmaster service to enable network protection"
 msgstr "启动 Portmaster 服务以启用网络保护"
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1400
+#: crates/clamui-core/src/audit.rs:1422
 msgid "Not detected — optional network monitor and application firewall"
 msgstr "未检测到 — 可选的网络监控工具和应用程序防火墙"
 
-#: crates/clamui-core/src/audit.rs:1416
+#: crates/clamui-core/src/audit.rs:1438
 msgid "Could not probe Portmaster: {error}"
 msgstr "无法探测 Portmaster：{error}"
 
-#: crates/clamui-core/src/audit.rs:1466
+#: crates/clamui-core/src/audit.rs:1488
 msgid "{name} is not installed"
 msgstr "未安装 {name}"
 
-#: crates/clamui-core/src/audit.rs:1473
+#: crates/clamui-core/src/audit.rs:1495
 msgid "Install {name} for comprehensive security auditing"
 msgstr "安装 {name} 以进行全面的安全审计"
 
-#: crates/clamui-core/src/audit.rs:1479
+#: crates/clamui-core/src/audit.rs:1501
 msgid "Install chkrootkit for rootkit detection"
 msgstr "安装 chkrootkit 以检测 rootkit"
 
-#: crates/clamui-core/src/audit.rs:1499
+#: crates/clamui-core/src/audit.rs:1521
 msgid "Authentication was cancelled"
 msgstr "身份验证已取消"
 
-#: crates/clamui-core/src/audit.rs:1507
+#: crates/clamui-core/src/audit.rs:1529
 msgid "Lynis audit timed out after 5 minutes"
 msgstr "Lynis 审计在 5 分钟后超时"
 
-#: crates/clamui-core/src/audit.rs:1509
+#: crates/clamui-core/src/audit.rs:1531
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr "rootkit 扫描在 5 分钟后超时"
 
-#: crates/clamui-core/src/audit.rs:1528 crates/clamui-core/src/audit.rs:1574
+#: crates/clamui-core/src/audit.rs:1550 crates/clamui-core/src/audit.rs:1596
 msgid "Failed to run Lynis: {error}"
 msgstr "运行 Lynis 失败：{error}"
 
-#: crates/clamui-core/src/audit.rs:1534
+#: crates/clamui-core/src/audit.rs:1556
 msgid "Failed to run chkrootkit: {error}"
 msgstr "运行 chkrootkit 失败：{error}"
 
-#: crates/clamui-core/src/audit.rs:1603
+#: crates/clamui-core/src/audit.rs:1625
 msgid "Score: {score}/100"
 msgstr "得分：{score}/100"
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1606
+#: crates/clamui-core/src/audit.rs:1628
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr "运行 'sudo lynis audit system' 以获取详细建议"
 
-#: crates/clamui-core/src/audit.rs:1623
+#: crates/clamui-core/src/audit.rs:1645
 msgid "Audit completed (exit code {code})"
 msgstr "审计已完成（退出码 {code}）"
 
-#: crates/clamui-core/src/audit.rs:1661 crates/clamui-core/src/audit.rs:1675
+#: crates/clamui-core/src/audit.rs:1683 crates/clamui-core/src/audit.rs:1697
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr "无法完成 rootkit 扫描（退出码 {code}）"
 
-#: crates/clamui-core/src/audit.rs:1712
+#: crates/clamui-core/src/audit.rs:1734
 msgid "No rootkits detected"
 msgstr "未检测到 rootkit"
 
-#: crates/clamui-core/src/audit.rs:1724
+#: crates/clamui-core/src/audit.rs:1746
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] "检测到 {count} 个疑似 rootkit"
 
-#: crates/clamui-core/src/audit.rs:1732
+#: crates/clamui-core/src/audit.rs:1754
 msgid "Investigate the detected threats immediately"
 msgstr "请立即调查检测到的威胁"
 
-#: crates/clamui-core/src/audit/firewall.rs:88
+#: crates/clamui-core/src/audit/firewall.rs:89
 msgid "Firewall manager overlap"
 msgstr "防火墙管理器并存"
 
-#: crates/clamui-core/src/audit/firewall.rs:89
+#: crates/clamui-core/src/audit/firewall.rs:90
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
 msgstr ""
 "UFW 已启用，同时 Firewalld 持有其 D-Bus 名称；未评估两者规则之间的相互影响。"
 
-#: crates/clamui-core/src/audit/firewall.rs:207
+#: crates/clamui-core/src/audit/firewall.rs:116
 msgid "UFW was not found at a trusted system path."
 msgstr "未在可信的系统路径中找到 UFW。"
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:210
-#: crates/clamui-core/src/audit/firewall.rs:244
+#: crates/clamui-core/src/audit/firewall.rs:119
+#: crates/clamui-core/src/audit/firewall.rs:153
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
 msgstr "检查 UFW 状态所需的管理员授权被拒绝或不可用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:232
+#: crates/clamui-core/src/audit/firewall.rs:141
 msgid "The UFW status check timed out."
 msgstr "检查 UFW 状态超时。"
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:235
-#: crates/clamui-core/src/audit/firewall.rs:265
+#: crates/clamui-core/src/audit/firewall.rs:144
+#: crates/clamui-core/src/audit/firewall.rs:174
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr "检查 UFW 状态返回了不完整或无效的输出。"
 
-#: crates/clamui-core/src/audit/firewall.rs:253
+#: crates/clamui-core/src/audit/firewall.rs:162
 msgid "The UFW status check failed."
 msgstr "检查 UFW 状态失败。"
 
-#: crates/clamui-core/src/audit/firewall.rs:382
+#: crates/clamui-core/src/audit/firewall.rs:291
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
 msgstr "UFW 已启用；默认入站策略为丢弃。列出的规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:389
+#: crates/clamui-core/src/audit/firewall.rs:298
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
 msgstr "UFW 已启用；默认入站策略为拒绝。列出的规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:396
+#: crates/clamui-core/src/audit/firewall.rs:305
 msgid "UFW is active; the default incoming policy is deny."
 msgstr "UFW 已启用；默认入站策略为丢弃。"
 
-#: crates/clamui-core/src/audit/firewall.rs:400
+#: crates/clamui-core/src/audit/firewall.rs:309
 msgid "UFW is active; the default incoming policy is reject."
 msgstr "UFW 已启用；默认入站策略为拒绝。"
 
-#: crates/clamui-core/src/audit/firewall.rs:404
+#: crates/clamui-core/src/audit/firewall.rs:313
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr "UFW 已启用，但默认入站策略允许流量通过。"
 
-#: crates/clamui-core/src/audit/firewall.rs:411
+#: crates/clamui-core/src/audit/firewall.rs:320
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr "UFW 已启用，但无法验证其默认入站策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:415
+#: crates/clamui-core/src/audit/firewall.rs:324
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
 msgstr "UFW 未启用，但另一个防火墙管理程序处于活动状态并正在保护系统。"
 
-#: crates/clamui-core/src/audit/firewall.rs:419
+#: crates/clamui-core/src/audit/firewall.rs:328
 msgid "UFW reports inactive."
 msgstr "UFW 报告状态为未启用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:420
+#: crates/clamui-core/src/audit/firewall.rs:329
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
 msgstr "UFW 服务已启用，但在没有管理员权限的情况下无法验证其默认防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:424
+#: crates/clamui-core/src/audit/firewall.rs:333
 msgid "UFW status could not be inspected safely."
 msgstr "无法安全地检查 UFW 状态。"
 
-#: crates/clamui-core/src/audit/firewall.rs:436
+#: crates/clamui-core/src/audit/firewall.rs:345
 msgid "UFW Firewall"
 msgstr "UFW 防火墙"
 
-#: crates/clamui-core/src/audit/firewall.rs:441
+#: crates/clamui-core/src/audit/firewall.rs:350
 msgid "Check UFW with administrator access"
 msgstr "使用管理员权限检查 UFW"
 
-#: crates/clamui-core/src/audit/firewall.rs:443
+#: crates/clamui-core/src/audit/firewall.rs:352
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
 msgstr "读取 UFW 状态可能需要管理员权限。此检查不会更改防火墙设置。"
 
-#: crates/clamui-core/src/audit/firewall.rs:481
+#: crates/clamui-core/src/audit/firewall.rs:390
 msgid "Firewalld"
 msgstr "Firewalld"
 
-#: crates/clamui-core/src/audit/firewall.rs:483
+#: crates/clamui-core/src/audit/firewall.rs:392
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
 msgstr "Firewalld 持有其 D-Bus 名称；未查询其就绪状态和防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:487
+#: crates/clamui-core/src/audit/firewall.rs:396
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
 msgstr "未检测到 Firewalld 的 D-Bus 名称所有者；不能据此判定内核的防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:491
+#: crates/clamui-core/src/audit/firewall.rs:400
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
 msgstr ""
 "无法确认 Firewalld 是否持有其 D-Bus 名称；未查询其就绪状态和防火墙策略。"
 
-#: crates/clamui-core/src/audit/firewall.rs:506
+#: crates/clamui-core/src/audit/firewall.rs:415
 msgid "firewall-cmd"
 msgstr "firewall-cmd"
 
-#: crates/clamui-core/src/audit/firewall.rs:512
+#: crates/clamui-core/src/audit/firewall.rs:421
 msgid "firewall-cmd is installed; it was not executed."
 msgstr "firewall-cmd 已安装；未执行该命令。"
 
-#: crates/clamui-core/src/audit/firewall.rs:519
+#: crates/clamui-core/src/audit/firewall.rs:428
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr "在不执行 firewall-cmd 的前提下，未能确认其是否已安装。"
 
-#: crates/clamui-core/src/audit/firewall.rs:657
+#: crates/clamui-core/src/audit/firewall.rs:566
 msgid "nftables (native rules)"
 msgstr "nftables（原生规则）"
 
-#: crates/clamui-core/src/audit/firewall.rs:659
+#: crates/clamui-core/src/audit/firewall.rs:568
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
@@ -534,127 +534,127 @@ msgstr ""
 "nftables 对 IPv4 和 IPv6 均采用限制性的默认入站策略；个别规则可能会例外放行部"
 "分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:663
+#: crates/clamui-core/src/audit/firewall.rs:572
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
 msgstr "nftables 报告其默认入站策略为宽松策略；其余部分的策略覆盖可能不完整"
 
-#: crates/clamui-core/src/audit/firewall.rs:667
+#: crates/clamui-core/src/audit/firewall.rs:576
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr "无法验证 nftables 的入站策略是否同时覆盖 IPv4 和 IPv6"
 
-#: crates/clamui-core/src/audit/firewall.rs:727
+#: crates/clamui-core/src/audit/firewall.rs:636
 msgid "iptables (IPv4)"
 msgstr "iptables（IPv4）"
 
-#: crates/clamui-core/src/audit/firewall.rs:729
+#: crates/clamui-core/src/audit/firewall.rs:638
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 "iptables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:733
+#: crates/clamui-core/src/audit/firewall.rs:642
 msgid "iptables has a permissive INPUT default policy"
 msgstr "iptables 的 INPUT 默认策略为宽松策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:734
+#: crates/clamui-core/src/audit/firewall.rs:643
 msgid "iptables INPUT policy could not be verified"
 msgstr "无法验证 iptables 的 INPUT 策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:740
+#: crates/clamui-core/src/audit/firewall.rs:649
 msgid "iptables (IPv6)"
 msgstr "iptables（IPv6）"
 
-#: crates/clamui-core/src/audit/firewall.rs:742
+#: crates/clamui-core/src/audit/firewall.rs:651
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 "ip6tables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
 
-#: crates/clamui-core/src/audit/firewall.rs:746
+#: crates/clamui-core/src/audit/firewall.rs:655
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr "ip6tables 的 INPUT 默认策略为宽松策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:747
+#: crates/clamui-core/src/audit/firewall.rs:656
 msgid "ip6tables INPUT policy could not be verified"
 msgstr "无法验证 ip6tables 的 INPUT 策略"
 
-#: crates/clamui-core/src/audit/firewall.rs:791
+#: crates/clamui-core/src/audit/firewall.rs:700
 msgid "Firewall"
 msgstr "防火墙"
 
-#: crates/clamui-core/src/audit/firewall.rs:794
+#: crates/clamui-core/src/audit/firewall.rs:703
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
 msgstr "UFW 和 Firewalld 同时处于活动状态；请确认应由哪一个来控制防火墙规则。"
 
-#: crates/clamui-core/src/audit/firewall.rs:799
+#: crates/clamui-core/src/audit/firewall.rs:708
 msgid "Firewalld is active and managing the firewall."
 msgstr "Firewalld 处于活动状态，正在管理防火墙。"
 
-#: crates/clamui-core/src/audit/firewall.rs:804
+#: crates/clamui-core/src/audit/firewall.rs:713
 msgid "No active firewall manager was detected."
 msgstr "未检测到任何处于活动状态的防火墙管理程序。"
 
-#: crates/clamui-core/src/audit/firewall.rs:808
+#: crates/clamui-core/src/audit/firewall.rs:717
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr "请启用 UFW 或 Firewalld 以保护系统。"
 
-#: crates/clamui-core/src/audit/firewall.rs:811
+#: crates/clamui-core/src/audit/firewall.rs:720
 msgid "The active firewall manager could not be verified."
 msgstr "无法验证当前活动的防火墙管理程序。"
 
-#: crates/clamui-core/src/audit/firewall.rs:827
+#: crates/clamui-core/src/audit/firewall.rs:736
 msgid "Gufw"
 msgstr "Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:833
+#: crates/clamui-core/src/audit/firewall.rs:742
 msgid "Gufw is available."
 msgstr "Gufw 可用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:836
+#: crates/clamui-core/src/audit/firewall.rs:745
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
 msgstr "未能确认 Gufw 是否可用；此项可选的软件盘点不会影响防火墙策略分析。"
 
-#: crates/clamui-core/src/audit/firewall.rs:844
+#: crates/clamui-core/src/audit/firewall.rs:753
 msgid "Open Gufw"
 msgstr "打开 Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:850
+#: crates/clamui-core/src/audit/firewall.rs:759
 msgid "Firewall Config"
 msgstr "防火墙配置"
 
-#: crates/clamui-core/src/audit/firewall.rs:856
+#: crates/clamui-core/src/audit/firewall.rs:765
 msgid "Firewall Config is available."
 msgstr "Firewall Config 可用。"
 
-#: crates/clamui-core/src/audit/firewall.rs:859
+#: crates/clamui-core/src/audit/firewall.rs:768
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
 msgstr ""
 "未确认 Firewall Config 是否可用；此项可选的组件检查不影响防火墙策略分析。"
 
-#: crates/clamui-core/src/audit/firewall.rs:867
+#: crates/clamui-core/src/audit/firewall.rs:776
 msgid "Open Firewall Config"
 msgstr "打开 Firewall Config"
 
-#: crates/clamui-core/src/audit/firewall.rs:905
+#: crates/clamui-core/src/audit/firewall.rs:814
 msgid "Plasma Firewall"
 msgstr "Plasma Firewall"
 
-#: crates/clamui-core/src/audit/firewall.rs:911
+#: crates/clamui-core/src/audit/firewall.rs:820
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr "已安装 Plasma Firewall；它用于管理现有的防火墙后端。"
 
-#: crates/clamui-core/src/audit/firewall.rs:921
+#: crates/clamui-core/src/audit/firewall.rs:830
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr "未确认 Plasma Firewall 是否可用；它只是一个管理模块。"
 
@@ -732,39 +732,39 @@ msgstr "OpenSnitch 图形界面不可用。"
 msgid "Could not launch OpenSnitch graphical interface: {error}"
 msgstr "无法启动 OpenSnitch 图形界面：{error}"
 
-#: crates/clamui-core/src/cli.rs:56 crates/clamui-core/src/cli.rs:250
-#: crates/clamui-core/src/cli.rs:418 crates/clamui-core/src/cli.rs:427
-#: crates/clamui-core/src/cli.rs:459 crates/clamui-core/src/cli.rs:499
-#: crates/clamui-core/src/cli.rs:1188 crates/clamui-core/src/cli.rs:1214
-#: crates/clamui-core/src/cli.rs:1745 crates/clamui-core/src/cli.rs:1750
+#: crates/clamui-core/src/cli.rs:57 crates/clamui-core/src/cli.rs:266
+#: crates/clamui-core/src/cli.rs:434 crates/clamui-core/src/cli.rs:443
+#: crates/clamui-core/src/cli.rs:475 crates/clamui-core/src/cli.rs:515
+#: crates/clamui-core/src/cli.rs:1204 crates/clamui-core/src/cli.rs:1230
+#: crates/clamui-core/src/cli.rs:1761 crates/clamui-core/src/cli.rs:1766
 msgid "error"
 msgstr "错误"
 
-#: crates/clamui-core/src/cli.rs:57
+#: crates/clamui-core/src/cli.rs:58
 msgid "Unknown command: {command}"
 msgstr "未知命令：{command}"
 
 #. Translators: The em dash separates the application name from its description.
-#: crates/clamui-core/src/cli.rs:140
+#: crates/clamui-core/src/cli.rs:141
 msgid "ClamUI — ClamAV antivirus management\n"
 msgstr "ClamUI — ClamAV 防病毒管理\n"
 
-#: crates/clamui-core/src/cli.rs:146
+#: crates/clamui-core/src/cli.rs:147
 msgid "Usage:"
 msgstr "用法："
 
 #. Translators: Keep `clamui` unchanged; it is the command name.
-#: crates/clamui-core/src/cli.rs:149
+#: crates/clamui-core/src/cli.rs:150
 msgid "  clamui                   Launch the graphical interface"
 msgstr "  clamui                   启动图形界面"
 
 #. Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are command syntax.
-#: crates/clamui-core/src/cli.rs:157
+#: crates/clamui-core/src/cli.rs:158
 msgid "  clamui <command> [args]   Run a CLI command\n"
 msgstr "  clamui <command> [args]   运行 CLI 命令\n"
 
 #. Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
-#: crates/clamui-core/src/cli.rs:169
+#: crates/clamui-core/src/cli.rs:166
 msgid ""
 "  clamui --open <path>...  Open paths in the graphical interface\n"
 "  clamui -- <path>...      Same as --open\n"
@@ -772,15 +772,18 @@ msgstr ""
 "  clamui --open <path>...  在图形界面中打开路径\n"
 "  clamui -- <path>...      与 --open 相同\n"
 
-#: crates/clamui-core/src/cli.rs:176
-msgid "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow."
-msgstr "仅当后面没有其他参数时，当前目录中已存在的同名文件或目录才优先于子命令。"
+#: crates/clamui-core/src/cli.rs:174
+msgid ""
+"An existing file or directory in the current directory takes precedence over "
+"a subcommand of the same name only when no other arguments follow."
+msgstr ""
+"仅当后面没有其他参数时，当前目录中已存在的同名文件或目录才优先于子命令。"
 
-#: crates/clamui-core/src/cli.rs:163
+#: crates/clamui-core/src/cli.rs:179
 msgid "Commands:"
 msgstr "命令："
 
-#: crates/clamui-core/src/cli.rs:167
+#: crates/clamui-core/src/cli.rs:183
 msgid ""
 "\n"
 "Global options:"
@@ -789,89 +792,89 @@ msgstr ""
 "全局选项："
 
 #. Translators: Keep `--json` and `JSON` unchanged; they are a CLI flag and data format.
-#: crates/clamui-core/src/cli.rs:170
+#: crates/clamui-core/src/cli.rs:186
 msgid "  --json                   Machine-readable JSON output"
 msgstr "  --json                   输出机器可读的 JSON"
 
 #. Translators: Keep `-v` and `--verbose` unchanged; they are CLI flags.
-#: crates/clamui-core/src/cli.rs:178
+#: crates/clamui-core/src/cli.rs:194
 msgid "  -v, --verbose            Verbose output"
 msgstr "  -v, --verbose            详细输出"
 
 #. Translators: Keep `-h` and `--help` unchanged; they are CLI flags.
-#: crates/clamui-core/src/cli.rs:186
+#: crates/clamui-core/src/cli.rs:202
 msgid "  -h, --help               Show help for any command\n"
 msgstr "  -h, --help               显示任意命令的帮助\n"
 
 #. Translators: Keep the quoted `clamui help <command>` command unchanged.
-#: crates/clamui-core/src/cli.rs:194
+#: crates/clamui-core/src/cli.rs:210
 msgid "Run 'clamui help <command>' for usage examples."
 msgstr "运行 'clamui help <command>' 查看用法示例。"
 
 #. Translators: Keep the quoted `clamui` command unchanged.
-#: crates/clamui-core/src/cli.rs:202
+#: crates/clamui-core/src/cli.rs:218
 msgid "Run 'clamui' without arguments to launch the GUI."
 msgstr "不带参数运行 'clamui' 即可启动图形界面。"
 
-#: crates/clamui-core/src/cli.rs:212
+#: crates/clamui-core/src/cli.rs:228
 msgid "Scan files or directories for threats"
 msgstr "扫描文件或目录以查找威胁"
 
-#: crates/clamui-core/src/cli.rs:213
+#: crates/clamui-core/src/cli.rs:229
 msgid "Manage quarantined files"
 msgstr "管理已隔离的文件"
 
-#: crates/clamui-core/src/cli.rs:214
+#: crates/clamui-core/src/cli.rs:230
 msgid "Manage scan profiles"
 msgstr "管理扫描配置文件"
 
-#: crates/clamui-core/src/cli.rs:215
+#: crates/clamui-core/src/cli.rs:231
 msgid "Show ClamAV and ClamUI status"
 msgstr "显示 ClamAV 和 ClamUI 的状态"
 
-#: crates/clamui-core/src/cli.rs:216
+#: crates/clamui-core/src/cli.rs:232
 msgid "View scan history"
 msgstr "查看扫描历史记录"
 
-#: crates/clamui-core/src/cli.rs:219
+#: crates/clamui-core/src/cli.rs:235
 msgid ""
 "Install the polkit helper for saving system ClamAV configs (native host only)"
 msgstr "安装 polkit 辅助程序，以保存系统 ClamAV 配置（仅限宿主机原生环境）"
 
-#: crates/clamui-core/src/cli.rs:221
+#: crates/clamui-core/src/cli.rs:237
 msgid "Show this help message"
 msgstr "显示此帮助信息"
 
 #. Translators: Keep `clamui` and `[COMMAND]` command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/cli.rs:232
+#: crates/clamui-core/src/cli.rs:248
 msgid "Usage: clamui help [COMMAND]"
 msgstr "用法：clamui help [COMMAND]"
 
-#: crates/clamui-core/src/cli.rs:240
+#: crates/clamui-core/src/cli.rs:256
 msgid ""
 "Display an overview of all commands or detailed help for a specific one."
 msgstr "显示所有命令的概览，或指定命令的详细帮助。"
 
 #. Translators: Keep `help` unchanged; it is the literal CLI subcommand.
-#: crates/clamui-core/src/cli.rs:251
+#: crates/clamui-core/src/cli.rs:267
 msgid "help accepts at most one command"
 msgstr "help 最多接受一个命令"
 
-#: crates/clamui-core/src/cli.rs:269
+#: crates/clamui-core/src/cli.rs:285
 msgid "Unknown command: {name}\n"
 msgstr "未知命令：{name}\n"
 
 #. Translators: Keep `{name}` as the command name and `{summary}` as its translated description; the em dash separates them.
-#: crates/clamui-core/src/cli.rs:281
+#: crates/clamui-core/src/cli.rs:297
 msgid "clamui {name} — {summary}\n"
 msgstr "clamui {name} — {summary}\n"
 
-#: crates/clamui-core/src/cli.rs:291
+#: crates/clamui-core/src/cli.rs:307
 msgid "Examples:"
 msgstr "示例："
 
 #. Translators: Keep the quoted `clamui {name} --help` command unchanged; preserve `{name}` as the command name.
-#: crates/clamui-core/src/cli.rs:297
+#: crates/clamui-core/src/cli.rs:313
 msgid ""
 "\n"
 "Run 'clamui {name} --help' for full option reference."
@@ -879,32 +882,32 @@ msgstr ""
 "\n"
 "运行 'clamui {name} --help' 查看完整选项说明。"
 
-#: crates/clamui-core/src/cli.rs:395 crates/clamui-core/src/cli.rs:1605
+#: crates/clamui-core/src/cli.rs:411 crates/clamui-core/src/cli.rs:1621
 msgid "unrecognized argument: {argument}"
 msgstr "无法识别的参数：{argument}"
 
-#: crates/clamui-core/src/cli.rs:419
+#: crates/clamui-core/src/cli.rs:435
 msgid "No valid paths to scan"
 msgstr "没有可扫描的有效路径"
 
-#: crates/clamui-core/src/cli.rs:435
+#: crates/clamui-core/src/cli.rs:451
 msgid "ClamAV not available: {error}"
 msgstr "ClamAV 不可用：{error}"
 
-#: crates/clamui-core/src/cli.rs:447
+#: crates/clamui-core/src/cli.rs:463
 msgid "ClamAV version: {version}"
 msgstr "ClamAV 版本：{version}"
 
-#: crates/clamui-core/src/cli.rs:470
+#: crates/clamui-core/src/cli.rs:486
 msgid "Using profile: {name}"
 msgstr "使用配置文件：{name}"
 
-#: crates/clamui-core/src/cli.rs:489
+#: crates/clamui-core/src/cli.rs:505
 msgid "Scanning: {path}"
 msgstr "正在扫描：{path}"
 
 #. Translators: Keep `clamui`, uppercase metavariables, brackets, and all `--` flags unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:572
+#: crates/clamui-core/src/cli.rs:588
 msgid ""
 "Usage: clamui scan PATH [PATH ...] [--no-recursive] [--profile NAME] [--"
 "quarantine] [--json] [--verbose]"
@@ -913,7 +916,7 @@ msgstr ""
 "quarantine] [--json] [--verbose]"
 
 #. Translators: Preserve the numeric exit-code meanings.
-#: crates/clamui-core/src/cli.rs:580
+#: crates/clamui-core/src/cli.rs:596
 msgid ""
 "Scan one or more files or directories with ClamAV.\n"
 "Exit codes: 0 = clean, 1 = threats found, 2 = error."
@@ -921,20 +924,20 @@ msgstr ""
 "使用 ClamAV 扫描一个或多个文件或目录。\n"
 "退出码：0 = 未发现威胁，1 = 发现威胁，2 = 出错。"
 
-#: crates/clamui-core/src/cli.rs:599
+#: crates/clamui-core/src/cli.rs:615
 msgid "Path not found: {path}"
 msgstr "未找到路径：{path}"
 
-#: crates/clamui-core/src/cli.rs:618
+#: crates/clamui-core/src/cli.rs:634
 msgid "Profile not found: {name}"
 msgstr "未找到配置文件：{name}"
 
-#: crates/clamui-core/src/cli.rs:717
+#: crates/clamui-core/src/cli.rs:733
 msgid "Scanned {count} file in {duration:.1f}s"
 msgid_plural "Scanned {count} files in {duration:.1f}s"
 msgstr[0] "已扫描 {count} 个文件，用时 {duration:.1f} 秒"
 
-#: crates/clamui-core/src/cli.rs:730
+#: crates/clamui-core/src/cli.rs:746
 msgid ""
 "\n"
 "Threat found: {count}"
@@ -945,7 +948,7 @@ msgstr[0] ""
 "\n"
 "发现威胁：{count} 个"
 
-#: crates/clamui-core/src/cli.rs:755
+#: crates/clamui-core/src/cli.rs:771
 msgid ""
 "\n"
 "Quarantined: {count} file"
@@ -956,7 +959,7 @@ msgstr[0] ""
 "\n"
 "已隔离：{count} 个文件"
 
-#: crates/clamui-core/src/cli.rs:765
+#: crates/clamui-core/src/cli.rs:781
 msgid ""
 "\n"
 "Failed to quarantine:"
@@ -964,11 +967,11 @@ msgstr ""
 "\n"
 "隔离失败："
 
-#: crates/clamui-core/src/cli.rs:777 crates/clamui-core/src/logs.rs:1402
+#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1456
 msgid "Threats Detected"
 msgstr "检测到威胁"
 
-#: crates/clamui-core/src/cli.rs:783
+#: crates/clamui-core/src/cli.rs:799
 msgid ""
 "\n"
 "Scan completed with errors:"
@@ -976,362 +979,362 @@ msgstr ""
 "\n"
 "扫描已完成，但出现错误："
 
-#: crates/clamui-core/src/cli.rs:788
+#: crates/clamui-core/src/cli.rs:804
 msgid "No threats found."
 msgstr "未发现威胁。"
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:797 crates/clamui-core/src/cli.rs:819
+#: crates/clamui-core/src/cli.rs:813 crates/clamui-core/src/cli.rs:835
 msgid "Usage: clamui quarantine <list|restore|delete> [args]"
 msgstr "用法：clamui quarantine <list|restore|delete> [args]"
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:807
+#: crates/clamui-core/src/cli.rs:823
 msgid "Usage: clamui quarantine list [--json]"
 msgstr "用法：clamui quarantine list [--json]"
 
 #. Translators: Keep `clamui`, `restore`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:811
+#: crates/clamui-core/src/cli.rs:827
 msgid "Usage: clamui quarantine restore ID"
 msgstr "用法：clamui quarantine restore ID"
 
 #. Translators: Keep `clamui`, `delete`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:815
+#: crates/clamui-core/src/cli.rs:831
 msgid "Usage: clamui quarantine delete ID"
 msgstr "用法：clamui quarantine delete ID"
 
-#: crates/clamui-core/src/cli.rs:847
+#: crates/clamui-core/src/cli.rs:863
 msgid "No quarantined files."
 msgstr "没有已隔离的文件。"
 
-#: crates/clamui-core/src/cli.rs:864 crates/clamui-core/src/logs.rs:1104
+#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1146
 msgid "ID"
 msgstr "ID"
 
-#: crates/clamui-core/src/cli.rs:865
+#: crates/clamui-core/src/cli.rs:881
 msgid "File"
 msgstr "文件"
 
-#: crates/clamui-core/src/cli.rs:866
+#: crates/clamui-core/src/cli.rs:882
 msgid "Threat"
 msgstr "威胁"
 
-#: crates/clamui-core/src/cli.rs:867 crates/clamui-core/src/cli.rs:1661
+#: crates/clamui-core/src/cli.rs:883 crates/clamui-core/src/cli.rs:1677
 msgid "Date"
 msgstr "日期"
 
-#: crates/clamui-core/src/cli.rs:868
+#: crates/clamui-core/src/cli.rs:884
 msgid "Size"
 msgstr "大小"
 
-#: crates/clamui-core/src/cli.rs:883
+#: crates/clamui-core/src/cli.rs:899
 msgid "{count} entry ({size} total)"
 msgid_plural "{count} entries ({size} total)"
 msgstr[0] "{count} 个条目（共 {size}）"
 
 #. Translators: Keep `quarantine`, command-valued `{action}`, and `ID` unchanged.
-#: crates/clamui-core/src/cli.rs:901 crates/clamui-core/src/cli.rs:915
+#: crates/clamui-core/src/cli.rs:917 crates/clamui-core/src/cli.rs:931
 msgid "quarantine {action} requires ID"
 msgstr "quarantine {action} 需要指定 ID"
 
-#: crates/clamui-core/src/cli.rs:954
+#: crates/clamui-core/src/cli.rs:970
 msgid "Restored"
 msgstr "已还原"
 
-#: crates/clamui-core/src/cli.rs:956
+#: crates/clamui-core/src/cli.rs:972
 msgid "Deleted"
 msgstr "已删除"
 
-#: crates/clamui-core/src/cli.rs:961
+#: crates/clamui-core/src/cli.rs:977
 msgid "{verb}: {path}"
 msgstr "{verb}：{path}"
 
-#: crates/clamui-core/src/cli.rs:971
+#: crates/clamui-core/src/cli.rs:987
 msgid "Restore failed"
 msgstr "还原失败"
 
-#: crates/clamui-core/src/cli.rs:973
+#: crates/clamui-core/src/cli.rs:989
 msgid "Delete failed"
 msgstr "删除失败"
 
-#: crates/clamui-core/src/cli.rs:980
+#: crates/clamui-core/src/cli.rs:996
 msgid "{prefix}: {error}"
 msgstr "{prefix}：{error}"
 
-#: crates/clamui-core/src/cli.rs:1057 crates/clamui-core/src/quarantine.rs:443
+#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:443
 #: crates/clamui-core/src/quarantine.rs:480
 msgid "Quarantine entry not found: {id}"
 msgstr "未找到隔离条目：{id}"
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1070 crates/clamui-core/src/cli.rs:1096
+#: crates/clamui-core/src/cli.rs:1086 crates/clamui-core/src/cli.rs:1112
 msgid "Usage: clamui profile <list|show|export|import> [args]"
 msgstr "用法：clamui profile <list|show|export|import> [args]"
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1080
+#: crates/clamui-core/src/cli.rs:1096
 msgid "Usage: clamui profile list [--json]"
 msgstr "用法：clamui profile list [--json]"
 
 #. Translators: Keep `clamui`, `show`, `NAME`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1084
+#: crates/clamui-core/src/cli.rs:1100
 msgid "Usage: clamui profile show NAME [--json]"
 msgstr "用法：clamui profile show NAME [--json]"
 
 #. Translators: Keep `clamui`, `export`, `NAME`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1088
+#: crates/clamui-core/src/cli.rs:1104
 msgid "Usage: clamui profile export NAME FILE"
 msgstr "用法：clamui profile export NAME FILE"
 
 #. Translators: Keep `clamui`, `import`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1092
+#: crates/clamui-core/src/cli.rs:1108
 msgid "Usage: clamui profile import FILE"
 msgstr "用法：clamui profile import FILE"
 
-#: crates/clamui-core/src/cli.rs:1123
+#: crates/clamui-core/src/cli.rs:1139
 msgid "No scan profiles configured."
 msgstr "尚无扫描配置文件。"
 
-#: crates/clamui-core/src/cli.rs:1139
+#: crates/clamui-core/src/cli.rs:1155
 msgid " (+{n} more)"
 msgstr " （另有 {n} 项）"
 
-#: crates/clamui-core/src/cli.rs:1144
+#: crates/clamui-core/src/cli.rs:1160
 msgid "(none)"
 msgstr "（无）"
 
-#: crates/clamui-core/src/cli.rs:1149 crates/clamui-core/src/cli.rs:1319
+#: crates/clamui-core/src/cli.rs:1165 crates/clamui-core/src/cli.rs:1335
 msgid "yes"
 msgstr "是"
 
-#: crates/clamui-core/src/cli.rs:1151 crates/clamui-core/src/cli.rs:1321
+#: crates/clamui-core/src/cli.rs:1167 crates/clamui-core/src/cli.rs:1337
 msgid "no"
 msgstr "否"
 
-#: crates/clamui-core/src/cli.rs:1159
+#: crates/clamui-core/src/cli.rs:1175
 msgid "Name"
 msgstr "名称"
 
-#: crates/clamui-core/src/cli.rs:1160
+#: crates/clamui-core/src/cli.rs:1176
 msgid "Targets"
 msgstr "目标"
 
-#: crates/clamui-core/src/cli.rs:1161
+#: crates/clamui-core/src/cli.rs:1177
 msgid "Default"
 msgstr "默认"
 
-#: crates/clamui-core/src/cli.rs:1162
+#: crates/clamui-core/src/cli.rs:1178
 msgid "Updated"
 msgstr "更新时间"
 
-#: crates/clamui-core/src/cli.rs:1170
+#: crates/clamui-core/src/cli.rs:1186
 msgid "{count} profile"
 msgid_plural "{count} profiles"
 msgstr[0] "{count} 个配置文件"
 
 #. Translators: Preserve `{name}` as the profile name and `{path}` as its destination; quotation marks may be localized.
-#: crates/clamui-core/src/cli.rs:1229
+#: crates/clamui-core/src/cli.rs:1245
 msgid "Exported '{name}' to {path}"
 msgstr "已将“{name}”导出到 {path}"
 
-#: crates/clamui-core/src/cli.rs:1258
+#: crates/clamui-core/src/cli.rs:1274
 msgid "Imported profile: {name}"
 msgstr "已导入配置文件：{name}"
 
 #. Translators: Preserve command-valued `{usage}`, `NAME`, and the `--json` CLI flag.
-#: crates/clamui-core/src/cli.rs:1278 crates/clamui-core/src/cli.rs:1291
+#: crates/clamui-core/src/cli.rs:1294 crates/clamui-core/src/cli.rs:1307
 msgid "{usage} requires NAME and optional --json"
 msgstr "{usage} 必须指定 NAME，--json 为可选参数"
 
-#: crates/clamui-core/src/cli.rs:1314
+#: crates/clamui-core/src/cli.rs:1330
 msgid "Name:        {name}"
 msgstr "名称：       {name}"
 
-#: crates/clamui-core/src/cli.rs:1317
+#: crates/clamui-core/src/cli.rs:1333
 msgid "ID:          {id}"
 msgstr "ID：         {id}"
 
-#: crates/clamui-core/src/cli.rs:1325
+#: crates/clamui-core/src/cli.rs:1341
 msgid "Default:     {value}"
 msgstr "默认：       {value}"
 
-#: crates/clamui-core/src/cli.rs:1334
+#: crates/clamui-core/src/cli.rs:1350
 msgid "Description: {description}"
 msgstr "描述：       {description}"
 
-#: crates/clamui-core/src/cli.rs:1344
+#: crates/clamui-core/src/cli.rs:1360
 msgid "Created:     {created}"
 msgstr "创建时间：   {created}"
 
-#: crates/clamui-core/src/cli.rs:1353
+#: crates/clamui-core/src/cli.rs:1369
 msgid "Updated:     {updated}"
 msgstr "更新时间：   {updated}"
 
-#: crates/clamui-core/src/cli.rs:1359
+#: crates/clamui-core/src/cli.rs:1375
 msgid "Targets:"
 msgstr "目标："
 
-#: crates/clamui-core/src/cli.rs:1368
+#: crates/clamui-core/src/cli.rs:1384
 msgid "  (none)"
 msgstr "  （无）"
 
-#: crates/clamui-core/src/cli.rs:1379
+#: crates/clamui-core/src/cli.rs:1395
 msgid "Exclusions:"
 msgstr "排除项："
 
-#: crates/clamui-core/src/cli.rs:1384
+#: crates/clamui-core/src/cli.rs:1400
 msgid "  path:    {path}"
 msgstr "  路径：    {path}"
 
-#: crates/clamui-core/src/cli.rs:1391
+#: crates/clamui-core/src/cli.rs:1407
 msgid "  pattern: {pattern}"
 msgstr "  匹配模式：{pattern}"
 
-#: crates/clamui-core/src/cli.rs:1403
+#: crates/clamui-core/src/cli.rs:1419
 msgid "Options:"
 msgstr "选项："
 
 #. Translators: Keep `clamui` and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1417
+#: crates/clamui-core/src/cli.rs:1433
 msgid "Usage: clamui status [--json]"
 msgstr "用法：clamui status [--json]"
 
-#: crates/clamui-core/src/cli.rs:1472
+#: crates/clamui-core/src/cli.rs:1488
 msgid "ClamAV"
 msgstr "ClamAV"
 
-#: crates/clamui-core/src/cli.rs:1477
+#: crates/clamui-core/src/cli.rs:1493
 msgid "  Version:  {version}"
 msgstr "  版本：    {version}"
 
-#: crates/clamui-core/src/cli.rs:1484
+#: crates/clamui-core/src/cli.rs:1500
 msgid "  Status:   not available"
 msgstr "  状态：    不可用"
 
-#: crates/clamui-core/src/cli.rs:1488
+#: crates/clamui-core/src/cli.rs:1504
 msgid "  Error:    {error}"
 msgstr "  错误：    {error}"
 
-#: crates/clamui-core/src/cli.rs:1494
+#: crates/clamui-core/src/cli.rs:1510
 msgid "  Backend:  {backend}"
 msgstr "  后端：    {backend}"
 
-#: crates/clamui-core/src/cli.rs:1503
+#: crates/clamui-core/src/cli.rs:1519
 msgid "  Daemon:   {daemon}"
 msgstr "  守护进程：{daemon}"
 
-#: crates/clamui-core/src/cli.rs:1505
+#: crates/clamui-core/src/cli.rs:1521
 msgid "Quarantine"
 msgstr "隔离区"
 
-#: crates/clamui-core/src/cli.rs:1509 crates/clamui-core/src/cli.rs:1528
+#: crates/clamui-core/src/cli.rs:1525 crates/clamui-core/src/cli.rs:1544
 msgid "  Entries:  {count}"
 msgstr "  条目数：  {count}"
 
-#: crates/clamui-core/src/cli.rs:1518
+#: crates/clamui-core/src/cli.rs:1534
 msgid "  Size:     {size}"
 msgstr "  大小：    {size}"
 
-#: crates/clamui-core/src/cli.rs:1520
+#: crates/clamui-core/src/cli.rs:1536
 msgid "Scan History"
 msgstr "扫描历史"
 
 #. Translators: Keep `clamui`, all `--` flags, `N`, and type choices unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1541
+#: crates/clamui-core/src/cli.rs:1557
 msgid ""
 "Usage: clamui history [--limit N] [--type scan|update|virustotal] [--json]"
 msgstr ""
 "用法：clamui history [--limit N] [--type scan|update|virustotal] [--json]"
 
-#: crates/clamui-core/src/cli.rs:1624
+#: crates/clamui-core/src/cli.rs:1640
 msgid "Failed to load history: {error}"
 msgstr "加载历史记录失败：{error}"
 
-#: crates/clamui-core/src/cli.rs:1639
+#: crates/clamui-core/src/cli.rs:1655
 msgid "No scan history found."
 msgstr "未找到扫描历史记录。"
 
-#: crates/clamui-core/src/cli.rs:1662 crates/clamui-core/src/logs.rs:1114
+#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1156
 msgid "Type"
 msgstr "类型"
 
-#: crates/clamui-core/src/cli.rs:1663 crates/clamui-core/src/logs.rs:1119
+#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1161
 msgid "Status"
 msgstr "状态"
 
-#: crates/clamui-core/src/cli.rs:1664 crates/clamui-core/src/logs.rs:1138
+#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1180
 msgid "Summary"
 msgstr "摘要"
 
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
-#: crates/clamui-core/src/cli.rs:1678
+#: crates/clamui-core/src/cli.rs:1694
 msgid "Showing {shown} of {total} entry. Use --limit to see more."
 msgid_plural "Showing {shown} of {total} entries. Use --limit to see more."
 msgstr[0] "显示 {shown} 条记录，共 {total} 条。使用 --limit 查看更多。"
 
 #. Translators: Keep `clamui install-privileged-helper` unchanged; it is the CLI command.
-#: crates/clamui-core/src/cli.rs:1713
+#: crates/clamui-core/src/cli.rs:1729
 msgid "Usage: clamui install-privileged-helper"
 msgstr "用法：clamui install-privileged-helper"
 
-#: crates/clamui-core/src/config.rs:333 crates/clamui-core/src/config.rs:352
+#: crates/clamui-core/src/config.rs:341 crates/clamui-core/src/config.rs:360
 msgid "Configuration file not found"
 msgstr "未找到配置文件"
 
-#: crates/clamui-core/src/config.rs:417
+#: crates/clamui-core/src/config.rs:425
 msgid "Invalid scheduled scan configuration: {error}"
 msgstr "定时扫描配置无效：{error}"
 
-#: crates/clamui-core/src/config.rs:476 crates/clamui-core/src/config.rs:534
+#: crates/clamui-core/src/config.rs:484 crates/clamui-core/src/config.rs:545
 msgid "Not attempted because an earlier direct configuration write failed"
 msgstr "由于此前直接写入配置失败，未尝试执行"
 
-#: crates/clamui-core/src/config.rs:514
+#: crates/clamui-core/src/config.rs:524
 msgid "Protected configuration write failed"
 msgstr "写入受保护配置失败"
 
-#: crates/clamui-core/src/config.rs:589
+#: crates/clamui-core/src/config.rs:600
 msgid "Cannot save configuration paths: {error}"
 msgstr "无法保存配置路径：{error}"
 
-#: crates/clamui-core/src/config.rs:619 crates/clamui-core/src/config.rs:653
+#: crates/clamui-core/src/config.rs:630 crates/clamui-core/src/config.rs:664
 msgid "Cannot save scheduled scan preferences: {error}"
 msgstr "无法保存定时扫描首选项：{error}"
 
-#: crates/clamui-core/src/config.rs:632 crates/clamui-core/src/config.rs:641
+#: crates/clamui-core/src/config.rs:643 crates/clamui-core/src/config.rs:652
 msgid "Failed to apply scheduled scan configuration: {error}"
 msgstr "应用定时扫描配置失败：{error}"
 
-#: crates/clamui-core/src/config.rs:715
+#: crates/clamui-core/src/config.rs:727
 msgid "Configuration path appears more than once: {path}"
 msgstr "配置路径重复出现：{path}"
 
-#: crates/clamui-core/src/config.rs:723
+#: crates/clamui-core/src/config.rs:735
 msgid "Configuration kinds sharing {setting} must use the same path"
 msgstr "共享 {setting} 的配置类型必须使用相同的路径"
 
-#: crates/clamui-core/src/config.rs:734
+#: crates/clamui-core/src/config.rs:746
 msgid "Cannot prepare {path}: {error}"
 msgstr "无法准备 {path}：{error}"
 
-#: crates/clamui-core/src/config.rs:824
+#: crates/clamui-core/src/config.rs:836
 msgid "Cannot read {path}: {error}"
 msgstr "无法读取 {path}：{error}"
 
-#: crates/clamui-core/src/config.rs:834
+#: crates/clamui-core/src/config.rs:846
 msgid "Configuration is not a regular file: {path}"
 msgstr "配置文件不是普通文件：{path}"
 
-#: crates/clamui-core/src/config.rs:840
+#: crates/clamui-core/src/config.rs:852
 msgid "Cannot create {path}: {error}"
 msgstr "无法创建 {path}：{error}"
 
-#: crates/clamui-core/src/config.rs:849
+#: crates/clamui-core/src/config.rs:861
 msgid "Cannot write {path}: {error}"
 msgstr "无法写入 {path}：{error}"
 
-#: crates/clamui-core/src/config.rs:948
+#: crates/clamui-core/src/config.rs:960
 msgid ""
 "On-Access scanning requires at least one loop-prevention exclusion: Exclude "
 "Username, Exclude User ID, or Exclude Root User"
@@ -1339,35 +1342,35 @@ msgstr ""
 "访问时扫描至少需要一项防循环排除规则：排除用户名、排除用户 ID 或排除 root 用"
 "户"
 
-#: crates/clamui-core/src/config.rs:973
+#: crates/clamui-core/src/config.rs:985
 msgid "{key}: invalid boolean value: {value}"
 msgstr "{key}：无效的布尔值：{value}"
 
-#: crates/clamui-core/src/config.rs:1002
+#: crates/clamui-core/src/config.rs:1014
 msgid "{key}: value {value} is below minimum {minimum}"
 msgstr "{key}：值 {value} 小于最小值 {minimum}"
 
-#: crates/clamui-core/src/config.rs:1010
+#: crates/clamui-core/src/config.rs:1022
 msgid "{key}: value {value} exceeds maximum {maximum}"
 msgstr "{key}：值 {value} 超过最大值 {maximum}"
 
-#: crates/clamui-core/src/config.rs:1019
+#: crates/clamui-core/src/config.rs:1031
 msgid "{key}: not a valid integer: {value}"
 msgstr "{key}：无效的整数：{value}"
 
-#: crates/clamui-core/src/config.rs:1028
+#: crates/clamui-core/src/config.rs:1040
 msgid "{key}: size must start with a number: {value}"
 msgstr "{key}：大小值必须以数字开头：{value}"
 
-#: crates/clamui-core/src/config.rs:1045
+#: crates/clamui-core/src/config.rs:1057
 msgid "{key}: path cannot be empty"
 msgstr "{key}：路径不能为空"
 
-#: crates/clamui-core/src/config.rs:1060
+#: crates/clamui-core/src/config.rs:1072
 msgid "{key}: string value cannot be empty"
 msgstr "{key}：字符串值不能为空"
 
-#: crates/clamui-core/src/config.rs:1071
+#: crates/clamui-core/src/config.rs:1083
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr "{key}：URL 必须以 http(s)://、ftp(s):// 或 file:// 开头"
 
@@ -1381,159 +1384,175 @@ msgstr "存储在设置文件中（密钥环不可用 — 安全性较低）"
 msgid "translator-credits"
 msgstr "Markson Hosben <marksonhosben@proton.me>"
 
-#: crates/clamui-core/src/host.rs:913
+#: crates/clamui-core/src/host.rs:940
 msgid "Daemon not responding: {error}"
 msgstr "守护进程未响应：{error}"
 
-#: crates/clamui-core/src/host.rs:916
+#: crates/clamui-core/src/host.rs:943
 msgid "{binary} found but returned error: {error}"
 msgstr "已找到 {binary}，但返回错误：{error}"
 
-#: crates/clamui-core/src/host.rs:921
+#: crates/clamui-core/src/host.rs:948
 msgid "{service} is active"
 msgstr "{service} 正在运行"
 
-#: crates/clamui-core/src/host.rs:924
+#: crates/clamui-core/src/host.rs:951
 msgid "No virus database files found in {path}"
 msgstr "未在 {path} 中找到病毒数据库文件"
 
-#: crates/clamui-core/src/host.rs:930
+#: crates/clamui-core/src/host.rs:957
 msgid "Error accessing database {path}: {error}"
 msgstr "访问数据库 {path} 时出错：{error}"
 
-#: crates/clamui-core/src/host.rs:936
+#: crates/clamui-core/src/host.rs:963
 msgid "{binary} is not installed. Please install it with: {command}"
 msgstr "未安装 {binary}。请使用以下命令安装：{command}"
 
-#: crates/clamui-core/src/host.rs:946
+#: crates/clamui-core/src/host.rs:973
 msgid ""
 "{binary} is not installed. Install the required ClamAV package for your "
 "distribution."
 msgstr "未安装 {binary}。请为您使用的发行版安装所需的 ClamAV 软件包。"
 
-#: crates/clamui-core/src/logs.rs:1097
+#: crates/clamui-core/src/logs.rs:1139
 msgid "SCAN LOG"
 msgstr "扫描日志"
 
-#: crates/clamui-core/src/logs.rs:1099
+#: crates/clamui-core/src/logs.rs:1141
 msgid "UPDATE LOG"
 msgstr "更新日志"
 
-#: crates/clamui-core/src/logs.rs:1109
+#: crates/clamui-core/src/logs.rs:1151
 msgid "Timestamp"
 msgstr "时间戳"
 
-#: crates/clamui-core/src/logs.rs:1124
+#: crates/clamui-core/src/logs.rs:1166
 msgid "Duration"
 msgstr "耗时"
 
-#: crates/clamui-core/src/logs.rs:1132
+#: crates/clamui-core/src/logs.rs:1174
 msgid "Full Output"
 msgstr "完整输出"
 
-#: crates/clamui-core/src/logs.rs:1163
+#: crates/clamui-core/src/logs.rs:1205
 msgid "{count} second"
 msgid_plural "{count} seconds"
 msgstr[0] "{count} 秒"
 
-#: crates/clamui-core/src/logs.rs:1389
+#: crates/clamui-core/src/logs.rs:1443
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr "扫描完成"
 
-#: crates/clamui-core/src/logs.rs:1392
+#: crates/clamui-core/src/logs.rs:1446
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] "发现 {count} 个威胁{suffix}"
 
-#: crates/clamui-core/src/logs.rs:1407
+#: crates/clamui-core/src/logs.rs:1461
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr "扫描已取消"
 
-#: crates/clamui-core/src/logs.rs:1410
+#: crates/clamui-core/src/logs.rs:1464
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr "扫描出错"
 
-#: crates/clamui-core/src/logs.rs:1421
+#: crates/clamui-core/src/logs.rs:1475
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] "已扫描：{count} 个文件"
 
-#: crates/clamui-core/src/logs.rs:1428
+#: crates/clamui-core/src/logs.rs:1482
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] "{count} 个目录"
 
-#: crates/clamui-core/src/logs.rs:1439
+#: crates/clamui-core/src/logs.rs:1493
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] "发现威胁：{count} 个"
 
-#: crates/clamui-core/src/network.rs:96
+#: crates/clamui-core/src/network.rs:115
 msgid "Network action is not supported."
 msgstr "不支持网络操作。"
 
-#: crates/clamui-core/src/network.rs:100
+#: crates/clamui-core/src/network.rs:119
 msgid "Network snapshot accepts no arguments."
 msgstr "网络快照不接受任何参数。"
 
-#: crates/clamui-core/src/network.rs:216
+#. Translators: Keep the executable name pkexec unchanged.
+#: crates/clamui-core/src/network.rs:141
+msgid "Administrator access requires pkexec at a trusted system path."
+msgstr "管理员访问要求 pkexec 位于受信任的系统路径。"
+
+#. Translators: Keep the executable name ss unchanged.
+#: crates/clamui-core/src/network.rs:151
+msgid "Administrator access requires ss at a trusted system path."
+msgstr "管理员访问要求 ss 位于受信任的系统路径。"
+
+#: crates/clamui-core/src/network.rs:173 crates/clamui-core/src/network.rs:880
+msgid ""
+"Administrator authorization for the network socket listing was denied or "
+"unavailable."
+msgstr "列出网络套接字所需的管理员授权被拒绝或不可用。"
+
+#: crates/clamui-core/src/network.rs:301
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
 "rows."
 msgstr "部分网络套接字记录无法读取，且列表已限制为 4096 行。"
 
-#: crates/clamui-core/src/network.rs:221
+#: crates/clamui-core/src/network.rs:306
 msgid "Network socket list was limited to 4096 rows."
 msgstr "网络套接字列表已限制为 4096 行。"
 
-#: crates/clamui-core/src/network.rs:228
+#: crates/clamui-core/src/network.rs:313
 msgid "Network socket listing timed out. Try again."
 msgstr "获取网络套接字列表超时。请重试。"
 
-#: crates/clamui-core/src/network.rs:232
+#: crates/clamui-core/src/network.rs:317
 msgid "Network socket listing could not be completed safely. Try again."
 msgstr "获取网络套接字列表的操作无法安全完成。请重试。"
 
-#: crates/clamui-core/src/network.rs:239
+#: crates/clamui-core/src/network.rs:324
 msgid ""
 "Network socket listing returned invalid text and could not be read safely."
 msgstr "获取网络套接字列表时返回了无效文本，无法安全读取。"
 
-#: crates/clamui-core/src/network.rs:246
+#: crates/clamui-core/src/network.rs:331
 msgid ""
 "Network socket listing is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr "无法获取网络套接字列表。请检查系统套接字工具是否已安装，然后重试。"
 
-#: crates/clamui-core/src/platform.rs:454
+#: crates/clamui-core/src/platform.rs:467
 msgid "Not running as Flatpak"
 msgstr "未以 Flatpak 方式运行"
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1204
+#: crates/clamui-core/src/privileged.rs:1206
 msgid "Authorization was cancelled while {operation}."
 msgstr "{operation}时，授权被取消。"
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1210
+#: crates/clamui-core/src/privileged.rs:1212
 msgid "The privileged helper is unavailable while {operation}."
 msgstr "{operation}时，特权助手不可用。"
 
 #. Translators: PKEXEC_UID is a technical environment-variable name; keep it unchanged.
-#: crates/clamui-core/src/privileged.rs:1216
+#: crates/clamui-core/src/privileged.rs:1218
 msgid "The privileged helper rejected PKEXEC_UID while {operation}."
 msgstr "{operation}时，特权助手拒绝了 PKEXEC_UID。"
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1222
+#: crates/clamui-core/src/privileged.rs:1224
 msgid "The privileged helper reported a protocol mismatch while {operation}."
 msgstr "{operation}时，特权助手报告协议不匹配。"
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
-#: crates/clamui-core/src/privileged.rs:1229
+#: crates/clamui-core/src/privileged.rs:1231
 msgid ""
 "The privileged helper could not use a required system tool while "
 "{operation}. Exit code: {code}. Details: {detail}"
@@ -1542,35 +1561,35 @@ msgstr ""
 "{detail}"
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
-#: crates/clamui-core/src/privileged.rs:1238
+#: crates/clamui-core/src/privileged.rs:1240
 msgid "The privileged helper failed while {operation} (exit {code}): {detail}."
 msgstr "{operation}时，特权助手执行失败（退出码 {code}）：{detail}。"
 
 #. Translators: keep the {operation} and numeric {code} placeholders.
-#: crates/clamui-core/src/privileged.rs:1246
+#: crates/clamui-core/src/privileged.rs:1248
 msgid "The privileged helper failed while {operation} (exit {code})."
 msgstr "{operation}时，特权助手执行失败（退出码 {code}）。"
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1253
+#: crates/clamui-core/src/privileged.rs:1255
 msgid "The privileged helper was terminated while {operation}."
 msgstr "{operation}时，特权助手被终止。"
 
-#: crates/clamui-core/src/privileged.rs:1312
+#: crates/clamui-core/src/privileged.rs:1314
 msgid "Applying configuration"
 msgstr "应用配置"
 
 #. Translators: keep {message}; it is the complete preceding helper error.
-#: crates/clamui-core/src/privileged.rs:1314
+#: crates/clamui-core/src/privileged.rs:1316
 msgid "{message} One or more earlier replacements may have succeeded."
 msgstr "{message} 此前可能已有替换操作成功。"
 
-#: crates/clamui-core/src/privileged.rs:1556
+#: crates/clamui-core/src/privileged.rs:1558
 msgid "Reading configuration"
 msgstr "读取配置"
 
 #. Translators: "privileged-helper" identifies the ClamUI helper component.
-#: crates/clamui-core/src/privileged.rs:3123
+#: crates/clamui-core/src/privileged.rs:3165
 msgid ""
 "The privileged-helper installation failed. Try again or install it manually."
 msgstr "特权助手安装失败。请重试或手动安装。"
@@ -1736,49 +1755,51 @@ msgstr "无法隔离 {path}：{error}"
 msgid "File hash mismatch — file may be corrupted"
 msgstr "文件哈希值不匹配 — 文件可能已损坏"
 
-#: crates/clamui-core/src/scanner.rs:516
+#: crates/clamui-core/src/scanner.rs:518
 msgid "No ClamAV database files were found in standard host locations"
 msgstr "未在宿主机的标准位置找到 ClamAV 数据库文件"
 
-#: crates/clamui-core/src/scanner.rs:2285
+#: crates/clamui-core/src/scanner.rs:2287
 msgid "Scan cancelled by user"
 msgstr "用户已取消扫描"
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2303
+#: crates/clamui-core/src/scanner.rs:2294
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
-msgstr "ClamAV 无法读取病毒数据库。请检查数据库文件是否存在，并确认您拥有读取权限（例如通过加入“clamav”组获得），或使用 ClamAV 守护进程进行扫描。"
+msgstr ""
+"ClamAV 无法读取病毒数据库。请检查数据库文件是否存在，并确认您拥有读取权限（例"
+"如通过加入“clamav”组获得），或使用 ClamAV 守护进程进行扫描。"
 
-#: crates/clamui-core/src/scanner.rs:2292
+#: crates/clamui-core/src/scanner.rs:2307
 msgid "No files could be scanned"
 msgstr "未能扫描任何文件"
 
-#: crates/clamui-core/src/scanner.rs:2298
+#: crates/clamui-core/src/scanner.rs:2313
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr "扫描目标不存在或包含无效的 NUL 字节"
 
-#: crates/clamui-core/src/scanner.rs:2305
+#: crates/clamui-core/src/scanner.rs:2320
 msgid "Scan target is not a regular file or directory"
 msgstr "扫描目标不是普通文件或目录"
 
-#: crates/clamui-core/src/scanner.rs:2314
+#: crates/clamui-core/src/scanner.rs:2329
 msgid "Threats were detected, but details are unavailable."
 msgstr "检测到威胁，但无法提供详细信息。"
 
-#: crates/clamui-core/src/scanner.rs:2326
+#: crates/clamui-core/src/scanner.rs:2341
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] "无法访问 {count} 个文件"
 
-#: crates/clamui-core/src/scanner.rs:2339
+#: crates/clamui-core/src/scanner.rs:2354
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] "无法读取 {count} 个文件"
 
-#: crates/clamui-core/src/scanner.rs:2358
+#: crates/clamui-core/src/scanner.rs:2373
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1787,12 +1808,12 @@ msgid_plural ""
 "partially scanned"
 msgstr[0] "扫描期间出现 {count} 条非致命警告；部分文件可能未被完整扫描"
 
-#: crates/clamui-core/src/scheduler.rs:846
+#: crates/clamui-core/src/scheduler.rs:845
 msgid "Scheduled scan cancelled"
 msgstr "定时扫描已取消"
 
 #. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/scheduler.rs:865
+#: crates/clamui-core/src/scheduler.rs:864
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
 "target PATH] [--dry-run] [--verbose|-v]"
@@ -1801,125 +1822,125 @@ msgstr ""
 "target PATH] [--dry-run] [--verbose|-v]"
 
 #. Translators: The ellipsis indicates that the scheduled scan is starting.
-#: crates/clamui-core/src/scheduler.rs:906
+#: crates/clamui-core/src/scheduler.rs:905
 msgid "ClamUI scheduled scan starting…"
 msgstr "ClamUI 计划扫描正在启动…"
 
-#: crates/clamui-core/src/scheduler.rs:915
+#: crates/clamui-core/src/scheduler.rs:914
 msgid "Scheduled scan skipped (on battery power)"
 msgstr "已跳过定时扫描（使用电池供电）"
 
-#: crates/clamui-core/src/scheduler.rs:932
+#: crates/clamui-core/src/scheduler.rs:931
 msgid "Warning: Target does not exist: {target}"
 msgstr "警告：目标不存在：{target}"
 
-#: crates/clamui-core/src/scheduler.rs:944
+#: crates/clamui-core/src/scheduler.rs:943
 msgid "Error: No valid scan targets found"
 msgstr "错误：未找到有效的扫描目标"
 
 #. Translators: The em dash separates the dry-run state from its consequence.
-#: crates/clamui-core/src/scheduler.rs:948
+#: crates/clamui-core/src/scheduler.rs:947
 msgid "Dry run mode — scan not executed"
 msgstr "试运行模式 — 未执行扫描"
 
-#: crates/clamui-core/src/scheduler.rs:956
+#: crates/clamui-core/src/scheduler.rs:955
 msgid "  Skip on battery: {value}"
 msgstr "  电池供电时跳过扫描：{value}"
 
-#: crates/clamui-core/src/scheduler.rs:961
+#: crates/clamui-core/src/scheduler.rs:960
 msgid "  Auto quarantine: {value}"
 msgstr "  自动隔离：{value}"
 
-#: crates/clamui-core/src/scheduler.rs:969
+#: crates/clamui-core/src/scheduler.rs:968
 msgid "  {count} target: {targets:?}"
 msgid_plural "  {count} targets: {targets:?}"
 msgstr[0] "  {count} 个目标：{targets:?}"
 
-#: crates/clamui-core/src/scheduler.rs:993
+#: crates/clamui-core/src/scheduler.rs:992
 msgid "Scheduled scan failed: ClamAV not available"
 msgstr "定时扫描失败：ClamAV 不可用"
 
 #. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
-#: crates/clamui-core/src/scheduler.rs:1003
+#: crates/clamui-core/src/scheduler.rs:1002
 msgid "Error: ClamAV not available — {error}"
 msgstr "错误：ClamAV 不可用 — {error}"
 
-#: crates/clamui-core/src/scheduler.rs:1012
+#: crates/clamui-core/src/scheduler.rs:1011
 msgid "Scheduled Scan Failed"
 msgstr "定时扫描失败"
 
-#: crates/clamui-core/src/scheduler.rs:1013
+#: crates/clamui-core/src/scheduler.rs:1012
 msgid "ClamAV is not available. Please install ClamAV."
 msgstr "ClamAV 不可用。请安装 ClamAV。"
 
-#: crates/clamui-core/src/scheduler.rs:1076
+#: crates/clamui-core/src/scheduler.rs:1075
 msgid "Scheduled scan found {infected} threat, {quarantined} quarantined"
 msgid_plural ""
 "Scheduled scan found {infected} threats, {quarantined} quarantined"
 msgstr[0] "定时扫描发现 {infected} 个威胁，已隔离 {quarantined} 个"
 
-#: crates/clamui-core/src/scheduler.rs:1087
+#: crates/clamui-core/src/scheduler.rs:1086
 msgid "Scheduled scan found {count} threat"
 msgid_plural "Scheduled scan found {count} threats"
 msgstr[0] "定时扫描发现 {count} 个威胁"
 
-#: crates/clamui-core/src/scheduler.rs:1096
+#: crates/clamui-core/src/scheduler.rs:1095
 msgid "Scheduled scan completed with errors"
 msgstr "定时扫描已完成，但有错误"
 
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#: crates/clamui-core/src/scheduler.rs:1099
+#: crates/clamui-core/src/scheduler.rs:1098
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
 msgstr[0] "计划扫描已完成 — 已扫描 {count} 个文件，未发现威胁"
 
-#: crates/clamui-core/src/scheduler.rs:1114
+#: crates/clamui-core/src/scheduler.rs:1113
 msgid "Scan Duration: {duration:.1f} seconds"
 msgstr "扫描耗时：{duration:.1f} 秒"
 
-#: crates/clamui-core/src/scheduler.rs:1116
+#: crates/clamui-core/src/scheduler.rs:1115
 msgid "Files Scanned: {count}"
 msgstr "已扫描文件：{count} 个"
 
-#: crates/clamui-core/src/scheduler.rs:1117
+#: crates/clamui-core/src/scheduler.rs:1116
 msgid "Threats Found: {count}"
 msgstr "发现威胁：{count} 个"
 
-#: crates/clamui-core/src/scheduler.rs:1118
+#: crates/clamui-core/src/scheduler.rs:1117
 msgid "Targets: {targets}"
 msgstr "目标：{targets}"
 
-#: crates/clamui-core/src/scheduler.rs:1122
+#: crates/clamui-core/src/scheduler.rs:1121
 msgid "Quarantined: {count}"
 msgstr "已隔离：{count} 个"
 
-#: crates/clamui-core/src/scheduler.rs:1127
+#: crates/clamui-core/src/scheduler.rs:1126
 msgid "Quarantine Failed: {count}"
 msgstr "隔离失败：{count} 个"
 
-#: crates/clamui-core/src/scheduler.rs:1155
+#: crates/clamui-core/src/scheduler.rs:1154
 msgid "Scheduled Scan: Threats Detected!"
 msgstr "定时扫描：检测到威胁！"
 
-#: crates/clamui-core/src/scheduler.rs:1161
+#: crates/clamui-core/src/scheduler.rs:1160
 msgid "Scheduled Scan Completed"
 msgstr "定时扫描已完成"
 
-#: crates/clamui-core/src/scheduler.rs:1162
+#: crates/clamui-core/src/scheduler.rs:1161
 msgid "Scan completed with some errors. Check logs for details."
 msgstr "扫描已完成，但出现了一些错误。详情请查看日志。"
 
-#: crates/clamui-core/src/scheduler.rs:1170
+#: crates/clamui-core/src/scheduler.rs:1169
 msgid "Scheduled Scan Complete"
 msgstr "定时扫描已完成"
 
-#: crates/clamui-core/src/scheduler.rs:1183
+#: crates/clamui-core/src/scheduler.rs:1182
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] "隔离失败：{count} 个文件"
 
-#: crates/clamui-core/src/scheduler.rs:1209
+#: crates/clamui-core/src/scheduler.rs:1208
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
@@ -1927,35 +1948,41 @@ msgstr ""
 "电量：{percent:.0f}%\n"
 "已根据电池供电设置跳过扫描。"
 
-#: crates/clamui-core/src/scheduler.rs:1214
+#: crates/clamui-core/src/scheduler.rs:1213
 msgid "Scan skipped due to battery-aware settings."
 msgstr "已根据电池供电设置跳过扫描。"
 
-#: crates/clamui-core/src/scheduler.rs:1220
+#: crates/clamui-core/src/scheduler.rs:1219
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr "跳过扫描：当前使用电池供电（电量 {percent:.0f}%）"
 
-#: crates/clamui-core/src/scheduler.rs:1225
+#: crates/clamui-core/src/scheduler.rs:1224
 msgid "Skipping scan: running on battery power"
 msgstr "跳过扫描：当前使用电池供电"
 
-#: crates/clamui-core/src/updater.rs:131
+#: crates/clamui-core/src/updater.rs:381
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam 无法从 {origin} 更新自定义签名数据库，已跳过其余自定义来源。"
+
+#: crates/clamui-core/src/updater.rs:390
 msgid "Update cancelled by user"
 msgstr "用户已取消更新"
 
-#: crates/clamui-core/src/updater.rs:136
+#: crates/clamui-core/src/updater.rs:395
 msgid ""
 "Update process output did not close after cleanup; result cannot be "
 "classified."
 msgstr "清理后，更新进程的输出流仍未关闭；无法判定结果类型。"
 
 #. Translators: Keep `freshclam` and `PID` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:503
+#: crates/clamui-core/src/updater.rs:1042
 msgid "Update signal sent to freshclam service (PID {pid})"
 msgstr "已向 freshclam 服务（PID {pid}）发送更新信号"
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:793
+#: crates/clamui-core/src/updater.rs:1374
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
@@ -1963,38 +1990,39 @@ msgstr ""
 "另一个 freshclam 实例正在运行（PID {pid}）。请先停止它：sudo systemctl stop "
 "clamav-freshclam"
 
-#: crates/clamui-core/src/updater.rs:823
+#: crates/clamui-core/src/updater.rs:1405
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] "更新在 {minutes} 分钟内没有输出，已超时"
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:962
+#: crates/clamui-core/src/updater.rs:1545
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "数据库更新已完成 — 已更新 {count} 个数据库"
 
-#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
-msgid "Database update completed with rate limit warnings"
-msgstr "数据库更新已完成，但有请求频率限制警告"
-
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:972
+#: crates/clamui-core/src/updater.rs:1555
 msgid "Database update completed — Already up to date"
 msgstr "数据库更新已完成 — 已是最新版本"
 
-#: crates/clamui-core/src/updater.rs:1039
+#: crates/clamui-core/src/updater.rs:1561
+#: desktop/src-tauri/src/notifications.rs:160
+msgid "Database update completed with rate limit warnings"
+msgstr "数据库更新已完成，但有请求频率限制警告"
+
+#: crates/clamui-core/src/updater.rs:1649
 msgid "Selected freshclam config does not exist: {path}"
 msgstr "所选的 freshclam 配置文件不存在：{path}"
 
 #. Translators: Keep `freshclam` and `PID` unchanged; they name the service and its process identifier.
-#: crates/clamui-core/src/updater.rs:1071
+#: crates/clamui-core/src/updater.rs:1679
 msgid "Could not determine freshclam PID"
 msgstr "无法确定 freshclam 的 PID"
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:1081
+#: crates/clamui-core/src/updater.rs:1689
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
@@ -2088,6 +2116,7 @@ msgid "Freshclam service was signalled to check for updates"
 msgstr "已向 Freshclam 服务发送检查更新的信号"
 
 #: desktop/src-tauri/src/notifications.rs:141
+#: desktop/src-tauri/src/notifications.rs:156
 msgid "Database Updated"
 msgstr "数据库已更新"
 
@@ -2104,348 +2133,363 @@ msgstr "数据库已是最新"
 msgid "Virus definitions are already current"
 msgstr "病毒特征库已是最新"
 
-#: desktop/src-tauri/src/notifications.rs:155
+#: desktop/src-tauri/src/notifications.rs:158
+msgid "Rate limited"
+msgstr "请求频率受限"
+
+#: desktop/src-tauri/src/notifications.rs:163
 msgid "Database Update Cancelled"
 msgstr "数据库更新已取消"
 
-#: desktop/src-tauri/src/notifications.rs:163
+#: desktop/src-tauri/src/notifications.rs:171
 msgid "Database Update Failed"
 msgstr "数据库更新失败"
 
-#: desktop/src-tauri/src/notifications.rs:175
+#: desktop/src-tauri/src/notifications.rs:183
 msgid "VirusTotal Analysis Complete"
 msgstr "VirusTotal 分析完成"
 
-#: desktop/src-tauri/src/notifications.rs:182
+#: desktop/src-tauri/src/notifications.rs:190
 msgid "Scanning Device"
 msgstr "正在扫描设备"
 
-#: desktop/src-tauri/src/notifications.rs:189
+#: desktop/src-tauri/src/notifications.rs:197
 msgid "Device Scan Complete"
 msgstr "设备扫描完成"
 
-#: desktop/src-tauri/src/notifications.rs:196
+#: desktop/src-tauri/src/notifications.rs:204
 msgid "Security Audit Complete"
 msgstr "安全审计完成"
 
-#: desktop/src-tauri/src/runtime.rs:200
+#: desktop/src-tauri/src/runtime.rs:283
 msgid "Quick Scan"
 msgstr "快速扫描"
 
-#: desktop/src-tauri/src/runtime.rs:201
+#: desktop/src-tauri/src/runtime.rs:284
 msgid "Full Scan"
 msgstr "全盘扫描"
 
-#: desktop/src-tauri/src/runtime.rs:202
+#: desktop/src-tauri/src/runtime.rs:285
 msgid "Home Folder"
 msgstr "主文件夹"
 
-#: desktop/src-tauri/src/runtime.rs:203
+#: desktop/src-tauri/src/runtime.rs:286
 msgid "Update Database"
 msgstr "更新数据库"
 
-#: desktop/src-tauri/src/runtime.rs:204
+#: desktop/src-tauri/src/runtime.rs:287
 msgid "Scan Profile"
 msgstr "扫描配置方案"
 
-#: desktop/src-tauri/src/runtime.rs:205
+#: desktop/src-tauri/src/runtime.rs:288
 msgid "Quit"
 msgstr "退出"
 
-#: desktop/src-tauri/src/runtime.rs:409
+#: desktop/src-tauri/src/runtime.rs:677
 msgid "Add Folders"
 msgstr "添加文件夹"
 
-#: desktop/src-tauri/src/runtime.rs:411
+#: desktop/src-tauri/src/runtime.rs:679
 msgid "Add Files"
 msgstr "添加文件"
 
-#: desktop/src-tauri/src/runtime.rs:455
+#: desktop/src-tauri/src/runtime.rs:723
 msgid "Export"
 msgstr "导出"
 
-#: desktop/src-tauri/src/runtime.rs:634
+#: desktop/src-tauri/src/runtime.rs:959
+msgid "Minimize"
+msgstr "最小化"
+
+#: desktop/src-tauri/src/runtime.rs:960
+msgid "Maximize"
+msgstr "最大化"
+
+#: desktop/src-tauri/src/runtime.rs:961
+msgid "Restore"
+msgstr "还原"
+
+#: desktop/src-tauri/src/runtime.rs:962
+msgid "Close"
+msgstr "关闭"
+
+#: desktop/src-tauri/src/runtime.rs:975
 msgid "Open"
 msgstr "打开"
 
-#: desktop/src/App.tsx:110 desktop/src/pages/Dashboard.tsx:38
+#: desktop/src/App.tsx:117 desktop/src/pages/Dashboard.tsx:38
 msgid "Dashboard"
 msgstr "仪表盘"
 
-#: desktop/src/App.tsx:112 desktop/src/pages/Scan.tsx:532
+#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:532
 msgid "Scan"
 msgstr "扫描"
 
-#: desktop/src/App.tsx:114 desktop/src/pages/Database.tsx:263
+#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:285
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr "数据库"
 
-#: desktop/src/App.tsx:116 desktop/src/pages/Logs.tsx:358
+#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:359
 #: desktop/src/pages/ScanOverview.tsx:80
 msgid "Logs"
 msgstr "日志"
 
-#: desktop/src/App.tsx:118
+#: desktop/src/App.tsx:125
 msgid "Components"
 msgstr "组件"
 
-#: desktop/src/App.tsx:122 desktop/src/pages/Statistics.tsx:233
+#: desktop/src/App.tsx:129 desktop/src/pages/Statistics.tsx:233
 msgid "Statistics"
 msgstr "统计信息"
 
-#: desktop/src/App.tsx:124
+#: desktop/src/App.tsx:131
 msgid "Audit"
 msgstr "审计"
 
-#: desktop/src/App.tsx:126
+#: desktop/src/App.tsx:133
 msgid "Network"
 msgstr "网络"
 
-#: desktop/src/App.tsx:128 desktop/src/App.tsx:913 desktop/src/App.tsx:1012
-#: desktop/src/pages/Preferences.tsx:164
+#: desktop/src/App.tsx:135 desktop/src/App.tsx:942
+#: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr "首选项"
 
-#: desktop/src/App.tsx:130
+#: desktop/src/App.tsx:137
 msgid "Profiles"
 msgstr "配置方案"
 
-#: desktop/src/App.tsx:132 desktop/src/pages/Results.tsx:285
+#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:285
 #: desktop/src/pages/Results.tsx:286
 msgid "Results"
 msgstr "结果"
 
-#: desktop/src/App.tsx:317 desktop/src/pages/ConfigPreferences.tsx:573
+#: desktop/src/App.tsx:340 desktop/src/pages/ConfigPreferences.tsx:608
 msgid "Could not open link"
 msgstr "无法打开链接"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/App.tsx:400 desktop/src/App.tsx:415 desktop/src/App.tsx:433
+#: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:323
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr "正在扫描——请等待扫描完成后再更改扫描目标"
 
-#: desktop/src/App.tsx:479
+#: desktop/src/App.tsx:503
 msgid "The privileged-helper installation returned an invalid status."
 msgstr "安装特权辅助程序时返回了无效状态。"
 
-#: desktop/src/App.tsx:486
+#: desktop/src/App.tsx:510
 msgid "The privileged helper was installed successfully."
 msgstr "特权辅助程序已成功安装。"
 
-#: desktop/src/App.tsx:488
+#: desktop/src/App.tsx:512
 msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr "特权辅助程序仍不可用。请重试或手动安装。"
 
-#: desktop/src/App.tsx:792
+#: desktop/src/App.tsx:815
 msgid "The privileged-helper status returned an invalid response."
 msgstr "查询特权辅助程序状态时返回了无效响应。"
 
-#: desktop/src/App.tsx:911
+#: desktop/src/App.tsx:940
 msgid "Back"
 msgstr "返回"
 
-#: desktop/src/App.tsx:919 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:948 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:189
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: desktop/src/App.tsx:919
+#: desktop/src/App.tsx:948
 msgid "Save"
 msgstr "保存"
 
-#: desktop/src/App.tsx:923
+#: desktop/src/App.tsx:952
 msgid "Overview"
 msgstr "概览"
 
-#: desktop/src/App.tsx:932 desktop/src/App.tsx:933 desktop/src/App.tsx:947
+#: desktop/src/App.tsx:961 desktop/src/App.tsx:962 desktop/src/App.tsx:976
 msgid "Scan File or Folder"
 msgstr "扫描文件或文件夹"
 
-#: desktop/src/App.tsx:954
+#: desktop/src/App.tsx:983
 msgid "Choose scan targets"
 msgstr "选择扫描目标"
 
-#: desktop/src/App.tsx:964
+#: desktop/src/App.tsx:993
 msgid "Scan Files"
 msgstr "扫描文件"
 
-#: desktop/src/App.tsx:968
+#: desktop/src/App.tsx:997
 msgid "Scan Folders"
 msgstr "扫描文件夹"
 
-#: desktop/src/App.tsx:973 desktop/src/App.tsx:975
+#: desktop/src/App.tsx:1002 desktop/src/App.tsx:1004
 msgid "Scan System (Quick Scan)"
 msgstr "扫描系统（快速扫描）"
 
-#: desktop/src/App.tsx:982 desktop/src/App.tsx:983 desktop/src/App.tsx:1047
-msgid "Menu"
-msgstr "菜单"
-
-#: desktop/src/App.tsx:1016
+#: desktop/src/App.tsx:1009 desktop/src/App.tsx:1010
 msgid "About"
 msgstr "关于"
 
-#: desktop/src/App.tsx:1028
+#: desktop/src/App.tsx:1019
 msgid "Main navigation"
 msgstr "主导航"
 
-#: desktop/src/App.tsx:1030
+#: desktop/src/App.tsx:1021
 msgid "Views"
 msgstr "视图"
 
-#: desktop/src/App.tsx:1058 desktop/src/pages/Quarantine.tsx:282
+#: desktop/src/App.tsx:1038
+msgid "Menu"
+msgstr "菜单"
+
+#: desktop/src/App.tsx:1049 desktop/src/App.tsx:1058
+#: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
 msgstr "关闭"
 
-#: desktop/src/App.tsx:1080
+#: desktop/src/App.tsx:1077
 msgid "About ClamUI"
 msgstr "关于 ClamUI"
 
-#: desktop/src/App.tsx:1081
+#: desktop/src/App.tsx:1078
 msgid "A native desktop interface for ClamAV."
 msgstr "ClamAV 的原生桌面界面。"
 
-#: desktop/src/App.tsx:1083
+#: desktop/src/App.tsx:1080
 msgid "Version"
 msgstr "版本"
 
-#: desktop/src/App.tsx:1084 desktop/src/pages/SettingsPreferences.tsx:230
-#: desktop/src/pages/SettingsPreferences.tsx:231
+#: desktop/src/App.tsx:1081 desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/pages/SettingsPreferences.tsx:234
 msgid "Language"
 msgstr "语言"
 
-#: desktop/src/App.tsx:1085
+#: desktop/src/App.tsx:1082
 msgid "License"
 msgstr "许可证"
 
-#: desktop/src/App.tsx:1088
+#: desktop/src/App.tsx:1085
 msgid "Project website"
 msgstr "项目网站"
 
-#: desktop/src/App.tsx:1089
+#: desktop/src/App.tsx:1086
 msgid "Issue tracker"
 msgstr "问题跟踪器"
 
-#: desktop/src/App.tsx:1091
+#: desktop/src/App.tsx:1088
 msgid "Could not load contributor credits: {error}"
 msgstr "无法加载贡献者鸣谢：{error}"
 
-#: desktop/src/App.tsx:1096
+#: desktop/src/App.tsx:1093
 msgid "Contributors"
 msgstr "贡献者"
 
-#: desktop/src/App.tsx:1105
+#: desktop/src/App.tsx:1102
 msgid "Translator credits"
 msgstr "翻译者鸣谢"
 
-#: desktop/src/App.tsx:1108
+#: desktop/src/App.tsx:1105
 msgid "Loading contributor credits…"
 msgstr "正在加载贡献者鸣谢…"
 
-#: desktop/src/App.tsx:1110
+#: desktop/src/App.tsx:1107
 msgid "Close ClamUI?"
 msgstr "关闭 ClamUI？"
 
-#: desktop/src/App.tsx:1111
+#: desktop/src/App.tsx:1108
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr "选择将 ClamUI 保留在系统托盘中，或完全退出。"
 
-#: desktop/src/App.tsx:1112 desktop/src/pages/Scan.tsx:190
+#: desktop/src/App.tsx:1109 desktop/src/pages/Scan.tsx:190
 msgid "Remember my choice"
 msgstr "记住我的选择"
 
-#: desktop/src/App.tsx:1113 desktop/src/App.tsx:1117
-#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:313
-#: desktop/src/pages/Database.tsx:339 desktop/src/pages/Logs.tsx:412
-#: desktop/src/pages/Network.tsx:441 desktop/src/pages/Profiles.tsx:245
+#: desktop/src/App.tsx:1110 desktop/src/App.tsx:1114
+#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
+#: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
+#: desktop/src/pages/Network.tsx:433 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
-#: desktop/src/pages/SettingsPreferences.tsx:385
-#: desktop/src/pages/SettingsPreferences.tsx:474
+#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Cancel"
 msgstr "取消"
 
-#: desktop/src/App.tsx:1113
+#: desktop/src/App.tsx:1110
 msgid "Minimize to tray"
 msgstr "最小化到系统托盘"
 
-#: desktop/src/App.tsx:1115 desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/App.tsx:1112 desktop/src/pages/ScanOverview.tsx:66
 msgid "Scan in Progress"
 msgstr "正在扫描"
 
-#: desktop/src/App.tsx:1116
+#: desktop/src/App.tsx:1113
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr "扫描仍在进行。取消扫描可能会导致结果不完整。"
 
-#: desktop/src/App.tsx:1117
+#: desktop/src/App.tsx:1114
 msgid "Keep Scanning"
 msgstr "继续扫描"
 
-#: desktop/src/App.tsx:1117
+#: desktop/src/App.tsx:1114
 msgid "Cancel Scan and Close"
 msgstr "取消扫描并关闭"
 
-#: desktop/src/App.tsx:1117 desktop/src/ConfigurationRecovery.tsx:94
-#: desktop/src/HelperTrustErrorDialog.tsx:85 desktop/src/Modal.tsx:110
-#: desktop/src/pages/SettingsPreferences.tsx:274
-msgid "Close"
-msgstr "关闭"
-
-#: desktop/src/App.tsx:1119
+#: desktop/src/App.tsx:1116
 msgid "Install Privileged Helper"
 msgstr "安装特权辅助程序"
 
-#: desktop/src/App.tsx:1120
+#: desktop/src/App.tsx:1117
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr "ClamUI 需要配套的特权辅助程序才能保存系统配置。"
 
-#: desktop/src/App.tsx:1122 desktop/src/HelperTrustErrorDialog.tsx:52
+#: desktop/src/App.tsx:1119 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
 msgstr "安装该辅助程序需要管理员授权。"
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1123 desktop/src/HelperTrustErrorDialog.tsx:53
+#: desktop/src/App.tsx:1120 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 "在使用 DNF 的 Fedora 上，安装还会将 ClamUI 签名密钥添加到系统 RPM 密钥环中。"
 
-#: desktop/src/App.tsx:1128 desktop/src/HelperTrustErrorDialog.tsx:76
+#: desktop/src/App.tsx:1125 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
 msgstr "正在安装特权辅助程序…"
 
-#: desktop/src/App.tsx:1130
+#: desktop/src/App.tsx:1127
 msgid "Not now"
 msgstr "暂不"
 
-#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:84
+#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:47
 msgid "Installing…"
 msgstr "正在安装…"
 
-#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:84
+#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:49
 msgid "Try Again"
 msgstr "重试"
 
-#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:84
+#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:45
 msgid "Install Helper"
 msgstr "安装辅助程序"
 
-#: desktop/src/App.tsx:1130
+#: desktop/src/App.tsx:1127
 msgid "Open Preferences"
 msgstr "打开首选项"
 
-#: desktop/src/ConfigurationRecovery.tsx:67
+#: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "来自失败保存尝试的配置"
 
-#: desktop/src/ConfigurationRecovery.tsx:69
+#: desktop/src/ConfigurationRecovery.tsx:70
 msgid ""
 "These are the configuration contents from the failed save attempt. Some "
 "files may already have changed. Check each target before replacing its "
@@ -2454,72 +2498,84 @@ msgstr ""
 "这些是失败保存尝试中的配置内容。某些文件可能已经更改。请在替换每个目标的内容"
 "前进行检查。"
 
-#: desktop/src/ConfigurationRecovery.tsx:70
+#: desktop/src/ConfigurationRecovery.tsx:71
 msgid ""
 "Configuration contents may include sensitive values. Copy and store them "
 "carefully."
 msgstr "配置内容可能包含敏感值。请谨慎复制和存储。"
 
-#: desktop/src/ConfigurationRecovery.tsx:79
+#: desktop/src/ConfigurationRecovery.tsx:80
 msgid "Configuration path copied to clipboard"
 msgstr "配置路径已复制到剪贴板"
 
-#: desktop/src/ConfigurationRecovery.tsx:80
+#: desktop/src/ConfigurationRecovery.tsx:81
 msgid "Could not copy configuration path."
 msgstr "无法复制配置路径。"
 
-#: desktop/src/ConfigurationRecovery.tsx:81 desktop/src/pages/Results.tsx:200
+#: desktop/src/ConfigurationRecovery.tsx:82 desktop/src/pages/Results.tsx:200
 #: desktop/src/pages/Results.tsx:229
 msgid "Copy Path"
 msgstr "复制路径"
 
-#: desktop/src/ConfigurationRecovery.tsx:84
+#: desktop/src/ConfigurationRecovery.tsx:85
 msgid "Configuration content copied to clipboard"
 msgstr "配置内容已复制到剪贴板"
 
-#: desktop/src/ConfigurationRecovery.tsx:85
+#: desktop/src/ConfigurationRecovery.tsx:86
 msgid "Could not copy configuration content."
 msgstr "无法复制配置内容。"
 
-#: desktop/src/ConfigurationRecovery.tsx:86
+#: desktop/src/ConfigurationRecovery.tsx:87
 msgid "Copy Content"
 msgstr "复制内容"
 
-#: desktop/src/ConfigurationRecovery.tsx:89
+#: desktop/src/ConfigurationRecovery.tsx:90
 msgid "Configuration content"
 msgstr "配置内容"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:36 desktop/src/pages/Audit.tsx:664
-msgid "Could not open documentation: {error}"
-msgstr "无法打开文档：{error}"
+#: desktop/src/HelperTrustErrorDialog.tsx:38
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "已安装的特权辅助程序与此 ClamUI 发行版本不匹配。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:40
-msgid "Protected settings are blocked"
-msgstr "已阻止访问受保护的设置"
-
-#: desktop/src/HelperTrustErrorDialog.tsx:46
 msgid ""
 "ClamUI could not save protected settings because its system helper is not "
 "installed."
 msgstr "ClamUI 无法保存受保护的设置，因为其系统辅助程序未安装。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/HelperTrustErrorDialog.tsx:42
 msgid ""
 "ClamUI blocked this operation because its system helper is missing or is not "
 "securely installed."
 msgstr "ClamUI 已阻止此操作，因为其系统辅助程序缺失或安装不符合安全要求。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:48
+#: desktop/src/HelperTrustErrorDialog.tsx:45
+msgid "Update Helper"
+msgstr "更新辅助程序"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
+msgid "Could not open documentation: {error}"
+msgstr "无法打开文档：{error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:58
+msgid "Protected settings are blocked"
+msgstr "已阻止访问受保护的设置"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:64
 msgid ""
 "The helper provides administrator-authorized access to protected ClamAV "
 "settings."
 msgstr "该辅助程序用于在管理员授权下访问受保护的 ClamAV 设置。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:59
+#: desktop/src/HelperTrustErrorDialog.tsx:67
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "辅助程序的已安装版本：{installed}。所需版本：{expected}。"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:79
 msgid "Helper location"
 msgstr "辅助程序位置"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:62
+#: desktop/src/HelperTrustErrorDialog.tsx:82
 msgid ""
 "The helper must be an executable file owned by root, not a symbolic link, "
 "and other users must not be able to change it."
@@ -2527,39 +2583,39 @@ msgstr ""
 "辅助程序必须是归 root 所有的可执行文件，不能是符号链接，且其他用户不得拥有修"
 "改权限。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:63
+#: desktop/src/HelperTrustErrorDialog.tsx:83
 msgid "How to fix it"
 msgstr "修复方法"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:66
+#: desktop/src/HelperTrustErrorDialog.tsx:86
 msgid "Install the matching helper from the same trusted ClamUI release."
 msgstr "从同一可信的 ClamUI 发布版本中安装配套的辅助程序。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:67
+#: desktop/src/HelperTrustErrorDialog.tsx:87
 msgid "Reinstall the matching helper from the same trusted ClamUI release."
 msgstr "从同一可信的 ClamUI 发布版本中重新安装配套的辅助程序。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:68
+#: desktop/src/HelperTrustErrorDialog.tsx:88
 msgid "Then return to Preferences and repeat the action."
 msgstr "然后返回“首选项”并重试该操作。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:70
+#: desktop/src/HelperTrustErrorDialog.tsx:90
 msgid ""
 "Do not change the permissions of an unknown executable to bypass this check."
 msgstr "请勿更改未知可执行文件的权限以绕过此检查。"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:72
-#: desktop/src/pages/Preferences.tsx:182
+#: desktop/src/HelperTrustErrorDialog.tsx:92
+#: desktop/src/pages/Preferences.tsx:193
 msgid "Technical details"
 msgstr "技术详情"
 
-#: desktop/src/HelperTrustErrorDialog.tsx:79
+#: desktop/src/HelperTrustErrorDialog.tsx:99
 msgid "Open repair instructions"
 msgstr "打开修复说明"
 
 #. Translators: This button opens the failed native configuration snapshot.
-#: desktop/src/HelperTrustErrorDialog.tsx:80
-#: desktop/src/pages/Preferences.tsx:186
+#: desktop/src/HelperTrustErrorDialog.tsx:100
+#: desktop/src/pages/Preferences.tsx:197
 msgid "See Configuration"
 msgstr "查看配置"
 
@@ -2613,58 +2669,59 @@ msgstr "实时进度已禁用。扫描完成后仍可查看结果。"
 msgid "Cancel All"
 msgstr "全部取消"
 
+#: desktop/src/StartupBoundary.tsx:18 desktop/src/main.tsx:39
+msgid "ClamUI could not start"
+msgstr "ClamUI 无法启动"
+
+#: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:42
+#: desktop/src/pages/Network.tsx:373 desktop/src/pages/Network.tsx:374
+msgid "Retry"
+msgstr "重试"
+
 #: desktop/src/api.ts:76
 msgid "The contributor credits response was invalid."
 msgstr "贡献者鸣谢响应无效。"
 
-#: desktop/src/api.ts:185
+#: desktop/src/api.ts:217
 msgid "Enter a valid HTTP(S) address"
 msgstr "请输入有效的 HTTP(S) 地址"
 
-#: desktop/src/api.ts:188
+#: desktop/src/api.ts:220
 msgid "Only HTTP(S) addresses may be opened externally"
 msgstr "仅 HTTP(S) 地址可通过外部应用打开"
 
-#: desktop/src/api.ts:197
+#: desktop/src/api.ts:229
 msgid "Choose a file or folder first"
 msgstr "请先选择文件或文件夹"
 
-#: desktop/src/i18n.ts:92 desktop/src/pages/Results.tsx:63
+#: desktop/src/i18n.ts:103 desktop/src/pages/Results.tsx:63
 msgid "Clean"
 msgstr "未发现威胁"
 
-#: desktop/src/i18n.ts:93
+#: desktop/src/i18n.ts:104
 msgid "Infected"
 msgstr "已感染"
 
-#: desktop/src/i18n.ts:94 desktop/src/pages/Results.tsx:65
+#: desktop/src/i18n.ts:105 desktop/src/pages/Results.tsx:65
 #: desktop/src/pages/Statistics.tsx:141
 msgid "Error"
 msgstr "错误"
 
-#: desktop/src/i18n.ts:95
+#: desktop/src/i18n.ts:106
 msgid "Cancelled"
 msgstr "已取消"
 
-#: desktop/src/i18n.ts:96 desktop/src/pages/Audit.tsx:70
+#: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
-#: desktop/src/pages/Logs.tsx:121 desktop/src/pages/Results.tsx:56
-#: desktop/src/pages/Results.tsx:70 desktop/src/pages/Results.tsx:77
-#: desktop/src/pages/ScanOverview.tsx:59 desktop/src/pages/ScanOverview.tsx:60
-#: desktop/src/pages/SettingsPreferences.tsx:448
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:120
+#: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
+#: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/ScanOverview.tsx:60
+#: desktop/src/pages/SettingsPreferences.tsx:456
+#: desktop/src/pages/SettingsPreferences.tsx:480
 #: desktop/src/pages/Statistics.tsx:142
 msgid "Unknown"
 msgstr "未知"
-
-#: desktop/src/main.tsx:27
-msgid "ClamUI could not start"
-msgstr "ClamUI 无法启动"
-
-#: desktop/src/main.tsx:30 desktop/src/pages/Network.tsx:402
-#: desktop/src/pages/Network.tsx:403
-msgid "Retry"
-msgstr "重试"
 
 #: desktop/src/pages/Audit.tsx:49
 msgid "ClamAV Health"
@@ -2695,6 +2752,7 @@ msgid "Pass"
 msgstr "通过"
 
 #: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:579
+#: desktop/src/pages/Database.tsx:84 desktop/src/pages/Logs.tsx:120
 msgid "Warning"
 msgstr "警告"
 
@@ -2702,7 +2760,7 @@ msgstr "警告"
 msgid "Fail"
 msgstr "未通过"
 
-#: desktop/src/pages/Audit.tsx:69 desktop/src/pages/Logs.tsx:120
+#: desktop/src/pages/Audit.tsx:69 desktop/src/pages/Logs.tsx:121
 msgid "Skipped"
 msgstr "已跳过"
 
@@ -2901,21 +2959,21 @@ msgid "No audit details were returned."
 msgstr "未返回任何审计详情。"
 
 #: desktop/src/pages/Audit.tsx:628 desktop/src/pages/Audit.tsx:638
-#: desktop/src/pages/Database.tsx:285
+#: desktop/src/pages/Database.tsx:307
 msgid "Unavailable"
 msgstr "不可用"
 
-#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:403
+#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:374
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr "无法获取网络信息。请确认已安装系统套接字工具，然后重试。"
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:406
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr "套接字列表受到限制。此快照可能不完整。"
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:406
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr "部分套接字记录无法读取。此快照可能不完整。"
 
@@ -2924,15 +2982,15 @@ msgid ""
 "Listening sockets do not prove that a port is reachable through the firewall."
 msgstr "侦听套接字并不能证明端口可穿过防火墙访问。"
 
-#: desktop/src/pages/Audit.tsx:635
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:66
 msgid "Protocol"
 msgstr "协议"
 
-#: desktop/src/pages/Audit.tsx:635
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:68
 msgid "Port"
 msgstr "端口"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:282
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:170
 msgid "Local address"
 msgstr "本地地址"
 
@@ -2940,16 +2998,17 @@ msgstr "本地地址"
 msgid "Binding"
 msgstr "绑定范围"
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:287
+#: desktop/src/pages/Audit.tsx:635
 msgid "Process"
 msgstr "进程"
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:289
+#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:125
+#: desktop/src/pages/Network.tsx:189
 msgid "PID {pid}"
 msgstr "进程号 {pid}"
 
-#: desktop/src/pages/Audit.tsx:645 desktop/src/pages/Network.tsx:294
+#: desktop/src/pages/Audit.tsx:645
 msgid "Process information unavailable"
 msgstr "进程信息不可用"
 
@@ -2962,9 +3021,9 @@ msgid "Could not copy command: {error}"
 msgstr "无法复制命令：{error}"
 
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
-#: desktop/src/pages/Logs.tsx:388 desktop/src/pages/Logs.tsx:413
+#: desktop/src/pages/Logs.tsx:389 desktop/src/pages/Logs.tsx:414
 #: desktop/src/pages/Scan.tsx:560 desktop/src/pages/Scan.tsx:564
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy"
 msgstr "复制"
 
@@ -2977,7 +3036,7 @@ msgstr "正在授权…"
 msgid "Checking UFW…"
 msgstr "正在检查 UFW…"
 
-#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:441
+#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:433
 msgid "Open in browser"
 msgstr "在浏览器中打开"
 
@@ -3064,7 +3123,7 @@ msgid "Running"
 msgstr "正在运行"
 
 #: desktop/src/pages/Components.tsx:147
-#: desktop/src/pages/SettingsPreferences.tsx:265
+#: desktop/src/pages/SettingsPreferences.tsx:273
 msgid "Installed"
 msgstr "已安装"
 
@@ -3073,7 +3132,7 @@ msgid "Stopped"
 msgstr "已停止"
 
 #: desktop/src/pages/Components.tsx:149 desktop/src/pages/Logs.tsx:102
-#: desktop/src/pages/SettingsPreferences.tsx:267
+#: desktop/src/pages/SettingsPreferences.tsx:275
 msgid "Not installed"
 msgstr "未安装"
 
@@ -3087,11 +3146,11 @@ msgid ""
 msgstr "检查主机上的 ClamAV 工具，并复制适用于相应发行版的配置命令。"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Components.tsx:231
-#: desktop/src/pages/Database.tsx:267 desktop/src/pages/Database.tsx:289
+#: desktop/src/pages/Database.tsx:289 desktop/src/pages/Database.tsx:311
 msgid "Checking…"
 msgstr "正在检查…"
 
-#: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:267
+#: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:289
 #: desktop/src/pages/Scan.tsx:537
 msgid "Refresh status"
 msgstr "刷新状态"
@@ -3132,72 +3191,72 @@ msgstr "适用于受支持发行版的命令："
 msgid "Copied"
 msgstr "已复制"
 
-#: desktop/src/pages/ConfigPreferences.tsx:68
+#: desktop/src/pages/ConfigPreferences.tsx:71
 msgid "Monday"
 msgstr "星期一"
 
-#: desktop/src/pages/ConfigPreferences.tsx:69
+#: desktop/src/pages/ConfigPreferences.tsx:72
 msgid "Tuesday"
 msgstr "星期二"
 
-#: desktop/src/pages/ConfigPreferences.tsx:70
+#: desktop/src/pages/ConfigPreferences.tsx:73
 msgid "Wednesday"
 msgstr "星期三"
 
-#: desktop/src/pages/ConfigPreferences.tsx:71
+#: desktop/src/pages/ConfigPreferences.tsx:74
 msgid "Thursday"
 msgstr "星期四"
 
-#: desktop/src/pages/ConfigPreferences.tsx:72
+#: desktop/src/pages/ConfigPreferences.tsx:75
 msgid "Friday"
 msgstr "星期五"
 
-#: desktop/src/pages/ConfigPreferences.tsx:73
+#: desktop/src/pages/ConfigPreferences.tsx:76
 msgid "Saturday"
 msgstr "星期六"
 
-#: desktop/src/pages/ConfigPreferences.tsx:74
+#: desktop/src/pages/ConfigPreferences.tsx:77
 msgid "Sunday"
 msgstr "星期日"
 
-#: desktop/src/pages/ConfigPreferences.tsx:77
+#: desktop/src/pages/ConfigPreferences.tsx:80
 msgid "Hourly"
 msgstr "每小时"
 
-#: desktop/src/pages/ConfigPreferences.tsx:78
+#: desktop/src/pages/ConfigPreferences.tsx:81
 msgid "Daily"
 msgstr "每天"
 
-#: desktop/src/pages/ConfigPreferences.tsx:79
+#: desktop/src/pages/ConfigPreferences.tsx:82
 msgid "Weekly"
 msgstr "每周"
 
-#: desktop/src/pages/ConfigPreferences.tsx:80
+#: desktop/src/pages/ConfigPreferences.tsx:83
 msgid "Monthly"
 msgstr "每月"
 
-#: desktop/src/pages/ConfigPreferences.tsx:173
+#: desktop/src/pages/ConfigPreferences.tsx:176
 msgid "No configuration file selected"
 msgstr "未选择配置文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:180
+#: desktop/src/pages/ConfigPreferences.tsx:183
 msgid "The file is not currently readable."
 msgstr "目前无法读取此文件。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:183
+#: desktop/src/pages/ConfigPreferences.tsx:186
 msgid "Detect"
 msgstr "检测"
 
-#: desktop/src/pages/ConfigPreferences.tsx:184
+#: desktop/src/pages/ConfigPreferences.tsx:187
 msgid "Browse"
 msgstr "浏览"
 
-#: desktop/src/pages/ConfigPreferences.tsx:185
+#: desktop/src/pages/ConfigPreferences.tsx:188
 msgid "Authorize read"
 msgstr "授权读取"
 
 #. Translators: Authorize read is a button label; use its translation.
-#: desktop/src/pages/ConfigPreferences.tsx:188
+#: desktop/src/pages/ConfigPreferences.tsx:191
 msgid ""
 "Selecting a file keeps the path in this pending proposal, which is validated "
 "and saved automatically when you leave this section. Authorization is "
@@ -3206,49 +3265,49 @@ msgstr ""
 "选择文件后，路径会保留在此待处理的提议中，系统会在您离开此部分时对其进行验证"
 "并自动保存。只有在您明确选择“授权读取”时，才会请求授权。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:294
-#: desktop/src/pages/ConfigPreferences.tsx:380
-#: desktop/src/pages/SettingsPreferences.tsx:341
+#: desktop/src/pages/ConfigPreferences.tsx:297
+#: desktop/src/pages/ConfigPreferences.tsx:414
+#: desktop/src/pages/SettingsPreferences.tsx:349
 msgid "Add"
 msgstr "添加"
 
-#: desktop/src/pages/ConfigPreferences.tsx:301
-#: desktop/src/pages/ConfigPreferences.tsx:302
+#: desktop/src/pages/ConfigPreferences.tsx:304
+#: desktop/src/pages/ConfigPreferences.tsx:305
 msgid "Drag to reorder"
 msgstr "拖动以重新排序"
 
-#: desktop/src/pages/ConfigPreferences.tsx:322
+#: desktop/src/pages/ConfigPreferences.tsx:325
 msgid "Move up"
 msgstr "上移"
 
-#: desktop/src/pages/ConfigPreferences.tsx:323
+#: desktop/src/pages/ConfigPreferences.tsx:326
 msgid "Move down"
 msgstr "下移"
 
-#: desktop/src/pages/ConfigPreferences.tsx:324
-#: desktop/src/pages/ConfigPreferences.tsx:369
+#: desktop/src/pages/ConfigPreferences.tsx:327
+#: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
 #: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:553
-#: desktop/src/pages/SettingsPreferences.tsx:271
+#: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr "移除"
 
 #. Translators: Keep the URI schemes unchanged.
-#: desktop/src/pages/ConfigPreferences.tsx:354
+#: desktop/src/pages/ConfigPreferences.tsx:386
 msgid "Enter an http, https, ftp, ftps, or file URL."
 msgstr "请输入 http、https、ftp、ftps 或 file 协议的链接。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:366
-#: desktop/src/pages/ConfigPreferences.tsx:837
+#: desktop/src/pages/ConfigPreferences.tsx:398
+#: desktop/src/pages/ConfigPreferences.tsx:874
 msgid "Custom Signature Databases"
 msgstr "自定义特征库"
 
-#: desktop/src/pages/ConfigPreferences.tsx:373
+#: desktop/src/pages/ConfigPreferences.tsx:407
 msgid "Add URLs"
 msgstr "添加链接"
 
 #. Translators: Keep the URI schemes unchanged.
-#: desktop/src/pages/ConfigPreferences.tsx:376
+#: desktop/src/pages/ConfigPreferences.tsx:410
 msgid ""
 "Supported URL schemes: http, https, ftp, ftps, and file. Paste each provider "
 "URL as a separate entry."
@@ -3256,169 +3315,169 @@ msgstr ""
 "支持的网址协议：http、https、ftp、ftps 和 file。请将提供商的每个网址粘贴为单"
 "独的条目。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:489
+#: desktop/src/pages/ConfigPreferences.tsx:524
 msgid ""
 "Configuration file selection is saved automatically when you leave this "
 "section."
 msgstr "离开此部分时，配置文件的选择会自动保存。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:496
+#: desktop/src/pages/ConfigPreferences.tsx:531
 msgid "No configuration file was found."
 msgstr "未找到配置文件。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:510
+#: desktop/src/pages/ConfigPreferences.tsx:545
 msgid "Select a .conf configuration file."
 msgstr "请选择一个 .conf 配置文件。"
 
 #. Translators: Save is the button label in the Preferences header; use its translation.
-#: desktop/src/pages/ConfigPreferences.tsx:540
+#: desktop/src/pages/ConfigPreferences.tsx:575
 msgid ""
 "Configuration authorized. Your unsaved changes were kept; use Save to "
 "persist them."
 msgstr "配置已获授权。您未保存的更改已保留；请使用“保存”以永久保存这些更改。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:544
+#: desktop/src/pages/ConfigPreferences.tsx:579
 msgid "Configuration loaded with administrator authorization."
 msgstr "已通过管理员授权加载配置。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:583
+#: desktop/src/pages/ConfigPreferences.tsx:618
 msgid "Scan backend saved."
 msgstr "扫描后端设置已保存。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:647
+#: desktop/src/pages/ConfigPreferences.tsx:682
 msgid "Choose a configuration file before applying its changes."
 msgstr "请先选择配置文件，再应用更改。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:659
+#: desktop/src/pages/ConfigPreferences.tsx:694
 msgid ""
 "On-Access scanning requires an excluded username, UID, or root user to "
 "prevent scan loops."
 msgstr ""
 "访问时扫描需要指定要排除的用户名、UID 或 root 用户，以防止扫描陷入循环。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:673
+#: desktop/src/pages/ConfigPreferences.tsx:708
 msgid "Configuration validation failed."
 msgstr "配置验证失败。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:752
+#: desktop/src/pages/ConfigPreferences.tsx:784
 msgid "All settings saved."
 msgstr "所有设置已保存。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:752
+#: desktop/src/pages/ConfigPreferences.tsx:784
 msgid "Changes saved."
 msgstr "更改已保存。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:758
-#: desktop/src/pages/ConfigPreferences.tsx:770
+#: desktop/src/pages/ConfigPreferences.tsx:790
+#: desktop/src/pages/ConfigPreferences.tsx:807
 msgid "Some changes could not be applied."
 msgstr "部分更改未能应用。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:793
+#: desktop/src/pages/ConfigPreferences.tsx:830
 msgid "Checking scanner status…"
 msgstr "正在检查扫描器状态…"
 
-#: desktop/src/pages/ConfigPreferences.tsx:795
+#: desktop/src/pages/ConfigPreferences.tsx:832
 msgid "Daemon connected"
 msgstr "已连接到守护进程"
 
-#: desktop/src/pages/ConfigPreferences.tsx:796
+#: desktop/src/pages/ConfigPreferences.tsx:833
 #: desktop/src/pages/ScanOverview.tsx:66
 msgid "Scanner available"
 msgstr "扫描器可用"
 
-#: desktop/src/pages/ConfigPreferences.tsx:796
+#: desktop/src/pages/ConfigPreferences.tsx:833
 #: desktop/src/pages/ScanOverview.tsx:66
 msgid "Scanner unavailable"
 msgstr "扫描器不可用"
 
-#: desktop/src/pages/ConfigPreferences.tsx:806
+#: desktop/src/pages/ConfigPreferences.tsx:843
 msgid "Scan PE Files"
 msgstr "扫描 PE 文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:807
+#: desktop/src/pages/ConfigPreferences.tsx:844
 msgid "Scan ELF Files"
 msgstr "扫描 ELF 文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:808
+#: desktop/src/pages/ConfigPreferences.tsx:845
 msgid "Scan OLE2 Files"
 msgstr "扫描 OLE2 文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:809
+#: desktop/src/pages/ConfigPreferences.tsx:846
 msgid "Scan PDF Files"
 msgstr "扫描 PDF 文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:810
+#: desktop/src/pages/ConfigPreferences.tsx:847
 msgid "Scan HTML Files"
 msgstr "扫描 HTML 文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:811
+#: desktop/src/pages/ConfigPreferences.tsx:848
 msgid "Scan Archive Files"
 msgstr "扫描归档文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:817
-#: desktop/src/pages/SettingsPreferences.tsx:243
+#: desktop/src/pages/ConfigPreferences.tsx:854
+#: desktop/src/pages/SettingsPreferences.tsx:251
 msgid "Database Updates"
 msgstr "病毒库更新"
 
 #. Translators: Keep freshclam.conf unchanged; it is a configuration file name.
-#: desktop/src/pages/ConfigPreferences.tsx:818
+#: desktop/src/pages/ConfigPreferences.tsx:855
 msgid "freshclam.conf"
 msgstr "freshclam.conf"
 
-#: desktop/src/pages/ConfigPreferences.tsx:822
+#: desktop/src/pages/ConfigPreferences.tsx:859
 msgid "Paths"
 msgstr "路径"
 
-#: desktop/src/pages/ConfigPreferences.tsx:823
+#: desktop/src/pages/ConfigPreferences.tsx:860
 msgid "Database Directory"
 msgstr "病毒库目录"
 
-#: desktop/src/pages/ConfigPreferences.tsx:824
+#: desktop/src/pages/ConfigPreferences.tsx:861
 msgid "Update Log File"
 msgstr "更新日志文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:825
+#: desktop/src/pages/ConfigPreferences.tsx:862
 msgid "PID File"
 msgstr "PID 文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:826
+#: desktop/src/pages/ConfigPreferences.tsx:863
 msgid "Notify ClamD Config"
 msgstr "通知 ClamD 时使用的配置文件"
 
-#: desktop/src/pages/ConfigPreferences.tsx:827
+#: desktop/src/pages/ConfigPreferences.tsx:864
 msgid "Log timestamps"
 msgstr "记录日志时间戳"
 
-#: desktop/src/pages/ConfigPreferences.tsx:828
+#: desktop/src/pages/ConfigPreferences.tsx:865
 msgid "Verbose logging"
 msgstr "记录详细日志"
 
-#: desktop/src/pages/ConfigPreferences.tsx:829
+#: desktop/src/pages/ConfigPreferences.tsx:866
 msgid "Syslog logging"
 msgstr "记录到系统日志"
 
-#: desktop/src/pages/ConfigPreferences.tsx:831
+#: desktop/src/pages/ConfigPreferences.tsx:868
 msgid "Update Behavior"
 msgstr "更新行为"
 
-#: desktop/src/pages/ConfigPreferences.tsx:832
+#: desktop/src/pages/ConfigPreferences.tsx:869
 msgid "Checks per day"
 msgstr "每日检查次数"
 
-#: desktop/src/pages/ConfigPreferences.tsx:832
+#: desktop/src/pages/ConfigPreferences.tsx:869
 msgid "0 disables automatic checks."
 msgstr "设为 0 可禁用自动检查。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:833
+#: desktop/src/pages/ConfigPreferences.tsx:870
 msgid "Database Mirror"
 msgstr "病毒库镜像服务器"
 
-#: desktop/src/pages/ConfigPreferences.tsx:838
+#: desktop/src/pages/ConfigPreferences.tsx:875
 msgid "Suggested"
 msgstr "推荐"
 
 #. Translators: Suggested is a button label; use its translation. Keep InterServer unchanged.
-#: desktop/src/pages/ConfigPreferences.tsx:840
+#: desktop/src/pages/ConfigPreferences.tsx:877
 msgid ""
 "Suggested adds three InterServer databases to this draft. They are saved "
 "automatically when you leave this section."
@@ -3426,22 +3485,22 @@ msgstr ""
 "“推荐”会将三个 InterServer 数据库添加到此草稿中。离开此部分时，它们会自动保"
 "存。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:847
+#: desktop/src/pages/ConfigPreferences.tsx:884
 msgid "Signature Providers"
 msgstr "特征库提供商"
 
-#: desktop/src/pages/ConfigPreferences.tsx:849
+#: desktop/src/pages/ConfigPreferences.tsx:886
 msgid "Registration is required; URLs include your personal API key."
 msgstr "需要注册；网址中包含您的个人 API 密钥。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:849
-#: desktop/src/pages/ConfigPreferences.tsx:853
-#: desktop/src/pages/ConfigPreferences.tsx:854
+#: desktop/src/pages/ConfigPreferences.tsx:886
+#: desktop/src/pages/ConfigPreferences.tsx:890
+#: desktop/src/pages/ConfigPreferences.tsx:891
 msgid "Open provider"
 msgstr "访问提供商网站"
 
 #. Translators: Keep fangfrisch and clamav-unofficial-sigs unchanged; they are tool names.
-#: desktop/src/pages/ConfigPreferences.tsx:850
+#: desktop/src/pages/ConfigPreferences.tsx:887
 msgid ""
 "Use fangfrisch or clamav-unofficial-sigs; it is not a direct custom URL "
 "provider."
@@ -3449,177 +3508,177 @@ msgstr ""
 "请使用 fangfrisch 或 clamav-unofficial-sigs；此提供商不提供可直接添加的自定义"
 "网址。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:854
+#: desktop/src/pages/ConfigPreferences.tsx:891
 msgid "Community hash, web-shell, and general malware signature databases."
 msgstr "社区提供的哈希、网页后门和通用恶意软件特征库。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:857
+#: desktop/src/pages/ConfigPreferences.tsx:894
 msgid "Proxy Settings"
 msgstr "代理设置"
 
-#: desktop/src/pages/ConfigPreferences.tsx:858
+#: desktop/src/pages/ConfigPreferences.tsx:895
 msgid "Proxy Server"
 msgstr "代理服务器"
 
-#: desktop/src/pages/ConfigPreferences.tsx:859
+#: desktop/src/pages/ConfigPreferences.tsx:896
 msgid "Proxy Port"
 msgstr "代理端口"
 
-#: desktop/src/pages/ConfigPreferences.tsx:859
+#: desktop/src/pages/ConfigPreferences.tsx:896
 msgid "0 disables the proxy port."
 msgstr "设为 0 可禁用代理端口。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:860
+#: desktop/src/pages/ConfigPreferences.tsx:897
 msgid "Proxy Username"
 msgstr "代理用户名"
 
-#: desktop/src/pages/ConfigPreferences.tsx:861
+#: desktop/src/pages/ConfigPreferences.tsx:898
 msgid "Proxy Password"
 msgstr "代理密码"
 
-#: desktop/src/pages/ConfigPreferences.tsx:866
+#: desktop/src/pages/ConfigPreferences.tsx:903
 msgid "Scanner Settings"
 msgstr "扫描器设置"
 
-#: desktop/src/pages/ConfigPreferences.tsx:868
+#: desktop/src/pages/ConfigPreferences.tsx:905
 msgid "Scan Backend"
 msgstr "扫描后端"
 
-#: desktop/src/pages/ConfigPreferences.tsx:868
+#: desktop/src/pages/ConfigPreferences.tsx:905
 msgid "Auto (prefer daemon)"
 msgstr "自动（优先使用守护进程）"
 
 #. Translators: Keep clamd unchanged; it is the daemon command and service name.
-#: desktop/src/pages/ConfigPreferences.tsx:868
+#: desktop/src/pages/ConfigPreferences.tsx:905
 msgid "ClamAV Daemon (clamd)"
 msgstr "ClamAV 守护进程（clamd）"
 
 #. Translators: Keep clamscan unchanged; it is the scanner command name.
-#: desktop/src/pages/ConfigPreferences.tsx:871
+#: desktop/src/pages/ConfigPreferences.tsx:908
 msgid "Standalone Scanner (clamscan)"
 msgstr "独立扫描器（clamscan）"
 
-#: desktop/src/pages/ConfigPreferences.tsx:875
+#: desktop/src/pages/ConfigPreferences.tsx:912
 msgid "Daemon Status"
 msgstr "守护进程状态"
 
-#: desktop/src/pages/ConfigPreferences.tsx:875
+#: desktop/src/pages/ConfigPreferences.tsx:912
 msgid "Refresh Status"
 msgstr "刷新状态"
 
-#: desktop/src/pages/ConfigPreferences.tsx:876
+#: desktop/src/pages/ConfigPreferences.tsx:913
 msgid "Documentation"
 msgstr "文档"
 
 #. Translators: Keep clamd.conf unchanged; it is a configuration file name.
-#: desktop/src/pages/ConfigPreferences.tsx:878
-#: desktop/src/pages/ConfigPreferences.tsx:899
+#: desktop/src/pages/ConfigPreferences.tsx:915
+#: desktop/src/pages/ConfigPreferences.tsx:936
 msgid "clamd.conf"
 msgstr "clamd.conf"
 
-#: desktop/src/pages/ConfigPreferences.tsx:882
+#: desktop/src/pages/ConfigPreferences.tsx:919
 msgid "File Type Scanning"
 msgstr "文件类型扫描"
 
-#: desktop/src/pages/ConfigPreferences.tsx:885
+#: desktop/src/pages/ConfigPreferences.tsx:922
 msgid "Performance and Limits"
 msgstr "性能与限制"
 
-#: desktop/src/pages/ConfigPreferences.tsx:886
-#: desktop/src/pages/ConfigPreferences.tsx:925
+#: desktop/src/pages/ConfigPreferences.tsx:923
+#: desktop/src/pages/ConfigPreferences.tsx:962
 msgid "Max File Size (MB)"
 msgstr "最大文件大小（兆字节）"
 
-#: desktop/src/pages/ConfigPreferences.tsx:886
-#: desktop/src/pages/ConfigPreferences.tsx:887
-#: desktop/src/pages/ConfigPreferences.tsx:889
-#: desktop/src/pages/ConfigPreferences.tsx:925
+#: desktop/src/pages/ConfigPreferences.tsx:923
+#: desktop/src/pages/ConfigPreferences.tsx:924
+#: desktop/src/pages/ConfigPreferences.tsx:926
+#: desktop/src/pages/ConfigPreferences.tsx:962
 msgid "0 means unlimited."
 msgstr "0 表示无限制。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:887
+#: desktop/src/pages/ConfigPreferences.tsx:924
 msgid "Max Scan Size (MB)"
 msgstr "最大扫描大小（兆字节）"
 
-#: desktop/src/pages/ConfigPreferences.tsx:888
+#: desktop/src/pages/ConfigPreferences.tsx:925
 msgid "Max Archive Recursion"
 msgstr "压缩包最大递归深度"
 
-#: desktop/src/pages/ConfigPreferences.tsx:889
+#: desktop/src/pages/ConfigPreferences.tsx:926
 msgid "Max Files in Archive"
 msgstr "压缩包内最大文件数"
 
-#: desktop/src/pages/ConfigPreferences.tsx:891
+#: desktop/src/pages/ConfigPreferences.tsx:928
 msgid "Logging"
 msgstr "日志"
 
-#: desktop/src/pages/ConfigPreferences.tsx:892
+#: desktop/src/pages/ConfigPreferences.tsx:929
 msgid "Log File Path"
 msgstr "日志文件路径"
 
-#: desktop/src/pages/ConfigPreferences.tsx:893
+#: desktop/src/pages/ConfigPreferences.tsx:930
 msgid "Verbose Logging"
 msgstr "详细日志"
 
-#: desktop/src/pages/ConfigPreferences.tsx:893
+#: desktop/src/pages/ConfigPreferences.tsx:930
 msgid "Syslog Logging"
 msgstr "系统日志记录"
 
-#: desktop/src/pages/ConfigPreferences.tsx:898
+#: desktop/src/pages/ConfigPreferences.tsx:935
 msgid "On-Access Scanning"
 msgstr "访问时扫描"
 
-#: desktop/src/pages/ConfigPreferences.tsx:903
+#: desktop/src/pages/ConfigPreferences.tsx:940
 msgid "Monitored Paths"
 msgstr "监控路径"
 
-#: desktop/src/pages/ConfigPreferences.tsx:904
+#: desktop/src/pages/ConfigPreferences.tsx:941
 msgid "Include Paths"
 msgstr "包含路径"
 
-#: desktop/src/pages/ConfigPreferences.tsx:905
+#: desktop/src/pages/ConfigPreferences.tsx:942
 msgid "Exclude Paths"
 msgstr "排除路径"
 
-#: desktop/src/pages/ConfigPreferences.tsx:908
+#: desktop/src/pages/ConfigPreferences.tsx:945
 msgid "Behavior Settings"
 msgstr "行为设置"
 
-#: desktop/src/pages/ConfigPreferences.tsx:909
+#: desktop/src/pages/ConfigPreferences.tsx:946
 msgid "Prevention Mode"
 msgstr "防护模式"
 
 #. Translators: Keep fanotify unchanged; it is a Linux kernel API name.
-#: desktop/src/pages/ConfigPreferences.tsx:909
+#: desktop/src/pages/ConfigPreferences.tsx:946
 msgid ""
 "Block access to infected files instead of only reporting them. Denies file "
 "opens via fanotify."
 msgstr "阻止访问受感染的文件，而不仅仅是报告它们。通过 fanotify 拒绝打开文件。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:913
+#: desktop/src/pages/ConfigPreferences.tsx:950
 msgid "Extra Scanning"
 msgstr "附加扫描"
 
 #. Translators: Keep inotify unchanged; it is a Linux kernel API name.
-#: desktop/src/pages/ConfigPreferences.tsx:913
+#: desktop/src/pages/ConfigPreferences.tsx:950
 msgid ""
 "Also scan newly created or moved files in monitored directories via inotify."
 msgstr "同时通过 inotify 扫描受监控目录中新创建或移动的文件。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:917
+#: desktop/src/pages/ConfigPreferences.tsx:954
 msgid "Deny on Error"
 msgstr "出错时拒绝访问"
 
-#: desktop/src/pages/ConfigPreferences.tsx:917
+#: desktop/src/pages/ConfigPreferences.tsx:954
 msgid "Block file access if scanning fails or encounters an error."
 msgstr "如果扫描失败或遇到错误，则阻止文件访问。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:918
+#: desktop/src/pages/ConfigPreferences.tsx:955
 msgid "Disable DDD"
 msgstr "禁用 DDD"
 
 #. Translators: Keep inotify unchanged; it is a Linux kernel API name.
-#: desktop/src/pages/ConfigPreferences.tsx:918
+#: desktop/src/pages/ConfigPreferences.tsx:955
 msgid ""
 "Disable Dynamic Directory Determination for recursive subdirectory tracking. "
 "Useful if large directory trees hit inotify watch limits."
@@ -3627,31 +3686,31 @@ msgstr ""
 "禁用用于递归跟踪子目录的动态目录确定（DDD）。当大型目录树达到 inotify 监控上"
 "限时很有用。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:923
+#: desktop/src/pages/ConfigPreferences.tsx:960
 msgid "Performance Settings"
 msgstr "性能设置"
 
-#: desktop/src/pages/ConfigPreferences.tsx:924
+#: desktop/src/pages/ConfigPreferences.tsx:961
 msgid "Max Threads"
 msgstr "最大线程数"
 
-#: desktop/src/pages/ConfigPreferences.tsx:926
+#: desktop/src/pages/ConfigPreferences.tsx:963
 msgid "Curl Timeout (seconds)"
 msgstr "Curl 超时（秒）"
 
-#: desktop/src/pages/ConfigPreferences.tsx:926
+#: desktop/src/pages/ConfigPreferences.tsx:963
 msgid "0 disables the timeout."
 msgstr "设为 0 可禁用超时。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:927
+#: desktop/src/pages/ConfigPreferences.tsx:964
 msgid "Retry Attempts"
 msgstr "重试次数"
 
-#: desktop/src/pages/ConfigPreferences.tsx:929
+#: desktop/src/pages/ConfigPreferences.tsx:966
 msgid "Scan Loop Prevention"
 msgstr "防止循环扫描"
 
-#: desktop/src/pages/ConfigPreferences.tsx:930
+#: desktop/src/pages/ConfigPreferences.tsx:967
 msgid ""
 "At least one loop-prevention exclusion is required. Exclude the clamav "
 "service account, its UID, or root to prevent recursive scans."
@@ -3659,80 +3718,80 @@ msgstr ""
 "必须至少设置一项用于防止循环扫描的排除规则。请排除 clamav 服务账户、其 UID "
 "或 root 用户，以防止递归扫描。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:931
+#: desktop/src/pages/ConfigPreferences.tsx:968
 msgid "Exclude Username"
 msgstr "排除的用户名"
 
-#: desktop/src/pages/ConfigPreferences.tsx:932
+#: desktop/src/pages/ConfigPreferences.tsx:969
 msgid "Exclude User ID"
 msgstr "排除的用户编号"
 
-#: desktop/src/pages/ConfigPreferences.tsx:933
+#: desktop/src/pages/ConfigPreferences.tsx:970
 msgid "Exclude Root User"
 msgstr "排除超级用户"
 
-#: desktop/src/pages/ConfigPreferences.tsx:938
+#: desktop/src/pages/ConfigPreferences.tsx:975
 msgid "Scheduled Scans"
 msgstr "计划扫描"
 
-#: desktop/src/pages/ConfigPreferences.tsx:939
+#: desktop/src/pages/ConfigPreferences.tsx:976
 msgid "Schedule"
 msgstr "计划"
 
-#: desktop/src/pages/ConfigPreferences.tsx:940
+#: desktop/src/pages/ConfigPreferences.tsx:977
 msgid "Enable Scheduled Scans"
 msgstr "启用计划扫描"
 
-#: desktop/src/pages/ConfigPreferences.tsx:941
+#: desktop/src/pages/ConfigPreferences.tsx:978
 msgid "Scan Frequency"
 msgstr "扫描频率"
 
-#: desktop/src/pages/ConfigPreferences.tsx:942
+#: desktop/src/pages/ConfigPreferences.tsx:979
 msgid "Scan Time (24-hour)"
 msgstr "扫描时间（24 小时制）"
 
-#: desktop/src/pages/ConfigPreferences.tsx:943
+#: desktop/src/pages/ConfigPreferences.tsx:980
 msgid "Day of Week"
 msgstr "每周扫描日"
 
-#: desktop/src/pages/ConfigPreferences.tsx:943
+#: desktop/src/pages/ConfigPreferences.tsx:980
 msgid "Used for weekly scans."
 msgstr "用于每周扫描。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:944
+#: desktop/src/pages/ConfigPreferences.tsx:981
 msgid "Day of Month"
 msgstr "每月扫描日"
 
-#: desktop/src/pages/ConfigPreferences.tsx:944
+#: desktop/src/pages/ConfigPreferences.tsx:981
 msgid "Used for monthly scans."
 msgstr "用于每月扫描。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:945
+#: desktop/src/pages/ConfigPreferences.tsx:982
 #: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:552
 msgid "Scan Targets"
 msgstr "扫描目标"
 
-#: desktop/src/pages/ConfigPreferences.tsx:946
+#: desktop/src/pages/ConfigPreferences.tsx:983
 msgid ""
 "No targets are configured. The scheduled scan will use your home directory "
 "without saving it as an explicit target."
 msgstr ""
 "尚未配置扫描目标。计划扫描将使用您的主目录，但不会将其保存为显式指定的目标。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:947
-#: desktop/src/pages/SettingsPreferences.tsx:363
+#: desktop/src/pages/ConfigPreferences.tsx:984
+#: desktop/src/pages/SettingsPreferences.tsx:371
 msgid "Skip on Battery"
 msgstr "使用电池时跳过"
 
-#: desktop/src/pages/ConfigPreferences.tsx:947
+#: desktop/src/pages/ConfigPreferences.tsx:984
 msgid "Do not start scheduled scans while on battery power."
 msgstr "使用电池供电时，不启动计划扫描。"
 
-#: desktop/src/pages/ConfigPreferences.tsx:948
+#: desktop/src/pages/ConfigPreferences.tsx:985
 msgid "Auto-Quarantine"
 msgstr "自动隔离"
 
-#: desktop/src/pages/ConfigPreferences.tsx:948
+#: desktop/src/pages/ConfigPreferences.tsx:985
 msgid "Automatically quarantine threats found by scheduled scans."
 msgstr "自动隔离计划扫描发现的威胁。"
 
@@ -3740,189 +3799,189 @@ msgstr "自动隔离计划扫描发现的威胁。"
 msgid "Dashboard updates are unavailable: {error}"
 msgstr "无法更新仪表盘：{error}"
 
-#: desktop/src/pages/Database.tsx:58
+#: desktop/src/pages/Database.tsx:61
 msgid "Active (PID {pid})"
 msgstr "运行中（进程号 {pid}）"
 
-#: desktop/src/pages/Database.tsx:58
+#: desktop/src/pages/Database.tsx:61
 msgid "Active"
 msgstr "运行中"
 
-#: desktop/src/pages/Database.tsx:60
+#: desktop/src/pages/Database.tsx:63
 msgid "Installed but stopped"
 msgstr "已安装但未运行"
 
-#: desktop/src/pages/Database.tsx:62
+#: desktop/src/pages/Database.tsx:65
 msgid "No freshclam service detected; updates run manually"
 msgstr "未检测到 freshclam 服务；需手动更新"
 
-#: desktop/src/pages/Database.tsx:64
+#: desktop/src/pages/Database.tsx:67
 msgid "Service state could not be determined"
 msgstr "无法确定服务状态"
 
-#: desktop/src/pages/Database.tsx:69
+#: desktop/src/pages/Database.tsx:72
 msgid "Database freshness information is unavailable"
 msgstr "无法获取数据库的更新状态"
 
-#: desktop/src/pages/Database.tsx:70
+#: desktop/src/pages/Database.tsx:73
 msgid "No readable virus database was found"
 msgstr "未找到可读取的病毒数据库"
 
-#: desktop/src/pages/Database.tsx:72
+#: desktop/src/pages/Database.tsx:75
 msgid "{count} day old"
 msgid_plural "{count} days old"
 msgstr[0] "距今 {count} 天"
 
-#: desktop/src/pages/Database.tsx:74
+#: desktop/src/pages/Database.tsx:77
 msgid "last updated {timestamp}"
 msgstr "上次更新于 {timestamp}"
 
-#: desktop/src/pages/Database.tsx:75
+#: desktop/src/pages/Database.tsx:78
 msgid "freshness could not be determined"
 msgstr "无法确定时效性"
 
-#: desktop/src/pages/Database.tsx:76
+#: desktop/src/pages/Database.tsx:79
 msgid "Virus database available"
 msgstr "病毒数据库可用"
 
-#: desktop/src/pages/Database.tsx:81
+#: desktop/src/pages/Database.tsx:84
 msgid "Status: {status}"
 msgstr "状态：{status}"
 
-#: desktop/src/pages/Database.tsx:82
+#: desktop/src/pages/Database.tsx:85
 msgid "Method: {method}"
 msgstr "方式：{method}"
 
-#: desktop/src/pages/Database.tsx:82
+#: desktop/src/pages/Database.tsx:85
 msgid "freshclam service signal accepted"
 msgstr "freshclam 服务已接受信号"
 
-#: desktop/src/pages/Database.tsx:82
+#: desktop/src/pages/Database.tsx:85
 msgid "manual freshclam"
 msgstr "手动运行 freshclam"
 
-#: desktop/src/pages/Database.tsx:83
+#: desktop/src/pages/Database.tsx:86
 msgid "Exit code: {code}"
 msgstr "退出码：{code}"
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:88
 msgid "Database updated: {count}"
 msgid_plural "Databases updated: {count}"
 msgstr[0] "已更新 {count} 个数据库"
 
-#: desktop/src/pages/Database.tsx:86
+#: desktop/src/pages/Database.tsx:89
 msgid "Updated: {databases}"
 msgstr "已更新：{databases}"
 
-#: desktop/src/pages/Database.tsx:87
+#: desktop/src/pages/Database.tsx:90
 msgid "Already current: {databases}"
 msgstr "已是最新：{databases}"
 
-#: desktop/src/pages/Database.tsx:89
+#: desktop/src/pages/Database.tsx:92 desktop/src/pages/Database.tsx:96
 msgid "Rate limited: {database}{cooldown}"
 msgstr "受速率限制：{database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:92 desktop/src/pages/Database.tsx:96
+msgid "until"
+msgstr "直至"
 
 #: desktop/src/pages/Database.tsx:97
 msgid "Rate limited until {cooldown}"
 msgstr "请求频率限制持续至 {cooldown}"
 
-#: desktop/src/pages/Database.tsx:89
-msgid "until"
-msgstr "直至"
-
-#: desktop/src/pages/Database.tsx:92
+#: desktop/src/pages/Database.tsx:100
 msgid ""
 "The service accepted the signal; it performs the update asynchronously. "
 "Check its logs for completion."
 msgstr "服务已接受信号，将异步执行更新。请查看服务日志以确认更新是否完成。"
 
-#: desktop/src/pages/Database.tsx:100
+#: desktop/src/pages/Database.tsx:107
+msgid "Database update failed"
+msgstr "数据库更新失败"
+
+#: desktop/src/pages/Database.tsx:108
+msgid "Database update cancelled"
+msgstr "数据库更新已取消"
+
+#: desktop/src/pages/Database.tsx:110
+msgid "Update signal accepted by the freshclam service"
+msgstr "freshclam 服务已接受更新信号"
+
+#: desktop/src/pages/Database.tsx:111
+msgid "Database update completed"
+msgstr "数据库更新已完成"
+
+#: desktop/src/pages/Database.tsx:111
+msgid "Database is already up to date"
+msgstr "数据库已是最新"
+
+#: desktop/src/pages/Database.tsx:116
 msgid "freshclam output:"
 msgstr "freshclam 输出："
 
-#: desktop/src/pages/Database.tsx:103
+#: desktop/src/pages/Database.tsx:119
 msgid "Error output:"
 msgstr "错误输出："
 
-#: desktop/src/pages/Database.tsx:199
+#: desktop/src/pages/Database.tsx:224
 msgid "Could not listen for update progress: {error}"
 msgstr "无法监听更新进度：{error}"
 
-#: desktop/src/pages/Database.tsx:213
+#: desktop/src/pages/Database.tsx:238
 msgid ""
 "Force update requested: preserving existing databases until replacement "
 "succeeds."
 msgstr "已请求强制更新：在替换成功前保留现有病毒库。"
 
-#: desktop/src/pages/Database.tsx:213
+#: desktop/src/pages/Database.tsx:238
 msgid "Update requested."
 msgstr "已请求更新。"
 
-#: desktop/src/pages/Database.tsx:220
-msgid "Database update failed"
-msgstr "数据库更新失败"
-
-#: desktop/src/pages/Database.tsx:221
-msgid "Database update cancelled"
-msgstr "数据库更新已取消"
-
-#: desktop/src/pages/Database.tsx:222
-msgid "Update signal accepted by the freshclam service"
-msgstr "freshclam 服务已接受更新信号"
-
-#: desktop/src/pages/Database.tsx:223
-msgid "Database update completed"
-msgstr "数据库更新已完成"
-
-#: desktop/src/pages/Database.tsx:223
-msgid "Database is already up to date"
-msgstr "数据库已是最新"
-
-#: desktop/src/pages/Database.tsx:250
+#: desktop/src/pages/Database.tsx:272
 msgid "No matching update operation could be cancelled."
 msgstr "未找到可取消的匹配更新操作。"
 
-#: desktop/src/pages/Database.tsx:251
+#: desktop/src/pages/Database.tsx:273
 msgid "Cancellation requested; waiting for freshclam to stop."
 msgstr "已请求取消，正在等待 freshclam 停止。"
 
-#: desktop/src/pages/Database.tsx:264
+#: desktop/src/pages/Database.tsx:286
 msgid "Update ClamAV virus definitions and inspect their current state."
 msgstr "更新 ClamAV 病毒定义并查看其当前状态。"
 
-#: desktop/src/pages/Database.tsx:271
+#: desktop/src/pages/Database.tsx:293
 msgid "Could not read updater status: {error}"
 msgstr "无法读取更新程序状态：{error}"
 
-#: desktop/src/pages/Database.tsx:276
+#: desktop/src/pages/Database.tsx:298
 msgid "Virus definitions"
 msgstr "病毒定义"
 
-#: desktop/src/pages/Database.tsx:282
+#: desktop/src/pages/Database.tsx:304
 msgid "Checking freshclam…"
 msgstr "正在检查 freshclam…"
 
-#: desktop/src/pages/Database.tsx:282
+#: desktop/src/pages/Database.tsx:304
 msgid "No freshclam status returned"
 msgstr "未返回 freshclam 状态"
 
-#: desktop/src/pages/Database.tsx:285
+#: desktop/src/pages/Database.tsx:307
 msgid "Available"
 msgstr "可用"
 
-#: desktop/src/pages/Database.tsx:288
+#: desktop/src/pages/Database.tsx:310
 msgid "Update service"
 msgstr "更新服务"
 
-#: desktop/src/pages/Database.tsx:293
+#: desktop/src/pages/Database.tsx:315
 msgid "Database freshness"
 msgstr "病毒库时效性"
 
-#: desktop/src/pages/Database.tsx:304 desktop/src/pages/Database.tsx:311
+#: desktop/src/pages/Database.tsx:326 desktop/src/pages/Database.tsx:333
 msgid "Update database"
 msgstr "更新病毒库"
 
-#: desktop/src/pages/Database.tsx:305
+#: desktop/src/pages/Database.tsx:327
 msgid ""
 "A normal update asks an active freshclam service to update when possible. A "
 "force update bypasses the service and stages replacements before promoting "
@@ -3931,35 +3990,50 @@ msgstr ""
 "常规更新会请求正在运行的 freshclam 服务在条件允许时进行更新。强制更新会绕过该"
 "服务，先暂存替换用的病毒库，再正式启用；若替换失败，则恢复原有病毒库。"
 
-#: desktop/src/pages/Database.tsx:311
+#: desktop/src/pages/Database.tsx:333
 msgid "Updating…"
 msgstr "正在更新…"
 
-#: desktop/src/pages/Database.tsx:312 desktop/src/pages/Database.tsx:340
+#: desktop/src/pages/Database.tsx:334 desktop/src/pages/Database.tsx:368
 msgid "Force update"
 msgstr "强制更新"
 
-#: desktop/src/pages/Database.tsx:316
+#: desktop/src/pages/Database.tsx:338
 msgid "Install freshclam before requesting database updates."
 msgstr "请先安装 freshclam，再请求更新病毒库。"
 
-#: desktop/src/pages/Database.tsx:317
+#: desktop/src/pages/Database.tsx:339
 msgid "Preparing the update progress listener…"
 msgstr "正在准备更新进度监听器…"
 
-#: desktop/src/pages/Database.tsx:323
+#: desktop/src/pages/Database.tsx:345
 msgid "Update log"
 msgstr "更新日志"
 
-#: desktop/src/pages/Database.tsx:331
+#: desktop/src/pages/Database.tsx:354
+msgid ""
+"Check the source in database settings. If it is permanently unavailable, you "
+"can remove it and save your changes."
+msgstr ""
+"请在数据库设置中检查该来源。如果它已永久不可用，可以移除该来源并保存更改。"
+
+#: desktop/src/pages/Database.tsx:355
+msgid "Check the source in database settings and try the update again."
+msgstr "请在数据库设置中检查该来源，然后重试更新。"
+
+#: desktop/src/pages/Database.tsx:356
+msgid "Open database settings"
+msgstr "打开数据库设置"
+
+#: desktop/src/pages/Database.tsx:359
 msgid "No update has been requested in this session."
 msgstr "本次会话中尚未请求更新。"
 
-#: desktop/src/pages/Database.tsx:336
+#: desktop/src/pages/Database.tsx:364
 msgid "Force database update?"
 msgstr "强制更新病毒库？"
 
-#: desktop/src/pages/Database.tsx:337
+#: desktop/src/pages/Database.tsx:365
 msgid ""
 "This bypasses the freshclam service and stages replacement databases. "
 "Existing definitions remain available until a replacement succeeds; they are "
@@ -3986,363 +4060,420 @@ msgstr "成功"
 msgid "Up to date"
 msgstr "已是最新"
 
-#: desktop/src/pages/Logs.tsx:163
+#: desktop/src/pages/Logs.tsx:164
 msgid "Failed to load historical logs: {error}"
 msgstr "加载历史日志失败：{error}"
 
-#: desktop/src/pages/Logs.tsx:178
+#: desktop/src/pages/Logs.tsx:179
 msgid "Log updates are unavailable: {error}"
 msgstr "无法获取日志更新：{error}"
 
-#: desktop/src/pages/Logs.tsx:191 desktop/src/pages/Logs.tsx:207
+#: desktop/src/pages/Logs.tsx:192 desktop/src/pages/Logs.tsx:208
 msgid "Unable to determine ClamAV daemon status."
 msgstr "无法确定 ClamAV 守护进程的状态。"
 
-#: desktop/src/pages/Logs.tsx:200
+#: desktop/src/pages/Logs.tsx:201
 msgid "ClamAV daemon is not running."
 msgstr "ClamAV 守护进程未运行。"
 
-#: desktop/src/pages/Logs.tsx:203
+#: desktop/src/pages/Logs.tsx:204
 msgid "ClamAV daemon is not installed."
 msgstr "未安装 ClamAV 守护进程。"
 
-#: desktop/src/pages/Logs.tsx:234
+#: desktop/src/pages/Logs.tsx:235
 msgid "Unable to load daemon logs."
 msgstr "无法加载守护进程日志。"
 
-#: desktop/src/pages/Logs.tsx:272
+#: desktop/src/pages/Logs.tsx:273
 msgid "The log entry returned by ClamUI was incomplete."
 msgstr "ClamUI 返回的日志条目不完整。"
 
-#: desktop/src/pages/Logs.tsx:275
+#: desktop/src/pages/Logs.tsx:276
 msgid "Failed to load log details: {error}"
 msgstr "加载日志详情失败：{error}"
 
-#: desktop/src/pages/Logs.tsx:283 desktop/src/pages/Logs.tsx:293
-#: desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Logs.tsx:284 desktop/src/pages/Logs.tsx:294
+#: desktop/src/pages/Logs.tsx:402
 msgid "Text"
 msgstr "文本"
 
-#: desktop/src/pages/Logs.tsx:284 desktop/src/pages/Logs.tsx:294
+#: desktop/src/pages/Logs.tsx:285 desktop/src/pages/Logs.tsx:295
 msgid "Exported selected log."
 msgstr "已导出所选日志。"
 
-#: desktop/src/pages/Logs.tsx:284
+#: desktop/src/pages/Logs.tsx:285
 msgid "Exported all logs."
 msgstr "已导出所有日志。"
 
-#: desktop/src/pages/Logs.tsx:286
+#: desktop/src/pages/Logs.tsx:287
 msgid "Failed to export logs"
 msgstr "导出日志失败"
 
-#: desktop/src/pages/Logs.tsx:296
+#: desktop/src/pages/Logs.tsx:297
 msgid "Failed to export log"
 msgstr "导出日志失败"
 
-#: desktop/src/pages/Logs.tsx:304
+#: desktop/src/pages/Logs.tsx:305
 msgid ""
 "Log details are too large for the clipboard. Choose an export destination "
 "instead."
 msgstr "日志详情内容过多，无法复制到剪贴板。请改为选择导出位置。"
 
-#: desktop/src/pages/Logs.tsx:310
+#: desktop/src/pages/Logs.tsx:311
 msgid "Log details copied to clipboard"
 msgstr "日志详情已复制到剪贴板"
 
-#: desktop/src/pages/Logs.tsx:312
+#: desktop/src/pages/Logs.tsx:313
 msgid "Failed to copy log details"
 msgstr "复制日志详情失败"
 
-#: desktop/src/pages/Logs.tsx:324
+#: desktop/src/pages/Logs.tsx:325
 msgid "Daemon logs copied to clipboard"
 msgstr "守护进程日志已复制到剪贴板"
 
-#: desktop/src/pages/Logs.tsx:326
+#: desktop/src/pages/Logs.tsx:327
 msgid "Failed to copy daemon logs"
 msgstr "复制守护进程日志失败"
 
-#: desktop/src/pages/Logs.tsx:337
+#: desktop/src/pages/Logs.tsx:338
 msgid "Historical logs were cleared with {count} cleanup failure."
 msgid_plural "Historical logs were cleared with {count} cleanup failures."
 msgstr[0] "历史日志已清除，但有 {count} 项清理操作失败。"
 
-#: desktop/src/pages/Logs.tsx:343
+#: desktop/src/pages/Logs.tsx:344
 msgid "Historical logs cleared."
 msgstr "历史日志已清除。"
 
-#: desktop/src/pages/Logs.tsx:346
+#: desktop/src/pages/Logs.tsx:347
 msgid "Failed to clear logs: {error}"
 msgstr "清除日志失败：{error}"
 
-#: desktop/src/pages/Logs.tsx:351
+#: desktop/src/pages/Logs.tsx:352
 msgid "Select a log entry to view details."
 msgstr "请选择一条日志以查看详情。"
 
-#: desktop/src/pages/Logs.tsx:352
+#: desktop/src/pages/Logs.tsx:353
 msgid "Error loading daemon logs"
 msgstr "加载守护进程日志时出错"
 
-#: desktop/src/pages/Logs.tsx:358
+#: desktop/src/pages/Logs.tsx:359
 msgid "Review previous scan and update operations."
 msgstr "查看以往的扫描和更新操作。"
 
-#: desktop/src/pages/Logs.tsx:359
+#: desktop/src/pages/Logs.tsx:360
 msgid "Log source"
 msgstr "日志来源"
 
-#: desktop/src/pages/Logs.tsx:360 desktop/src/pages/Logs.tsx:366
+#: desktop/src/pages/Logs.tsx:361 desktop/src/pages/Logs.tsx:367
 msgid "Historical Logs"
 msgstr "历史日志"
 
-#: desktop/src/pages/Logs.tsx:361 desktop/src/pages/Logs.tsx:398
+#: desktop/src/pages/Logs.tsx:362 desktop/src/pages/Logs.tsx:399
 msgid "ClamAV Daemon"
 msgstr "ClamAV 守护进程"
 
-#: desktop/src/pages/Logs.tsx:366
+#: desktop/src/pages/Logs.tsx:367
 msgid "Previous scan and update operations"
 msgstr "以往的扫描和更新操作"
 
-#: desktop/src/pages/Logs.tsx:367 desktop/src/pages/Logs.tsx:400
-#: desktop/src/pages/Network.tsx:397 desktop/src/pages/Quarantine.tsx:296
-#: desktop/src/pages/SettingsPreferences.tsx:385
-#: desktop/src/pages/SettingsPreferences.tsx:467
+#: desktop/src/pages/Logs.tsx:368 desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Network.tsx:368 desktop/src/pages/Quarantine.tsx:296
+#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:475
 #: desktop/src/pages/Statistics.tsx:234
 msgid "Refresh"
 msgstr "刷新"
 
-#: desktop/src/pages/Logs.tsx:368 desktop/src/pages/Logs.tsx:390
+#: desktop/src/pages/Logs.tsx:369 desktop/src/pages/Logs.tsx:391
 msgid "Export CSV"
 msgstr "导出 CSV"
 
-#: desktop/src/pages/Logs.tsx:369 desktop/src/pages/Logs.tsx:391
+#: desktop/src/pages/Logs.tsx:370 desktop/src/pages/Logs.tsx:392
 #: desktop/src/pages/Results.tsx:229
 msgid "Export JSON"
 msgstr "导出 JSON"
 
-#: desktop/src/pages/Logs.tsx:370 desktop/src/pages/Logs.tsx:412
+#: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Scan.tsx:552
 msgid "Clear All"
 msgstr "全部清除"
 
-#: desktop/src/pages/Logs.tsx:373
+#: desktop/src/pages/Logs.tsx:374
 msgid "Loading logs…"
 msgstr "正在加载日志…"
 
-#: desktop/src/pages/Logs.tsx:373
+#: desktop/src/pages/Logs.tsx:374
 msgid "No historical logs yet."
 msgstr "暂无历史日志。"
 
-#: desktop/src/pages/Logs.tsx:380
+#: desktop/src/pages/Logs.tsx:381
 msgid "{shown} of {total} loaded log shown"
 msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] "已加载 {total} 条日志，当前显示 {shown} 条"
 
-#: desktop/src/pages/Logs.tsx:381 desktop/src/pages/Network.tsx:430
+#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:421
 msgid "Load More"
 msgstr "加载更多"
 
-#: desktop/src/pages/Logs.tsx:381
+#: desktop/src/pages/Logs.tsx:382
 msgid "Show All ({count})"
 msgstr "显示全部（{count}）"
 
-#: desktop/src/pages/Logs.tsx:387 desktop/src/pages/Logs.tsx:392
+#: desktop/src/pages/Logs.tsx:388 desktop/src/pages/Logs.tsx:393
 msgid "Log Details"
 msgstr "日志详情"
 
-#: desktop/src/pages/Logs.tsx:389 desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Logs.tsx:390 desktop/src/pages/Logs.tsx:402
 msgid "Export Text"
 msgstr "导出文本"
 
-#: desktop/src/pages/Logs.tsx:392 desktop/src/pages/Logs.tsx:402
+#: desktop/src/pages/Logs.tsx:393 desktop/src/pages/Logs.tsx:403
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:560
 msgid "Fullscreen"
 msgstr "全屏"
 
-#: desktop/src/pages/Logs.tsx:398
+#: desktop/src/pages/Logs.tsx:399
 msgid "Live host daemon log output."
 msgstr "宿主机守护进程的实时日志输出。"
 
-#: desktop/src/pages/Logs.tsx:399
+#: desktop/src/pages/Logs.tsx:400
 msgid "Stop Live Updates"
 msgstr "停止实时更新"
 
-#: desktop/src/pages/Logs.tsx:399
+#: desktop/src/pages/Logs.tsx:400
 msgid "Start Live Updates"
 msgstr "启动实时更新"
 
-#: desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Logs.tsx:402
 msgid "Exported daemon logs."
 msgstr "守护进程日志已导出。"
 
-#: desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Logs.tsx:402
 msgid "Failed to export daemon logs"
 msgstr "导出守护进程日志失败"
 
-#: desktop/src/pages/Logs.tsx:402
+#: desktop/src/pages/Logs.tsx:403
 msgid "Daemon Logs"
 msgstr "守护进程日志"
 
-#: desktop/src/pages/Logs.tsx:405
+#: desktop/src/pages/Logs.tsx:406
 msgid "Checking daemon status…"
 msgstr "正在检查守护进程状态…"
 
-#: desktop/src/pages/Logs.tsx:406
+#: desktop/src/pages/Logs.tsx:407
 msgid "Live refresh is active every 3 seconds."
 msgstr "已启用实时刷新，每 3 秒刷新一次。"
 
-#: desktop/src/pages/Logs.tsx:407
+#: desktop/src/pages/Logs.tsx:408
 msgid "Daemon logs will appear here after a successful read."
 msgstr "成功读取后，守护进程日志将显示在此处。"
 
-#: desktop/src/pages/Logs.tsx:412
+#: desktop/src/pages/Logs.tsx:413
 msgid "Clear All Logs?"
 msgstr "清除所有日志？"
 
-#: desktop/src/pages/Logs.tsx:412
+#: desktop/src/pages/Logs.tsx:413
 msgid ""
 "This will permanently delete all historical logs. This action cannot be "
 "undone."
 msgstr "这将永久删除所有历史日志。此操作无法撤销。"
 
-#: desktop/src/pages/Network.tsx:224 desktop/src/pages/Network.tsx:415
-msgid "Listening and bound"
-msgstr "已绑定并正在监听"
+#: desktop/src/pages/Network.tsx:51
+msgid "Reachable from the network"
+msgstr "可从网络访问"
 
-#: desktop/src/pages/Network.tsx:224
-msgid "Connection"
-msgstr "连接"
+#: desktop/src/pages/Network.tsx:53
+msgid "This computer only"
+msgstr "仅限本机"
+
+#: desktop/src/pages/Network.tsx:55
+msgid "Outgoing or connected"
+msgstr "传出或已连接"
+
+#: desktop/src/pages/Network.tsx:71
+msgid "Service"
+msgstr "服务"
+
+#: desktop/src/pages/Network.tsx:74
+msgid "Local"
+msgstr "本地"
+
+#: desktop/src/pages/Network.tsx:77
+msgid "Peer"
+msgstr "对端"
+
+#: desktop/src/pages/Network.tsx:80
+msgid "Program"
+msgstr "程序"
 
 #. Translators: Preserve the {label} placeholder. It is the translated endpoint label, such as “Local address”.
-#: desktop/src/pages/Network.tsx:230
+#: desktop/src/pages/Network.tsx:87
 msgid "Copy {label}"
 msgstr "复制{label}"
 
-#: desktop/src/pages/Network.tsx:235
-msgid ""
-"VirusTotal reports are unavailable for private, special, scoped, or wildcard "
-"addresses."
-msgstr ""
-"VirusTotal 不提供私有地址、特殊地址、带作用域标识的地址或通配地址的报告。"
-
-#: desktop/src/pages/Network.tsx:242
+#: desktop/src/pages/Network.tsx:95
 msgid "Address copied to clipboard"
 msgstr "地址已复制到剪贴板"
 
 #. Translators: Preserve the {error} placeholder. It is a technical clipboard error.
-#: desktop/src/pages/Network.tsx:244
+#: desktop/src/pages/Network.tsx:97
 msgid "Could not copy address: {error}"
 msgstr "无法复制地址：{error}"
 
-#: desktop/src/pages/Network.tsx:260 desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Network.tsx:106
+msgid "Network interface"
+msgstr "网络接口"
+
+#: desktop/src/pages/Network.tsx:111 desktop/src/pages/Network.tsx:425
 msgid "Open VirusTotal IP report"
 msgstr "打开 VirusTotal 的 IP 地址报告"
 
-#: desktop/src/pages/Network.tsx:265
-msgid "No remote address observed"
-msgstr "未发现远程地址"
-
-#: desktop/src/pages/Network.tsx:266
-msgid "No remote address is available to copy."
-msgstr "没有可供复制的远程地址。"
-
-#: desktop/src/pages/Network.tsx:283
+#: desktop/src/pages/Network.tsx:173
 msgid "Remote address"
 msgstr "远程地址"
 
-#: desktop/src/pages/Network.tsx:328
+#: desktop/src/pages/Network.tsx:184
+msgid "Without process information"
+msgstr "无进程信息"
+
+#. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
+#: desktop/src/pages/Network.tsx:194
+msgid "{count} entry"
+msgid_plural "{count} entries"
+msgstr[0] "{count} 个条目"
+
+#. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
+#: desktop/src/pages/Network.tsx:200
+msgid "{count} open to the network"
+msgid_plural "{count} open to the network"
+msgstr[0] "{count} 个对网络开放"
+
+#: desktop/src/pages/Network.tsx:248
 msgid "Could not load network connections. Try again."
 msgstr "无法加载网络连接。请重试。"
 
-#: desktop/src/pages/Network.tsx:366
+#. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
+#: desktop/src/pages/Network.tsx:270
+msgid "Could not load all processes: {error}"
+msgstr "无法加载所有进程：{error}"
+
+#. Translators: Preserve the {error} placeholder. It is a technical settings error.
+#: desktop/src/pages/Network.tsx:302
+msgid "Could not save the network layout: {error}"
+msgstr "无法保存网络视图：{error}"
+
+#: desktop/src/pages/Network.tsx:333
 msgid "The VirusTotal report address was invalid."
 msgstr "VirusTotal 报告地址无效。"
 
 #. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
-#: desktop/src/pages/Network.tsx:375
+#: desktop/src/pages/Network.tsx:342
 msgid "Could not open VirusTotal: {error}"
 msgstr "无法打开 VirusTotal：{error}"
 
-#: desktop/src/pages/Network.tsx:393
+#: desktop/src/pages/Network.tsx:364
 msgid "Network Connections"
 msgstr "网络连接"
 
-#: desktop/src/pages/Network.tsx:394
+#: desktop/src/pages/Network.tsx:365
 msgid ""
 "View the current listening ports and socket peers from one local snapshot."
 msgstr "通过一次本地快照查看当前的监听端口和套接字对端。"
 
-#: desktop/src/pages/Network.tsx:397
+#: desktop/src/pages/Network.tsx:368
 msgid "Refreshing…"
 msgstr "正在刷新…"
 
-#: desktop/src/pages/Network.tsx:397 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/Network.tsx:368 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:66
-#: desktop/src/pages/SettingsPreferences.tsx:464
-#: desktop/src/pages/SettingsPreferences.tsx:467
+#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:475
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:372
 msgid "Loading network connections…"
 msgstr "正在加载网络连接…"
 
-#. Translators: Preserve the {time} placeholder. It is the native UTC/ISO snapshot timestamp.
-#: desktop/src/pages/Network.tsx:407
+#: desktop/src/pages/Network.tsx:380
+msgid ""
+"Some entries show no program. Without administrator rights, the system hides "
+"programs that belong to other users."
+msgstr "部分条目未显示程序。没有管理员权限时，系统会隐藏属于其他用户的程序。"
+
+#: desktop/src/pages/Network.tsx:383
+msgid "Waiting for authorization…"
+msgstr "正在等待授权…"
+
+#: desktop/src/pages/Network.tsx:383
+msgid "Show All Processes (Administrator)"
+msgstr "显示所有进程（管理员）"
+
+#. Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
+#: desktop/src/pages/Network.tsx:388
 msgid "Captured at {time}"
 msgstr "采集时间：{time}"
 
-#: desktop/src/pages/Network.tsx:413
+#: desktop/src/pages/Network.tsx:393
+msgid "Captured with administrator rights"
+msgstr "以管理员权限采集"
+
+#: desktop/src/pages/Network.tsx:396
 msgid "Network socket filter"
 msgstr "网络套接字筛选器"
 
-#: desktop/src/pages/Network.tsx:414
+#: desktop/src/pages/Network.tsx:397
 msgid "All"
 msgstr "全部"
 
-#: desktop/src/pages/Network.tsx:416
+#: desktop/src/pages/Network.tsx:399
 msgid "Connections"
 msgstr "连接"
 
-#: desktop/src/pages/Network.tsx:418
+#: desktop/src/pages/Network.tsx:401
 msgid "Search sockets"
 msgstr "搜索套接字"
 
-#: desktop/src/pages/Network.tsx:418
-msgid "Search address, port, process, or PID"
-msgstr "搜索地址、端口、进程或进程号"
+#: desktop/src/pages/Network.tsx:401
+msgid "Search address, port, service, program, or PID"
+msgstr "搜索地址、端口、服务、程序或 PID"
 
-#: desktop/src/pages/Network.tsx:420
-msgid ""
-"Process ownership depends on system permissions. Unavailable process "
-"information does not mean that no process owns the socket."
-msgstr ""
-"能否查看套接字所属进程取决于系统权限。进程信息不可用并不表示该套接字没有所属"
-"进程。"
+#: desktop/src/pages/Network.tsx:402
+msgid "Network layout"
+msgstr "网络视图"
 
-#: desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Network.tsx:403
+msgid "Table"
+msgstr "表格"
+
+#: desktop/src/pages/Network.tsx:404
+msgid "By Program"
+msgstr "按程序"
+
+#: desktop/src/pages/Network.tsx:408
 msgid "No socket records could be read from this snapshot."
 msgstr "未能读取此快照中的任何套接字记录。"
 
-#: desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Network.tsx:408
 msgid "No network sockets were found in this snapshot."
 msgstr "此快照中未找到网络套接字。"
 
-#: desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Network.tsx:410
 msgid "No sockets match the current filters."
 msgstr "没有符合当前筛选条件的套接字。"
 
-#: desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Network.tsx:414
 msgid "Network sockets"
 msgstr "网络套接字"
 
 #. Translators: Preserve the {shown} and {count} placeholders. Both are socket counts.
-#: desktop/src/pages/Network.tsx:424
+#: desktop/src/pages/Network.tsx:415
 msgid "Showing {shown} of {count} matching socket"
 msgid_plural "Showing {shown} of {count} matching sockets"
 msgstr[0] "共 {count} 个匹配的套接字，当前显示 {shown} 个"
 
 #. Translators: Preserve the {address} placeholder; it is an IP address that will be disclosed to VirusTotal through the browser.
-#: desktop/src/pages/Network.tsx:434
+#: desktop/src/pages/Network.tsx:426
 msgid ""
 "Opening this report sends the IP address {address} to VirusTotal through "
 "your browser. Do not check sensitive IP addresses."
@@ -4350,16 +4481,16 @@ msgstr ""
 "打开此报告会通过您的浏览器将 IP 地址 {address} 发送给 VirusTotal。请勿查询敏"
 "感的 IP 地址。"
 
-#: desktop/src/pages/Network.tsx:439
+#: desktop/src/pages/Network.tsx:431
 msgid "No port, process information, or API key is sent by ClamUI."
 msgstr "ClamUI 不会发送端口信息、进程信息或 API 密钥。"
 
-#: desktop/src/pages/Network.tsx:441
+#: desktop/src/pages/Network.tsx:433
 msgid "Opening…"
 msgstr "正在打开…"
 
 #: desktop/src/pages/Preferences.tsx:14
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Behavior"
 msgstr "行为"
 
@@ -4391,21 +4522,21 @@ msgstr "VirusTotal"
 msgid "Debug"
 msgstr "调试"
 
-#: desktop/src/pages/Preferences.tsx:62
-#: desktop/src/pages/SettingsPreferences.tsx:147
+#: desktop/src/pages/Preferences.tsx:71
+#: desktop/src/pages/SettingsPreferences.tsx:150
 msgid "Unable to load preferences: {error}"
 msgstr "无法加载首选项：{error}"
 
-#: desktop/src/pages/Preferences.tsx:110
-#: desktop/src/pages/SettingsPreferences.tsx:161
+#: desktop/src/pages/Preferences.tsx:121
+#: desktop/src/pages/SettingsPreferences.tsx:164
 msgid "Could not save preference: {error}"
 msgstr "无法保存首选项：{error}"
 
-#: desktop/src/pages/Preferences.tsx:159
+#: desktop/src/pages/Preferences.tsx:170
 msgid "Loading preferences…"
 msgstr "正在加载首选项…"
 
-#: desktop/src/pages/Preferences.tsx:166
+#: desktop/src/pages/Preferences.tsx:177
 msgid "Preference categories"
 msgstr "首选项类别"
 
@@ -4540,7 +4671,7 @@ msgstr "复制"
 
 #: desktop/src/pages/Profiles.tsx:237 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Quarantine.tsx:307 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Delete"
 msgstr "删除"
 
@@ -4719,10 +4850,6 @@ msgstr "未知威胁"
 msgid "Quarantined"
 msgstr "已隔离"
 
-#: desktop/src/pages/Quarantine.tsx:307
-msgid "Restore"
-msgstr "还原"
-
 #: desktop/src/pages/Quarantine.tsx:309
 msgid "Previous"
 msgstr "上一页"
@@ -4834,10 +4961,6 @@ msgstr "已检测到"
 #: desktop/src/pages/Results.tsx:66
 msgid "Pending"
 msgstr "待处理"
-
-#: desktop/src/pages/Results.tsx:67
-msgid "Rate limited"
-msgstr "请求频率受限"
 
 #: desktop/src/pages/Results.tsx:68
 msgid "Not found"
@@ -5084,7 +5207,7 @@ msgstr "正在扫描…"
 msgid "Scan with VirusTotal"
 msgstr "使用 VirusTotal 扫描"
 
-#: desktop/src/pages/Scan.tsx:188 desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/Scan.tsx:188 desktop/src/pages/SettingsPreferences.tsx:393
 msgid "API Key"
 msgstr "API 密钥"
 
@@ -5216,156 +5339,170 @@ msgstr "暂无扫描记录"
 msgid "Scan files and folders with ClamAV."
 msgstr "使用 ClamAV 扫描文件和文件夹。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:47
+#: desktop/src/pages/SettingsPreferences.tsx:49
 msgid "Node.js dependencies"
 msgstr "Node.js 依赖项"
 
-#: desktop/src/pages/SettingsPreferences.tsx:48
+#: desktop/src/pages/SettingsPreferences.tsx:50
 msgid "Git repository data"
 msgstr "Git 仓库数据"
 
-#: desktop/src/pages/SettingsPreferences.tsx:49
+#: desktop/src/pages/SettingsPreferences.tsx:51
 msgid "Python virtual environment"
 msgstr "Python 虚拟环境"
 
-#: desktop/src/pages/SettingsPreferences.tsx:50
+#: desktop/src/pages/SettingsPreferences.tsx:52
 msgid "Build output directory"
 msgstr "构建输出目录"
 
-#: desktop/src/pages/SettingsPreferences.tsx:51
+#: desktop/src/pages/SettingsPreferences.tsx:53
 msgid "Distribution output directory"
 msgstr "分发输出目录"
 
-#: desktop/src/pages/SettingsPreferences.tsx:52
+#: desktop/src/pages/SettingsPreferences.tsx:54
 msgid "Python bytecode cache"
 msgstr "Python 字节码缓存"
 
-#: desktop/src/pages/SettingsPreferences.tsx:69
+#: desktop/src/pages/SettingsPreferences.tsx:71
 msgid "Removable Devices"
 msgstr "可移动设备"
 
-#: desktop/src/pages/SettingsPreferences.tsx:69
+#: desktop/src/pages/SettingsPreferences.tsx:71
 msgid "USB flash drives, SD cards, and removable media"
 msgstr "USB 闪存盘、SD 卡及可移动存储介质"
 
-#: desktop/src/pages/SettingsPreferences.tsx:70
+#: desktop/src/pages/SettingsPreferences.tsx:72
 msgid "External Drives"
 msgstr "外接驱动器"
 
-#: desktop/src/pages/SettingsPreferences.tsx:70
+#: desktop/src/pages/SettingsPreferences.tsx:72
 msgid "Ejectable external HDDs and SSDs"
 msgstr "可弹出的外接机械硬盘和固态硬盘"
 
-#: desktop/src/pages/SettingsPreferences.tsx:71
+#: desktop/src/pages/SettingsPreferences.tsx:73
 msgid "Network Mounts"
 msgstr "网络挂载"
 
-#: desktop/src/pages/SettingsPreferences.tsx:71
+#: desktop/src/pages/SettingsPreferences.tsx:73
 msgid "NFS, SMB/CIFS, and SSHFS mounts"
 msgstr "NFS、SMB/CIFS 和 SSHFS 挂载"
 
-#: desktop/src/pages/SettingsPreferences.tsx:72
+#: desktop/src/pages/SettingsPreferences.tsx:74
 msgid "Internal Volumes"
 msgstr "内置存储卷"
 
-#: desktop/src/pages/SettingsPreferences.tsx:72
+#: desktop/src/pages/SettingsPreferences.tsx:74
 msgid "Non-removable local storage"
 msgstr "不可移动的本地存储"
 
-#: desktop/src/pages/SettingsPreferences.tsx:88
+#: desktop/src/pages/SettingsPreferences.tsx:90
 msgid "{count} byte"
 msgid_plural "{count} bytes"
 msgstr[0] "{count} 字节"
 
-#: desktop/src/pages/SettingsPreferences.tsx:195
+#: desktop/src/pages/SettingsPreferences.tsx:198
 msgid "Unable to read file manager integrations: {error}"
 msgstr "无法读取文件管理器集成信息：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:212
+#: desktop/src/pages/SettingsPreferences.tsx:215
 msgid "{name} integration removed"
 msgstr "已移除 {name} 集成"
 
-#: desktop/src/pages/SettingsPreferences.tsx:214
+#: desktop/src/pages/SettingsPreferences.tsx:217
 msgid "{name} integration repaired"
 msgstr "已修复 {name} 集成"
 
-#: desktop/src/pages/SettingsPreferences.tsx:215
+#: desktop/src/pages/SettingsPreferences.tsx:218
 msgid "{name} integration installed"
 msgstr "已安装 {name} 集成"
 
-#: desktop/src/pages/SettingsPreferences.tsx:218
+#: desktop/src/pages/SettingsPreferences.tsx:221
 msgid "Integration {action} failed: {error}"
 msgstr "集成操作（{action}）失败：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:230
+#: desktop/src/pages/SettingsPreferences.tsx:233
 msgid ""
 "Override the application language. Restart ClamUI to apply a language change."
 msgstr "单独指定应用程序使用的语言。语言更改需重启 ClamUI 才能生效。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:232
+#: desktop/src/pages/SettingsPreferences.tsx:235
 msgid "Restart ClamUI to apply the new language"
 msgstr "重启 ClamUI 以应用新的语言设置"
 
-#: desktop/src/pages/SettingsPreferences.tsx:232
+#: desktop/src/pages/SettingsPreferences.tsx:235
+#: desktop/src/pages/SettingsPreferences.tsx:240
 msgid "Restart Now"
 msgstr "立即重启"
 
-#: desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/pages/SettingsPreferences.tsx:236
 msgid "Automatic (System)"
 msgstr "自动（跟随系统）"
 
-#: desktop/src/pages/SettingsPreferences.tsx:235
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid "Window Behavior"
 msgstr "窗口行为"
 
-#: desktop/src/pages/SettingsPreferences.tsx:235
+#: desktop/src/pages/SettingsPreferences.tsx:238
 msgid "Configure what happens when closing the main window."
 msgstr "配置关闭主窗口时的行为。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:236
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Use System Title Bar"
+msgstr "使用系统标题栏"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid ""
+"Show the title bar and window buttons of your desktop instead of the buttons "
+"in the ClamUI header."
+msgstr "显示桌面环境的标题栏和窗口按钮，而不是 ClamUI 标题区中的按钮。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "重启 ClamUI 以应用标题栏更改"
+
+#: desktop/src/pages/SettingsPreferences.tsx:243
 msgid "When closing window"
 msgstr "关闭窗口时"
 
-#: desktop/src/pages/SettingsPreferences.tsx:237
+#: desktop/src/pages/SettingsPreferences.tsx:244
 msgid "Start in System Tray"
 msgstr "启动时驻留系统托盘"
 
-#: desktop/src/pages/SettingsPreferences.tsx:237
+#: desktop/src/pages/SettingsPreferences.tsx:244
 msgid "Launch in the background and show only the tray icon."
 msgstr "在后台启动，仅显示托盘图标。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:238
+#: desktop/src/pages/SettingsPreferences.tsx:245
 msgid ""
 "System tray is not available. The options for closing the window and "
 "starting in the tray require an active system tray."
 msgstr "系统托盘不可用。关闭窗口和启动到托盘的选项需要系统托盘处于启用状态。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:239
+#: desktop/src/pages/SettingsPreferences.tsx:247
 msgid "Scan Behavior"
 msgstr "扫描行为"
 
-#: desktop/src/pages/SettingsPreferences.tsx:240
+#: desktop/src/pages/SettingsPreferences.tsx:248
 msgid "Show Live Scan Progress"
 msgstr "显示实时扫描进度"
 
-#: desktop/src/pages/SettingsPreferences.tsx:240
+#: desktop/src/pages/SettingsPreferences.tsx:248
 msgid "Display files being scanned in real time."
 msgstr "实时显示正在扫描的文件。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:241
+#: desktop/src/pages/SettingsPreferences.tsx:249
 msgid "Desktop Notifications"
 msgstr "桌面通知"
 
-#: desktop/src/pages/SettingsPreferences.tsx:241
+#: desktop/src/pages/SettingsPreferences.tsx:249
 msgid "Allow scan, update, device, and VirusTotal notifications."
 msgstr "允许发送扫描、更新、设备和 VirusTotal 通知。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:244
+#: desktop/src/pages/SettingsPreferences.tsx:252
 msgid "Update inactivity timeout (minutes)"
 msgstr "更新无输出超时（分钟）"
 
-#: desktop/src/pages/SettingsPreferences.tsx:244
+#: desktop/src/pages/SettingsPreferences.tsx:252
 msgid ""
 "Minutes without output before stopping a manual database update. Active "
 "updates have no total time limit."
@@ -5373,407 +5510,407 @@ msgstr ""
 "手动更新病毒库时，连续无输出达到此分钟数后停止更新。持续运行的更新没有总时长"
 "限制。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:257
-#: desktop/src/pages/SettingsPreferences.tsx:258
+#: desktop/src/pages/SettingsPreferences.tsx:265
+#: desktop/src/pages/SettingsPreferences.tsx:266
 msgid "File Manager Integration"
 msgstr "文件管理器集成"
 
-#: desktop/src/pages/SettingsPreferences.tsx:257
+#: desktop/src/pages/SettingsPreferences.tsx:265
 msgid "Add context menu actions for supported file managers."
 msgstr "为支持的文件管理器添加右键菜单操作。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:257
+#: desktop/src/pages/SettingsPreferences.tsx:265
 msgid "Configure Integration"
 msgstr "配置集成"
 
 #. Translators: 'Scan with ClamUI' is the installed file-manager menu label; keep it in English.
-#: desktop/src/pages/SettingsPreferences.tsx:259
+#: desktop/src/pages/SettingsPreferences.tsx:267
 msgid "Install, repair, or remove 'Scan with ClamUI' context menu actions."
 msgstr "安装、修复或移除“Scan with ClamUI”右键菜单操作。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:268
+#: desktop/src/pages/SettingsPreferences.tsx:276
 msgid "Partially installed"
 msgstr "部分已安装"
 
-#: desktop/src/pages/SettingsPreferences.tsx:270
+#: desktop/src/pages/SettingsPreferences.tsx:278
 msgid "Not available"
 msgstr "不可用"
 
-#: desktop/src/pages/SettingsPreferences.tsx:270
+#: desktop/src/pages/SettingsPreferences.tsx:278
 msgid "missing"
 msgstr "缺失"
 
-#: desktop/src/pages/SettingsPreferences.tsx:271
+#: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Repair"
 msgstr "修复"
 
-#: desktop/src/pages/SettingsPreferences.tsx:298
+#: desktop/src/pages/SettingsPreferences.tsx:306
 msgid "This exclusion already exists"
 msgstr "此排除项已存在"
 
-#: desktop/src/pages/SettingsPreferences.tsx:314
+#: desktop/src/pages/SettingsPreferences.tsx:322
 msgid "Unable to choose exclusions: {error}"
 msgstr "无法选择排除项：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:323
+#: desktop/src/pages/SettingsPreferences.tsx:331
 msgid "Preset Exclusions"
 msgstr "预设排除项"
 
-#: desktop/src/pages/SettingsPreferences.tsx:323
+#: desktop/src/pages/SettingsPreferences.tsx:331
 msgid "Common directories to exclude from scanning. Changes save immediately."
 msgstr "可从扫描中排除的常见目录。更改会立即保存。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:334
+#: desktop/src/pages/SettingsPreferences.tsx:342
 msgid "Custom Exclusions"
 msgstr "自定义排除项"
 
-#: desktop/src/pages/SettingsPreferences.tsx:334
+#: desktop/src/pages/SettingsPreferences.tsx:342
 msgid ""
 "Select files or folders, or enter an absolute file path or pattern. Changes "
 "save immediately."
 msgstr "选择文件或文件夹，或输入绝对文件路径或匹配模式。更改会立即保存。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:340
+#: desktop/src/pages/SettingsPreferences.tsx:348
 msgid "/path/to/exclude or *.tmp"
 msgstr "/path/to/exclude 或 *.tmp"
 
-#: desktop/src/pages/SettingsPreferences.tsx:348
+#: desktop/src/pages/SettingsPreferences.tsx:356
 msgid "Remove {pattern}"
 msgstr "移除 {pattern}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "General"
 msgstr "常规"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Automatically scan storage devices when they are connected."
 msgstr "连接存储设备时自动扫描。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Enable Device Auto-Scan"
 msgstr "启用设备自动扫描"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Device Types"
 msgstr "设备类型"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Select which kinds of mounted devices may be scanned."
 msgstr "选择允许扫描的已挂载设备类型。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Options"
 msgstr "选项"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Max Device Size (GB)"
 msgstr "最大设备容量（GB）"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "0 means no size limit; devices larger than 10,000 GB are not accepted."
 msgstr "0 表示不限制容量；不接受容量超过 10,000 GB 的设备。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Scan Delay (seconds)"
 msgstr "扫描延迟（秒）"
 
 #. Translators: The en dash marks the inclusive 0–60-second delay range; use your language's usual range typography.
-#: desktop/src/pages/SettingsPreferences.tsx:360
+#: desktop/src/pages/SettingsPreferences.tsx:368
 msgid "Wait after mounting before scanning (0–60 seconds)."
 msgstr "挂载后等待指定时间再扫描（0～60 秒）。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:363
+#: desktop/src/pages/SettingsPreferences.tsx:371
 msgid "Auto-Quarantine Threats"
 msgstr "自动隔离威胁"
 
-#: desktop/src/pages/SettingsPreferences.tsx:363
+#: desktop/src/pages/SettingsPreferences.tsx:371
 msgid "Notifications"
 msgstr "通知"
 
-#: desktop/src/pages/SettingsPreferences.tsx:363
+#: desktop/src/pages/SettingsPreferences.tsx:371
 msgid "Show desktop notifications for device scan events."
 msgstr "在设备扫描事件发生时显示桌面通知。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:363
+#: desktop/src/pages/SettingsPreferences.tsx:371
 msgid "Desktop notifications are globally disabled in Behavior."
 msgstr "桌面通知已在“行为”设置中全局禁用。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:376
+#: desktop/src/pages/SettingsPreferences.tsx:384
 msgid "VirusTotal API keys must be exactly 64 hexadecimal characters"
 msgstr "VirusTotal API 密钥必须由 64 个十六进制字符组成"
 
-#: desktop/src/pages/SettingsPreferences.tsx:378
+#: desktop/src/pages/SettingsPreferences.tsx:386
 msgid "Unable to save the API key"
 msgstr "无法保存 API 密钥"
 
-#: desktop/src/pages/SettingsPreferences.tsx:382
+#: desktop/src/pages/SettingsPreferences.tsx:390
 msgid "API key deleted"
 msgstr "API 密钥已删除"
 
-#: desktop/src/pages/SettingsPreferences.tsx:382
+#: desktop/src/pages/SettingsPreferences.tsx:390
 msgid "Unable to delete the API key"
 msgstr "无法删除 API 密钥"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid ""
 "Keys are stored in the operating system keyring or the explicitly enabled "
 "compatibility fallback; they are never returned to the interface."
 msgstr ""
 "密钥存储在操作系统密钥环或显式启用的兼容性备用存储中，绝不会返回给界面。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Configured ({masked}) using {backend}"
 msgstr "已配置（{masked}），使用 {backend}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "masked"
 msgstr "已隐藏"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Keyring is locked"
 msgstr "密钥环已锁定"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Keyring unavailable"
 msgstr "密钥环不可用"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Not configured"
 msgstr "未配置"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Exactly 64 hexadecimal characters."
 msgstr "必须恰好为 64 个十六进制字符。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Save Key"
 msgstr "保存密钥"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Get a free API key"
 msgstr "获取免费的 API 密钥"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Delete Key"
 msgstr "删除密钥"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "When API key is missing"
 msgstr "缺少 API 密钥时"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Always ask"
 msgstr "始终询问"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Open VirusTotal website"
 msgstr "打开 VirusTotal 网站"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Show notification only"
 msgstr "仅显示通知"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Information"
 msgstr "信息"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid ""
 "Free tier: 4 requests per minute, 500 per day. Files up to 650 MB can be "
 "scanned."
 msgstr "免费版：每分钟 4 次请求，每天 500 次请求。可扫描最大 650 MB 的文件。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid "Delete VirusTotal API key"
 msgstr "删除 VirusTotal API 密钥"
 
-#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:393
 msgid ""
 "This removes the key from secure storage. You will need to enter it again to "
 "use VirusTotal scanning."
 msgstr ""
 "此操作将从安全存储中移除密钥。如需使用 VirusTotal 扫描，您需要重新输入密钥。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:401
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} 个文件"
 
-#: desktop/src/pages/SettingsPreferences.tsx:400
+#: desktop/src/pages/SettingsPreferences.tsx:408
 msgid "Unable to read debug logs: {error}"
 msgstr "无法读取调试日志：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:408
+#: desktop/src/pages/SettingsPreferences.tsx:416
 msgid "Unable to read system information: {error}"
 msgstr "无法读取系统信息：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:415
+#: desktop/src/pages/SettingsPreferences.tsx:423
 msgid "ZIP archives"
 msgstr "ZIP 压缩包"
 
-#: desktop/src/pages/SettingsPreferences.tsx:416
+#: desktop/src/pages/SettingsPreferences.tsx:424
 msgid "All files"
 msgstr "所有文件"
 
-#: desktop/src/pages/SettingsPreferences.tsx:418
+#: desktop/src/pages/SettingsPreferences.tsx:426
 msgid "Logs exported successfully"
 msgstr "日志导出成功"
 
-#: desktop/src/pages/SettingsPreferences.tsx:420
+#: desktop/src/pages/SettingsPreferences.tsx:428
 msgid "Unable to export logs: {error}"
 msgstr "无法导出日志：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:432
+#: desktop/src/pages/SettingsPreferences.tsx:440
 msgid "{count} log file cleared"
 msgid_plural "{count} log files cleared"
 msgstr[0] "已清除 {count} 个日志文件"
 
-#: desktop/src/pages/SettingsPreferences.tsx:435
+#: desktop/src/pages/SettingsPreferences.tsx:443
 msgid "Unable to clear logs: {error}"
 msgstr "无法清除日志：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:442
+#: desktop/src/pages/SettingsPreferences.tsx:450
 msgid "ClamUI System Information"
 msgstr "ClamUI 系统信息"
 
-#: desktop/src/pages/SettingsPreferences.tsx:444
+#: desktop/src/pages/SettingsPreferences.tsx:452
 msgid "Installation Type: {value}"
 msgstr "安装类型：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:445
+#: desktop/src/pages/SettingsPreferences.tsx:453
 msgid "Distribution: {value}"
 msgstr "发行版：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:446
+#: desktop/src/pages/SettingsPreferences.tsx:454
 msgid "Desktop Environment: {value}"
 msgstr "桌面环境：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:447
+#: desktop/src/pages/SettingsPreferences.tsx:455
 msgid "Rust Runtime: {value}"
 msgstr "Rust 运行时：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:448
+#: desktop/src/pages/SettingsPreferences.tsx:456
 msgid "Tauri Runtime: {value}"
 msgstr "Tauri 运行时：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:449
+#: desktop/src/pages/SettingsPreferences.tsx:457
 msgid "Platform: {value}"
 msgstr "平台：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:450
+#: desktop/src/pages/SettingsPreferences.tsx:458
 msgid "Architecture: {value}"
 msgstr "架构：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:451
+#: desktop/src/pages/SettingsPreferences.tsx:459
 msgid "Version: {value}"
 msgstr "版本：{value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:455
+#: desktop/src/pages/SettingsPreferences.tsx:463
 msgid "System information copied to clipboard"
 msgstr "系统信息已复制到剪贴板"
 
-#: desktop/src/pages/SettingsPreferences.tsx:457
+#: desktop/src/pages/SettingsPreferences.tsx:465
 msgid "Unable to copy system information: {error}"
 msgstr "无法复制系统信息：{error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:462
+#: desktop/src/pages/SettingsPreferences.tsx:470
 msgid "Logging Settings"
 msgstr "日志设置"
 
-#: desktop/src/pages/SettingsPreferences.tsx:462
+#: desktop/src/pages/SettingsPreferences.tsx:470
 msgid "Higher levels produce more detailed logs and apply immediately."
 msgstr "日志级别越高，记录的内容越详细。更改会立即生效。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:463
+#: desktop/src/pages/SettingsPreferences.tsx:471
 msgid "Log Level"
 msgstr "日志级别"
 
-#: desktop/src/pages/SettingsPreferences.tsx:464
+#: desktop/src/pages/SettingsPreferences.tsx:472
 msgid "Log File Location"
 msgstr "日志文件位置"
 
-#: desktop/src/pages/SettingsPreferences.tsx:466
+#: desktop/src/pages/SettingsPreferences.tsx:474
 msgid "Log Management"
 msgstr "日志管理"
 
-#: desktop/src/pages/SettingsPreferences.tsx:466
+#: desktop/src/pages/SettingsPreferences.tsx:474
 msgid ""
 "Export a ZIP archive for support or permanently clear the application logs."
 msgstr "将日志导出为 ZIP 压缩包以供技术支持使用，或永久清除应用程序日志。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:467
+#: desktop/src/pages/SettingsPreferences.tsx:475
 msgid "Current Log Size"
 msgstr "当前日志大小"
 
-#: desktop/src/pages/SettingsPreferences.tsx:468
+#: desktop/src/pages/SettingsPreferences.tsx:476
 msgid "Export Logs"
 msgstr "导出日志"
 
-#: desktop/src/pages/SettingsPreferences.tsx:468
+#: desktop/src/pages/SettingsPreferences.tsx:476
 msgid "Save all sanitized debug logs to a ZIP archive."
 msgstr "将所有已脱敏的调试日志保存为 ZIP 压缩包。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:469
+#: desktop/src/pages/SettingsPreferences.tsx:477
 msgid "Clear Logs"
 msgstr "清除日志"
 
-#: desktop/src/pages/SettingsPreferences.tsx:469
+#: desktop/src/pages/SettingsPreferences.tsx:477
 msgid "This permanently deletes all debug log files."
 msgstr "此操作将永久删除所有调试日志文件。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:469
+#: desktop/src/pages/SettingsPreferences.tsx:477
 msgid "Clear"
 msgstr "清除"
 
-#: desktop/src/pages/SettingsPreferences.tsx:471
+#: desktop/src/pages/SettingsPreferences.tsx:479
 msgid "System Information"
 msgstr "系统信息"
 
-#: desktop/src/pages/SettingsPreferences.tsx:471
+#: desktop/src/pages/SettingsPreferences.tsx:479
 msgid "Useful for troubleshooting and bug reports."
 msgstr "便于排查问题和提交错误报告。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Installation Type"
 msgstr "安装类型"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Distribution"
 msgstr "发行版"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Desktop Environment"
 msgstr "桌面环境"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Rust Runtime"
 msgstr "Rust 运行时"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Tauri Runtime"
 msgstr "Tauri 运行时"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Platform"
 msgstr "平台"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy System Info"
 msgstr "复制系统信息"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy all system information to the clipboard."
 msgstr "将所有系统信息复制到剪贴板。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Loading system information…"
 msgstr "正在加载系统信息…"
 
-#: desktop/src/pages/SettingsPreferences.tsx:474
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Clear logs"
 msgstr "清除日志"
 
-#: desktop/src/pages/SettingsPreferences.tsx:474
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid ""
 "This permanently deletes {count} log file totaling {size}. This action "
 "cannot be undone."
@@ -5782,7 +5919,7 @@ msgid_plural ""
 "cannot be undone."
 msgstr[0] "这将永久删除 {count} 个日志文件，总大小为 {size}。此操作无法撤销。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:474
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Delete Logs"
 msgstr "删除日志"
 
@@ -6021,25 +6158,72 @@ msgstr "对系统中所有可访问的目录进行全面扫描"
 msgid "Scan of the user's home directory and personal files"
 msgstr "扫描用户主目录和个人文件"
 
-#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
-msgid "Minimize"
-msgstr "最小化"
+#: desktop/src/restart.ts:26
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "扫描正在进行。请在扫描完成后重启 ClamUI。"
 
-#: desktop/src/WindowControls.tsx:85
-msgid "Maximize"
-msgstr "最大化"
+#: desktop/src/restart.ts:29
+msgid ""
+"A virus definition update is running. Restart ClamUI after it has finished."
+msgstr "病毒定义正在更新。请在更新完成后重启 ClamUI。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:238
-msgid "Use System Title Bar"
-msgstr "使用系统标题栏"
+#: desktop/src/restart.ts:32
+msgid ""
+"The privileged helper is being installed. Restart ClamUI after the "
+"installation has finished."
+msgstr "正在安装特权辅助程序。请在安装完成后重启 ClamUI。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:238
-msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
-msgstr "显示桌面环境的标题栏和窗口按钮，而不是 ClamUI 标题区中的按钮。"
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI 仍在处理任务。请稍后重试。"
 
-#: desktop/src/pages/SettingsPreferences.tsx:240
-msgid "Restart ClamUI to apply the title bar change"
-msgstr "重启 ClamUI 以应用标题栏更改"
+#: desktop/src/restart.ts:38
+msgid ""
+"The new ClamUI window did not report that it started, so this window stays "
+"open. Try again, or close and reopen ClamUI."
+msgstr ""
+"新的 ClamUI 窗口未报告已启动，因此此窗口保持打开。请重试，或关闭后重新打开 "
+"ClamUI。"
+
+#: desktop/src/restart.ts:41
+msgid ""
+"ClamUI could not tell which Flatpak installation it runs from, so it did not "
+"restart. Close and reopen ClamUI to apply the change."
+msgstr ""
+"ClamUI 无法确定其运行所在的 Flatpak 安装，因此未重启。请关闭后重新打开 "
+"ClamUI 以应用更改。"
+
+#: desktop/src/restart.ts:43
+msgid "Could not restart ClamUI: {error}"
+msgstr "无法重启 ClamUI：{error}"
+
+#~ msgid "Listening and bound"
+#~ msgstr "已绑定并正在监听"
+
+#~ msgid "Connection"
+#~ msgstr "连接"
+
+#~ msgid ""
+#~ "VirusTotal reports are unavailable for private, special, scoped, or "
+#~ "wildcard addresses."
+#~ msgstr ""
+#~ "VirusTotal 不提供私有地址、特殊地址、带作用域标识的地址或通配地址的报告。"
+
+#~ msgid "No remote address observed"
+#~ msgstr "未发现远程地址"
+
+#~ msgid "No remote address is available to copy."
+#~ msgstr "没有可供复制的远程地址。"
+
+#~ msgid "Search address, port, process, or PID"
+#~ msgstr "搜索地址、端口、进程或进程号"
+
+#~ msgid ""
+#~ "Process ownership depends on system permissions. Unavailable process "
+#~ "information does not mean that no process owns the socket."
+#~ msgstr ""
+#~ "能否查看套接字所属进程取决于系统权限。进程信息不可用并不表示该套接字没有所"
+#~ "属进程。"
 
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
@@ -6099,58 +6283,3 @@ msgstr "重启 ClamUI 以应用标题栏更改"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "已超出预估文件数"
-
-msgid "The installed privileged helper does not match this ClamUI release."
-msgstr "已安装的特权辅助程序与此 ClamUI 发行版本不匹配。"
-
-msgid "Installed helper version: {installed}. Expected version: {expected}."
-msgstr "辅助程序的已安装版本：{installed}。所需版本：{expected}。"
-
-msgid "Update Helper"
-msgstr "更新辅助程序"
-
-#: desktop/src/restart.ts:14
-msgid "A scan is running. Restart ClamUI after it has finished."
-msgstr "扫描正在进行。请在扫描完成后重启 ClamUI。"
-
-#: desktop/src/restart.ts:22
-msgid "Could not restart ClamUI: {error}"
-msgstr "无法重启 ClamUI：{error}"
-
-#: desktop/src/restart.ts:17
-msgid "A virus definition update is running. Restart ClamUI after it has finished."
-msgstr "病毒定义正在更新。请在更新完成后重启 ClamUI。"
-
-#: desktop/src/restart.ts:20
-msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
-msgstr "正在安装特权辅助程序。请在安装完成后重启 ClamUI。"
-
-#: desktop/src/restart.ts:35
-msgid "ClamUI is still working. Try restarting again in a moment."
-msgstr "ClamUI 仍在处理任务。请稍后重试。"
-
-#: desktop/src/restart.ts:29
-msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
-msgstr "新的 ClamUI 窗口未报告已启动，因此此窗口保持打开。请重试，或关闭后重新打开 ClamUI。"
-
-#: desktop/src/restart.ts:32
-msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
-msgstr "ClamUI 无法确定其运行所在的 Flatpak 安装，因此未重启。请关闭后重新打开 ClamUI 以应用更改。"
-
-#: crates/clamui-core/src/updater.rs:289
-msgid ""
-"FreshClam could not update a custom signature database from {origin}. It "
-"skipped the remaining custom sources."
-msgstr "FreshClam 无法从 {origin} 更新自定义签名数据库，已跳过其余自定义来源。"
-
-#: desktop/src/pages/Database.tsx:335
-msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
-msgstr "请在数据库设置中检查该来源。如果它已永久不可用，可以移除该来源并保存更改。"
-
-#: desktop/src/pages/Database.tsx:336
-msgid "Check the source in database settings and try the update again."
-msgstr "请在数据库设置中检查该来源，然后重试更新。"
-
-#: desktop/src/pages/Database.tsx:337
-msgid "Open database settings"
-msgstr "打开数据库设置"
