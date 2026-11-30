@@ -1826,10 +1826,7 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
     let rules = local_zone.transition_rules();
     if let Some(value) = parse_rfc3339(value) {
         let instant = value.timestamp();
-        if let Some(offset) = rules
-            .as_ref()
-            .and_then(|rules| rules.explicit_utc_offset(instant))
-        {
+        if let Some(offset) = rules.explicit_utc_offset(instant) {
             if offset != zone.to_offset(instant) {
                 return Some(instant.to_zoned_datetime(offset.to_time_zone()));
             }
@@ -1837,10 +1834,7 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
         return Some(value.with_time_zone(zone.clone()));
     }
     let local = parse_legacy_local_time(value)?;
-    if let Some(offset) = rules
-        .as_ref()
-        .and_then(|rules| rules.recurring_local_offset(local))
-    {
+    if let Some(offset) = rules.recurring_local_offset(local) {
         let offset = offset?;
         let instant = offset.to_timestamp(local).ok()?;
         let mapped_zone = if zone.to_offset(instant) == offset {
@@ -1851,11 +1845,7 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
         return Some(instant.to_zoned_datetime(mapped_zone));
     }
     let whole_second = local.with().subsec_nanosecond(0).build().ok()?;
-    let has_explicit_transition = |boundary| {
-        rules
-            .as_ref()
-            .is_some_and(|rules| rules.has_explicit_transition(boundary))
-    };
+    let has_explicit_transition = |boundary| rules.has_explicit_transition(boundary);
     let offset = match zone.to_ambiguous_timestamp(local).offset() {
         AmbiguousOffset::Gap { before, .. } => {
             let boundary = before.to_timestamp(whole_second).ok()?;

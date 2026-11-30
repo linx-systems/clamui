@@ -13,6 +13,7 @@ use std::{
     env,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
+    ops::RangeInclusive,
     os::unix::{
         ffi::{OsStrExt, OsStringExt},
         fs::{OpenOptionsExt, PermissionsExt},
@@ -23,6 +24,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
         Arc, LazyLock, Mutex,
     },
+    time::{Duration, Instant, SystemTime},
 };
 use uuid::Uuid;
 
@@ -590,13 +592,7 @@ pub fn now_iso() -> String {
 #[derive(Clone)]
 pub(crate) struct LocalTimeZone {
     pub(crate) zone: TimeZone,
-    rules: ZoneRules,
-}
-
-#[derive(Clone)]
-enum ZoneRules {
-    System,
-    Resolved(Arc<TransitionRules>),
+    rules: Arc<TransitionRules>,
 }
 
 #[derive(Default)]
@@ -609,24 +605,15 @@ pub(crate) struct TransitionRules {
 }
 
 impl LocalTimeZone {
-    pub(crate) fn transition_rules(&self) -> Option<Arc<TransitionRules>> {
-        match &self.rules {
-            ZoneRules::Resolved(rules) => Some(Arc::clone(rules)),
-            ZoneRules::System => {
-                type Cache = Option<(TimeZone, Option<Arc<TransitionRules>>)>;
-                static CACHE: Mutex<Cache> = Mutex::new(None);
-                let mut cache = CACHE.lock().ok()?;
-                if let Some((_, rules)) = cache.as_ref().filter(|(zone, _)| zone == &self.zone) {
-                    return rules.clone();
-                }
-                // Read the explicit transitions once per system zone rather
-                // than reopening /etc/localtime for each legacy log entry.
-                let rules = read_time_zone(Path::new("/etc/localtime"))
-                    .and_then(|local| local.transition_rules());
-                *cache = Some((self.zone.clone(), rules.clone()));
-                rules
-            }
+    fn utc() -> Self {
+        Self {
+            zone: TimeZone::UTC,
+            rules: Arc::default(),
         }
+    }
+
+    pub(crate) fn transition_rules(&self) -> &TransitionRules {
+        &self.rules
     }
 }
 
@@ -873,27 +860,78 @@ pub(crate) fn local_time_zone() -> LocalTimeZone {
     // does not reopen the same zoneinfo file for every entry.
     static OVERRIDE: LazyLock<Option<LocalTimeZone>> = LazyLock::new(|| {
         let setting = env::var("TZ").ok()?;
-        Some(resolve_time_zone(&setting).unwrap_or_else(|| {
-            read_time_zone(Path::new("/etc/localtime")).unwrap_or(LocalTimeZone {
-                zone: TimeZone::UTC,
-                rules: ZoneRules::Resolved(Arc::default()),
-            })
-        }))
+        Some(
+            resolve_time_zone(&setting)
+                .or_else(fallback_time_zone)
+                .unwrap_or_else(LocalTimeZone::utc),
+        )
     });
-    OVERRIDE.clone().unwrap_or_else(|| LocalTimeZone {
-        zone: TimeZone::system(),
-        rules: ZoneRules::System,
-    })
+    OVERRIDE
+        .clone()
+        .unwrap_or_else(|| system_time_zone(Path::new(SYSTEM_TIME_ZONE)))
+}
+
+const SYSTEM_TIME_ZONE: &str = "/etc/localtime";
+
+/// Chrono read /etc/localtime with its own TZif parser, fell back to the
+/// IANA system zone and then UTC, and rechecked the file's mtime at most once
+/// per second.
+fn system_time_zone(path: &Path) -> LocalTimeZone {
+    struct Cached {
+        path: PathBuf,
+        checked: Instant,
+        mtime: Option<SystemTime>,
+        zone: LocalTimeZone,
+    }
+    static CACHE: Mutex<Option<Cached>> = Mutex::new(None);
+    let load = || {
+        read_time_zone(path)
+            .or_else(fallback_time_zone)
+            .unwrap_or_else(LocalTimeZone::utc)
+    };
+    let Ok(mut cache) = CACHE.lock() else {
+        return load();
+    };
+    let cached = cache.as_mut().filter(|cached| cached.path == path);
+    if let Some(cached) = &cached {
+        if cached.checked.elapsed() < Duration::from_secs(1) {
+            return cached.zone.clone();
+        }
+    }
+    let mtime = fs::symlink_metadata(path)
+        .and_then(|metadata| metadata.modified())
+        .ok();
+    if let Some(cached) = cached {
+        cached.checked = Instant::now();
+        if mtime.is_some() && cached.mtime == mtime {
+            return cached.zone.clone();
+        }
+    }
+    let zone = load();
+    *cache = Some(Cached {
+        path: path.to_owned(),
+        checked: Instant::now(),
+        mtime,
+        zone: zone.clone(),
+    });
+    zone
+}
+
+fn fallback_time_zone() -> Option<LocalTimeZone> {
+    let name = iana_time_zone::get_timezone().ok()?;
+    let relative = Path::new(&name);
+    if !relative
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
+    read_time_zone(&Path::new("/usr/share/zoneinfo").join(relative))
 }
 
 pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     match setting {
-        "" => {
-            return Some(LocalTimeZone {
-                zone: TimeZone::UTC,
-                rules: ZoneRules::Resolved(Arc::default()),
-            })
-        }
+        "" => return Some(LocalTimeZone::utc()),
         "localtime" => return read_time_zone(Path::new("/etc/localtime")),
         _ => {}
     }
@@ -917,14 +955,138 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     if setting.starts_with(':') {
         return None;
     }
-    let setting = setting.trim_ascii();
+    let setting = chrono_posix_rule(setting.trim_ascii(), false)?;
+    let setting = setting.as_str();
+    let zone = TimeZone::posix(setting).ok()?;
     Some(LocalTimeZone {
-        zone: TimeZone::posix(setting).ok()?,
-        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+        zone,
+        rules: Arc::new(TransitionRules {
             recurring: RecurringRule::parse(setting),
             ..TransitionRules::default()
-        })),
+        }),
     })
+}
+
+/// Chrono 0.4 read POSIX rules with its own grammar: integer fields of any
+/// width, zone names of 3 to 7 characters, offset hours up to 23, unsigned
+/// transition hours up to 24 and, only in TZif v3 footers, signed transition
+/// hours up to 167. Return the rule in a form Jiff reads the same way, or None
+/// where Chrono rejected it.
+fn chrono_posix_rule(rule: &str, extended: bool) -> Option<String> {
+    struct Cursor<'a>(&'a [u8]);
+    impl<'a> Cursor<'a> {
+        fn eat(&mut self, byte: u8) -> bool {
+            let found = self.0.first() == Some(&byte);
+            if found {
+                self.0 = &self.0[1..];
+            }
+            found
+        }
+        fn take_while(&mut self, keep: impl Fn(&u8) -> bool) -> &'a [u8] {
+            let end = self.0.iter().position(|b| !keep(b)).unwrap_or(self.0.len());
+            let (head, tail) = self.0.split_at(end);
+            self.0 = tail;
+            head
+        }
+        fn int<T: std::str::FromStr>(&mut self) -> Option<T> {
+            std::str::from_utf8(self.take_while(u8::is_ascii_digit))
+                .ok()?
+                .parse()
+                .ok()
+        }
+        fn name(&mut self, out: &mut String) -> Option<()> {
+            let name = if self.eat(b'<') {
+                let name = self.take_while(|&b| b != b'>');
+                self.eat(b'>').then_some(name)?
+            } else {
+                self.take_while(u8::is_ascii_alphabetic)
+            };
+            let valid = (3..=7).contains(&name.len())
+                && name
+                    .iter()
+                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'-'));
+            if !valid {
+                return None;
+            }
+            out.push('<');
+            out.push_str(std::str::from_utf8(name).ok()?);
+            out.push('>');
+            Some(())
+        }
+        fn clock(
+            &mut self,
+            signed: bool,
+            hours: RangeInclusive<i32>,
+            out: &mut String,
+        ) -> Option<()> {
+            let sign = if !signed {
+                ""
+            } else if self.eat(b'-') {
+                "-"
+            } else {
+                self.eat(b'+');
+                ""
+            };
+            let hour: i32 = self.int()?;
+            let mut minute: i32 = 0;
+            let mut second: i32 = 0;
+            if self.eat(b':') {
+                minute = self.int()?;
+                if self.eat(b':') {
+                    second = self.int()?;
+                }
+            }
+            let valid =
+                hours.contains(&hour) && (0..=59).contains(&minute) && (0..=59).contains(&second);
+            valid.then(|| out.push_str(&format!("{sign}{hour}:{minute:02}:{second:02}")))
+        }
+        fn transition(&mut self, extended: bool, out: &mut String) -> Option<()> {
+            out.push(',');
+            if self.eat(b'M') {
+                let month: u8 = self.int()?;
+                let week: u8 = self.eat(b'.').then(|| self.int())??;
+                let weekday: u8 = self.eat(b'.').then(|| self.int())??;
+                let valid = (1..=12).contains(&month) && (1..=5).contains(&week) && weekday <= 6;
+                valid.then(|| out.push_str(&format!("M{month}.{week}.{weekday}")))?;
+            } else if self.eat(b'J') {
+                let day: u16 = self.int()?;
+                (1..=365)
+                    .contains(&day)
+                    .then(|| out.push_str(&format!("J{day}")))?;
+            } else {
+                let day: u16 = self.int()?;
+                (day <= 365).then(|| out.push_str(&day.to_string()))?;
+            }
+            if self.eat(b'/') {
+                out.push('/');
+                match extended {
+                    true => self.clock(true, -167..=167, out)?,
+                    false => self.clock(false, 0..=24, out)?,
+                }
+            }
+            Some(())
+        }
+    }
+
+    let mut cursor = Cursor(rule.as_bytes());
+    let mut out = String::with_capacity(rule.len() + 16);
+    cursor.name(&mut out)?;
+    cursor.clock(true, 0..=23, &mut out)?;
+    if cursor.0.is_empty() {
+        return Some(out);
+    }
+    cursor.name(&mut out)?;
+    match cursor.0.first() {
+        Some(b',') => {}
+        Some(_) => cursor.clock(true, 0..=23, &mut out)?,
+        None => return None,
+    }
+    // Chrono required both transition rules once a DST name was given.
+    cursor.eat(b',').then_some(())?;
+    cursor.transition(extended, &mut out)?;
+    cursor.eat(b',').then_some(())?;
+    cursor.transition(extended, &mut out)?;
+    cursor.0.is_empty().then_some(out)
 }
 
 fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
@@ -944,7 +1106,30 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     if data.len() as u64 > MAX_TZIF_BYTES {
         return None;
     }
+    // Chrono only read TZif v1 to v3 and fell back to the system zone for v4.
+    if data.get(4) == Some(&b'4') {
+        return None;
+    }
     let name = path.to_str()?;
+    let footer_start = |data: &[u8]| {
+        data.strip_suffix(b"\n")
+            .and_then(|body| body.iter().rposition(|&b| b == b'\n'))
+            .filter(|&start| matches!(data.get(4), Some(b'2'..=b'4')) && start + 2 < data.len())
+    };
+    if let Some(start) = footer_start(&data) {
+        // Chrono rejected the whole file when its footer did not parse.
+        let footer = std::str::from_utf8(&data[start + 1..data.len() - 1]).ok()?;
+        let footer = footer.trim_ascii();
+        if footer.starts_with(':') || footer.contains('\0') {
+            return None;
+        }
+        if !footer.is_empty() {
+            let footer = chrono_posix_rule(footer, data[4] == b'3')?;
+            data.truncate(start + 1);
+            data.extend_from_slice(footer.as_bytes());
+            data.push(b'\n');
+        }
+    }
     let zone = TimeZone::tzif(name, &data).ok()?;
 
     // TZif v2 and later end with a POSIX rule enclosed in newlines. Let Jiff
@@ -953,12 +1138,7 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     let mut recurring = None;
     let (last_transition, leaps) = tzif_transition_metadata(&data)?;
     let mut has_footer = false;
-    let footer = data
-        .strip_suffix(b"\n")
-        .and_then(|body| body.iter().rposition(|&b| b == b'\n'));
-    if let Some(footer) =
-        footer.filter(|&start| matches!(data[4], b'2'..=b'4') && start + 2 < data.len())
-    {
+    if let Some(footer) = footer_start(&data) {
         has_footer = true;
         recurring = std::str::from_utf8(&data[footer + 1..data.len() - 1])
             .ok()
@@ -969,13 +1149,13 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     }
     Some(LocalTimeZone {
         zone,
-        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+        rules: Arc::new(TransitionRules {
             explicit,
             recurring,
             last_transition,
             leaps,
             has_footer,
-        })),
+        }),
     })
 }
 
@@ -1171,6 +1351,151 @@ fn trim_extra_fraction(value: &str) -> &str {
 mod tests {
     use super::*;
     use std::{ffi::OsStr, sync::atomic::Ordering};
+
+    fn assert_transition_at(zone: &TimeZone, utc: &str) {
+        let at = utc.parse::<Timestamp>().unwrap();
+        let before = at.checked_sub(SignedDuration::from_secs(1)).unwrap();
+        assert_eq!(zone.to_offset(before), Offset::UTC, "before {utc}");
+        assert_eq!(zone.to_offset(at), Offset::constant(1), "at {utc}");
+    }
+
+    #[test]
+    fn direct_tz_rules_follow_chrono_grammar() {
+        // Chrono reserves signed and extended transition hours for TZif footers.
+        for time in ["-1", "25", "+2"] {
+            let rule = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
+            assert!(resolve_time_zone(&rule).is_none(), "{rule}");
+        }
+        // Chrono reads minutes and seconds of any width.
+        for time in ["2:3:4", "2:03:4", "2:3:04", "2:003:4"] {
+            let rule = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
+            let zone = resolve_time_zone(&rule).unwrap_or_else(|| panic!("{rule}"));
+            assert_transition_at(&zone.zone, "2024-03-10T02:03:04Z");
+        }
+        // Hours of any width too.
+        for time in ["0002:3:4", "02:03:04"] {
+            let rule = format!("STD0DST,M03.02.00/{time},M11.1.0/2");
+            let zone = resolve_time_zone(&rule).unwrap_or_else(|| panic!("{rule}"));
+            assert_transition_at(&zone.zone, "2024-03-10T02:03:04Z");
+        }
+        for rule in [
+            "STD0DST,M3.2.0/2:60,M11.1.0/2",
+            "STD0DST,M3.2.0/2:,M11.1.0/2",
+            // Offsets must fit Chrono's FixedOffset, at most 23:59:59.
+            "STD24:1DST23:1,M3.2.0/2,M11.1.0/2",
+            "STD0DST24,M3.2.0/2,M11.1.0/2",
+            "STD0:60DST,M3.2.0/2,M11.1.0/2",
+            // Zone names have 3 to 7 characters.
+            "ST0DST,M3.2.0/2,M11.1.0/2",
+            "<LONGNAME>0DST,M3.2.0/2,M11.1.0/2",
+            // A DST name needs both transition rules.
+            "STD0DST",
+            "STD0DST,M3.2.0/2",
+            "STD0DST,M3.2.0/2,M11.1.0/2,",
+            "STD0DST,M13.2.0/2,M11.1.0/2",
+            "STD0DST,J0/2,M11.1.0/2",
+        ] {
+            assert!(resolve_time_zone(rule).is_none(), "{rule}");
+        }
+        // The DST offset defaults to one hour ahead, and offsets may be signed.
+        let zone = resolve_time_zone("<-01>+1<+00>,M3.2.0/1,M11.1.0/2").unwrap();
+        assert_eq!(
+            zone.zone.to_offset("2024-01-01T00:00:00Z".parse().unwrap()),
+            Offset::constant(-1)
+        );
+        assert_eq!(
+            zone.zone.to_offset("2024-07-01T00:00:00Z".parse().unwrap()),
+            Offset::UTC
+        );
+    }
+
+    fn tzif_with_footer(version: u8, footer: &str) -> (tempfile::TempDir, PathBuf) {
+        let mut block = b"TZif".to_vec();
+        block.push(version);
+        block.extend_from_slice(&[0; 15]);
+        for count in [0_u32, 0, 0, 0, 2, 8] {
+            block.extend_from_slice(&count.to_be_bytes());
+        }
+        block.extend_from_slice(&0_i32.to_be_bytes());
+        block.extend_from_slice(&[0, 0]);
+        block.extend_from_slice(&3600_i32.to_be_bytes());
+        block.extend_from_slice(&[1, 4]);
+        block.extend_from_slice(b"STD\0DST\0");
+        let mut tzif = block.repeat(2);
+        tzif.extend_from_slice(format!("\n{footer}\n").as_bytes());
+        let temp = tempfile::TempDir::new().unwrap();
+        let path = temp.path().join("zone");
+        fs::write(&path, &tzif).unwrap();
+        (temp, path)
+    }
+
+    #[test]
+    fn system_zone_uses_the_chrono_parser_and_fallback() {
+        let fallback = fallback_time_zone().unwrap_or_else(LocalTimeZone::utc).zone;
+        let footer = "STD0DST,M3.2.0/-1,M11.1.0/2";
+        let (_temp, path) = tzif_with_footer(b'3', footer);
+        let expected = resolve_time_zone(path.to_str().unwrap()).unwrap().zone;
+        assert_eq!(system_time_zone(&path).zone, expected);
+
+        // Chrono rejected TZif v4 in /etc/localtime too and used the IANA
+        // system zone, then UTC. It reread the file once its mtime changed.
+        let (_v4_temp, v4) = tzif_with_footer(b'4', footer);
+        fs::copy(&v4, &path).unwrap();
+        let mtime = SystemTime::UNIX_EPOCH + Duration::from_secs(1_700_000_000);
+        File::options()
+            .write(true)
+            .open(&path)
+            .unwrap()
+            .set_modified(mtime)
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(1100));
+        assert_eq!(system_time_zone(&path).zone, fallback);
+        assert_eq!(system_time_zone(&v4).zone, fallback);
+        assert_eq!(
+            system_time_zone(&path.with_extension("missing")).zone,
+            fallback
+        );
+    }
+
+    #[test]
+    fn tzif_footers_follow_chrono_grammar() {
+        for version in *b"23" {
+            let (_temp, path) = tzif_with_footer(version, "STD0DST,M3.2.0/2:3:4,M11.1.0/2");
+            let zone = resolve_time_zone(path.to_str().unwrap()).expect("short fields");
+            assert_transition_at(&zone.zone, "2024-03-10T02:03:04Z");
+        }
+        // Signed and extended transition hours need TZif v3.
+        for time in ["+2:3", "-0:30", "25"] {
+            let footer = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
+            let (_temp, path) = tzif_with_footer(b'2', &footer);
+            assert!(
+                resolve_time_zone(path.to_str().unwrap()).is_none(),
+                "v2 {footer}"
+            );
+            let (_temp, path) = tzif_with_footer(b'3', &footer);
+            assert!(
+                resolve_time_zone(path.to_str().unwrap()).is_some(),
+                "v3 {footer}"
+            );
+        }
+        let (_temp, path) = tzif_with_footer(b'3', "STD0DST,M3.2.0/+2:3,M11.1.0/2");
+        let zone = resolve_time_zone(path.to_str().unwrap()).unwrap();
+        assert_transition_at(&zone.zone, "2024-03-10T02:03:00Z");
+        let (_temp, path) = tzif_with_footer(b'3', "STD0DST,M3.2.0/-0:30,M11.1.0/2");
+        let zone = resolve_time_zone(path.to_str().unwrap()).unwrap();
+        assert_transition_at(&zone.zone, "2024-03-09T23:30:00Z");
+        // Chrono rejected TZif v4 files whatever their footer.
+        for footer in ["STD0DST,M3.2.0/2,M11.1.0/2", "STD0DST,M3.2.0/-1,M11.1.0/2"] {
+            let (_temp, path) = tzif_with_footer(b'4', footer);
+            assert!(
+                resolve_time_zone(path.to_str().unwrap()).is_none(),
+                "v4 {footer}"
+            );
+        }
+        // Offsets stay limited to 23 hours in footers too.
+        let (_temp, path) = tzif_with_footer(b'3', "STD24:1DST23:1,M3.2.0/2,M11.1.0/2");
+        assert!(resolve_time_zone(path.to_str().unwrap()).is_none());
+    }
 
     #[test]
     fn legacy_timestamp_allows_whitespace_only_before_numeric_fields() {

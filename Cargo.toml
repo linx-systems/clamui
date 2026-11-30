@@ -19,6 +19,7 @@ gio = "0.22"
 glib = "0.22"
 globset = "0.4"
 hex = "0.4"
+iana-time-zone = "0.1"
 icu_casemap = "=2.3.0"
 icu_locale_core = "=2.4.0"
 jiff = { version = "1", default-features = false, features = ["tz-system", "tzdb-zoneinfo"] }
