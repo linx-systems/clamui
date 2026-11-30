@@ -6348,3 +6348,12 @@ msgstr "Skanning av brukerens hjemmemappe og personlige filer"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Anslått filantall er overskredet"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "Den installerte privilegerte hjelperen samsvarer ikke med denne ClamUI-utgaven."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "Installert versjon av hjelperen: {installed}. Forventet versjon: {expected}."
+
+msgid "Update Helper"
+msgstr "Oppdater hjelper"

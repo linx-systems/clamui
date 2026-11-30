@@ -6438,3 +6438,12 @@ msgstr ""
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Nombre estimé de fichiers dépassé"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "Le helper privilégié installé ne correspond pas à cette version de ClamUI."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "Version installée du helper : {installed}. Version attendue : {expected}."
+
+msgid "Update Helper"
+msgstr "Mettre à jour le helper"

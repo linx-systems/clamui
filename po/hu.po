@@ -6366,3 +6366,12 @@ msgstr "A felhasználó saját könyvtárának és személyes fájljainak vizsg�
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "A becsült fájlszám túllépve"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "A telepített emelt jogosultságú segédprogram verziója nem egyezik ezzel a ClamUI-kiadással."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "A segédprogram telepített verziója: {installed}. Elvárt verzió: {expected}."
+
+msgid "Update Helper"
+msgstr "Segédprogram frissítése"

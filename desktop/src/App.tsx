@@ -20,7 +20,13 @@ import {
   type ManualConfiguration,
 } from "./ConfigurationRecovery";
 import { HelperTrustErrorDialog } from "./HelperTrustErrorDialog";
-import { helperTrustFailure, isHelperTrustError } from "./helperTrustError";
+import {
+  helperStatusFrom,
+  helperTrustFailure,
+  isHelperTrustError,
+  type HelperSaveFailure,
+  type HelperStatus,
+} from "./helperTrustError";
 import { Icon, type IconName } from "./Icon";
 import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
@@ -42,14 +48,6 @@ import Statistics from "./pages/Statistics";
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
 type Toast = { id: number; message: string; type: "success" | "error" | "info" | "warning" };
 type StartupInfo = { version: string; trayAvailable: boolean };
-type HelperStatus = {
-  version: string;
-  detail: string | null;
-  installed: boolean;
-  installable: boolean;
-  needsOnboarding: boolean;
-};
-
 const pageComponents: Record<Exclude<PageId, "database" | "dashboard" | "preferences">, ComponentType<{ active: boolean }>> = {
   scan: Scan,
   logs: Logs,
@@ -194,30 +192,6 @@ function toastClass(type: Toast["type"]): string {
   }
 }
 
-function helperStatusFrom(value: unknown): HelperStatus | null {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    !("version" in value) ||
-    typeof value.version !== "string" ||
-    !("installed" in value) ||
-    typeof value.installed !== "boolean" ||
-    !("installable" in value) ||
-    typeof value.installable !== "boolean" ||
-    !("needs_onboarding" in value) ||
-    typeof value.needs_onboarding !== "boolean"
-  ) {
-    return null;
-  }
-  return {
-    version: value.version,
-    detail: "detail" in value && typeof value.detail === "string" ? value.detail : null,
-    installed: value.installed,
-    installable: value.installable,
-    needsOnboarding: value.needs_onboarding,
-  };
-}
-
 export default function App(): ReactNode {
   const [activePage, setActivePage] = useState<PageId>("dashboard");
   const activePageRef = useRef<PageId>("dashboard");
@@ -236,7 +210,7 @@ export default function App(): ReactNode {
     }
   }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [helperTrustError, setHelperTrustError] = useState<string | null>(null);
+  const [helperTrustError, setHelperTrustError] = useState<{ rawError: string; status?: HelperStatus | null } | null>(null);
   const [recoveryConfigurations, setRecoveryConfigurations] = useState<readonly ManualConfiguration[] | null>(null);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -270,13 +244,13 @@ export default function App(): ReactNode {
     setRecoveryConfigurations(configurations);
     setRecoveryOpen(true);
   }, []);
-  const helperFailedWithConfiguration = useCallback((rawError: string, configurations: readonly ManualConfiguration[]): void => {
+  const helperFailedWithConfiguration = useCallback((failure: HelperSaveFailure, configurations: readonly ManualConfiguration[]): void => {
     setHelperError(null);
     setHelperStatus(null);
     setOnboardingOpen(false);
     setRecoveryConfigurations(configurations.length > 0 ? configurations : null);
     setRecoveryOpen(false);
-    setHelperTrustError(rawError);
+    setHelperTrustError(failure);
   }, []);
   const configurationRecoveryActions = useMemo(() => ({
     open: openConfigurationRecovery,
@@ -289,7 +263,7 @@ export default function App(): ReactNode {
       setHelperStatus(null);
       setOnboardingOpen(false);
       clearConfigurationRecovery();
-      setHelperTrustError(message);
+      setHelperTrustError({ rawError: message });
       return;
     }
     const toast = { id: Date.now() + Math.floor(Math.random() * 1000), message, type };
@@ -506,7 +480,7 @@ export default function App(): ReactNode {
   }, [helperStatus]);
 
   useEffect(() => {
-    if (!helperTrustError || helperTrustFailure(helperTrustError) !== "missing") {
+    if (!helperTrustError || helperTrustError.status !== undefined || helperTrustFailure(helperTrustError.rawError) !== "missing") {
       return;
     }
     let disposed = false;
@@ -1021,8 +995,8 @@ export default function App(): ReactNode {
         configurations={recoveryConfigurations}
         onClose={() => setRecoveryOpen(false)}
       /> : helperTrustError ? <HelperTrustErrorDialog
-        rawError={helperTrustError}
-        canInstall={helperStatus?.installed === false && helperStatus.installable === true}
+        rawError={helperTrustError.rawError}
+        status={helperTrustError.status === undefined ? helperStatus : helperTrustError.status}
         installing={helperInstalling}
         installError={helperError}
         onInstall={() => void installHelper()}

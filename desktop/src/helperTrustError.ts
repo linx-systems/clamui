@@ -25,3 +25,68 @@ export function helperTrustFailure(message: string): HelperTrustFailure | null {
 export function isHelperTrustError(message: string): boolean {
   return helperTrustFailure(message) !== null;
 }
+
+export type HelperStatus = {
+  version: string;
+  mismatchedInstalledVersion: string | null;
+  detail: string | null;
+  installed: boolean;
+  installable: boolean;
+  needsOnboarding: boolean;
+};
+
+export function helperStatusFrom(value: unknown): HelperStatus | null {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    !("version" in value) ||
+    typeof value.version !== "string" ||
+    !("installed" in value) ||
+    typeof value.installed !== "boolean" ||
+    !("installable" in value) ||
+    typeof value.installable !== "boolean" ||
+    !("needs_onboarding" in value) ||
+    typeof value.needs_onboarding !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    version: value.version,
+    mismatchedInstalledVersion: !value.installed
+      && "mismatched_installed_version" in value
+      && typeof value.mismatched_installed_version === "string"
+      && value.mismatched_installed_version.length > 0
+      ? value.mismatched_installed_version
+      : null,
+    detail: "detail" in value && typeof value.detail === "string" ? value.detail : null,
+    installed: value.installed,
+    installable: value.installable,
+    needsOnboarding: value.needs_onboarding,
+  };
+}
+
+export type HelperSaveFailure = { rawError: string; status: HelperStatus | null };
+
+export async function recheckHelperAfterSave(
+  privilegedWriteFailed: boolean,
+  errors: readonly string[],
+  loadStatus: () => Promise<unknown>,
+): Promise<HelperSaveFailure | null> {
+  const trustError = errors.find(isHelperTrustError);
+  if (!privilegedWriteFailed && !trustError) {
+    return null;
+  }
+
+  const rawError = trustError ?? errors[0];
+  if (rawError === undefined) {
+    return null;
+  }
+
+  let status: HelperStatus | null = null;
+  try {
+    status = helperStatusFrom(await loadStatus());
+  } catch {
+    // Keep the original save error available even when the status probe fails.
+  }
+  return trustError || status?.mismatchedInstalledVersion ? { rawError, status } : null;
+}

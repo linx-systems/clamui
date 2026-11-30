@@ -6055,3 +6055,12 @@ msgstr "扫描用户主目录和个人文件"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "已超出预估文件数"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "已安装的特权辅助程序与此 ClamUI 发行版本不匹配。"
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "辅助程序的已安装版本：{installed}。所需版本：{expected}。"
+
+msgid "Update Helper"
+msgstr "更新辅助程序"

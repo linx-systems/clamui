@@ -6412,3 +6412,12 @@ msgstr "Scan des Home-Verzeichnisses und persönlicher Dateien"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Geschätzte Dateianzahl überschritten"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "Der installierte privilegierte Helfer passt nicht zu dieser ClamUI-Version."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "Installierte Helper-Version: {installed}. Erwartete Version: {expected}."
+
+msgid "Update Helper"
+msgstr "Helper aktualisieren"

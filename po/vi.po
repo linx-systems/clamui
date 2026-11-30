@@ -6258,3 +6258,12 @@ msgstr "Quét thư mục cá nhân và các tệp riêng của người dùng"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Đã vượt quá số tệp ước tính"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "Trình trợ giúp đặc quyền đã cài đặt không khớp với bản phát hành ClamUI này."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "Phiên bản trình trợ giúp đã cài đặt: {installed}. Phiên bản cần có: {expected}."
+
+msgid "Update Helper"
+msgstr "Cập nhật trình trợ giúp"

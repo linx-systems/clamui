@@ -6404,3 +6404,12 @@ msgstr "Análisis del directorio personal del usuario y sus archivos personales"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Se superó el recuento estimado de archivos"
+
+msgid "The installed privileged helper does not match this ClamUI release."
+msgstr "El asistente con privilegios instalado no corresponde a esta versión de ClamUI."
+
+msgid "Installed helper version: {installed}. Expected version: {expected}."
+msgstr "Versión instalada del asistente: {installed}. Versión esperada: {expected}."
+
+msgid "Update Helper"
+msgstr "Actualizar asistente"

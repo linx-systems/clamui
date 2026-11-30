@@ -1,6 +1,7 @@
 import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 
 import { copyText } from "./api";
+import type { HelperSaveFailure } from "./helperTrustError";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
 import { Modal } from "./Modal";
@@ -12,7 +13,7 @@ export type ManualConfiguration = {
 
 type ConfigurationRecoveryActions = {
   open: (configurations: readonly ManualConfiguration[]) => void;
-  helperFailed: (rawError: string, configurations: readonly ManualConfiguration[]) => void;
+  helperFailed: (failure: HelperSaveFailure, configurations: readonly ManualConfiguration[]) => void;
   clear: () => void;
 };
 
