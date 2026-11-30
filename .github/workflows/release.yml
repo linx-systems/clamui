@@ -21,8 +21,11 @@ jobs:
       sign: true
     secrets: inherit
 
+  build-sbom:
+    uses: $/.github/workflows/build-sbom.yml
+
   release:
-    needs: [build-deb, build-rpm]
+    needs: [build-deb, build-rpm, build-sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -32,6 +35,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download Debian package artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -47,6 +52,14 @@ jobs:
           merge-multiple: true
           path: rpms
 
+      # Workspace SBOM generated from the lockfiles. It is published as a release
+      # asset only and is not attested against individual packages.
+      - name: Download SBOM artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: sbom
+
       - name: Read release notes
         id: notes
         run: |
@@ -56,8 +69,9 @@ jobs:
             printf '\nEOF\n'
           } >> "$GITHUB_OUTPUT"
 
-      # Signed SLSA build provenance for every asset that is uploaded below,
-      # stored in the GitHub attestation store. Verify a download with:
+      # Signed SLSA build provenance for the packages and their signatures that are
+      # uploaded below (not the SBOM), stored in the GitHub attestation store. Verify
+      # a download with:
       #   gh attestation verify <file> --repo linx-systems/clamui
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -82,5 +96,6 @@ jobs:
             debs/clamui-privileged-helper_*_arm64.deb
             rpms/clamui-privileged-helper-*.rpm
             rpms/clamui-privileged-helper-*.rpm.asc
+            sbom/clamui.cdx.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

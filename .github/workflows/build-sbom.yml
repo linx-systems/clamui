@@ -1,0 +1,53 @@
+name: Build SBOM
+
+on:
+  # Dry run for changes that affect the SBOM inputs. Releases call this workflow
+  # from release.yml.
+  pull_request:
+    paths:
+      - .github/workflows/build-sbom.yml
+      - Cargo.lock
+      - desktop/bun.lock
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Workspace SBOM from the lockfiles. Only the manifests the release builds
+      # from are scanned: Cargo.lock and desktop/bun.lock (the packages build with
+      # bun; yarn.lock is generated from it and would list every npm package
+      # twice). The website, the fuzz harness and the workflow files stay out.
+      - name: Stage release dependency manifests
+        env:
+          STAGE_DIR: ${{ runner.temp }}/clamui
+        run: |
+          mkdir -p "$STAGE_DIR/desktop"
+          cp Cargo.toml Cargo.lock "$STAGE_DIR/"
+          cp desktop/package.json desktop/bun.lock "$STAGE_DIR/desktop/"
+
+      - name: Generate CycloneDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          path: ${{ runner.temp }}/clamui
+          format: cyclonedx-json
+          output-file: clamui.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom
+          path: clamui.cdx.json
+          if-no-files-found: error
