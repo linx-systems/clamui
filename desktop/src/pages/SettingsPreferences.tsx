@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { copyText, notify, openExternal, openPath, openPaths, request, saveBinary } from "../api";
+import { copyText, notify, openExternal, openPath, openPaths, request, requestRestart, saveBinary } from "../api";
 import { _, activeCatalog, ngettext } from "../i18n";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
@@ -230,7 +230,7 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, isFlatpak }: { set
   return <div className="settings-preferences">
     <Section title={_("Language")} description={_("Override the application language. Restart ClamUI to apply a language change.")}>
       <Field label={_("Language")}><select value={selectedLanguage} onChange={async (event) => {
-        if (await saveSetting("language", event.target.value)) notify(_("Restart ClamUI to apply the new language"), "info");
+        if (await saveSetting("language", event.target.value)) notify(_("Restart ClamUI to apply the new language"), "info", { label: _("Restart Now"), onClick: requestRestart });
       }}><option value="auto">{_("Automatic (System)")}</option>{languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}</select></Field>
     </Section>
     {trayAvailable ? <Section title={_("Window Behavior")} description={_("Configure what happens when closing the main window.")}>

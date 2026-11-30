@@ -2,6 +2,7 @@ use crate::{
     model::{ChoosePathsOptions, ChosenPaths, CloseResult, SavedExport, StartupState},
     notifications::Notifications,
     policy::{decode_open_target, is_safe_external_url, select_close_action, CloseAction},
+    restart,
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
     tray::{TrayController, TrayEvent, TrayLabels},
@@ -70,6 +71,32 @@ impl RunningJobs {
         Ok(OperationGuard { jobs: self, token })
     }
 
+    /// A restart ends every running job. Jobs the shutdown cannot end cleanly
+    /// refuse it: a scan (the user's work), a manual definition update (its
+    /// cancellation does not reach freshclam's process group under Flatpak),
+    /// and a helper installation (the package installer can outlast the
+    /// shutdown wait). The check and closing the door to new jobs happen under
+    /// the job lock, so no job can slip in between; `register` re-checks
+    /// `accepting` under the same lock.
+    fn begin_restart(&self) -> Result<(), String> {
+        let entries = self.entries.lock().expect("job state poisoned");
+        // A restart already under way (or a shutdown) owns the exit.
+        if !self.accepting.load(Ordering::Acquire) {
+            return Err("ClamUI is shutting down".into());
+        }
+        if let Some(reason) = entries.values().find_map(|action| restart_blocker(action)) {
+            return Err(reason.into());
+        }
+        self.accepting.store(false, Ordering::Release);
+        drop(entries);
+        Ok(())
+    }
+
+    /// Reopens for jobs after a restart attempt failed and this process stays.
+    fn cancel_restart(&self) {
+        self.accepting.store(true, Ordering::Release);
+    }
+
     fn scan_active(&self) -> bool {
         self.entries
             .lock()
@@ -96,6 +123,16 @@ impl RunningJobs {
         while !entries.is_empty() {
             entries = self.idle.wait(entries).expect("job state poisoned");
         }
+    }
+}
+
+/// The frontend-facing reason a running job refuses a restart, if it does.
+fn restart_blocker(action: &str) -> Option<&'static str> {
+    match action {
+        "scanner.scan" => Some(restart::SCAN_ACTIVE),
+        "updater.update" => Some(restart::UPDATE_ACTIVE),
+        "privileged.install" => Some(restart::HELPER_INSTALL_ACTIVE),
+        _ => None,
     }
 }
 
@@ -138,6 +175,9 @@ impl AppState {
 }
 
 pub fn run(arguments: Vec<String>) -> Result<(), String> {
+    // Before anything else: the previous instance of an in-app restart must be
+    // gone before this one touches the single-instance D-Bus name.
+    let restarted = restart::await_previous_instance();
     let trace = StartupTrace::new();
     trace.mark("native runtime started");
     let targets = parse_startup_targets(
@@ -290,6 +330,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             open_external,
             open_path,
             app_close,
+            app_restart,
             startup_state
         ])
         .on_window_event(|window, event| match event {
@@ -365,7 +406,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .and_then(|value| value.get("start_minimized").and_then(Value::as_bool))
                 .unwrap_or(false);
             state.start_minimized_pending.store(
-                start_minimized && startup.paths.is_empty(),
+                // After a restart the user is looking at the window that asked
+                // for it; do not hide it in the tray.
+                start_minimized && startup.paths.is_empty() && !restarted,
                 Ordering::Release,
             );
             apply_start_minimize(app.handle());
@@ -697,6 +740,41 @@ fn request_close(
     }
 }
 
+/// Starts a fresh instance and exits through the normal shutdown path once the
+/// new instance has confirmed its start. The new process waits for this one to
+/// finish before it claims the single-instance name, so the restart cannot be
+/// mistaken for a second launch. If the start fails, this process keeps
+/// running and accepts jobs again.
+#[tauri::command]
+async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    state.active_jobs.begin_restart()?;
+    let started = tauri::async_runtime::spawn_blocking(|| {
+        let launch = restart::Install::detect()?.launch(&restart::new_ready_token());
+        restart::start(&launch)
+    })
+    .await
+    .map_err(|error| format!("restart task failed: {error}"))
+    .and_then(|result| result);
+    if let Err(error) = started {
+        state.active_jobs.cancel_restart();
+        let _ = clamui_core::logs::write_debug(
+            &state.ctx,
+            "WARNING",
+            "native-runtime",
+            &format!("restart failed: {error}"),
+        );
+        return Err(error);
+    }
+    let _ = clamui_core::logs::write_debug(
+        &state.ctx,
+        "INFO",
+        "native-runtime",
+        "restart requested; new instance confirmed its start",
+    );
+    app.exit(0);
+    Ok(())
+}
+
 #[tauri::command]
 fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
     let mut startup = state
@@ -905,5 +983,75 @@ mod tests {
         assert_eq!(jobs.snapshot().len(), 1);
         drop(second);
         assert!(!jobs.scan_active());
+    }
+
+    fn jobs() -> RunningJobs {
+        RunningJobs {
+            entries: Mutex::new(HashMap::new()),
+            next_token: AtomicU64::new(1),
+            accepting: AtomicBool::new(true),
+            idle: Condvar::new(),
+        }
+    }
+
+    #[test]
+    fn restart_is_refused_while_a_job_the_shutdown_cannot_end_runs() {
+        for (action, reason) in [
+            ("scanner.scan", restart::SCAN_ACTIVE),
+            ("updater.update", restart::UPDATE_ACTIVE),
+            ("privileged.install", restart::HELPER_INSTALL_ACTIVE),
+        ] {
+            let jobs = jobs();
+            let job = jobs.register(action.into()).unwrap();
+            assert_eq!(jobs.begin_restart(), Err(reason.to_owned()), "{action}");
+            // A refused restart leaves the app working normally.
+            drop(jobs.register("settings.get".into()).expect(action));
+            drop(job);
+            assert_eq!(jobs.begin_restart(), Ok(()), "{action}");
+        }
+    }
+
+    #[test]
+    fn other_jobs_do_not_block_a_restart() {
+        let jobs = jobs();
+        let _status = jobs.register("updater.status".into()).unwrap();
+        let _status = jobs.register("privileged.status".into()).unwrap();
+        assert_eq!(jobs.begin_restart(), Ok(()));
+    }
+
+    #[test]
+    fn an_accepted_restart_takes_no_new_jobs_until_it_is_cancelled() {
+        let jobs = jobs();
+        assert_eq!(jobs.begin_restart(), Ok(()));
+        assert!(jobs.register("scanner.scan".into()).is_err());
+        assert!(jobs.register("updater.update".into()).is_err());
+        assert!(
+            jobs.begin_restart().is_err(),
+            "a second restart must not start"
+        );
+        jobs.cancel_restart();
+        drop(jobs.register("scanner.scan".into()).unwrap());
+    }
+
+    #[test]
+    fn no_blocking_job_starts_between_the_check_and_the_restart() {
+        let jobs = Arc::new(jobs());
+        for _ in 0..200 {
+            jobs.cancel_restart();
+            let racer = {
+                let jobs = Arc::clone(&jobs);
+                std::thread::spawn(move || {
+                    jobs.register("scanner.scan".into())
+                        .map(std::mem::forget)
+                        .is_ok()
+                })
+            };
+            let restart = jobs.begin_restart();
+            let registered = racer.join().unwrap();
+            // Either the scan got in first and refused the restart, or the
+            // restart won and the scan was turned away; never both.
+            assert_ne!(restart.is_ok(), registered, "{restart:?} {registered}");
+            jobs.entries.lock().unwrap().clear();
+        }
     }
 }

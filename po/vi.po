@@ -5466,6 +5466,10 @@ msgstr ""
 msgid "Restart ClamUI to apply the new language"
 msgstr "Khởi động lại ClamUI để áp dụng ngôn ngữ mới"
 
+#: desktop/src/pages/SettingsPreferences.tsx:232
+msgid "Restart Now"
+msgstr "Khởi động lại ngay"
+
 #: desktop/src/pages/SettingsPreferences.tsx:233
 msgid "Automatic (System)"
 msgstr "Tự động (theo hệ thống)"
@@ -6267,3 +6271,19 @@ msgstr "Phiên bản trình trợ giúp đã cài đặt: {installed}. Phiên b�
 
 msgid "Update Helper"
 msgstr "Cập nhật trình trợ giúp"
+
+#: desktop/src/restart.ts:14
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "Đang có một lượt quét. Hãy khởi động lại ClamUI sau khi quét xong."
+
+#: desktop/src/restart.ts:22
+msgid "Could not restart ClamUI: {error}"
+msgstr "Không thể khởi động lại ClamUI: {error}"
+
+#: desktop/src/restart.ts:17
+msgid "A virus definition update is running. Restart ClamUI after it has finished."
+msgstr "Đang cập nhật cơ sở dữ liệu virus. Hãy khởi động lại ClamUI sau khi cập nhật xong."
+
+#: desktop/src/restart.ts:20
+msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
+msgstr "Đang cài đặt trình trợ giúp đặc quyền. Hãy khởi động lại ClamUI sau khi cài đặt xong."

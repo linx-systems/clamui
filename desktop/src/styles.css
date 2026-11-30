@@ -1935,6 +1935,15 @@ button.log-row:hover:not(:disabled),
   box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
 }
 
+.toast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 8px;
+  pointer-events: auto;
+}
+
 .toast.success { border-color: var(--success); }
 .toast.warning { border-color: var(--warning); }
 .toast.error { border-color: var(--danger); }

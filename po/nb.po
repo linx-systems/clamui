@@ -5553,6 +5553,10 @@ msgstr ""
 msgid "Restart ClamUI to apply the new language"
 msgstr "Start ClamUI på nytt for å ta i bruk det nye språket"
 
+#: desktop/src/pages/SettingsPreferences.tsx:232
+msgid "Restart Now"
+msgstr "Start på nytt nå"
+
 #: desktop/src/pages/SettingsPreferences.tsx:233
 msgid "Automatic (System)"
 msgstr "Automatisk (system)"
@@ -6357,3 +6361,19 @@ msgstr "Installert versjon av hjelperen: {installed}. Forventet versjon: {expect
 
 msgid "Update Helper"
 msgstr "Oppdater hjelper"
+
+#: desktop/src/restart.ts:14
+msgid "A scan is running. Restart ClamUI after it has finished."
+msgstr "En skanning pågår. Start ClamUI på nytt når den er ferdig."
+
+#: desktop/src/restart.ts:22
+msgid "Could not restart ClamUI: {error}"
+msgstr "Kunne ikke starte ClamUI på nytt: {error}"
+
+#: desktop/src/restart.ts:17
+msgid "A virus definition update is running. Restart ClamUI after it has finished."
+msgstr "En oppdatering av virusdefinisjonene pågår. Start ClamUI på nytt når den er ferdig."
+
+#: desktop/src/restart.ts:20
+msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
+msgstr "Den privilegerte hjelperen installeres. Start ClamUI på nytt når installasjonen er ferdig."

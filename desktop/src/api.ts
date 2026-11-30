@@ -105,14 +105,43 @@ export async function onEvent(
   }
 }
 
-/** Show an in-app notification. Native OS delivery applies its own preferences. */
-export function notify(message: string, type: NotificationType = "info"): void {
+/**
+ * An optional button on a notification, for example "Restart Now". An
+ * asynchronous action keeps the notification, with its buttons disabled, until
+ * it settles; it resolves to `false` when the notification should stay.
+ */
+export type NotificationAction = { label: string; onClick: () => void | Promise<boolean | void> };
+
+/**
+ * Show an in-app notification. Native OS delivery applies its own preferences.
+ * A notification with an action stays until it is used or dismissed.
+ */
+export function notify(message: string, type: NotificationType = "info", action?: NotificationAction): void {
   if (!message.trim()) {
     return;
   }
-  window.dispatchEvent(new CustomEvent("clamui-notify", { detail: { message, type } }));
+  window.dispatchEvent(new CustomEvent("clamui-notify", { detail: { message, type, action } }));
 }
 
+/**
+ * Ask the shell to restart ClamUI; it saves pending preferences first.
+ * Resolves to `false` when the restart was refused or failed.
+ */
+export function requestRestart(): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.dispatchEvent(new CustomEvent("clamui-restart-request", { detail: { settle: resolve } }));
+  });
+}
+
+/** Errors the native runtime returns when a restart would interrupt a job. */
+export const RESTART_BLOCKED_BY_SCAN = "scan_active";
+export const RESTART_BLOCKED_BY_UPDATE = "update_active";
+export const RESTART_BLOCKED_BY_HELPER_INSTALL = "helper_install_active";
+
+/** Start a fresh instance and exit this one. Refused while a scan, update or helper installation runs. */
+export async function restartApplication(): Promise<void> {
+  await invoke<void>("app_restart");
+}
 
 /** Ask the shell to switch pages without coupling pages to App. */
 export function navigate(page: string, args: Record<string, unknown> = {}): void {

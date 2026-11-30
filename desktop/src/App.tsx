@@ -10,6 +10,8 @@ import {
   openExternal,
   openPaths,
   request,
+  RESTART_BLOCKED_BY_SCAN,
+  restartApplication,
   startupState,
   type NativeEvent,
   type Credits,
@@ -31,6 +33,8 @@ import { Icon, type IconName } from "./Icon";
 import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
 import { Modal } from "./Modal";
+import { isRestartRefusal, restartFailureMessage } from "./restart";
+import { runToastAction, toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
 import type { PageId } from "./pageId";
 import Audit from "./pages/Audit";
 import Components from "./pages/Components";
@@ -46,7 +50,7 @@ import Scan from "./pages/Scan";
 import Statistics from "./pages/Statistics";
 
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
-type Toast = { id: number; message: string; type: "success" | "error" | "info" | "warning" };
+type Toast = ToastRequest & { id: number; pending?: boolean };
 type StartupInfo = { version: string; trayAvailable: boolean };
 const pageComponents: Record<Exclude<PageId, "database" | "dashboard" | "preferences">, ComponentType<{ active: boolean }>> = {
   scan: Scan,
@@ -257,7 +261,11 @@ export default function App(): ReactNode {
     helperFailed: helperFailedWithConfiguration,
     clear: clearConfigurationRecovery,
   }), [clearConfigurationRecovery, helperFailedWithConfiguration, openConfigurationRecovery]);
-  const showToast = useCallback((message: string, type: Toast["type"]): void => {
+  const dismissToast = useCallback((id: number): void => {
+    setToasts((current) => current.filter((item) => item.id !== id));
+  }, []);
+  const showToast = useCallback((request: ToastRequest): void => {
+    const { message, type, action } = request;
     if (type === "error" && isHelperTrustError(message)) {
       setHelperError(null);
       setHelperStatus(null);
@@ -266,12 +274,45 @@ export default function App(): ReactNode {
       setHelperTrustError({ rawError: message });
       return;
     }
-    const toast = { id: Date.now() + Math.floor(Math.random() * 1000), message, type };
-    setToasts((current) => [...current, toast]);
-    window.setTimeout(() => {
-      setToasts((current) => current.filter((item) => item.id !== toast.id));
-    }, 6000);
-  }, [clearConfigurationRecovery]);
+    const toast: Toast = { id: Date.now() + Math.floor(Math.random() * 1000), message, type, action };
+    // A repeated action toast (the language changed twice) replaces its predecessor.
+    setToasts((current) => [...current.filter((item) => !(action && item.action && item.message === message)), toast]);
+    const timeout = toastTimeout(request);
+    if (timeout !== null) {
+      window.setTimeout(() => dismissToast(toast.id), timeout);
+    }
+  }, [clearConfigurationRecovery, dismissToast]);
+
+  /** Resolves to false when the restart was refused or failed and this window stays. */
+  const restartNow = useCallback(async (): Promise<boolean> => {
+    if (scanJobIdRef.current) {
+      notify(restartFailureMessage(RESTART_BLOCKED_BY_SCAN), "warning");
+      return false;
+    }
+    try {
+      await flushPreferencesBeforeClose();
+      await restartApplication();
+      return true;
+    } catch (error) {
+      notify(restartFailureMessage(error), isRestartRefusal(error) ? "warning" : "error");
+      return false;
+    }
+  }, [flushPreferencesBeforeClose]);
+
+  const runAction = useCallback(async (toast: Toast): Promise<void> => {
+    if (!toast.action) {
+      return;
+    }
+    const setPending = (pending: boolean): void => {
+      setToasts((current) => current.map((item) => item.id === toast.id ? { ...item, pending } : item));
+    };
+    setPending(true);
+    if (await runToastAction(toast.action)) {
+      dismissToast(toast.id);
+    } else {
+      setPending(false);
+    }
+  }, [dismissToast]);
 
   const openAbout = useCallback((): void => {
     setAboutCredits(null);
@@ -545,22 +586,17 @@ export default function App(): ReactNode {
       }
     };
     const onToast = (event: Event): void => {
-      if (
-        !(event instanceof CustomEvent) ||
-        typeof event.detail !== "object" ||
-        event.detail === null ||
-        !("message" in event.detail) ||
-        !("type" in event.detail)
-      ) {
-        return;
+      const request = event instanceof CustomEvent ? toastRequestFrom(event.detail) : null;
+      if (request) {
+        showToast(request);
       }
-      const { message, type } = event.detail;
-      if (
-        typeof message === "string" &&
-        (type === "success" || type === "error" || type === "info" || type === "warning")
-      ) {
-        showToast(message, type);
-      }
+    };
+    const onRestartRequest = (event: Event): void => {
+      const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+      const settle = typeof detail === "object" && detail !== null && "settle" in detail && typeof detail.settle === "function"
+        ? detail.settle as (restarted: boolean) => void
+        : null;
+      void restartNow().then((restarted) => settle?.(restarted));
     };
     const onScanState = (event: Event): void => {
       if (
@@ -579,13 +615,15 @@ export default function App(): ReactNode {
 
     window.addEventListener("clamui-navigate", onNavigate);
     window.addEventListener("clamui-notify", onToast);
+    window.addEventListener("clamui-restart-request", onRestartRequest);
     window.addEventListener("clamui-scan-state", onScanState);
     return () => {
       window.removeEventListener("clamui-navigate", onNavigate);
       window.removeEventListener("clamui-notify", onToast);
+      window.removeEventListener("clamui-restart-request", onRestartRequest);
       window.removeEventListener("clamui-scan-state", onScanState);
     };
-  }, [selectPage, showToast]);
+  }, [restartNow, selectPage, showToast]);
 
   useEffect(() => {
     let disposed = false;
@@ -989,7 +1027,13 @@ export default function App(): ReactNode {
         </main>
       </ConfigurationRecoveryProvider>
       <div className="toast-region" role="status" aria-live="polite">
-        {toasts.map((toast) => <div className={toastClass(toast.type)} key={toast.id}>{toast.message}</div>)}
+        {toasts.map((toast) => <div className={toastClass(toast.type)} key={toast.id}>
+          {toast.message}
+          {toast.action ? <div className="toast-actions" aria-busy={toast.pending ? true : undefined}>
+            <button className="button primary" type="button" disabled={toast.pending} onClick={() => { void runAction(toast); }}>{toast.action.label}</button>
+            <button className="button" type="button" disabled={toast.pending} onClick={() => dismissToast(toast.id)}>{_("Dismiss")}</button>
+          </div> : null}
+        </div>)}
       </div>
       {recoveryOpen && recoveryConfigurations ? <ConfigurationRecoveryDialog
         configurations={recoveryConfigurations}

@@ -21,6 +21,7 @@
     "allow-open-external",
     "allow-open-path",
     "allow-app-close",
+    "allow-app-restart",
     "allow-startup-state",
     "allow-frontend-ready",
     "allow-frontend-report"
