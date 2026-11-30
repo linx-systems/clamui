@@ -29,6 +29,7 @@ cleanup() {
 }
 trap cleanup 0
 trap 'exit 130' INT TERM HUP QUIT
+distro_config=0
 if [ -z "$config" ]; then
   if [ -f "$reported_config" ]; then
     config=$reported_config
@@ -46,6 +47,7 @@ if [ -z "$config" ]; then
     for candidate do
       if [ -f "$candidate" ]; then
         config=$candidate
+        distro_config=1
         break
       fi
     done
@@ -82,12 +84,10 @@ if [ "$force" = status ]; then
     exit 0
   elif [ "$?" -eq 2 ]; then
     # A distro config can be readable only to the privileged updater.
-    for candidate do
-      if [ "$config" = "$candidate" ]; then
-        printf '%s\n' "$database_default"
-        exit 3
-      fi
-    done
+    if [ "$distro_config" -eq 1 ]; then
+      printf '%s\n' "$database_default"
+      exit 3
+    fi
     exit 2
   fi
   exit 1

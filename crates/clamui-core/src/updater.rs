@@ -2442,6 +2442,65 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
     }
 
     #[test]
+    fn database_status_reports_unreadable_selected_config_even_when_listed_as_distro_candidate() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let prefix = root.path().join("usr/local");
+        let etc = prefix.join("etc");
+        fs::create_dir_all(&etc).unwrap();
+        let configured_database = root.path().join("custom-database");
+        let default_database = root.path().join("var/lib/clamav");
+        fs::create_dir(&configured_database).unwrap();
+        fs::create_dir_all(&default_database).unwrap();
+        fs::write(default_database.join("daily.cvd"), "default database").unwrap();
+        let config = etc.join("freshclam.conf");
+        fs::write(
+            &config,
+            format!("DatabaseDirectory {}\n", configured_database.display()),
+        )
+        .unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+
+        let config = config.to_str().unwrap();
+        for (source, explicit, reported) in [
+            ("prefix", "", ""),
+            ("explicit", config, ""),
+            ("clamconf", "", config),
+        ] {
+            // /usr/local/etc/freshclam.conf can be both a match from the
+            // installation and an entry in the distro candidate list.
+            let args = [
+                "-c",
+                super::force_update_script(),
+                "clamui-freshclam",
+                "status",
+                "/bin/false",
+                explicit,
+                reported,
+                prefix.to_str().unwrap(),
+                default_database.to_str().unwrap(),
+                config,
+            ]
+            .map(str::to_owned);
+            let status = super::freshclam_database_status(&ctx, &args);
+            assert_eq!(status["available"], false, "{source}: {status}");
+            assert_eq!(
+                status["detail"], "Cannot read the FreshClam configuration file.",
+                "{source}: {status}"
+            );
+            assert!(status["path"].is_null(), "{source}: {status}");
+        }
+    }
+
+    #[test]
     fn force_update_counts_promoted_files_when_custom_sources_share_a_destination() {
         let root = tempfile::tempdir().unwrap();
         let freshclam = root.path().join("freshclam");
