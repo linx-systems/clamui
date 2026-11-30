@@ -5651,11 +5651,12 @@ msgstr ""
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"La zone de notification n’est pas disponible. Les paramètres de comportement "
-"de la fenêtre nécessitent une zone de notification active."
+"La zone de notification n’est pas disponible. Les options de fermeture de la "
+"fenêtre et de démarrage dans la zone de notification nécessitent une zone de "
+"notification active."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"

@@ -76,6 +76,64 @@ pub(crate) fn use_system_titlebar(settings: &Value, desktop_default: bool) -> bo
         .unwrap_or(desktop_default)
 }
 
+/// Smallest main window size in CSS pixels that the frontend layout supports.
+pub(crate) const MIN_CSS_SIZE: (f64, f64) = (360.0, 480.0);
+
+/// Native minimum size in GTK units that keeps the page at least
+/// [`MIN_CSS_SIZE`]. WebKitGTK zooms the page by the font DPI over 96, so at
+/// 120 DPI a 360 unit wide window shows only 288 CSS pixels and the headerbar
+/// would cut off the window controls. Smaller or unknown DPI keeps the plain
+/// size, since the layout also fits a larger viewport.
+pub(crate) fn min_window_size(font_dpi: f64) -> (f64, f64) {
+    let dpi = if font_dpi.is_finite() && font_dpi > 96.0 {
+        font_dpi
+    } else {
+        96.0
+    };
+    (
+        (MIN_CSS_SIZE.0 * dpi / 96.0).ceil(),
+        (MIN_CSS_SIZE.1 * dpi / 96.0).ceil(),
+    )
+}
+
+#[cfg(target_os = "linux")]
+mod min_size {
+    use gtk::prelude::*;
+
+    /// The font DPI WebKitGTK uses for its page zoom: `gtk-xft-dpi` (in
+    /// 1024ths) when set, otherwise the screen resolution.
+    fn font_dpi(settings: &gtk::Settings) -> f64 {
+        let xft = settings.gtk_xft_dpi();
+        if xft > 0 {
+            return f64::from(xft) / 1024.0;
+        }
+        gtk::gdk::Screen::default()
+            .map(|screen| screen.resolution())
+            .filter(|dpi| *dpi > 0.0)
+            .unwrap_or(96.0)
+    }
+
+    fn apply(window: &tauri::WebviewWindow, settings: &gtk::Settings) {
+        let (width, height) = super::min_window_size(font_dpi(settings));
+        // Best effort: without the hint the window keeps its earlier minimum.
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(width, height)));
+    }
+
+    /// Scales the native minimum size with the font DPI now and whenever the
+    /// desktop changes its text scaling.
+    pub(crate) fn follow_font_dpi(window: &tauri::WebviewWindow) {
+        let Some(settings) = gtk::Settings::default() else {
+            return;
+        };
+        apply(window, &settings);
+        let window = window.clone();
+        settings.connect_gtk_xft_dpi_notify(move |settings| apply(&window, settings));
+    }
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) use min_size::follow_font_dpi;
+
 #[cfg(target_os = "linux")]
 mod window_menu {
     use gtk::prelude::*;
@@ -109,7 +167,7 @@ mod window_menu {
 
     thread_local! {
         // GTK objects live on the main thread only.
-        static GESTURE: RefCell<Option<gtk::GestureMultiPress>> = const { RefCell::new(None) };
+        static GESTURES: RefCell<Vec<gtk::GestureMultiPress>> = const { RefCell::new(Vec::new()) };
         static LAST_PRESS: RefCell<Option<LastPress>> = const { RefCell::new(None) };
     }
 
@@ -125,45 +183,69 @@ mod window_menu {
             .find_map(find_webview)
     }
 
+    /// Mouse buttons tracked with a gesture each. GDK numbers the primary,
+    /// middle and secondary button 1 to 3 and extra buttons from 8; 4 to 7
+    /// arrive as scroll events.
+    const TRACKED_BUTTONS: std::ops::RangeInclusive<u32> = 1..=12;
+
     /// Remembers the latest button press on the main window, without consuming
     /// it. The window manager needs the original input event to open the window
     /// menu, and on Wayland GTK takes the serial of the pointer's latest press,
     /// so only that press can be used. The webview still gets the click, so the
     /// frontend can decide whether it landed on an empty part of the headerbar.
+    ///
+    /// Each button gets its own gesture: a single gesture for every button
+    /// ignores the press of another button while one is held, although GDK
+    /// still moves the pointer serial to that press.
     pub(crate) fn track_presses(window: &tauri::WebviewWindow) {
         let Ok(gtk_window) = window.gtk_window() else {
             return;
         };
-        let gesture = gtk::GestureMultiPress::new(&gtk_window);
-        // Every button: a later press of any button makes an earlier
-        // secondary click unusable for the menu.
-        gesture.set_button(0);
-        gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
-        let window = gtk_window.clone();
-        gesture.connect_pressed(move |gesture, _, x, y| {
-            let Some(event) = gesture.last_event(gesture.current_sequence().as_ref()) else {
-                return;
-            };
-            let position = find_webview(window.upcast_ref()).and_then(|webview| {
-                let (x, y) =
-                    window.translate_coordinates(&webview, x.round() as i32, y.round() as i32)?;
-                let allocation = webview.allocation();
-                Some(WebviewPoint {
-                    x: f64::from(x),
-                    y: f64::from(y),
-                    width: f64::from(allocation.width()),
-                    height: f64::from(allocation.height()),
-                })
-            });
-            let press = LastPress {
-                event,
-                button: gesture.current_button(),
-                at: Instant::now(),
-                position,
-            };
-            LAST_PRESS.with(|last| *last.borrow_mut() = Some(press));
+        let gestures = TRACKED_BUTTONS
+            .map(|button| {
+                let gesture = gtk::GestureMultiPress::new(&gtk_window);
+                gesture.set_button(button);
+                gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
+                let window = gtk_window.clone();
+                gesture.connect_pressed(move |gesture, _, x, y| {
+                    record_press(&window, gesture, button, x, y);
+                });
+                gesture
+            })
+            .collect();
+        GESTURES.with(|slot| *slot.borrow_mut() = gestures);
+    }
+
+    /// Stores `gesture`'s current press as the latest one, replacing any
+    /// earlier press of any button.
+    fn record_press(
+        window: &gtk::ApplicationWindow,
+        gesture: &gtk::GestureMultiPress,
+        button: u32,
+        x: f64,
+        y: f64,
+    ) {
+        let event = gesture.last_event(gesture.current_sequence().as_ref());
+        let position = find_webview(window.upcast_ref()).and_then(|webview| {
+            let (x, y) =
+                window.translate_coordinates(&webview, x.round() as i32, y.round() as i32)?;
+            let allocation = webview.allocation();
+            Some(WebviewPoint {
+                x: f64::from(x),
+                y: f64::from(y),
+                width: f64::from(allocation.width()),
+                height: f64::from(allocation.height()),
+            })
         });
-        GESTURE.with(|slot| *slot.borrow_mut() = Some(gesture));
+        // A press without its event still replaces the earlier one, so a
+        // stale secondary click is never shown with a newer serial.
+        let press = event.map(|event| LastPress {
+            event,
+            button,
+            at: Instant::now(),
+            position,
+        });
+        LAST_PRESS.with(|last| *last.borrow_mut() = press);
     }
 
     /// Takes the latest press if it is a recent secondary click at the
@@ -291,6 +373,24 @@ pub(crate) use window_menu::{show_window_menu, track_presses, MenuLabels};
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn min_window_size_keeps_the_css_minimum_at_higher_font_dpi() {
+        assert_eq!(min_window_size(96.0), (360.0, 480.0));
+        assert_eq!(min_window_size(120.0), (450.0, 600.0));
+        assert_eq!(min_window_size(144.0), (540.0, 720.0));
+        assert_eq!(min_window_size(100.0), (375.0, 500.0));
+        assert_eq!(min_window_size(98.0), (368.0, 490.0));
+    }
+
+    #[test]
+    fn min_window_size_ignores_lower_or_invalid_font_dpi() {
+        assert_eq!(min_window_size(72.0), (360.0, 480.0));
+        assert_eq!(min_window_size(0.0), (360.0, 480.0));
+        assert_eq!(min_window_size(-1.0), (360.0, 480.0));
+        assert_eq!(min_window_size(f64::NAN), (360.0, 480.0));
+        assert_eq!(min_window_size(f64::INFINITY), (360.0, 480.0));
+    }
     use serde_json::json;
     use std::collections::HashMap;
 

@@ -5622,11 +5622,11 @@ msgstr "Iniciar en segundo plano y mostrar solo el icono de la bandeja."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"La bandeja del sistema no está disponible. La configuración del "
-"comportamiento de la ventana requiere una bandeja del sistema activa."
+"La bandeja del sistema no está disponible. Las opciones para cerrar la "
+"ventana e iniciar en la bandeja requieren una bandeja del sistema activa."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"

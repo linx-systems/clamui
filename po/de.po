@@ -5642,11 +5642,11 @@ msgstr "Im Hintergrund starten und nur das Symbol im Infobereich anzeigen."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Der Infobereich ist nicht verfügbar. Einstellungen zum Fensterverhalten "
-"erfordern einen aktiven Infobereich."
+"Der Infobereich ist nicht verfügbar. Die Optionen zum Schließen des Fensters "
+"und zum Start im Infobereich erfordern einen aktiven Infobereich."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"

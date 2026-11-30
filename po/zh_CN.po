@@ -5325,9 +5325,9 @@ msgstr "在后台启动，仅显示托盘图标。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
-msgstr "系统托盘不可用。窗口行为设置需要系统托盘处于启用状态。"
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
+msgstr "系统托盘不可用。关闭窗口和启动到托盘的选项需要系统托盘处于启用状态。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"

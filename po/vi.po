@@ -5505,11 +5505,11 @@ msgstr "Chạy ở chế độ nền và chỉ hiện biểu tượng trên khay
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Không có khay hệ thống. Các thiết lập hành vi cửa sổ yêu cầu khay hệ thống "
-"đang hoạt động."
+"Không có khay hệ thống. Các tùy chọn đóng cửa sổ và khởi động trong khay yêu "
+"cầu khay hệ thống đang hoạt động."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"

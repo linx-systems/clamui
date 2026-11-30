@@ -371,13 +371,15 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             let main_window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ClamUI")
                 .inner_size(900.0, 700.0)
-                .min_inner_size(360.0, 480.0)
+                .min_inner_size(window_chrome::MIN_CSS_SIZE.0, window_chrome::MIN_CSS_SIZE.1)
                 .resizable(true)
                 .decorations(system_titlebar)
                 .on_navigation(allow_navigation)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
                 .map_err(|error| error.to_string())?;
+            #[cfg(target_os = "linux")]
+            window_chrome::follow_font_dpi(&main_window);
             #[cfg(target_os = "linux")]
             if !system_titlebar {
                 window_chrome::track_presses(&main_window);
