@@ -19,7 +19,7 @@
 
 :root[data-theme="light"] {
   --sl-color-accent-low: #e0ede3;
-  --sl-color-accent: #3d7a4e;
+  --sl-color-accent: #356b45;
   --sl-color-accent-high: #2d5c3a;
 }
 
@@ -37,6 +37,22 @@
 
 :root[data-theme="dark"] .mermaid-diagram > svg[data-mermaid-theme="dark"] {
   display: block;
+}
+
+/* Mermaid's dark theme puts its light grey edge labels on #585858, which is
+   4.43:1 and below the WCAG AA minimum of 4.5:1. Darken the label background.
+   The !important is needed because Mermaid scopes its own styles by element id. */
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .edgeLabel,
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .edgeLabel p {
+  background-color: #3a3a3a !important;
+}
+
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .labelBkg {
+  background-color: #3a3a3a !important;
+}
+
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .edgeLabel rect {
+  fill: #3a3a3a !important;
 }
 
 @media (max-width: 25rem) {

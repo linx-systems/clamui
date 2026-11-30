@@ -12,10 +12,13 @@ bun install --frozen-lockfile
 bun run dev
 bun run check
 bun run build
+bun run a11y
 bun run preview
 ```
 
 `prebuild` and `predev` synchronize root icons and screenshots into `public/`. Do not edit those generated copies; `screenshots/ClamUI-Social-Preview-1280x640.png` becomes `public/og-image.png`.
+
+`bun run a11y` runs axe-core on the built site in `dist/` (build first) in light and dark mode. New WCAG A/AA violations fail it. `scripts/axe-exemptions.json` lists the ones left out, each with a reason. Run `bunx playwright install chromium` once beforehand.
 
 ## Write documentation
 
