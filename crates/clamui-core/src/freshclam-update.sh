@@ -55,6 +55,32 @@ if [ ! -f "$config" ]; then
   printf '%s\n' 'Cannot locate the FreshClam configuration file. Select the FreshClam configuration file explicitly.' >&2
   exit 1
 fi
+# FreshClam takes the first value, strips outer quotes and inline comments,
+# and accepts datadir as an alias. An invalid value must never select the default.
+database_directory() {
+  DATABASE_DEFAULT="$database_default" awk '
+  /^[ \t]*(DatabaseDirectory|datadir)([ \t]|$)/ {
+    matched = 1
+    sub(/^[ \t]*(DatabaseDirectory|datadir)[ \t]*/, "")
+    sub(/[ \t]+$/, "")
+    if (substr($0, 1, 1) == "\"") {
+      sub(/^"/, "")
+      if (!sub(/"[^"]*$/, "")) exit 2
+    }
+    sub(/[ \t]*#.*/, "")
+    print
+    exit
+  }
+  END { if (!matched) print ENVIRON["DATABASE_DEFAULT"] }
+' < "$1"
+}
+if [ "$force" = status ]; then
+  case "$config" in /*) ;; *) exit 1 ;; esac
+  d=$(database_directory "$config") || exit 1
+  case "$d" in /*) printf '%s\n' "$d" ;; *) exit 1 ;; esac
+  exit 0
+fi
+
 private=$(mktemp -d /tmp/clamui-freshclam.XXXXXX)
 # FreshClam stats the config after dropping privileges when it contains a
 # proxy password. Allow traversal, while keeping the config readable only
@@ -88,26 +114,8 @@ if [ "$force" = 0 ]; then
   exit 0
 fi
 
-# Read the same private snapshot FreshClam will use. FreshClam takes the
-# first value, strips outer quotes and inline comments, and accepts datadir
-# as an alias in its config. An invalid value must never select the default.
-if ! d=$(DATABASE_DEFAULT="$database_default" awk '
-  /^[ \t]*(DatabaseDirectory|datadir)([ \t]|$)/ {
-    matched = 1
-    sub(/^[ \t]*(DatabaseDirectory|datadir)[ \t]*/, "")
-    sub(/[ \t]+$/, "")
-    if (substr($0, 1, 1) == "\"") {
-      sub(/^"/, "")
-      if (!sub(/"[^"]*$/, "")) exit 2
-    }
-    sub(/[ \t]*#.*/, "")
-    print
-    exit
-  }
-  END { if (!matched) print ENVIRON["DATABASE_DEFAULT"] }
-' "$private/freshclam.conf"); then
-  d=
-fi
+# Read the same private snapshot FreshClam will use.
+d=$(database_directory "$private/freshclam.conf") || d=
 case "$d" in
   /*) ;;
   *) printf '%s\n' 'Cannot locate the FreshClam database directory. Set DatabaseDirectory in the FreshClam configuration.' >&2; exit 1 ;;

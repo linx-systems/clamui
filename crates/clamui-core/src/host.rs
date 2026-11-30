@@ -621,7 +621,26 @@ fn parse_database_timestamp(timestamp: &str) -> AppResult<Option<u64>> {
 }
 
 pub fn database_status(config_path: Option<&str>) -> Value {
-    let probe = database_available(config_path, true);
+    database_status_from_probe(database_available(config_path, true))
+}
+
+pub(crate) fn database_status_in_dir(dir: &str) -> Value {
+    let (available, detail) = match database_in_dir(dir, true) {
+        Ok(true) => (true, None),
+        Ok(false) => (
+            false,
+            Some(format!("No virus database files found in {dir}")),
+        ),
+        Err(error) => (false, Some(error)),
+    };
+    database_status_from_probe(Probe {
+        available,
+        detail,
+        path: Some(dir.to_owned()),
+    })
+}
+
+fn database_status_from_probe(probe: Probe) -> Value {
     if !probe.available {
         return json!({"available": false, "detail": probe.detail, "path": probe.path, "age_days": Value::Null, "updated_at": Value::Null});
     }
