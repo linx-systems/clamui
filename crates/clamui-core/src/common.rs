@@ -1083,6 +1083,10 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     if data.len() as u64 > MAX_TZIF_BYTES {
         return None;
     }
+    // Chrono only read TZif v1 to v3 and fell back to the system zone for v4.
+    if data.get(4) == Some(&b'4') {
+        return None;
+    }
     let name = path.to_str()?;
     let footer_start = |data: &[u8]| {
         data.strip_suffix(b"\n")
@@ -1429,6 +1433,14 @@ mod tests {
         let (_temp, path) = tzif_with_footer(b'3', "STD0DST,M3.2.0/-0:30,M11.1.0/2");
         let zone = resolve_time_zone(path.to_str().unwrap()).unwrap();
         assert_transition_at(&zone.zone, "2024-03-09T23:30:00Z");
+        // Chrono rejected TZif v4 files whatever their footer.
+        for footer in ["STD0DST,M3.2.0/2,M11.1.0/2", "STD0DST,M3.2.0/-1,M11.1.0/2"] {
+            let (_temp, path) = tzif_with_footer(b'4', footer);
+            assert!(
+                resolve_time_zone(path.to_str().unwrap()).is_none(),
+                "v4 {footer}"
+            );
+        }
         // Offsets stay limited to 23 hours in footers too.
         let (_temp, path) = tzif_with_footer(b'3', "STD24:1DST23:1,M3.2.0/2,M11.1.0/2");
         assert!(resolve_time_zone(path.to_str().unwrap()).is_none());
