@@ -43,6 +43,7 @@ const READY_NAME_PREFIX: &str = "io.github.linx_systems.ClamUI.Restart.";
 const READY_OBJECT: &str = "/io/github/linx_systems/ClamUI/Restart";
 const READY_INTERFACE: &str = "io.github.linx_systems.ClamUI.Restart";
 const FLATPAK_APP_ID: &str = "io.github.linx_systems.ClamUI";
+const APPLICATION_BUS_NAMES: [&str; 2] = [SINGLE_INSTANCE_NAME, FLATPAK_APP_ID];
 const FLATPAK_HOST_ARGS: [&str; 2] = ["--host", "--directory=/"];
 const FLATPAK_INFO: &str = "/.flatpak-info";
 /// Default system installation root; a user installation lives below the home.
@@ -786,13 +787,20 @@ impl Replacement {
         if Instant::now() >= self.deadline || (bus.is_none() && self.pid.is_none()) {
             return Err(unconfirmed());
         }
+        // GTK and Tauri use separate bus connections. Capture their owners
+        // before the readiness signal lets the predecessor begin shutdown.
+        let predecessor = bus
+            .map(|bus| BusPredecessor::capture(bus, remaining(self.deadline)))
+            .transpose()?;
         let name = ready_name(&self.token);
         if !self.token.starts_with(ACK_TOKEN_PREFIX) {
             // Releases using the first protocol observe only the ready name.
             // Require the old instance's bus name before publishing and its
             // release afterwards. With no bus we cannot verify that handover.
             let bus = bus.ok_or_else(unconfirmed)?;
-            if name_owned_within(bus, SINGLE_INSTANCE_NAME, BUS_CALL_TIMEOUT) == Some(true)
+            if predecessor
+                .as_ref()
+                .is_some_and(|old| old.owners[0].is_some())
                 && block_on_with_timeout(
                     bus.request_name_with_flags(
                         name.as_str(),
@@ -801,9 +809,8 @@ impl Replacement {
                     remaining(self.deadline).min(BUS_CALL_TIMEOUT),
                 )
                 .is_some_and(|result| result.is_ok())
-                && wait_until(self.deadline, || self.previous_exited(Some(bus)))
             {
-                return Ok(());
+                return self.wait_for_predecessor(predecessor.as_ref(), Some(self.deadline));
             }
             return Err(unconfirmed());
         }
@@ -840,37 +847,92 @@ impl Replacement {
             });
         }
         let file_accepted = file.is_some_and(|(file, published)| file.withdraw(&published));
-        if !file_accepted {
-            // The predecessor may have timed out before receiving the Accept
-            // reply. In that case it stays open, so give up after a grace period.
-            let bus_accepted = *accepted.lock().expect("restart acceptance poisoned");
-            if bus_accepted
-                && wait_until(Instant::now() + bus_shutdown_grace, || {
-                    self.previous_exited(bus)
-                })
-            {
-                return Ok(());
-            }
-            return Err(unconfirmed());
+        if file_accepted {
+            // The atomic rename commits the predecessor to exiting. The
+            // startup deadline no longer applies while it shuts down.
+            return self.wait_for_predecessor(predecessor.as_ref(), None);
         }
-        // The atomic rename commits the predecessor to exiting. The startup
-        // deadline no longer applies while it shuts down.
-        while !self.previous_exited(bus) {
-            thread::sleep(POLL_INTERVAL);
+        if *accepted.lock().expect("restart acceptance poisoned") {
+            // A lost Accept reply can leave the predecessor running.
+            return self.wait_for_predecessor(
+                predecessor.as_ref(),
+                Some(Instant::now() + bus_shutdown_grace),
+            );
         }
-        Ok(())
+        Err(unconfirmed())
     }
 
-    fn previous_exited(&self, bus: Option<&zbus::Connection>) -> bool {
-        self.pid.is_none_or(|pid| !process_alive(pid))
-            && bus.is_none_or(|bus| {
-                // The Flatpak launcher spans PID namespaces. The GTK and
-                // Tauri names are separate and may be released at different times.
-                [SINGLE_INSTANCE_NAME, FLATPAK_APP_ID]
-                    .into_iter()
-                    .all(|name| name_owned_within(bus, name, BUS_CALL_TIMEOUT) == Some(false))
-            })
+    fn wait_for_predecessor(
+        &self,
+        bus: Option<&BusPredecessor<'_>>,
+        deadline: Option<Instant>,
+    ) -> Result<(), String> {
+        loop {
+            if deadline.is_some_and(|deadline| Instant::now() >= deadline) {
+                return Err(START_UNCONFIRMED.into());
+            }
+            let bus_released = bus
+                .map(BusPredecessor::released)
+                .transpose()?
+                .unwrap_or(true);
+            if bus_released && self.pid.is_none_or(|pid| !process_alive(pid)) {
+                return Ok(());
+            }
+            thread::sleep(deadline.map_or(POLL_INTERVAL, |deadline| {
+                POLL_INTERVAL.min(remaining(deadline))
+            }));
+        }
     }
+}
+
+type ApplicationNameOwners = [Option<zbus::names::OwnedUniqueName>; APPLICATION_BUS_NAMES.len()];
+
+struct BusPredecessor<'a> {
+    bus: &'a zbus::Connection,
+    owners: ApplicationNameOwners,
+}
+
+impl<'a> BusPredecessor<'a> {
+    fn capture(bus: &'a zbus::Connection, limit: Duration) -> Result<Self, String> {
+        Ok(Self {
+            bus,
+            owners: application_name_owners(bus, limit.min(BUS_CALL_TIMEOUT))?,
+        })
+    }
+
+    fn released(&self) -> Result<bool, String> {
+        let current = application_name_owners(self.bus, BUS_CALL_TIMEOUT)?;
+        for (owner, previous) in current.iter().zip(&self.owners) {
+            if owner.is_some() && owner != previous {
+                // Another instance won activation. Leave its registrations alone.
+                return Err(START_UNCONFIRMED.into());
+            }
+        }
+        Ok(current.iter().all(Option::is_none))
+    }
+}
+
+fn application_name_owners(
+    bus: &zbus::Connection,
+    limit: Duration,
+) -> Result<ApplicationNameOwners, String> {
+    block_on_with_timeout(
+        async {
+            let proxy = zbus::fdo::DBusProxy::new(bus).await?;
+            let mut owners = [None, None];
+            for (name, owner) in APPLICATION_BUS_NAMES.into_iter().zip(&mut owners) {
+                *owner = match proxy.get_name_owner(name.try_into()?).await {
+                    Ok(owner) => Some(owner),
+                    Err(zbus::fdo::Error::NameHasNoOwner(_)) => None,
+                    Err(error) => return Err(error),
+                };
+            }
+            Ok(owners)
+        },
+        limit,
+    )
+    .and_then(Result::ok)
+    .ok_or_else(|| START_UNCONFIRMED.into())
 }
 
 fn wait_until(deadline: Instant, mut ready: impl FnMut() -> bool) -> bool {
@@ -916,6 +978,7 @@ fn is_dead_state(stat: &str) -> bool {
 }
 
 /// An unanswered query is not proof that the name has been released.
+#[cfg(test)]
 fn name_owned_within(bus: &zbus::Connection, name: &str, limit: Duration) -> Option<bool> {
     block_on_with_timeout(
         bus.call_method(
@@ -1519,6 +1582,105 @@ flatpak-version=1.18.6
         let unconfirmed = run(new_ready_token(), Some(predecessor.id()));
         stop_unconfirmed_launcher(&mut predecessor);
         assert_eq!(unconfirmed, Err(START_UNCONFIRMED.to_owned()));
+    }
+
+    struct HandoverBus {
+        daemon: Child,
+        address: String,
+    }
+
+    impl HandoverBus {
+        fn start() -> Self {
+            use std::io::BufRead;
+
+            let daemon = Command::new("dbus-daemon")
+                .args(["--session", "--nofork", "--print-address=1"])
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut bus = Self {
+                daemon,
+                address: String::new(),
+            };
+            io::BufReader::new(bus.daemon.stdout.take().unwrap())
+                .read_line(&mut bus.address)
+                .unwrap();
+            assert!(!bus.address.trim().is_empty());
+            bus
+        }
+
+        fn connect(&self) -> zbus::Connection {
+            block_on_with_timeout(
+                zbus::connection::Builder::address(self.address.trim()).build(),
+                Duration::from_secs(5),
+            )
+            .unwrap()
+            .unwrap()
+        }
+    }
+
+    impl Drop for HandoverBus {
+        fn drop(&mut self) {
+            stop_unconfirmed_launcher(&mut self.daemon);
+        }
+    }
+
+    fn accept_replacement_on_disk(bus: zbus::Connection) -> mpsc::Receiver<Result<(), String>> {
+        let token = new_ready_token();
+        let dir = env::temp_dir().join(format!("clamui-restart-test-{token}"));
+        fs::create_dir(&dir).unwrap();
+        let file = ReadyFile::new(&dir, &token);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let (sender, result) = mpsc::channel();
+        thread::spawn(move || {
+            let replacement = Replacement {
+                pid: None,
+                token,
+                deadline,
+            };
+            let file = ReadyFile::new(&dir, &replacement.token);
+            let outcome = replacement.handover_with(Some(&bus), Some(&file), BUS_SHUTDOWN_GRACE);
+            let _ = fs::remove_dir_all(&dir);
+            let _ = sender.send(outcome);
+        });
+        assert!(wait_until(deadline, || file.accept()));
+        assert!(wait_until(deadline, || !file.accepted.exists()));
+        result
+    }
+
+    #[test]
+    fn an_accepted_replacement_exits_if_another_instance_takes_over() {
+        let bus = HandoverBus::start();
+        let old = bus.connect();
+        let other = bus.connect();
+        tauri::async_runtime::block_on(async {
+            old.request_name(SINGLE_INSTANCE_NAME).await.unwrap();
+            // Queue the next instance so ownership changes without a gap.
+            let reply = other
+                .request_name_with_flags(SINGLE_INSTANCE_NAME, zbus::fdo::RequestNameFlags::empty())
+                .await
+                .unwrap();
+            assert_eq!(reply, zbus::fdo::RequestNameReply::InQueue);
+        });
+        let result = accept_replacement_on_disk(bus.connect());
+        tauri::async_runtime::block_on(old.close()).unwrap();
+        assert_eq!(
+            result.recv_timeout(Duration::from_secs(2)).unwrap(),
+            Err(START_UNCONFIRMED.to_owned())
+        );
+    }
+
+    #[test]
+    fn an_accepted_replacement_exits_if_the_session_bus_disconnects() {
+        let bus = HandoverBus::start();
+        let old = bus.connect();
+        tauri::async_runtime::block_on(old.request_name(FLATPAK_APP_ID)).unwrap();
+        let result = accept_replacement_on_disk(bus.connect());
+        drop(bus);
+        assert_eq!(
+            result.recv_timeout(Duration::from_secs(2)).unwrap(),
+            Err(START_UNCONFIRMED.to_owned())
+        );
     }
 
     #[test]

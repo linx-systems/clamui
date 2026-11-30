@@ -6480,7 +6480,7 @@ msgstr "Der privilegierte Helfer wird installiert. Starten Sie ClamUI neu, sobal
 
 #: desktop/src/restart.ts:35
 msgid "ClamUI is still working. Try restarting again in a moment."
-msgstr "ClamUI führt noch Aufgaben aus. Versuche es gleich noch einmal."
+msgstr "ClamUI führt noch Aufgaben aus. Versuchen Sie es gleich noch einmal."
 
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
