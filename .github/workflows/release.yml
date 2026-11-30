@@ -10,16 +10,20 @@ permissions:
 
 jobs:
   build-deb:
-    uses: ./.github/workflows/build-deb.yml
+    uses: $/.github/workflows/build-deb.yml
     with:
       sign: true
-    secrets: inherit
+    secrets:
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
   build-rpm:
-    uses: ./.github/workflows/build-rpm.yml
+    uses: $/.github/workflows/build-rpm.yml
     with:
       sign: true
-    secrets: inherit
+    secrets:
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
   build-sbom:
     uses: $/.github/workflows/build-sbom.yml
