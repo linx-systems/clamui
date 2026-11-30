@@ -2442,6 +2442,57 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
     }
 
     #[test]
+    fn database_status_checks_default_when_clamconf_reports_unreadable_distribution_config() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        let bin = root.path().join("usr/bin");
+        let config_dir = root.path().join("etc/clamav");
+        let database_dir = root.path().join("var/lib/clamav");
+        for dir in [&bin, &config_dir, &database_dir] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let config = config_dir.join("freshclam.conf");
+        fs::write(&config, "DatabaseMirror example.test\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+        let daily = database_dir.join("daily.cvd");
+        fs::write(&daily, "database").unwrap();
+
+        let freshclam = bin.join("freshclam");
+        fs::write(&freshclam, "#!/bin/sh\nexit 1\n").unwrap();
+        let clamconf = bin.join("clamconf");
+        fs::write(
+            &clamconf,
+            r#"#!/bin/sh
+root=${0%/usr/bin/clamconf}
+if [ "${1:-}" = --generate-config=freshclam.conf ]; then
+  printf '# Default: %s/var/lib/clamav\n#DatabaseDirectory /var/lib/clamav\n' "$root"
+else
+  printf 'Checking configuration files in %s/etc/clamav\n\nfreshclam.conf not found\n' "$root"
+fi
+"#,
+        )
+        .unwrap();
+        for executable in [&freshclam, &clamconf] {
+            fs::set_permissions(executable, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        let mut args = super::freshclam_command_args(freshclam.to_str().unwrap(), "status", None);
+        // Replace the system candidates with an isolated distro config.
+        args.truncate(args.len() - super::FRESHCLAM_CONFIGS.len());
+        args.push(config.to_str().unwrap().to_owned());
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(status["available"], true, "{status}");
+        assert_eq!(status["path"], daily.to_str().unwrap());
+    }
+
+    #[test]
     fn database_status_reports_unreadable_selected_config_even_when_listed_as_distro_candidate() {
         use std::fs;
         use std::os::unix::fs::PermissionsExt;
