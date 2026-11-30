@@ -17,6 +17,25 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "X-Generator: Lokalize 23.08.5\n"
 
+#. Translators: Keep the executable name timeout unchanged.
+#: crates/clamui-core/src/host_probe.rs:58
+msgid "Administrator access requires timeout at a trusted system path."
+msgstr "管理员访问要求 timeout 位于可信的系统路径中。"
+
+#: crates/clamui-core/src/host_probe.rs:99
+msgid "The administrator command timed out."
+msgstr "以管理员权限运行的命令已超时。"
+
+#: crates/clamui-core/src/host_probe.rs:102
+msgid "The administrator command failed or was stopped."
+msgstr "以管理员权限运行的命令失败或已停止。"
+
+#: crates/clamui-core/src/host_probe.rs:109
+msgid ""
+"Administrator authorization was cancelled or the system command could not "
+"start."
+msgstr "管理员授权已取消，或系统命令无法启动。"
+
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
 msgstr "未安装 ClamAV"

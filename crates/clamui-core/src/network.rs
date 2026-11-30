@@ -3,19 +3,19 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use crate::common::{new_operation_id, now_iso, sanitize_line, Context};
 use crate::host_probe::{
-    run_limited_command, run_limited_command_cancellable, trusted_host_executable,
-    LimitedCommandOutput, PKEXEC_PATH,
+    privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
+    trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
 };
 use crate::AppResult;
 
 mod public_ip;
 
 const SOCKET_TIMEOUT: Duration = Duration::from_secs(3);
-const AUTH_TIMEOUT: Duration = Duration::from_secs(120);
 const TRUSTED_SS_PATHS: [&str; 4] = ["/usr/bin/ss", "/usr/sbin/ss", "/bin/ss", "/sbin/ss"];
 const SOCKET_OUTPUT_LIMIT: usize = 2 * 1024 * 1024;
 const MAX_SOCKETS: usize = 4096;
@@ -129,67 +129,80 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     serde_json::to_value(snapshot(ctx)).map_err(|error| error.to_string())
 }
 
+#[derive(Clone, Copy, Debug)]
+enum PrivilegeUnavailable {
+    Pkexec,
+    SocketTool,
+    Timeout,
+}
+
+impl PrivilegeUnavailable {
+    fn message(self, ctx: &Context) -> String {
+        match self {
+            Self::Pkexec => tr(
+                ctx,
+                // Translators: Keep the executable name pkexec unchanged.
+                "Administrator access requires pkexec at a trusted system path.",
+            ),
+            Self::SocketTool => tr(
+                ctx,
+                // Translators: Keep the executable name ss unchanged.
+                "Administrator access requires ss at a trusted system path.",
+            ),
+            Self::Timeout => timeout_unavailable(ctx),
+        }
+    }
+}
+
+static PRIVILEGE_AVAILABILITY: OnceLock<Result<(), PrivilegeUnavailable>> = OnceLock::new();
+
 fn snapshot(ctx: &Context) -> NetworkSnapshot {
     let output = run_limited_command("ss", &SS_ARGUMENTS, SOCKET_TIMEOUT, SOCKET_OUTPUT_LIMIT);
     let mut snapshot = snapshot_from_output(ctx, &output);
-    set_privileged_availability(&mut snapshot, || privileged_socket_tool(ctx, None));
+    set_privileged_availability(ctx, &mut snapshot, &PRIVILEGE_AVAILABILITY, || {
+        privileged_tools(None).map(|_| ())
+    });
     snapshot
 }
 
 fn set_privileged_availability(
+    ctx: &Context,
     snapshot: &mut NetworkSnapshot,
-    tool: impl FnOnce() -> AppResult<&'static str>,
+    cache: &OnceLock<Result<(), PrivilegeUnavailable>>,
+    probe: impl FnOnce() -> Result<(), PrivilegeUnavailable>,
 ) {
-    if snapshot
-        .sockets
-        .iter()
-        .all(|socket| !socket.processes.is_empty())
-    {
-        return;
-    }
-    match tool() {
-        Ok(_) => snapshot.privileged_available = true,
-        Err(reason) => snapshot.privileged_unavailable_reason = Some(reason),
+    // Cache the outcome, so translating the reason still uses the current language.
+    match *cache.get_or_init(probe) {
+        Ok(()) => snapshot.privileged_available = true,
+        Err(reason) => snapshot.privileged_unavailable_reason = Some(reason.message(ctx)),
     }
 }
 
-fn privileged_socket_tool(
-    ctx: &Context,
+fn privileged_tools(
     cancelled: Option<&AtomicBool>,
-) -> AppResult<&'static str> {
+) -> Result<(&'static str, &'static str), PrivilegeUnavailable> {
     if !trusted_host_executable(PKEXEC_PATH, cancelled) {
-        return Err(tr(
-            ctx,
-            // Translators: Keep the executable name pkexec unchanged.
-            "Administrator access requires pkexec at a trusted system path.",
-        ));
+        return Err(PrivilegeUnavailable::Pkexec);
     }
-    TRUSTED_SS_PATHS
+    let socket_tool = TRUSTED_SS_PATHS
         .into_iter()
         .find(|path| trusted_host_executable(path, cancelled))
-        .ok_or_else(|| {
-            tr(
-                ctx,
-                // Translators: Keep the executable name ss unchanged.
-                "Administrator access requires ss at a trusted system path.",
-            )
-        })
+        .ok_or(PrivilegeUnavailable::SocketTool)?;
+    let timeout = trusted_timeout_path(cancelled).ok_or(PrivilegeUnavailable::Timeout)?;
+    Ok((socket_tool, timeout))
 }
 
 fn snapshot_privileged(ctx: &Context) -> AppResult<Value> {
     let job = ctx.job(&new_operation_id(None))?;
-    let socket_tool = privileged_socket_tool(ctx, Some(&job.cancelled));
+    let tools = privileged_tools(Some(&job.cancelled));
     if job.cancelled.load(Ordering::Acquire) {
         return Ok(serde_json::json!({"cancelled": true}));
     }
-    let socket_tool = socket_tool?;
-    let mut arguments = Vec::with_capacity(SS_ARGUMENTS.len() + 2);
-    arguments.extend(["--disable-internal-agent", socket_tool]);
-    arguments.extend(SS_ARGUMENTS);
-    let output = run_limited_command_cancellable(
-        PKEXEC_PATH,
-        &arguments,
-        AUTH_TIMEOUT,
+    let (socket_tool, timeout) = tools.map_err(|reason| reason.message(ctx))?;
+    let output = run_privileged_probe(
+        timeout,
+        socket_tool,
+        &SS_ARGUMENTS,
         SOCKET_OUTPUT_LIMIT,
         &job.cancelled,
     );
@@ -200,17 +213,14 @@ fn finish_privileged_snapshot(ctx: &Context, output: &LimitedCommandOutput) -> A
     if output.cancelled {
         return Ok(serde_json::json!({"cancelled": true}));
     }
-    if !output.timed_out && !output.truncated && !output.invalid_utf8 {
-        match output.code {
-            Some(126) => return Ok(serde_json::json!({"cancelled": true})),
-            Some(127) => {
-                return Err(tr(
-                    ctx,
-                    "Administrator authorization for the network socket listing was denied or unavailable.",
-                ));
-            }
-            _ => {}
-        }
+    if let Some(message) = privileged_probe_error(ctx, output) {
+        return Err(message);
+    }
+    if !output.timed_out && !output.truncated && !output.invalid_utf8 && output.code == Some(127) {
+        return Err(tr(
+            ctx,
+            "Administrator authorization for the network socket listing was denied or unavailable.",
+        ));
     }
 
     if let Some(message) = unavailable_message(ctx, output) {
@@ -893,22 +903,41 @@ mod tests {
     }
 
     #[test]
-    fn probes_for_privilege_only_when_snapshot_lacks_a_socket_owner() {
+    fn reports_privilege_availability_for_every_snapshot_and_caches_the_probe() {
         let ctx = test_context();
-        let mut snapshot = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
-        set_privileged_availability(&mut snapshot, || panic!("empty snapshot needs no probe"));
-        snapshot.sockets.push(parse(
+        let cache = OnceLock::new();
+        let mut empty = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+        set_privileged_availability(&ctx, &mut empty, &cache, || Ok(()));
+        assert!(empty.privileged_available);
+        assert!(empty.privileged_unavailable_reason.is_none());
+
+        let mut owned = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+        owned.sockets.push(parse(
             r#"tcp LISTEN 0 128 127.0.0.1:80 *:* users:(("worker",pid=41,fd=3))"#,
         ));
-        set_privileged_availability(&mut snapshot, || panic!("known owner needs no probe"));
-        assert!(!snapshot.privileged_available);
-        assert!(snapshot.privileged_unavailable_reason.is_none());
+        set_privileged_availability(&ctx, &mut owned, &cache, || panic!("already probed"));
+        assert!(owned.privileged_available);
+        assert!(owned.privileged_unavailable_reason.is_none());
+    }
 
-        snapshot
-            .sockets
-            .push(parse("tcp LISTEN 0 128 127.0.0.1:80 *:*"));
-        set_privileged_availability(&mut snapshot, || Ok("/usr/bin/ss"));
-        assert!(snapshot.privileged_available);
+    #[test]
+    fn reports_and_caches_missing_trusted_timeout() {
+        let ctx = test_context();
+        let cache = OnceLock::new();
+        let mut first = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+        let mut next = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+
+        set_privileged_availability(&ctx, &mut first, &cache, || {
+            Err(PrivilegeUnavailable::Timeout)
+        });
+        set_privileged_availability(&ctx, &mut next, &cache, || panic!("already probed"));
+        for snapshot in [first, next] {
+            assert!(!snapshot.privileged_available);
+            assert_eq!(
+                snapshot.privileged_unavailable_reason,
+                Some(timeout_unavailable(&ctx))
+            );
+        }
     }
 
     #[test]
@@ -966,20 +995,8 @@ mod tests {
     }
 
     #[test]
-    fn privileged_snapshot_reports_cancellation_denial_and_success() {
+    fn privileged_snapshot_reports_cancellation_and_success() {
         let ctx = test_context();
-        assert_eq!(
-            finish_privileged_snapshot(&ctx, &output(Some(126), false, false, false)).unwrap(),
-            serde_json::json!({"cancelled": true})
-        );
-        assert_eq!(
-            finish_privileged_snapshot(&ctx, &output(Some(127), false, false, false)).unwrap_err(),
-            tr(
-                &ctx,
-                "Administrator authorization for the network socket listing was denied or unavailable.",
-            )
-        );
-
         let mut interrupted = output(None, false, false, false);
         interrupted.cancelled = true;
         assert_eq!(
@@ -994,6 +1011,31 @@ mod tests {
         assert_eq!(response["snapshot"]["privileged"], true);
         assert_eq!(response["snapshot"]["privileged_available"], true);
         assert!(response["snapshot"]["privileged_unavailable_reason"].is_null());
+    }
+
+    #[test]
+    fn privileged_snapshot_distinguishes_timeout_and_ambiguous_exit_codes() {
+        let ctx = test_context();
+        for (code, expected) in [
+            (124, "The administrator command timed out."),
+            (125, "The administrator command failed or was stopped."),
+            (126, "Administrator authorization was cancelled or the system command could not start."),
+            (127, "Administrator authorization for the network socket listing was denied or unavailable."),
+            (137, "The administrator command failed or was stopped."),
+        ] {
+            let actual = finish_privileged_snapshot(&ctx, &output(Some(code), false, false, false));
+            assert_eq!(actual.unwrap_err(), expected, "exit {code}");
+        }
+    }
+
+    #[test]
+    fn privileged_snapshot_reports_signal_without_an_exit_code_as_stopped() {
+        let ctx = test_context();
+        let stopped = output(None, false, false, false);
+        assert_eq!(
+            finish_privileged_snapshot(&ctx, &stopped).unwrap_err(),
+            "The administrator command failed or was stopped.",
+        );
     }
 
     #[test]

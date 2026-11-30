@@ -17,6 +17,32 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+#. Translators: Keep the executable name timeout unchanged.
+#: crates/clamui-core/src/host_probe.rs:58
+msgid "Administrator access requires timeout at a trusted system path."
+msgstr ""
+"L’accesso come amministratore richiede che timeout si trovi in un percorso "
+"di sistema attendibile."
+
+#: crates/clamui-core/src/host_probe.rs:99
+msgid "The administrator command timed out."
+msgstr ""
+"Il comando con privilegi di amministratore ha superato il tempo limite."
+
+#: crates/clamui-core/src/host_probe.rs:102
+msgid "The administrator command failed or was stopped."
+msgstr ""
+"Il comando con privilegi di amministratore non è riuscito o è stato "
+"interrotto."
+
+#: crates/clamui-core/src/host_probe.rs:109
+msgid ""
+"Administrator authorization was cancelled or the system command could not "
+"start."
+msgstr ""
+"L’autorizzazione di amministratore è stata annullata oppure non è stato "
+"possibile avviare il comando di sistema."
+
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
 msgstr "ClamAV non è installato"

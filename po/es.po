@@ -18,6 +18,30 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.9\n"
 
+#. Translators: Keep the executable name timeout unchanged.
+#: crates/clamui-core/src/host_probe.rs:58
+msgid "Administrator access requires timeout at a trusted system path."
+msgstr ""
+"El acceso de administrador requiere que timeout esté en una ruta de "
+"confianza del sistema."
+
+#: crates/clamui-core/src/host_probe.rs:99
+msgid "The administrator command timed out."
+msgstr ""
+"El comando con privilegios de administrador superó el tiempo de espera."
+
+#: crates/clamui-core/src/host_probe.rs:102
+msgid "The administrator command failed or was stopped."
+msgstr "El comando con privilegios de administrador falló o se detuvo."
+
+#: crates/clamui-core/src/host_probe.rs:109
+msgid ""
+"Administrator authorization was cancelled or the system command could not "
+"start."
+msgstr ""
+"Se canceló la autorización de administrador o no se pudo iniciar el comando "
+"del sistema."
+
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
 msgstr "ClamAV no está instalado"

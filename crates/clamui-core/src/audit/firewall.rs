@@ -4,8 +4,8 @@ use super::{
 };
 use crate::common::new_operation_id;
 use crate::host_probe::{
-    run_limited_command, run_limited_command_cancellable, trusted_host_executable,
-    LimitedCommandOutput, PKEXEC_PATH,
+    privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
+    trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -13,7 +13,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
-const AUTH_TIMEOUT: Duration = Duration::from_secs(120);
 const PROBE_OUTPUT_LIMIT: usize = 256 * 1024;
 const UFW_PATHS: [&str; 3] = ["/usr/sbin/ufw", "/usr/bin/ufw", "/sbin/ufw"];
 
@@ -134,10 +133,15 @@ pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
             "Administrator authorization for the UFW status check was denied or unavailable.",
         ));
     }
-    let output = run_limited_command_cancellable(
-        PKEXEC_PATH,
-        &["--disable-internal-agent", path, "status", "verbose"],
-        AUTH_TIMEOUT,
+    let timeout = trusted_timeout_path(Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    let timeout = timeout.ok_or_else(|| timeout_unavailable(ctx))?;
+    let output = run_privileged_probe(
+        timeout,
+        path,
+        &["status", "verbose"],
         PROBE_OUTPUT_LIMIT,
         &job.cancelled,
     );
@@ -156,15 +160,17 @@ fn finish_ufw_status(
         // Translators: UFW is the name of the firewall application.
         return Err(tr(ctx, "The UFW status check timed out."));
     }
-    if output.truncated || output.invalid_utf8 || output.code.is_none() {
+    if output.truncated || output.invalid_utf8 {
         return Err(tr(
             ctx,
             // Translators: UFW is the name of the firewall application.
             "The UFW status check returned incomplete or invalid output.",
         ));
     }
+    if let Some(message) = privileged_probe_error(ctx, output) {
+        return Err(message);
+    }
     match output.code {
-        Some(126) => return Ok(serde_json::json!({"cancelled": true})),
         Some(127) => {
             return Err(tr(
                 ctx,
@@ -1014,13 +1020,6 @@ mod tests {
             received.lock().expect("event lock").push(event);
         });
         let mut output = completed_output(b"Status: active\nDefault: deny (incoming)\n".to_vec());
-        output.code = Some(126);
-        let cancelled = finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild"));
-        assert_eq!(
-            cancelled.expect("cancelled"),
-            serde_json::json!({"cancelled": true})
-        );
-
         output.code = None;
         output.cancelled = true;
         assert_eq!(
@@ -1029,11 +1028,23 @@ mod tests {
         );
         output.cancelled = false;
 
-        output.code = Some(127);
-        assert_eq!(
-            finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
-            "Administrator authorization for the UFW status check was denied or unavailable."
-        );
+        for (code, expected) in [
+            (124, "The administrator command timed out."),
+            (125, "The administrator command failed or was stopped."),
+            (
+                126,
+                "Administrator authorization was cancelled or the system command could not start.",
+            ),
+            (
+                127,
+                "Administrator authorization for the UFW status check was denied or unavailable.",
+            ),
+            (137, "The administrator command failed or was stopped."),
+        ] {
+            output.code = Some(code);
+            let result = finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild"));
+            assert_eq!(result.unwrap_err(), expected, "exit {code}");
+        }
         output.code = Some(1);
         assert_eq!(
             finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
@@ -1056,7 +1067,10 @@ mod tests {
         assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
         output.invalid_utf8 = false;
         output.code = None;
-        assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
+        assert_eq!(
+            finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
+            "The administrator command failed or was stopped.",
+        );
         output.code = Some(0);
         output.stdout = "Status: active-ish\n".to_owned();
         assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());

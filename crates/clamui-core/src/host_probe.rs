@@ -9,7 +9,8 @@ use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-use crate::common::watched_host_command;
+use crate::common::{watched_host_command, Context};
+use crate::i18n::translate;
 
 #[derive(Debug)]
 pub(crate) struct LimitedCommandOutput {
@@ -22,6 +23,8 @@ pub(crate) struct LimitedCommandOutput {
 }
 
 pub(crate) const PKEXEC_PATH: &str = "/usr/bin/pkexec";
+const AUTH_TIMEOUT: Duration = Duration::from_secs(120);
+const TRUSTED_TIMEOUT_PATHS: [&str; 2] = ["/usr/bin/timeout", "/bin/timeout"];
 
 const LIMITED_READ_CHUNK: usize = 8192;
 const LIMITED_POLL_INTERVAL: Duration = Duration::from_millis(25);
@@ -35,7 +38,7 @@ pub(crate) fn run_limited_command(
     run_host_probe(program, args, timeout, output_limit, None)
 }
 
-pub(crate) fn run_limited_command_cancellable(
+fn run_limited_command_cancellable(
     program: &str,
     args: &[&str],
     timeout: Duration,
@@ -43,6 +46,72 @@ pub(crate) fn run_limited_command_cancellable(
     cancelled: &AtomicBool,
 ) -> LimitedCommandOutput {
     run_host_probe(program, args, timeout, output_limit, Some(cancelled))
+}
+
+pub(crate) fn trusted_timeout_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
+    TRUSTED_TIMEOUT_PATHS
+        .into_iter()
+        .find(|path| trusted_host_executable(path, cancelled))
+}
+
+pub(crate) fn timeout_unavailable(ctx: &Context) -> String {
+    translate(
+        ctx,
+        // Translators: Keep the executable name timeout unchanged.
+        "Administrator access requires timeout at a trusted system path.",
+    )
+}
+
+pub(crate) fn run_privileged_probe(
+    timeout_path: &str,
+    program: &str,
+    args: &[&str],
+    output_limit: usize,
+    cancelled: &AtomicBool,
+) -> LimitedCommandOutput {
+    // Start the watchdog as root so it can signal the host process group
+    // after elevation, even if the unprivileged launcher has disconnected.
+    let mut arguments = vec![
+        "--disable-internal-agent",
+        timeout_path,
+        "--kill-after=5s",
+        "30s",
+        program,
+    ];
+    arguments.extend_from_slice(args);
+    run_limited_command_cancellable(
+        PKEXEC_PATH,
+        &arguments,
+        AUTH_TIMEOUT,
+        output_limit,
+        cancelled,
+    )
+}
+
+pub(crate) fn privileged_probe_error(
+    ctx: &Context,
+    output: &LimitedCommandOutput,
+) -> Option<String> {
+    if output.cancelled || output.timed_out || output.truncated || output.invalid_utf8 {
+        return None;
+    }
+    match output.code {
+        Some(124) => Some(translate(ctx, "The administrator command timed out.")),
+        // A hard kill may surface as a signal (no exit code) or 137 through
+        // the launcher. Neither distinguishes the deadline from another kill.
+        Some(125 | 137) | None => Some(translate(
+            ctx,
+            "The administrator command failed or was stopped.",
+        )),
+        // pkexec and timeout both use 126 and 127. A 126 alone does not
+        // distinguish dismissing the dialog from failure to execute the tool.
+        // The callers report 127 as denied or unavailable, covering both origins.
+        Some(126) => Some(translate(
+            ctx,
+            "Administrator authorization was cancelled or the system command could not start.",
+        )),
+        _ => None,
+    }
 }
 
 fn run_host_probe(
