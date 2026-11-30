@@ -1,5 +1,6 @@
 # Generated frontend and website assets
 desktop/dist/
+desktop/.a11y-dist/
 website/dist/
 
 # Local Python utilities and external tooling

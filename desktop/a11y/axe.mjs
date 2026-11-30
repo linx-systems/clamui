@@ -1,4 +1,4 @@
-// Runs axe-core against the built frontend (dist/a11y, mocked native bridge).
+// Runs axe-core against the built frontend (.a11y-dist, mocked native bridge).
 // Usage: node a11y/axe.mjs [dist-dir]
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -16,7 +16,7 @@ import {
   validateExemptions,
 } from "../../scripts/axe-support.mjs";
 
-const root = resolve(process.argv[2] ?? "dist/a11y");
+const root = resolve(process.argv[2] ?? ".a11y-dist");
 const exemptions = JSON.parse(await readFile(fileURLToPath(new URL("./axe-exemptions.json", import.meta.url)), "utf8"));
 validateExemptions(exemptions);
 

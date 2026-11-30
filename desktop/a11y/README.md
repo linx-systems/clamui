@@ -10,7 +10,7 @@ CI: `.github/workflows/a11y-desktop.yml` runs on pull requests that touch
 
 How it works:
 
-- `vite.a11y.config.ts` builds `a11y/index.html` into `dist/a11y`. Its entry
+- `vite.a11y.config.ts` builds `a11y/index.html` into `.a11y-dist` (outside `dist/`, which Tauri packages). Its entry
   `a11y/main.ts` installs `mockIPC` from `@tauri-apps/api/mocks`, then loads the
   unchanged `src/main.tsx`.
 - `a11y/mock-ipc.ts` answers every native request with fixed sample data.
