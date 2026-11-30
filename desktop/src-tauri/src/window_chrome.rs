@@ -96,6 +96,43 @@ pub(crate) fn min_window_size(font_dpi: f64) -> (f64, f64) {
     )
 }
 
+/// Space a native window frame (title bar and borders drawn by the window
+/// manager) takes around the client area, from the outer frame size and the
+/// inner window size. Without a frame, or with invalid sizes, it is zero.
+pub(crate) fn frame_size(outer: (f64, f64), inner: (f64, f64)) -> (f64, f64) {
+    let extra = |outer: f64, inner: f64| {
+        let extra = outer - inner;
+        if extra.is_finite() && extra > 0.0 {
+            extra
+        } else {
+            0.0
+        }
+    };
+    (extra(outer.0, inner.0), extra(outer.1, inner.1))
+}
+
+/// The work area left for the client area once the native frame is drawn
+/// around it.
+pub(crate) fn client_work_area(work_area: (f64, f64), frame: (f64, f64)) -> (f64, f64) {
+    (work_area.0 - frame.0, work_area.1 - frame.1)
+}
+
+/// Remembers the minimum size last handed to the window, so frequent
+/// configure events only touch the size hints when the result changes.
+#[derive(Default)]
+pub(crate) struct AppliedMinSize(Option<(f64, f64)>);
+
+impl AppliedMinSize {
+    /// Records `size` and reports whether it differs from the last one.
+    pub(crate) fn update(&mut self, size: (f64, f64)) -> bool {
+        if self.0 == Some(size) {
+            return false;
+        }
+        self.0 = Some(size);
+        true
+    }
+}
+
 /// Caps a native minimum size at the monitor work area, so a large text
 /// scale cannot push the window past the visible screen. The page then
 /// scrolls inside the smaller viewport. A missing or invalid work area
@@ -117,6 +154,12 @@ pub(crate) fn fit_work_area(size: (f64, f64), work_area: Option<(f64, f64)>) -> 
 #[cfg(target_os = "linux")]
 mod min_size {
     use gtk::prelude::*;
+    use std::cell::RefCell;
+
+    thread_local! {
+        // GTK objects and their signals live on the main thread only.
+        static APPLIED: RefCell<super::AppliedMinSize> = RefCell::new(super::AppliedMinSize::default());
+    }
 
     /// The font DPI WebKitGTK 2.52 uses for its page zoom. Under GTK 3 it
     /// reads the screen resolution first, which includes `GDK_DPI_SCALE`,
@@ -135,34 +178,60 @@ mod min_size {
         96.0
     }
 
-    /// Work area of the monitor showing the window, in GTK units.
+    /// Work area left for the client area on the monitor showing the window,
+    /// in GTK units. A native title bar and borders count against it once the
+    /// window manager reports them.
     fn work_area(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
         let gdk_window = window.gtk_window().ok()?.window()?;
         let monitor = gdk_window.display().monitor_at_window(&gdk_window)?;
         let area = monitor.workarea();
-        Some((f64::from(area.width()), f64::from(area.height())))
+        let frame = gdk_window.frame_extents();
+        let frame = super::frame_size(
+            (f64::from(frame.width()), f64::from(frame.height())),
+            (
+                f64::from(gdk_window.width()),
+                f64::from(gdk_window.height()),
+            ),
+        );
+        Some(super::client_work_area(
+            (f64::from(area.width()), f64::from(area.height())),
+            frame,
+        ))
     }
 
     fn apply(window: &tauri::WebviewWindow) {
         let Some(settings) = gtk::Settings::default() else {
             return;
         };
-        let (width, height) = super::fit_work_area(
+        let size = super::fit_work_area(
             super::min_window_size(font_dpi(&settings)),
             work_area(window),
         );
+        if !APPLIED.with(|applied| applied.borrow_mut().update(size)) {
+            return;
+        }
         // Best effort: without the hint the window keeps its earlier minimum.
-        let _ = window.set_min_size(Some(tauri::LogicalSize::new(width, height)));
+        let _ = window.set_min_size(Some(tauri::LogicalSize::new(size.0, size.1)));
     }
 
     /// Scales the native minimum size with the font DPI now and whenever the
-    /// desktop changes its text scaling or monitor layout.
+    /// desktop changes its text scaling or monitor layout, or the window
+    /// moves to another monitor or gets its native frame.
     pub(crate) fn follow_font_dpi(window: &tauri::WebviewWindow) {
         apply(window);
-        // The work area is known only once the window is on a monitor.
         if let Ok(gtk_window) = window.gtk_window() {
+            // The work area is known only once the window is on a monitor.
             let map_window = window.clone();
             gtk_window.connect_map(move |_| apply(&map_window));
+            // Moving to another monitor and the window manager adding its
+            // frame both arrive as configure events. `apply` only updates the
+            // size hints when the result changes.
+            let configure_window = window.clone();
+            gtk_window.connect_configure_event(move |_, _| {
+                apply(&configure_window);
+                // Let GTK handle the event as well.
+                false
+            });
         }
         if let Some(settings) = gtk::Settings::default() {
             let window = window.clone();
@@ -453,6 +522,41 @@ mod tests {
             fit_work_area((450.0, 600.0), Some((1920.0, 1050.0))),
             (450.0, 600.0)
         );
+    }
+
+    #[test]
+    fn a_native_frame_counts_against_the_work_area() {
+        // Metacity title bar of 37 px at 150 % text scale on 1280 x 600.
+        let frame = frame_size((540.0, 637.0), (540.0, 600.0));
+        assert_eq!(frame, (0.0, 37.0));
+        assert_eq!(
+            fit_work_area(
+                min_window_size(144.0),
+                Some(client_work_area((1280.0, 600.0), frame))
+            ),
+            (540.0, 563.0)
+        );
+    }
+
+    #[test]
+    fn frame_size_is_zero_without_a_frame_or_with_invalid_sizes() {
+        assert_eq!(frame_size((450.0, 600.0), (450.0, 600.0)), (0.0, 0.0));
+        assert_eq!(frame_size((440.0, 590.0), (450.0, 600.0)), (0.0, 0.0));
+        assert_eq!(
+            frame_size((f64::NAN, f64::INFINITY), (450.0, 600.0)),
+            (0.0, 0.0)
+        );
+    }
+
+    #[test]
+    fn the_minimum_size_is_only_reapplied_when_it_changes() {
+        let mut applied = AppliedMinSize::default();
+        assert!(applied.update((540.0, 720.0)));
+        assert!(!applied.update((540.0, 720.0)));
+        // Moving onto a smaller monitor lowers the cap.
+        assert!(applied.update((540.0, 600.0)));
+        assert!(!applied.update((540.0, 600.0)));
+        assert!(applied.update((540.0, 720.0)));
     }
 
     #[test]
