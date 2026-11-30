@@ -24,6 +24,8 @@ pub(crate) struct LimitedCommandOutput {
 
 pub(crate) const PKEXEC_PATH: &str = "/usr/bin/pkexec";
 const AUTH_TIMEOUT: Duration = Duration::from_secs(120);
+const TRUST_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+const TRUST_PROBE_OUTPUT_LIMIT: usize = 4096;
 const TRUSTED_TIMEOUT_PATHS: [&str; 2] = ["/usr/bin/timeout", "/bin/timeout"];
 
 const LIMITED_READ_CHUNK: usize = 8192;
@@ -49,9 +51,22 @@ fn run_limited_command_cancellable(
 }
 
 pub(crate) fn trusted_timeout_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
-    TRUSTED_TIMEOUT_PATHS
-        .into_iter()
-        .find(|path| trusted_host_executable(path, cancelled))
+    TRUSTED_TIMEOUT_PATHS.into_iter().find(|path| {
+        trusted_host_executable(path, cancelled)
+            && reports_gnu_timeout(&run_host_probe(
+                path,
+                &["--version"],
+                TRUST_PROBE_TIMEOUT,
+                TRUST_PROBE_OUTPUT_LIMIT,
+                cancelled,
+            ))
+    })
+}
+
+fn reports_gnu_timeout(output: &LimitedCommandOutput) -> bool {
+    output.code == Some(0)
+        && !output.invalid_utf8
+        && output.stdout.starts_with("timeout (GNU coreutils) ")
 }
 
 pub(crate) fn timeout_unavailable(ctx: &Context) -> String {
@@ -134,10 +149,14 @@ fn run_host_probe(
 }
 
 pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>) -> bool {
-    const TIMEOUT: Duration = Duration::from_secs(2);
-    const OUTPUT_LIMIT: usize = 4096;
     let probe = |program, args: &[&str]| {
-        let output = run_host_probe(program, args, TIMEOUT, OUTPUT_LIMIT, cancelled);
+        let output = run_host_probe(
+            program,
+            args,
+            TRUST_PROBE_TIMEOUT,
+            TRUST_PROBE_OUTPUT_LIMIT,
+            cancelled,
+        );
         (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
     };
     trusted_path_with(
@@ -503,6 +522,39 @@ pub(crate) fn limited_output_text(bytes: Vec<u8>) -> (String, bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn accepts_only_successful_gnu_timeout_version_output() {
+        for (code, stdout, invalid_utf8, expected) in [
+            (
+                Some(0),
+                "timeout (GNU coreutils) 9.4\nCopyright",
+                false,
+                true,
+            ),
+            (Some(0), "BusyBox v1.37.0\nUsage: timeout", false, false),
+            (Some(0), "timeout (uutils coreutils) 0.7.0", false, false),
+            (
+                Some(0),
+                "Wrapper output\ntimeout (GNU coreutils) 9.4",
+                false,
+                false,
+            ),
+            (Some(1), "timeout (GNU coreutils) 9.4", false, false),
+            (None, "timeout (GNU coreutils) 9.4", false, false),
+            (Some(0), "timeout (GNU coreutils) 9.4", true, false),
+        ] {
+            let output = LimitedCommandOutput {
+                code,
+                stdout: stdout.to_owned(),
+                timed_out: code.is_none(),
+                cancelled: false,
+                truncated: false,
+                invalid_utf8,
+            };
+            assert_eq!(reports_gnu_timeout(&output), expected, "{code:?} {stdout}");
+        }
+    }
 
     #[test]
     fn trusted_host_path_rejects_unsafe_owners_modes_and_symlink_resolution() {

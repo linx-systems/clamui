@@ -3,7 +3,6 @@ use serde_json::Value;
 use std::collections::HashSet;
 use std::net::IpAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::OnceLock;
 use std::time::Duration;
 
 use crate::common::{new_operation_id, now_iso, sanitize_line, Context};
@@ -154,12 +153,12 @@ impl PrivilegeUnavailable {
     }
 }
 
-static PRIVILEGE_AVAILABILITY: OnceLock<Result<(), PrivilegeUnavailable>> = OnceLock::new();
+static PRIVILEGE_AVAILABLE: AtomicBool = AtomicBool::new(false);
 
 fn snapshot(ctx: &Context) -> NetworkSnapshot {
     let output = run_limited_command("ss", &SS_ARGUMENTS, SOCKET_TIMEOUT, SOCKET_OUTPUT_LIMIT);
     let mut snapshot = snapshot_from_output(ctx, &output);
-    set_privileged_availability(ctx, &mut snapshot, &PRIVILEGE_AVAILABILITY, || {
+    set_privileged_availability(ctx, &mut snapshot, &PRIVILEGE_AVAILABLE, || {
         privileged_tools(None).map(|_| ())
     });
     snapshot
@@ -168,14 +167,18 @@ fn snapshot(ctx: &Context) -> NetworkSnapshot {
 fn set_privileged_availability(
     ctx: &Context,
     snapshot: &mut NetworkSnapshot,
-    cache: &OnceLock<Result<(), PrivilegeUnavailable>>,
+    available: &AtomicBool,
     probe: impl FnOnce() -> Result<(), PrivilegeUnavailable>,
 ) {
-    // Cache the outcome, so translating the reason still uses the current language.
-    match *cache.get_or_init(probe) {
-        Ok(()) => snapshot.privileged_available = true,
-        Err(reason) => snapshot.privileged_unavailable_reason = Some(reason.message(ctx)),
+    if !available.load(Ordering::Acquire) {
+        // Failures can be temporary, so try again on the next refresh.
+        if let Err(reason) = probe() {
+            snapshot.privileged_unavailable_reason = Some(reason.message(ctx));
+            return;
+        }
+        available.store(true, Ordering::Release);
     }
+    snapshot.privileged_available = true;
 }
 
 fn privileged_tools(
@@ -905,7 +908,7 @@ mod tests {
     #[test]
     fn reports_privilege_availability_for_every_snapshot_and_caches_the_probe() {
         let ctx = test_context();
-        let cache = OnceLock::new();
+        let cache = AtomicBool::new(false);
         let mut empty = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
         set_privileged_availability(&ctx, &mut empty, &cache, || Ok(()));
         assert!(empty.privileged_available);
@@ -921,23 +924,24 @@ mod tests {
     }
 
     #[test]
-    fn reports_and_caches_missing_trusted_timeout() {
+    fn retries_availability_on_the_next_snapshot_after_a_failed_probe() {
         let ctx = test_context();
-        let cache = OnceLock::new();
+        let cache = AtomicBool::new(false);
         let mut first = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
         let mut next = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
 
         set_privileged_availability(&ctx, &mut first, &cache, || {
             Err(PrivilegeUnavailable::Timeout)
         });
-        set_privileged_availability(&ctx, &mut next, &cache, || panic!("already probed"));
-        for snapshot in [first, next] {
-            assert!(!snapshot.privileged_available);
-            assert_eq!(
-                snapshot.privileged_unavailable_reason,
-                Some(timeout_unavailable(&ctx))
-            );
-        }
+        assert!(!first.privileged_available);
+        assert_eq!(
+            first.privileged_unavailable_reason,
+            Some(timeout_unavailable(&ctx))
+        );
+
+        set_privileged_availability(&ctx, &mut next, &cache, || Ok(()));
+        assert!(next.privileged_available);
+        assert!(next.privileged_unavailable_reason.is_none());
     }
 
     #[test]
