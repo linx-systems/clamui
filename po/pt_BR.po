@@ -2108,6 +2108,10 @@ msgstr[0] ""
 msgstr[1] ""
 "Atualização do banco de dados concluída — {count} bancos de dados atualizados"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Atualização do banco de dados concluída com avisos de limite de solicitações"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4021,6 +4025,10 @@ msgstr "Já atual: {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Limite de taxa atingido: {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Limite de solicitações ativo até {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"

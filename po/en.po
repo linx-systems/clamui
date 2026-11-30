@@ -2056,6 +2056,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "Database update completed — {count} database updated"
 msgstr[1] "Database update completed — {count} databases updated"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Database update completed with rate limit warnings"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -3941,6 +3945,10 @@ msgstr "Already current: {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Rate limited: {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Rate limited until {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"

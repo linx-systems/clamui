@@ -8,7 +8,7 @@ use regex::Regex;
 use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::process::{Command, Stdio};
 use std::sync::{mpsc, Arc, LazyLock, Mutex};
@@ -52,6 +52,7 @@ fn trnf(
 pub enum UpdateStatus {
     Success,
     UpToDate,
+    Warning,
     Error,
     Cancelled,
 }
@@ -84,8 +85,16 @@ pub struct UpdateResult {
     pub updated_databases: Vec<String>,
     pub up_to_date_databases: Vec<String>,
     pub rate_limited_databases: BTreeMap<String, Option<String>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    other_rate_limits: Vec<OtherRateLimit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     failed_custom_source: Option<FailedCustomSource>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct OtherRateLimit {
+    origin: Option<String>,
+    cooldown: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -110,6 +119,7 @@ impl UpdateResult {
             updated_databases: Vec::new(),
             up_to_date_databases: Vec::new(),
             rate_limited_databases: BTreeMap::new(),
+            other_rate_limits: Vec::new(),
             failed_custom_source: None,
         }
     }
@@ -126,6 +136,7 @@ impl UpdateResult {
             updated_databases: Vec::new(),
             up_to_date_databases: Vec::new(),
             rate_limited_databases: BTreeMap::new(),
+            other_rate_limits: Vec::new(),
             failed_custom_source: None,
         }
     }
@@ -145,6 +156,7 @@ impl UpdateResult {
             updated_databases: Vec::new(),
             up_to_date_databases: Vec::new(),
             rate_limited_databases: BTreeMap::new(),
+            other_rate_limits: Vec::new(),
             failed_custom_source: None,
         }
     }
@@ -208,6 +220,12 @@ fn mask_output_line(line: &str) -> String {
     }
     let message = diagnostic_message(line);
     let prefix = &line[..line.len() - message.len()];
+    if message.starts_with("Using proxy:") {
+        return format!("{prefix}Using proxy: [proxy]");
+    }
+    if let Some((diagnostic, _)) = line.split_once(" (Proxy: ") {
+        return format!("{} (Proxy: [proxy])", mask_output_line(diagnostic));
+    }
     for marker in CUSTOM_URL_FAILURE_PREFIXES
         .into_iter()
         .chain(["Retrieving ", "downloadFile: Download source:      "])
@@ -380,6 +398,25 @@ struct ParsedFreshclamOutput {
     custom_updates: usize,
     up_to_date: Vec<String>,
     rate_limited: BTreeMap<String, Option<String>>,
+    other_rate_limits: BTreeMap<Option<String>, Option<String>>,
+}
+
+#[derive(Clone, PartialEq, Eq)]
+enum DownloadScope {
+    Official(String),
+    Other(Option<String>),
+}
+
+impl DownloadScope {
+    fn record(self, parsed: &mut ParsedFreshclamOutput, cooldown: Option<String>) {
+        let entry = match self {
+            Self::Official(database) => parsed.rate_limited.entry(database).or_default(),
+            Self::Other(origin) => parsed.other_rate_limits.entry(origin).or_default(),
+        };
+        if cooldown.is_some() {
+            *entry = cooldown;
+        }
+    }
 }
 
 fn append_unique(items: &mut Vec<String>, item: Option<String>) {
@@ -458,77 +495,125 @@ pub fn parse_output(
 
 fn parse_freshclam_output(stdout: &str, stderr: &str) -> ParsedFreshclamOutput {
     let mut parsed = ParsedFreshclamOutput::default();
-    let mut official_download = None;
-    let mut rate_limited_database = None;
-    for raw_line in diagnostic_lines(stdout).chain(diagnostic_lines(stderr)) {
+    // An exact URL can identify a custom retrieval even when FreshClam logs
+    // its HTTP error to a different pipe.
+    let custom_sources = [stdout, stderr]
+        .into_iter()
+        .flat_map(diagnostic_lines)
+        .filter_map(|line| {
+            diagnostic_message(&line)
+                .strip_prefix("Retrieving ")
+                .map(str::to_owned)
+        })
+        .collect();
+    // Each pipe preserves its own line order. FreshClam can buffer its streams
+    // independently, so a neighboring line from the other pipe cannot identify a download.
+    for output in [stdout, stderr] {
+        parse_diagnostic_stream(output, &custom_sources, &mut parsed);
+    }
+    parsed
+}
+
+fn parse_diagnostic_stream(
+    output: &str,
+    custom_sources: &BTreeSet<String>,
+    parsed: &mut ParsedFreshclamOutput,
+) {
+    let mut attempt = None;
+    let mut rate_limit: Option<DownloadScope> = None;
+    for raw_line in diagnostic_lines(output) {
         let raw_line = raw_line.trim();
-        let masked = mask_output_line(raw_line);
-        let line = OUTPUT_URL.replace_all(&masked, "");
-        let lower = line.to_ascii_lowercase();
+        let message = diagnostic_message(raw_line);
+        let message = message
+            .split_once(" (Proxy: ")
+            .map_or(message, |(diagnostic, _)| diagnostic);
+        if let Some((_, value)) = cooldown_parts(raw_line) {
+            rate_limit
+                .take()
+                .unwrap_or(DownloadScope::Other(None))
+                .record(parsed, validated_cooldown(value));
+            continue;
+        }
+        if let Some(source) = message.strip_prefix("Retrieving ") {
+            attempt = Some(DownloadScope::Other(url_origin(source)));
+            rate_limit = None;
+            continue;
+        }
+        if message.starts_with("Trying to retrieve CVD header from ") {
+            attempt = official_database_in_url(message).map(DownloadScope::Official);
+            rate_limit = None;
+            continue;
+        }
+        if let Some((code, source)) = download_http_error(message) {
+            let database =
+                official_database_in_url(source).filter(|_| !custom_sources.contains(source));
+            let scope = database.map_or_else(
+                || DownloadScope::Other(url_origin(source)),
+                DownloadScope::Official,
+            );
+            rate_limit = (code == 429).then(|| {
+                scope.clone().record(parsed, None);
+                scope.clone()
+            });
+            attempt = Some(scope);
+            continue;
+        }
+        if let Some(download) = message
+            .strip_prefix("Can't download ")
+            .or_else(|| message.strip_prefix("downloadPatchAndApply: Can't download "))
+        {
+            let (filename, source) = download.split_once(" from ").unwrap_or((download, ""));
+            if custom_sources.contains(source)
+                || !matches!(&attempt, Some(DownloadScope::Official(database)) if database == filename)
+            {
+                let scope = DownloadScope::Other(url_origin(source));
+                if attempt.as_ref() != Some(&scope) {
+                    rate_limit = None;
+                }
+                attempt = Some(scope);
+            }
+            continue;
+        }
+        if message.starts_with("FreshClam received error code 429 ")
+            || message.starts_with("FreshClam received error code 403 ")
+        {
+            let scope = attempt.clone().unwrap_or(DownloadScope::Other(None));
+            scope.clone().record(parsed, None);
+            rate_limit = Some(scope);
+            continue;
+        }
         if raw_line.contains(" updated (version: custom database, sigs: ") {
             parsed.custom_updates += 1;
         }
-        if lower.contains("custom database") || raw_line.starts_with("Current working dir is ") {
-            official_download = None;
-            rate_limited_database = None;
+        let masked = mask_output_line(raw_line);
+        let line = OUTPUT_URL.replace_all(&masked, "");
+        let lower = line.to_ascii_lowercase();
+        if lower.contains("custom database") || message.starts_with("Current working dir is ") {
+            attempt = None;
+            rate_limit = None;
             continue;
         }
-        let database = database_in(&line);
-        if let Some(database) = database.as_ref() {
+        if let Some(database) = database_in(&line) {
             if lower.contains("updated (version:") {
                 append_unique(&mut parsed.updated, Some(database.clone()));
             } else if lower.contains("is up-to-date") || lower.contains("is up to date") {
                 append_unique(&mut parsed.up_to_date, Some(database.clone()));
             } else if lower.contains("database available for download")
-                && official_database_name(database)
+                && official_database_name(&database)
             {
-                official_download = Some(database.clone());
-                rate_limited_database = None;
+                attempt = Some(DownloadScope::Official(database));
+                rate_limit = None;
                 continue;
             } else {
-                // A filename in another kind of diagnostic does not establish download context.
                 continue;
             }
-            parsed.rate_limited.remove(database);
-            official_download = None;
-            rate_limited_database = None;
-            continue;
-        }
-        if raw_line.contains("Trying to retrieve CVD header from ") {
-            official_download = official_database_in_url(raw_line);
-            rate_limited_database = None;
-            continue;
-        }
-        // The official and custom loops print the same CDN warning. Only an
-        // active official attempt or an HTTP error naming its database can scope it.
-        if let Some((_, download)) = raw_line.split_once("Can't download ") {
-            let filename = download
-                .split_once(" from ")
-                .map_or(download, |(name, _)| name);
-            if official_download.as_deref() != Some(filename) {
-                official_download = None;
+            if matches!(&attempt, Some(DownloadScope::Official(active)) if active == &database) {
+                parsed.rate_limited.remove(&database);
             }
-        }
-        if download_http_error(raw_line).is_some_and(|(code, _)| code == 429) {
-            rate_limited_database = official_database_in_url(raw_line);
-        } else if lower.contains("freshclam received error code 429")
-            || lower.contains("freshclam received error code 403")
-        {
-            rate_limited_database = official_download.clone();
-        } else if let Some((_, value)) = cooldown_parts(raw_line) {
-            if let Some(database) = rate_limited_database.as_ref() {
-                parsed
-                    .rate_limited
-                    .insert(database.clone(), validated_cooldown(value));
-            }
-        } else {
-            continue;
-        }
-        if let Some(database) = rate_limited_database.as_ref() {
-            parsed.rate_limited.entry(database.clone()).or_insert(None);
+            attempt = None;
+            rate_limit = None;
         }
     }
-    parsed
 }
 
 fn error_message(
@@ -646,6 +731,7 @@ fn interpret_update_result(
         updated: mut updated_databases,
         up_to_date: mut up_to_date_databases,
         rate_limited: rate_limited_databases,
+        other_rate_limits,
         custom_updates,
     } = parse_freshclam_output(&stdout, &stderr);
     let databases_updated = if staged {
@@ -670,7 +756,9 @@ fn interpret_update_result(
         up_to_date_databases.clear();
     }
     let status = if exit_code == 0 {
-        if databases_updated == 0 {
+        if !rate_limited_databases.is_empty() || !other_rate_limits.is_empty() {
+            UpdateStatus::Warning
+        } else if databases_updated == 0 {
             UpdateStatus::UpToDate
         } else {
             UpdateStatus::Success
@@ -699,6 +787,10 @@ fn interpret_update_result(
         updated_databases,
         up_to_date_databases,
         rate_limited_databases,
+        other_rate_limits: other_rate_limits
+            .into_iter()
+            .map(|(origin, cooldown)| OtherRateLimit { origin, cooldown })
+            .collect(),
         failed_custom_source,
     }
 }
@@ -1271,6 +1363,9 @@ fn save_log(ctx: &Context, result: &UpdateResult, duration: Duration) {
             // Translators: The em dash separates the completion state from the result.
             "Database update completed — Already up to date",
         ),
+        UpdateStatus::Warning => {
+            crate::i18n::translate(ctx, "Database update completed with rate limit warnings")
+        }
         UpdateStatus::Cancelled => "Database update cancelled".to_owned(),
         UpdateStatus::Error => format!(
             "Database update failed: {}",
@@ -1373,7 +1468,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                         })
                         .and_then(|service_pid| signal_service(ctx, service_pid))
                     {
-                        Ok(message) => UpdateResult { status: UpdateStatus::Success, stdout: message, stderr: String::new(), exit_code: 0, databases_updated: 0, error_message: None, update_method: UpdateMethod::ServiceSignal, updated_databases: Vec::new(), up_to_date_databases: Vec::new(), rate_limited_databases: BTreeMap::new(), failed_custom_source: None },
+                        Ok(message) => UpdateResult { status: UpdateStatus::Success, stdout: message, stderr: String::new(), exit_code: 0, databases_updated: 0, error_message: None, update_method: UpdateMethod::ServiceSignal, updated_databases: Vec::new(), up_to_date_databases: Vec::new(), rate_limited_databases: BTreeMap::new(), other_rate_limits: Vec::new(), failed_custom_source: None },
                         Err(error) => UpdateResult::error(
                             crate::i18n::translate(
                                 ctx,
@@ -1497,6 +1592,87 @@ mod tests {
                 assert!(!text.contains(secret), "unexpected credential in {text}");
             }
         }
+    }
+
+    #[test]
+    fn proxy_credentials_are_removed_from_progress_result_and_history() {
+        let root = tempfile::tempdir().unwrap();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let captured_events = Arc::clone(&events);
+        let ctx = context(root.path())
+            .with_emitter(move |event| captured_events.lock().unwrap().push(event));
+        let stdout = concat!(
+            "Using proxy: http://scheme-user:scheme-password@proxy.example:3128\n",
+            "Using proxy: bare-user:bare-password@proxy.example:3128\n",
+        );
+        let stderr = concat!(
+            "WARNING: Using proxy: ipv6-user:ipv6-password@[2001:db8::1]:3128\n",
+            "Using proxy: special-user:special-p@ss%2F!?# @[2001:db8::2]:3128\n",
+            "ERROR: downloadFile: Unexpected response (502) from https://mirror.example/daily.cvd (Proxy: inline-user:inline-password@proxy.example:3128)\n",
+        );
+        let mut command = Command::new("sh");
+        command.args([
+            "-c",
+            "printf '%s' \"$1\"; printf '%s' \"$2\" >&2; exit 1",
+            "sh",
+            stdout,
+            stderr,
+        ]);
+        let result = run_update_command(
+            &ctx,
+            "proxy",
+            command,
+            &AtomicBool::new(false),
+            false,
+            Duration::from_secs(10),
+            1,
+        );
+        super::save_log(&ctx, &result, Duration::ZERO);
+        let history = crate::logs::dispatch(&ctx, "list", json!({})).unwrap();
+        let details = crate::logs::dispatch(&ctx, "get", json!({"id": history[0]["id"]})).unwrap();
+        for text in [
+            serde_json::to_string(&*events.lock().unwrap()).unwrap(),
+            serde_json::to_string(&result).unwrap(),
+            serde_json::to_string(&details).unwrap(),
+        ] {
+            assert!(text.matches("Using proxy: [proxy]").count() >= 4);
+            assert!(text.contains("(Proxy: [proxy])"));
+            for secret in [
+                "scheme-user",
+                "scheme-password",
+                "bare-user",
+                "bare-password",
+                "ipv6-user",
+                "ipv6-password",
+                "special-user",
+                "special-p@ss",
+                "inline-user",
+                "inline-password",
+            ] {
+                assert!(!text.contains(secret));
+            }
+        }
+    }
+
+    #[test]
+    fn a_custom_rate_limit_is_saved_as_a_warning_in_history() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        let result = interpret_result(
+            "daily.cvd database is up-to-date (version: 1)".to_owned(),
+            include_str!("../tests/fixtures/freshclam-1.5.4-custom-429.stderr").to_owned(),
+            0,
+        );
+        super::save_log(&ctx, &result, Duration::ZERO);
+        let history = crate::logs::dispatch(&ctx, "list", json!({})).unwrap();
+        let entry = &history[0];
+        assert_eq!(entry["status"], "warning");
+        assert!(!entry["summary"].as_str().unwrap().is_empty());
+        let details = crate::logs::dispatch(&ctx, "get", json!({"id": entry["id"]})).unwrap();
+        assert!(details["details"]
+            .as_str()
+            .unwrap()
+            .contains("2026-11-30 17:53:31"));
     }
 
     // Extracted from FreshClam 1.5.4 --verbose against a loopback HTTP 410 server.

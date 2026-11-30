@@ -70,9 +70,94 @@ fn a_custom_429_does_not_mark_the_previous_official_database_rate_limited() {
             stderr,
             0,
         );
+        assert_eq!(result.status, UpdateStatus::Warning);
+        assert_eq!(result.databases_updated, 0);
+        assert_eq!(result.exit_code, 0);
         assert_eq!(result.up_to_date_databases, vec!["daily.cvd"]);
         assert!(result.rate_limited_databases.is_empty());
+        let result = serde_json::to_value(&result).unwrap();
+        assert_eq!(
+            result["other_rate_limits"],
+            serde_json::json!([{
+                "origin": "http://127.0.0.1:43435",
+                "cooldown": "2026-11-30 17:53:31",
+            }])
+        );
     }
+}
+
+#[test]
+fn interleaved_official_and_custom_downloads_keep_their_own_cooldowns() {
+    let result = interpret_result(
+        concat!(
+            "bytecode.cvd database available for download\n",
+            "WARNING: FreshClam received error code 429 from the ClamAV CDN.\n",
+            "WARNING: You are on cool-down until after: 2026-11-30 16:00:00\n",
+            "Retrieving https://custom.example/private.ndb\n",
+        )
+        .to_owned(),
+        concat!(
+            "Trying to retrieve CVD header from https://database.clamav.net/daily.cvd\n",
+            "WARNING: FreshClam received error code 429 from the ClamAV CDN.\n",
+            "WARNING: You are on cool-down until after: 2026-11-30 17:00:00\n",
+            "ERROR: Can't download private.ndb from https://custom.example/private.ndb\n",
+            "WARNING: FreshClam received error code 429 from the ClamAV CDN.\n",
+            "WARNING: You are on cool-down until after: 2026-11-30 18:00:00\n",
+        )
+        .to_owned(),
+        0,
+    );
+    assert_eq!(result.status, UpdateStatus::Warning);
+    let serialized = serde_json::to_value(&result).unwrap();
+    assert_eq!(
+        serialized["rate_limited_databases"],
+        serde_json::json!({
+            "bytecode.cvd": "2026-11-30 16:00:00",
+            "daily.cvd": "2026-11-30 17:00:00",
+        })
+    );
+    assert_eq!(
+        serialized["other_rate_limits"],
+        serde_json::json!([{"origin": "https://custom.example", "cooldown": "2026-11-30 18:00:00"}])
+    );
+}
+
+#[test]
+fn a_custom_url_named_like_an_official_database_is_matched_across_streams() {
+    let result = interpret_result(
+        "Retrieving https://custom.example/private/daily.cvd?token=test-secret\n".to_owned(),
+        concat!(
+            "ERROR: downloadFile: Unexpected response (429) from https://custom.example/private/daily.cvd?token=test-secret\n",
+            "WARNING: You are on cool-down until after: 2026-11-30 19:00:00\n",
+        )
+        .to_owned(),
+        0,
+    );
+    assert_eq!(result.status, UpdateStatus::Warning);
+    assert!(result.rate_limited_databases.is_empty());
+    assert_eq!(
+        serde_json::to_value(&result).unwrap()["other_rate_limits"],
+        serde_json::json!([{"origin": "https://custom.example", "cooldown": "2026-11-30 19:00:00"}])
+    );
+    assert!(!serde_json::to_string(&result)
+        .unwrap()
+        .contains("test-secret"));
+}
+
+#[test]
+fn split_streams_report_an_ambiguous_cooldown_without_guessing_the_source() {
+    let result = interpret_result(
+        "daily.cvd database available for download\nRetrieving https://custom.example/private.ndb\n"
+            .to_owned(),
+        "WARNING: FreshClam received error code 429 from the ClamAV CDN.\nWARNING: You are on cool-down until after: 2026-11-30 17:00:00\n".to_owned(),
+        0,
+    );
+    assert_eq!(result.status, UpdateStatus::Warning);
+    assert!(result.rate_limited_databases.is_empty());
+    assert_eq!(
+        serde_json::to_value(&result).unwrap()["other_rate_limits"],
+        serde_json::json!([{"origin": null, "cooldown": "2026-11-30 17:00:00"}])
+    );
 }
 
 #[test]

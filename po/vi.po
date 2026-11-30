@@ -2078,6 +2078,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 "Cập nhật cơ sở dữ liệu đã hoàn tất — đã cập nhật {count} cơ sở dữ liệu"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Đã cập nhật cơ sở dữ liệu với cảnh báo giới hạn yêu cầu"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -3969,6 +3973,10 @@ msgstr "Đã là bản mới nhất: {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Bị giới hạn tạm thời: {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Bị giới hạn yêu cầu đến {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"

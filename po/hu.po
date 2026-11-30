@@ -2115,6 +2115,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "Az adatbázis-frissítés befejeződött — {count} adatbázis frissítve"
 msgstr[1] "Az adatbázis-frissítés befejeződött — {count} adatbázis frissítve"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Az adatbázis-frissítés lekérési korlátozásra vonatkozó figyelmeztetésekkel fejeződött be"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4029,6 +4033,10 @@ msgstr "Már naprakész: {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Sebességkorlátozás: {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "A lekérések korlátozva eddig: {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"
