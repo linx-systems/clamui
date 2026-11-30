@@ -313,19 +313,43 @@ const SNAP_RUNTIME_VARIABLES: &[&str] = &[
     "WEBKIT_DMABUF_RENDERER_FORCE_SHM",
 ];
 
+/// Locale handed to a host program.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HostLocale {
+    /// `C` messages, so ClamUI can parse the output.
+    Neutral,
+    /// The user's own locale, for applications the user opens.
+    User,
+}
+
+/// Host command whose output ClamUI reads; it runs with the `C` locale.
 pub fn host_command(program: &str, args: &[String]) -> Command {
-    build_host_command(program, args, is_flatpak(), false)
+    build_host_command(program, args, is_flatpak(), false, HostLocale::Neutral)
 }
 
 pub(crate) fn watched_host_command(program: &str, args: &[String]) -> Command {
-    build_host_command(program, args, is_flatpak(), true)
+    build_host_command(program, args, is_flatpak(), true, HostLocale::Neutral)
 }
 
-fn build_host_command(program: &str, args: &[String], flatpak: bool, watch_bus: bool) -> Command {
+/// Host application the user opens; it keeps the user's language.
+pub fn host_app_command(program: &str, args: &[String]) -> Command {
+    build_host_command(program, args, is_flatpak(), false, HostLocale::User)
+}
+
+fn build_host_command(
+    program: &str,
+    args: &[String],
+    flatpak: bool,
+    watch_bus: bool,
+    locale: HostLocale,
+) -> Command {
     let mut command = if flatpak {
         let mut command = Command::new("flatpak-spawn");
-        // The Flatpak session helper starts from its own environment.
-        command.args(["--host", "--env=LC_ALL=C", "--env=LANGUAGE="]);
+        command.arg("--host");
+        if locale == HostLocale::Neutral {
+            // The Flatpak session helper starts from its own environment.
+            command.args(["--env=LC_ALL=C", "--env=LANGUAGE="]);
+        }
         if watch_bus {
             command.arg("--watch-bus");
         }
@@ -336,8 +360,10 @@ fn build_host_command(program: &str, args: &[String], flatpak: bool, watch_bus: 
         command.args(args);
         command
     };
-    // Python's gettext checks LANGUAGE before LC_ALL, even when LC_ALL=C.
-    command.env("LC_ALL", "C").env_remove("LANGUAGE");
+    if locale == HostLocale::Neutral {
+        // Python's gettext checks LANGUAGE before LC_ALL, even when LC_ALL=C.
+        command.env("LC_ALL", "C").env_remove("LANGUAGE");
+    }
     for variable in [
         "LD_LIBRARY_PATH",
         "LD_PRELOAD",
@@ -590,7 +616,7 @@ mod tests {
             return;
         }
 
-        let command = build_host_command("firewall-cmd", &[], false, false);
+        let command = build_host_command("firewall-cmd", &[], false, false, HostLocale::Neutral);
         let overrides: HashMap<_, _> = command.get_envs().collect();
         assert_eq!(env::var("LANGUAGE").as_deref(), Ok("de"));
         assert_eq!(overrides.get(OsStr::new("LANGUAGE")), Some(&None));
@@ -607,7 +633,13 @@ mod tests {
     #[test]
     fn flatpak_host_commands_pass_the_neutral_locale_to_the_session_helper() {
         for watch_bus in [false, true] {
-            let command = build_host_command("ufw", &["status".into()], true, watch_bus);
+            let command = build_host_command(
+                "ufw",
+                &["status".into()],
+                true,
+                watch_bus,
+                HostLocale::Neutral,
+            );
             let mut expected = vec!["--host", "--env=LC_ALL=C", "--env=LANGUAGE="];
             if watch_bus {
                 expected.push("--watch-bus");
@@ -628,7 +660,7 @@ mod tests {
             "verbose",
         ]
         .map(str::to_owned);
-        let native = build_host_command("/usr/bin/pkexec", &args, false, true);
+        let native = build_host_command("/usr/bin/pkexec", &args, false, true, HostLocale::Neutral);
         assert_eq!(native.get_program(), "/usr/bin/pkexec");
         assert!(native.get_args().eq(args.iter().map(OsStr::new)));
         let overrides: HashMap<_, _> = native.get_envs().collect();
@@ -638,7 +670,7 @@ mod tests {
             Some(&Some(OsStr::new("C")))
         );
 
-        let flatpak = build_host_command("/usr/bin/pkexec", &args, true, true);
+        let flatpak = build_host_command("/usr/bin/pkexec", &args, true, true, HostLocale::Neutral);
         assert_eq!(flatpak.get_program(), "flatpak-spawn");
         assert!(flatpak.get_args().eq([
             "--host",
@@ -651,6 +683,18 @@ mod tests {
             "status",
             "verbose",
         ]));
+    }
+
+    #[test]
+    fn host_applications_keep_the_user_language() {
+        let native = build_host_command("gufw", &[], false, false, HostLocale::User);
+        let overrides: HashMap<_, _> = native.get_envs().collect();
+        assert!(!overrides.contains_key(OsStr::new("LC_ALL")));
+        assert!(!overrides.contains_key(OsStr::new("LANGUAGE")));
+
+        let flatpak = build_host_command("gufw", &[], true, false, HostLocale::User);
+        assert_eq!(flatpak.get_program(), "flatpak-spawn");
+        assert!(flatpak.get_args().eq(["--host", "gufw"]));
     }
 
     #[test]

@@ -7,7 +7,9 @@ use std::io::Read;
 use std::process::{Command, Stdio};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use crate::common::{host_command, is_flatpak, sanitize_line, sanitize_text, Context};
+use crate::common::{
+    host_app_command, host_command, is_flatpak, sanitize_line, sanitize_text, Context,
+};
 use crate::network::{self, NetworkSnapshot, NetworkSnapshotStatus};
 use crate::portmaster::{self, PortmasterStatus};
 use crate::AppResult;
@@ -1780,7 +1782,7 @@ fn launch(ctx: &Context, command: &str) -> AppResult<bool> {
     match command {
         "opensnitch-ui" => opensnitch::launch_gui(ctx),
         "gufw" | "firewall-config" => {
-            let mut process = host_command(command, &[]);
+            let mut process = host_app_command(command, &[]);
             process
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
