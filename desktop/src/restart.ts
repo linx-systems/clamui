@@ -1,11 +1,23 @@
-import { RESTART_BLOCKED_BY_SCAN } from "./api";
+import { RESTART_BLOCKED_BY_HELPER_INSTALL, RESTART_BLOCKED_BY_SCAN, RESTART_BLOCKED_BY_UPDATE } from "./api";
 import { _ } from "./i18n";
 
-/** User-facing text for a failed restart request. */
+/** Whether a restart error is a refusal because a job is running, not a failure. */
+export function isRestartRefusal(error: unknown): boolean {
+  const detail = error instanceof Error ? error.message : String(error);
+  return [RESTART_BLOCKED_BY_SCAN, RESTART_BLOCKED_BY_UPDATE, RESTART_BLOCKED_BY_HELPER_INSTALL].includes(detail);
+}
+
+/** User-facing text for a refused or failed restart request. */
 export function restartFailureMessage(error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   if (detail === RESTART_BLOCKED_BY_SCAN) {
     return _("A scan is running. Restart ClamUI after it has finished.");
+  }
+  if (detail === RESTART_BLOCKED_BY_UPDATE) {
+    return _("A virus definition update is running. Restart ClamUI after it has finished.");
+  }
+  if (detail === RESTART_BLOCKED_BY_HELPER_INSTALL) {
+    return _("The privileged helper is being installed. Restart ClamUI after the installation has finished.");
   }
   return _("Could not restart ClamUI: {error}", { error: detail });
 }

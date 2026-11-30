@@ -29,7 +29,7 @@ export function toastRequestFrom(detail: unknown): ToastRequest | null {
     ) {
       return null;
     }
-    const onClick = action.onClick as () => void;
+    const onClick = action.onClick as NotificationAction["onClick"];
     request.action = { label: action.label, onClick };
   }
   return request;
@@ -38,4 +38,16 @@ export function toastRequestFrom(detail: unknown): ToastRequest | null {
 /** Milliseconds until a toast disappears by itself; null when it must be dismissed by the user. */
 export function toastTimeout(request: ToastRequest): number | null {
   return request.action ? null : TOAST_TIMEOUT_MS;
+}
+
+/**
+ * Runs a toast's action and reports whether the toast should close. An action
+ * that resolves to `false` or throws keeps the toast so the user can retry.
+ */
+export async function runToastAction(action: NotificationAction): Promise<boolean> {
+  try {
+    return (await action.onClick()) !== false;
+  } catch {
+    return false;
+  }
 }

@@ -6380,10 +6380,18 @@ msgstr "A segédprogram telepített verziója: {installed}. Elvárt verzió: {ex
 msgid "Update Helper"
 msgstr "Segédprogram frissítése"
 
-#: desktop/src/restart.ts:8
+#: desktop/src/restart.ts:14
 msgid "A scan is running. Restart ClamUI after it has finished."
 msgstr "Vizsgálat fut. Indítsa újra a ClamUI-t, miután befejeződött."
 
-#: desktop/src/restart.ts:10
+#: desktop/src/restart.ts:22
 msgid "Could not restart ClamUI: {error}"
 msgstr "A ClamUI újraindítása nem sikerült: {error}"
+
+#: desktop/src/restart.ts:17
+msgid "A virus definition update is running. Restart ClamUI after it has finished."
+msgstr "Vírusdefiníció-frissítés fut. Indítsa újra a ClamUI-t, miután befejeződött."
+
+#: desktop/src/restart.ts:20
+msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
+msgstr "A jogosultsággal rendelkező segédprogram telepítése folyamatban van. Indítsa újra a ClamUI-t, miután a telepítés befejeződött."

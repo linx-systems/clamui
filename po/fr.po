@@ -6452,10 +6452,18 @@ msgstr "Version installée du helper : {installed}. Version attendue : {expected
 msgid "Update Helper"
 msgstr "Mettre à jour le helper"
 
-#: desktop/src/restart.ts:8
+#: desktop/src/restart.ts:14
 msgid "A scan is running. Restart ClamUI after it has finished."
 msgstr "Une analyse est en cours. Redémarrez ClamUI une fois qu’elle est terminée."
 
-#: desktop/src/restart.ts:10
+#: desktop/src/restart.ts:22
 msgid "Could not restart ClamUI: {error}"
 msgstr "Impossible de redémarrer ClamUI : {error}"
+
+#: desktop/src/restart.ts:17
+msgid "A virus definition update is running. Restart ClamUI after it has finished."
+msgstr "Une mise à jour des définitions virales est en cours. Redémarrez ClamUI une fois qu’elle est terminée."
+
+#: desktop/src/restart.ts:20
+msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
+msgstr "Le helper privilégié est en cours d’installation. Redémarrez ClamUI une fois l’installation terminée."

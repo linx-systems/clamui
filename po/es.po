@@ -6418,10 +6418,18 @@ msgstr "Versión instalada del asistente: {installed}. Versión esperada: {expec
 msgid "Update Helper"
 msgstr "Actualizar asistente"
 
-#: desktop/src/restart.ts:8
+#: desktop/src/restart.ts:14
 msgid "A scan is running. Restart ClamUI after it has finished."
 msgstr "Hay un análisis en curso. Reinicie ClamUI cuando termine."
 
-#: desktop/src/restart.ts:10
+#: desktop/src/restart.ts:22
 msgid "Could not restart ClamUI: {error}"
 msgstr "No se pudo reiniciar ClamUI: {error}"
+
+#: desktop/src/restart.ts:17
+msgid "A virus definition update is running. Restart ClamUI after it has finished."
+msgstr "Hay una actualización de las definiciones de virus en curso. Reinicie ClamUI cuando termine."
+
+#: desktop/src/restart.ts:20
+msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
+msgstr "Se está instalando el asistente con privilegios. Reinicie ClamUI cuando termine la instalación."

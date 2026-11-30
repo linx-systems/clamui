@@ -33,8 +33,8 @@ import { Icon, type IconName } from "./Icon";
 import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
 import { Modal } from "./Modal";
-import { restartFailureMessage } from "./restart";
-import { toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
+import { isRestartRefusal, restartFailureMessage } from "./restart";
+import { runToastAction, toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
 import type { PageId } from "./pageId";
 import Audit from "./pages/Audit";
 import Components from "./pages/Components";
@@ -50,7 +50,7 @@ import Scan from "./pages/Scan";
 import Statistics from "./pages/Statistics";
 
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
-type Toast = ToastRequest & { id: number };
+type Toast = ToastRequest & { id: number; pending?: boolean };
 type StartupInfo = { version: string; trayAvailable: boolean };
 const pageComponents: Record<Exclude<PageId, "database" | "dashboard" | "preferences">, ComponentType<{ active: boolean }>> = {
   scan: Scan,
@@ -283,18 +283,36 @@ export default function App(): ReactNode {
     }
   }, [clearConfigurationRecovery, dismissToast]);
 
-  const restartNow = useCallback(async (): Promise<void> => {
+  /** Resolves to false when the restart was refused or failed and this window stays. */
+  const restartNow = useCallback(async (): Promise<boolean> => {
     if (scanJobIdRef.current) {
       notify(restartFailureMessage(RESTART_BLOCKED_BY_SCAN), "warning");
-      return;
+      return false;
     }
     try {
       await flushPreferencesBeforeClose();
       await restartApplication();
+      return true;
     } catch (error) {
-      notify(restartFailureMessage(error), "error");
+      notify(restartFailureMessage(error), isRestartRefusal(error) ? "warning" : "error");
+      return false;
     }
   }, [flushPreferencesBeforeClose]);
+
+  const runAction = useCallback(async (toast: Toast): Promise<void> => {
+    if (!toast.action) {
+      return;
+    }
+    const setPending = (pending: boolean): void => {
+      setToasts((current) => current.map((item) => item.id === toast.id ? { ...item, pending } : item));
+    };
+    setPending(true);
+    if (await runToastAction(toast.action)) {
+      dismissToast(toast.id);
+    } else {
+      setPending(false);
+    }
+  }, [dismissToast]);
 
   const openAbout = useCallback((): void => {
     setAboutCredits(null);
@@ -573,8 +591,12 @@ export default function App(): ReactNode {
         showToast(request);
       }
     };
-    const onRestartRequest = (): void => {
-      void restartNow();
+    const onRestartRequest = (event: Event): void => {
+      const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+      const settle = typeof detail === "object" && detail !== null && "settle" in detail && typeof detail.settle === "function"
+        ? detail.settle as (restarted: boolean) => void
+        : null;
+      void restartNow().then((restarted) => settle?.(restarted));
     };
     const onScanState = (event: Event): void => {
       if (
@@ -1007,9 +1029,9 @@ export default function App(): ReactNode {
       <div className="toast-region" role="status" aria-live="polite">
         {toasts.map((toast) => <div className={toastClass(toast.type)} key={toast.id}>
           {toast.message}
-          {toast.action ? <div className="toast-actions">
-            <button className="button primary" type="button" onClick={() => { dismissToast(toast.id); toast.action?.onClick(); }}>{toast.action.label}</button>
-            <button className="button" type="button" onClick={() => dismissToast(toast.id)}>{_("Dismiss")}</button>
+          {toast.action ? <div className="toast-actions" aria-busy={toast.pending ? true : undefined}>
+            <button className="button primary" type="button" disabled={toast.pending} onClick={() => { void runAction(toast); }}>{toast.action.label}</button>
+            <button className="button" type="button" disabled={toast.pending} onClick={() => dismissToast(toast.id)}>{_("Dismiss")}</button>
           </div> : null}
         </div>)}
       </div>

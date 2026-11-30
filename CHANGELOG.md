@@ -4,7 +4,7 @@
 
 ### Added
 
-- The notification shown after changing the language now has a **Restart Now** button that restarts ClamUI and applies the new language. A restart is refused while a scan is running. (#400)
+- The notification shown after changing the language now has a **Restart Now** button that restarts ClamUI and applies the new language. A restart is refused while a scan, a virus definition update, or a privileged-helper installation is running. (#400)
 
 ### Fixed
 
