@@ -27,6 +27,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/markdown-satteri": "0.4.10",
+    "@lhci/cli": "0.16.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.11",
     "mermaid-isomorphic": "3.1.0",

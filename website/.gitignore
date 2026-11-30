@@ -5,3 +5,6 @@ dist/
 public/screenshots/
 public/favicon.svg
 public/og-image.png
+
+# Lighthouse CI reports
+.lighthouseci/
