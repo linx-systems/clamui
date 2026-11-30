@@ -6505,6 +6505,14 @@ msgstr "Une mise à jour des définitions virales est en cours. Redémarrez Clam
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Le helper privilégié est en cours d’installation. Redémarrez ClamUI une fois l’installation terminée."
 
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "La nouvelle fenêtre de ClamUI n’a pas signalé son démarrage, cette fenêtre reste donc ouverte. Réessayez, ou fermez puis rouvrez ClamUI."
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI n’a pas pu déterminer depuis quelle installation Flatpak il s’exécute et n’a donc pas redémarré. Fermez puis rouvrez ClamUI pour appliquer la modification."
+
 #: crates/clamui-core/src/updater.rs:289
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "

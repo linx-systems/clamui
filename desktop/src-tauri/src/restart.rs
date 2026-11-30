@@ -6,7 +6,8 @@ use std::{
     env,
     ffi::OsString,
     fs, io,
-    os::unix::process::CommandExt,
+    io::Read,
+    os::unix::{fs::OpenOptionsExt, process::CommandExt},
     path::{Path, PathBuf},
     process::{self, Child, Command, Stdio},
     thread,
@@ -17,6 +18,10 @@ use std::{
 pub const SCAN_ACTIVE: &str = "scan_active";
 pub const UPDATE_ACTIVE: &str = "update_active";
 pub const HELPER_INSTALL_ACTIVE: &str = "helper_install_active";
+/// The new process never confirmed its start; this one stays open.
+pub const START_UNCONFIRMED: &str = "start_unconfirmed";
+/// The Flatpak deployment to start again cannot be named unambiguously.
+pub const FLATPAK_TARGET_UNKNOWN: &str = "flatpak_target_unknown";
 
 /// Set on the new process so it waits for the previous one to finish exiting.
 const RESTARTED_ENV: &str = "CLAMUI_RESTARTED";
@@ -32,6 +37,16 @@ const FLATPAK_INFO: &str = "/.flatpak-info";
 /// Default system installation root; a user installation lives below the home.
 const FLATPAK_SYSTEM_ROOT: &str = "/var/lib/flatpak";
 const FLATPAK_USER_ROOT_SUFFIX: &str = "/.local/share/flatpak";
+/// Host configuration of additional system installations, see
+/// flatpak-installation(5). Readable in the sandbox only with host-etc access.
+const HOST_INSTALLATIONS_DIR: &str = "/run/host/etc/flatpak/installations.d";
+const HOST_ETC: &str = "/run/host/etc";
+const HOST_INSTALLATIONS_SCRIPT: &str = "for f in /etc/flatpak/installations.d/*.conf; do if [ -f \"$f\" ]; then cat -- \"$f\"; echo; fi; done";
+/// How long reading the host installation configuration may take.
+const HOST_QUERY_TIMEOUT: Duration = Duration::from_secs(5);
+/// Prefix of the file the new process creates to confirm its start when the
+/// session bus is not available to it.
+const READY_FILE_PREFIX: &str = "clamui-restart-";
 /// Covers the whole startup handshake, bus connection included.
 const WAIT_TIMEOUT: Duration = Duration::from_secs(20);
 /// How long the old process waits for the new one to confirm its start.
@@ -39,10 +54,12 @@ const CONFIRM_TIMEOUT: Duration = Duration::from_secs(15);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
 
 /// The Flatpak installation the running app was deployed from.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FlatpakInstallation {
     System,
     User,
+    /// An additional system installation from `installations.d`, by its ID.
+    Named(String),
 }
 
 /// Which deployment of the app to start again. With the same app installed
@@ -54,6 +71,15 @@ pub struct FlatpakTarget {
     pub installation: Option<FlatpakInstallation>,
     pub arch: Option<String>,
     pub branch: Option<String>,
+}
+
+/// Where the running deployment is installed, before it is mapped to a
+/// `flatpak run` option.
+#[derive(Debug, PartialEq, Eq)]
+enum InstallationRoot<'a> {
+    System,
+    User,
+    Other(&'a str),
 }
 
 /// What the running process knows about how it was installed and started.
@@ -80,14 +106,22 @@ impl Install {
     pub fn detect() -> Result<Self, String> {
         let executable = env::current_exe()
             .map_err(|error| format!("could not locate the running executable: {error}"))?;
-        let flatpak = clamui_core::common::is_flatpak().then(|| {
+        let flatpak = if clamui_core::common::is_flatpak() {
             let app_id = env::var("FLATPAK_ID")
                 .ok()
                 .filter(|id| !id.is_empty())
                 .unwrap_or_else(|| FLATPAK_APP_ID.to_owned());
             let info = fs::read_to_string(FLATPAK_INFO).unwrap_or_default();
-            FlatpakTarget::from_info(app_id, &info)
-        });
+            let user_data = env::var("HOST_XDG_DATA_HOME").ok();
+            Some(FlatpakTarget::from_info(
+                app_id,
+                &info,
+                user_data.as_deref(),
+                host_installation_configs,
+            )?)
+        } else {
+            None
+        };
         let snap_launcher = clamui_core::common::snap_root().map(|root| {
             ["/snap/bin/clamui", "/var/lib/snapd/snap/bin/clamui"]
                 .into_iter()
@@ -120,9 +154,12 @@ impl Install {
                 "flatpak".into(),
                 "run".into(),
             ];
-            match target.installation {
+            match &target.installation {
                 Some(FlatpakInstallation::System) => args.push("--system".into()),
                 Some(FlatpakInstallation::User) => args.push("--user".into()),
+                Some(FlatpakInstallation::Named(name)) => {
+                    args.push(format!("--installation={name}").into());
+                }
                 None => {}
             }
             if let Some(arch) = &target.arch {
@@ -160,10 +197,19 @@ impl Install {
 }
 
 impl FlatpakTarget {
-    /// Reads the deployment from `/.flatpak-info`. Fields that are missing or
-    /// malformed are left out, so `flatpak run` falls back to its own choice
-    /// for them instead of being handed an unchecked value.
-    fn from_info(app_id: String, info: &str) -> Self {
+    /// Reads the deployment from `/.flatpak-info`. With the same app in more
+    /// than one installation, architecture or branch, `flatpak run` could
+    /// open another copy, so every part must be known: a missing or malformed
+    /// field, or an installation that cannot be named, refuses the restart
+    /// instead of guessing. `host_configs` returns the host's
+    /// `installations.d` files and is only asked for a non-default
+    /// installation.
+    fn from_info(
+        app_id: String,
+        info: &str,
+        host_user_data: Option<&str>,
+        host_configs: impl FnOnce() -> Option<String>,
+    ) -> Result<Self, String> {
         let instance = ini_section(info, "Instance");
         let field = |key: &str| {
             instance
@@ -171,15 +217,30 @@ impl FlatpakTarget {
                 .find(|(name, _)| *name == key)
                 .map(|(_, value)| *value)
         };
-        let arch = field("arch").filter(|value| is_ref_part(value, false));
-        let branch = field("branch").filter(|value| is_ref_part(value, true));
-        let installation = field("app-path").and_then(|path| installation_of(path, &app_id));
-        Self {
+        let unknown = || FLATPAK_TARGET_UNKNOWN.to_owned();
+        let arch = field("arch")
+            .filter(|value| is_ref_part(value, false))
+            .ok_or_else(unknown)?;
+        let branch = field("branch")
+            .filter(|value| is_ref_part(value, true))
+            .ok_or_else(unknown)?;
+        let root = field("app-path")
+            .and_then(|path| installation_root(path, &app_id, host_user_data))
+            .ok_or_else(unknown)?;
+        let installation = match root {
+            InstallationRoot::System => FlatpakInstallation::System,
+            InstallationRoot::User => FlatpakInstallation::User,
+            InstallationRoot::Other(path) => host_configs()
+                .and_then(|configs| named_installation(path, &configs))
+                .map(FlatpakInstallation::Named)
+                .ok_or_else(unknown)?,
+        };
+        Ok(Self {
             app_id,
-            installation,
-            arch: arch.map(str::to_owned),
-            branch: branch.map(str::to_owned),
-        }
+            installation: Some(installation),
+            arch: Some(arch.to_owned()),
+            branch: Some(branch.to_owned()),
+        })
     }
 }
 
@@ -213,18 +274,120 @@ fn is_ref_part(value: &str, allow_dot_and_dash: bool) -> bool {
 }
 
 /// `app-path` is `<installation>/app/<id>/<arch>/<branch>/<commit>/files`.
-/// Only the two default installation roots map to a `flatpak run` option; a
-/// custom installation is left to Flatpak's own lookup.
-fn installation_of(app_path: &str, app_id: &str) -> Option<FlatpakInstallation> {
+fn installation_root<'a>(
+    app_path: &'a str,
+    app_id: &str,
+    host_user_data: Option<&str>,
+) -> Option<InstallationRoot<'a>> {
     let marker = format!("/app/{app_id}/");
-    let root = &app_path[..app_path.find(&marker)?];
-    if root == FLATPAK_SYSTEM_ROOT {
-        Some(FlatpakInstallation::System)
-    } else if root.ends_with(FLATPAK_USER_ROOT_SUFFIX) {
-        Some(FlatpakInstallation::User)
-    } else {
+    let root = trim_trailing_slashes(&app_path[..app_path.find(&marker)?]);
+    let user_root = host_user_data
+        .filter(|dir| dir.starts_with('/'))
+        .map(|dir| format!("{}/flatpak", trim_trailing_slashes(dir)));
+    if root.is_empty() || !root.starts_with('/') {
         None
+    } else if root == FLATPAK_SYSTEM_ROOT {
+        Some(InstallationRoot::System)
+    } else if user_root.as_deref() == Some(root) || root.ends_with(FLATPAK_USER_ROOT_SUFFIX) {
+        Some(InstallationRoot::User)
+    } else {
+        Some(InstallationRoot::Other(root))
     }
+}
+
+fn trim_trailing_slashes(path: &str) -> &str {
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() && path.starts_with('/') {
+        "/"
+    } else {
+        trimmed
+    }
+}
+
+/// The ID of the one `[Installation "ID"]` group whose `Path` is `root`.
+/// No match, more than one, or an ID that is not safe as an argument all
+/// leave the target unknown.
+fn named_installation(root: &str, configs: &str) -> Option<String> {
+    let mut current: Option<&str> = None;
+    let mut matches: Vec<&str> = Vec::new();
+    for line in configs.lines().map(str::trim) {
+        if line.starts_with('[') {
+            current = line
+                .strip_prefix("[Installation \"")
+                .and_then(|rest| rest.strip_suffix("\"]"));
+        } else if let (Some(name), Some(("Path", path))) = (
+            current,
+            line.split_once('=')
+                .map(|(key, value)| (key.trim(), value.trim())),
+        ) {
+            if trim_trailing_slashes(path) == root && !matches.contains(&name) {
+                matches.push(name);
+            }
+        }
+    }
+    match matches.as_slice() {
+        [name] if is_installation_id(name) => Some((*name).to_owned()),
+        _ => None,
+    }
+}
+
+fn is_installation_id(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 64
+        && !name.starts_with(['-', '.'])
+        && name
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.'))
+}
+
+/// The host's `installations.d` files, concatenated. Read directly when the
+/// sandbox can see the host `/etc`, otherwise through `flatpak-spawn --host`.
+/// `None` means they could not be read.
+fn host_installation_configs() -> Option<String> {
+    if Path::new(HOST_ETC).is_dir() {
+        let entries = match fs::read_dir(HOST_INSTALLATIONS_DIR) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Some(String::new()),
+            Err(_) => return None,
+        };
+        let mut text = String::new();
+        for entry in entries {
+            let path = entry.ok()?.path();
+            if path.extension().is_some_and(|ext| ext == "conf") && path.is_file() {
+                text.push_str(&fs::read_to_string(&path).ok()?);
+                text.push('\n');
+            }
+        }
+        return Some(text);
+    }
+    let mut child = Command::new("flatpak-spawn")
+        .args([
+            "--host",
+            "--directory=/",
+            "sh",
+            "-c",
+            HOST_INSTALLATIONS_SCRIPT,
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .ok()?;
+    let deadline = Instant::now() + HOST_QUERY_TIMEOUT;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) if Instant::now() < deadline => thread::sleep(POLL_INTERVAL),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    };
+    let mut text = String::new();
+    child.stdout.take()?.read_to_string(&mut text).ok()?;
+    status.success().then_some(text)
 }
 
 /// After a package upgrade replaces the binary, Linux reports the running
@@ -260,21 +423,77 @@ fn ready_name(token: &str) -> String {
     format!("{READY_NAME_PREFIX}{token}")
 }
 
+/// Where the ready file goes: the user's runtime directory, which only the
+/// user can write to. Flatpak gives each sandbox a runtime directory of its
+/// own; the per-app directory below it is shared by all instances of the app.
+fn ready_dir() -> Option<PathBuf> {
+    let runtime = env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute())?;
+    let dir = if clamui_core::common::is_flatpak() {
+        let app_id = env::var("FLATPAK_ID")
+            .ok()
+            .filter(|id| !id.is_empty())
+            .unwrap_or_else(|| FLATPAK_APP_ID.to_owned());
+        runtime.join("app").join(app_id)
+    } else {
+        runtime
+    };
+    dir.is_dir().then_some(dir)
+}
+
+fn ready_file(dir: &Path, token: &str) -> PathBuf {
+    dir.join(format!("{READY_FILE_PREFIX}{token}"))
+}
+
+/// The new process created the file; a symlink or anything else that is not
+/// a plain file does not count.
+fn ready_file_present(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_file())
+}
+
+/// Best effort: without the file the old process relies on the bus name.
+fn write_ready_file(path: &Path) {
+    let _ = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(path);
+}
+
 /// Starts the new process detached from this one and waits until it has
 /// confirmed its start. Only then may the caller exit; on an error this
 /// process keeps running.
 pub fn start(launch: &Launch) -> Result<(), String> {
     let deadline = Instant::now() + CONFIRM_TIMEOUT;
-    let mut child = spawn(launch)
-        .map_err(|error| format!("could not start the new ClamUI process: {error}"))?;
     let bus = block_on_with_timeout(zbus::Connection::session(), remaining(deadline))
         .and_then(Result::ok);
+    let file = ready_dir().map(|dir| ready_file(&dir, &launch.ready_token));
+    if bus.is_none() && file.is_none() {
+        // Nothing the new process could confirm its start through.
+        return Err(START_UNCONFIRMED.to_owned());
+    }
+    let mut child = spawn(launch)
+        .map_err(|error| format!("could not start the new ClamUI process: {error}"))?;
     let name = ready_name(&launch.ready_token);
-    confirm_started(&mut child, deadline, || {
-        bus.as_ref().is_some_and(|bus| {
-            name_owned_within(bus, &name, remaining(deadline).min(POLL_INTERVAL * 20))
-        })
-    })
+    let result = confirm_started(&mut child, deadline, || {
+        file.as_deref().is_some_and(ready_file_present)
+            || bus.as_ref().is_some_and(|bus| {
+                name_owned_within(bus, &name, remaining(deadline).min(POLL_INTERVAL * 20))
+            })
+    });
+    if let Some(file) = &file {
+        let _ = fs::remove_file(file);
+    }
+    if result.is_err() {
+        // A launcher that still runs is left alone: should it start ClamUI
+        // late, that instance finds this one still open and hands over to it.
+        // It is reaped here so it does not linger as a zombie.
+        thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
+    result
 }
 
 fn spawn(launch: &Launch) -> io::Result<Child> {
@@ -300,9 +519,10 @@ fn spawn(launch: &Launch) -> io::Result<Child> {
 /// `spawn` only proves that the local program started. Under Flatpak that is
 /// `flatpak-spawn`, which exits as soon as the host refuses the command or
 /// `flatpak run` fails, so an early exit means the new instance never came up.
-/// The start counts as confirmed once the new process owns its ready name, or
-/// when the launched process is still running at the deadline (no session bus
-/// to ask).
+/// The start counts as confirmed only once the new process signals it, through
+/// its ready name on the session bus or its ready file. A launcher that is
+/// still running at the deadline is no confirmation: it may hang without ever
+/// starting ClamUI.
 fn confirm_started(
     child: &mut Child,
     deadline: Instant,
@@ -318,7 +538,7 @@ fn confirm_started(
             return Ok(());
         }
         if Instant::now() >= deadline {
-            return Ok(());
+            return Err(START_UNCONFIRMED.to_owned());
         }
         thread::sleep(POLL_INTERVAL);
     }
@@ -347,10 +567,16 @@ pub fn await_previous_instance() -> bool {
     let pid = pid
         .as_deref()
         .and_then(|raw| parse_wait_pid(raw, process::id()));
+    let token = token.as_deref().and_then(parse_ready_token);
+    if let (Some(dir), Some(token)) = (ready_dir(), token) {
+        // Tells the old process that this one is running, also without a
+        // session bus. The old process removes the file once it has seen it.
+        write_ready_file(&ready_file(&dir, token));
+    }
     let bus = block_on_with_timeout(zbus::Connection::session(), WAIT_TIMEOUT).and_then(Result::ok);
-    if let (Some(bus), Some(token)) = (&bus, token.as_deref().and_then(parse_ready_token)) {
-        // Tells the old process that this one is running; released when the
-        // connection is dropped at the end of the handshake.
+    if let (Some(bus), Some(token)) = (&bus, token) {
+        // The same over the bus; released when the connection is dropped at
+        // the end of the handshake.
         claim_name(bus, &ready_name(token), remaining(deadline));
     }
     while Instant::now() < deadline {
@@ -416,7 +642,7 @@ fn name_owned_within(bus: &zbus::Connection, name: &str, limit: Duration) -> boo
     .unwrap_or(false)
 }
 
-/// Best effort: without the name the old process falls back to its deadline.
+/// Best effort: without the name the old process relies on the ready file.
 fn claim_name(bus: &zbus::Connection, name: &str, limit: Duration) {
     // DBUS_NAME_FLAG_DO_NOT_QUEUE
     const DO_NOT_QUEUE: u32 = 4;
@@ -506,9 +732,24 @@ flatpak-version=1.18.6
         assert_eq!(launch.program, OsString::from("/snap/bin/clamui"));
     }
 
+    const APP_ID: &str = "io.github.linx_systems.ClamUI";
+
+    fn no_configs() -> Option<String> {
+        panic!("the host configuration is only read for a non-default installation")
+    }
+
+    fn target(info: &str, configs: Option<&str>) -> Result<FlatpakTarget, String> {
+        FlatpakTarget::from_info(APP_ID.into(), info, None, || configs.map(str::to_owned))
+    }
+
+    fn custom_info(root: &str) -> String {
+        SYSTEM_INFO.replace("app-path=/var/lib/flatpak/", &format!("app-path={root}/"))
+    }
+
     #[test]
     fn flatpak_relaunches_the_running_deployment_on_the_host_from_root() {
-        let target = FlatpakTarget::from_info("io.github.linx_systems.ClamUI".into(), SYSTEM_INFO);
+        let target =
+            FlatpakTarget::from_info(APP_ID.into(), SYSTEM_INFO, None, no_configs).unwrap();
         let launch = flatpak(target);
         assert_eq!(launch.program, OsString::from("flatpak-spawn"));
         assert_eq!(
@@ -538,10 +779,8 @@ flatpak-version=1.18.6
             )
             .replace("arch=x86_64", "arch=aarch64")
             .replace("branch=stable", "branch=beta");
-        let launch = flatpak(FlatpakTarget::from_info(
-            "io.github.linx_systems.ClamUI".into(),
-            &info,
-        ));
+        let launch =
+            flatpak(FlatpakTarget::from_info(APP_ID.into(), &info, None, no_configs).unwrap());
         let args = args(&launch);
         assert!(args.contains(&"--user"), "{args:?}");
         assert!(!args.contains(&"--system"), "{args:?}");
@@ -550,29 +789,67 @@ flatpak-version=1.18.6
     }
 
     #[test]
-    fn flatpak_without_usable_info_leaves_the_choice_to_flatpak() {
+    fn flatpak_user_installation_below_a_custom_data_home_is_relaunched_with_user() {
+        let info = custom_info("/data/u/xdg/flatpak");
+        let target =
+            FlatpakTarget::from_info(APP_ID.into(), &info, Some("/data/u/xdg/"), no_configs)
+                .unwrap();
+        assert_eq!(target.installation, Some(FlatpakInstallation::User));
+    }
+
+    #[test]
+    fn flatpak_named_installation_is_relaunched_with_its_id() {
+        let configs = "[Installation \"other\"]\nPath=/srv/other\n\n# comment\n[Installation \"extra\"]\nPath = /mnt/sdcard/flatpak/\nDisplayName=Extra Installation\nStorageType=sdcard\n";
+        let target = target(&custom_info("/mnt/sdcard/flatpak"), Some(configs)).unwrap();
+        assert_eq!(
+            target.installation,
+            Some(FlatpakInstallation::Named("extra".into()))
+        );
+        let launch = flatpak(target);
+        let args = args(&launch);
+        assert!(args.contains(&"--installation=extra"), "{args:?}");
+        assert!(
+            !args.iter().any(|arg| ["--system", "--user"].contains(arg)),
+            "{args:?}"
+        );
+    }
+
+    #[test]
+    fn flatpak_with_an_unclear_installation_refuses_the_restart() {
+        let info = custom_info("/mnt/sdcard/flatpak");
+        let unknown = Err(FLATPAK_TARGET_UNKNOWN.to_owned());
+        for configs in [
+            // Host configuration unreadable.
+            None,
+            // No installation with that path.
+            Some("[Installation \"other\"]\nPath=/srv/other\n"),
+            // Two installations claim the path.
+            Some("[Installation \"a\"]\nPath=/mnt/sdcard/flatpak\n[Installation \"b\"]\nPath=/mnt/sdcard/flatpak/\n"),
+            // An ID that would turn into another option.
+            Some("[Installation \"-x --system\"]\nPath=/mnt/sdcard/flatpak\n"),
+            // A Path outside an installation group does not count.
+            Some("[Remote \"x\"]\nPath=/mnt/sdcard/flatpak\n"),
+        ] {
+            assert_eq!(target(&info, configs), unknown, "{configs:?}");
+        }
+    }
+
+    #[test]
+    fn flatpak_without_usable_info_refuses_the_restart() {
         for info in [
             "",
-            "[Instance]\napp-path=/mnt/custom/flatpak/app/io.github.linx_systems.ClamUI/x86_64/stable/c/files\narch=x86 64\nbranch=--system",
+            "[Instance]\napp-path=/var/lib/flatpak/app/io.github.linx_systems.ClamUI/x86_64/stable/c/files\narch=x86 64\nbranch=stable",
+            "[Instance]\napp-path=/var/lib/flatpak/app/io.github.linx_systems.ClamUI/x86_64/stable/c/files\narch=x86_64\nbranch=--system",
+            "[Instance]\napp-path=relative/app/io.github.linx_systems.ClamUI/x86_64/stable/c/files\narch=x86_64\nbranch=stable",
+            "[Instance]\napp-path=/var/lib/flatpak/app/other.App/x86_64/stable/c/files\narch=x86_64\nbranch=stable",
             // Fields outside [Instance] do not count.
             "[Application]\narch=x86_64\nbranch=stable\napp-path=/var/lib/flatpak/app/io.github.linx_systems.ClamUI/x/s/c/files",
         ] {
-            let target =
-                FlatpakTarget::from_info("io.github.linx_systems.ClamUI".into(), info);
-            assert_eq!(target.installation, None, "{info:?}");
-            assert_eq!(target.arch, None, "{info:?}");
-            assert_eq!(target.branch, None, "{info:?}");
-            let launch = flatpak(target);
-            let args = args(&launch);
-            assert!(
-                !args
-                    .iter()
-                    .any(|arg| ["--system", "--user"].contains(arg)
-                        || arg.starts_with("--arch")
-                        || arg.starts_with("--branch")),
-                "{args:?}"
+            assert_eq!(
+                FlatpakTarget::from_info(APP_ID.into(), info, None, no_configs),
+                Err(FLATPAK_TARGET_UNKNOWN.to_owned()),
+                "{info:?}"
             );
-            assert_eq!(args.last(), Some(&"io.github.linx_systems.ClamUI"));
         }
     }
 
@@ -623,13 +900,45 @@ flatpak-version=1.18.6
     }
 
     #[test]
-    fn a_running_launch_is_confirmed_by_its_ready_name_or_the_deadline() {
+    fn a_running_launch_is_confirmed_only_by_its_signal() {
         let (result, elapsed) = confirm("sleep 10", Duration::from_secs(5), true);
         assert_eq!(result, Ok(()));
         assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
+        // A launcher that hangs without the new process signalling its start
+        // keeps the old window open.
         let (result, elapsed) = confirm("sleep 10", Duration::from_millis(200), false);
-        assert_eq!(result, Ok(()));
+        assert_eq!(result, Err(START_UNCONFIRMED.to_owned()));
         assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
+    }
+
+    #[test]
+    fn the_ready_file_written_by_the_new_process_confirms_the_start() {
+        let dir = env::temp_dir().join(format!("clamui-restart-test-{}", new_ready_token()));
+        fs::create_dir(&dir).unwrap();
+        let file = ready_file(&dir, TOKEN);
+        assert!(!ready_file_present(&file));
+        let mut child = Command::new("sleep").arg("10").spawn().unwrap();
+        let writer = {
+            let file = file.clone();
+            thread::spawn(move || {
+                thread::sleep(Duration::from_millis(100));
+                write_ready_file(&file);
+            })
+        };
+        let result = confirm_started(&mut child, Instant::now() + Duration::from_secs(5), || {
+            ready_file_present(&file)
+        });
+        writer.join().unwrap();
+        let _ = child.kill();
+        let _ = child.wait();
+        assert_eq!(result, Ok(()));
+        // A symlink planted under the name is neither followed nor counted.
+        fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink(dir.join("elsewhere"), &file).unwrap();
+        write_ready_file(&file);
+        assert!(!ready_file_present(&file));
+        assert!(!dir.join("elsewhere").exists());
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

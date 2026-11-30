@@ -17,6 +17,15 @@ describe("restartFailureMessage", () => {
     );
   });
 
+  test("explains an unconfirmed start and an unclear Flatpak installation", () => {
+    expect(restartFailureMessage("start_unconfirmed")).toBe(
+      "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI.",
+    );
+    expect(restartFailureMessage(new Error("flatpak_target_unknown"))).toBe(
+      "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change.",
+    );
+  });
+
   test("passes other failures through", () => {
     expect(restartFailureMessage("could not start the new ClamUI process: boom")).toBe(
       "Could not restart ClamUI: could not start the new ClamUI process: boom",
@@ -31,5 +40,7 @@ describe("isRestartRefusal", () => {
       expect(isRestartRefusal(new Error(reason))).toBe(true);
     }
     expect(isRestartRefusal("the new ClamUI process exited before it started (exit status: 1)")).toBe(false);
+    expect(isRestartRefusal("start_unconfirmed")).toBe(false);
+    expect(isRestartRefusal("flatpak_target_unknown")).toBe(false);
   });
 });

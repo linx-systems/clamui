@@ -6470,6 +6470,14 @@ msgstr "Hay una actualización de las definiciones de virus en curso. Reinicie C
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Se está instalando el asistente con privilegios. Reinicie ClamUI cuando termine la instalación."
 
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "La nueva ventana de ClamUI no informó de que se había iniciado, así que esta ventana permanece abierta. Inténtelo de nuevo o cierre y vuelva a abrir ClamUI."
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI no pudo determinar desde qué instalación de Flatpak se ejecuta, así que no se reinició. Cierre y vuelva a abrir ClamUI para aplicar el cambio."
+
 #: crates/clamui-core/src/updater.rs:289
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "

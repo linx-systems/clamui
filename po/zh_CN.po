@@ -6121,6 +6121,14 @@ msgstr "病毒定义正在更新。请在更新完成后重启 ClamUI。"
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "正在安装特权辅助程序。请在安装完成后重启 ClamUI。"
 
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "新的 ClamUI 窗口未报告已启动，因此此窗口保持打开。请重试，或关闭后重新打开 ClamUI。"
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI 无法确定其运行所在的 Flatpak 安装，因此未重启。请关闭后重新打开 ClamUI 以应用更改。"
+
 #: crates/clamui-core/src/updater.rs:289
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
