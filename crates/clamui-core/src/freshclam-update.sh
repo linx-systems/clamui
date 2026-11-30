@@ -1,7 +1,11 @@
 set -eu
-d=$1
+force=$1
 freshclam=$2
 config=$3
+reported_config=$4
+prefix=$5
+database_default=$6
+shift 6
 export LC_ALL=C
 private=
 staging=
@@ -25,16 +29,84 @@ cleanup() {
 }
 trap cleanup 0
 trap 'exit 130' INT TERM HUP QUIT
+distro_config=0
+if [ -z "$config" ]; then
+  if [ -f "$reported_config" ]; then
+    config=$reported_config
+    for candidate do
+      [ "$config" = "$candidate" ] || continue
+      # A non-system prefix can also occur in the distribution candidate list.
+      case "$prefix" in
+        ''|/) ;;
+        *)
+          case "$config" in
+            "${prefix%/}/etc/freshclam.conf"|"${prefix%/}/etc/clamav/freshclam.conf") break ;;
+          esac
+          ;;
+      esac
+      distro_config=1
+      break
+    done
+  elif [ -n "$prefix" ]; then
+    for candidate in "${prefix%/}/etc/freshclam.conf" "${prefix%/}/etc/clamav/freshclam.conf"; do
+      [ -f "$candidate" ] || continue
+      if [ -n "$config" ]; then
+        printf '%s\n' 'Multiple FreshClam configuration files were found. Select the FreshClam configuration file explicitly.' >&2
+        exit 1
+      fi
+      config=$candidate
+    done
+  fi
+  if [ -z "$config" ]; then
+    for candidate do
+      if [ -f "$candidate" ]; then
+        config=$candidate
+        distro_config=1
+        break
+      fi
+    done
+  fi
+fi
 if [ ! -f "$config" ]; then
-  printf '%s\n' 'Cannot locate the FreshClam configuration file.' >&2
+  printf '%s\n' 'Cannot locate the FreshClam configuration file. Select the FreshClam configuration file explicitly.' >&2
   exit 1
 fi
-# Keep FreshClam's permission check on the original proxy password file.
-config_mode=$(stat -Lc '%a' -- "$config")
-case "$config_mode" in
-  0|*00) private_source=1 ;;
-  *) private_source=0 ;;
-esac
+# FreshClam takes the first value, strips outer quotes and inline comments,
+# and accepts datadir as an alias. An invalid value must never select the default.
+database_directory() {
+  DATABASE_DEFAULT="$database_default" awk '
+  /^[ \t]*(DatabaseDirectory|datadir)([ \t]|$)/ {
+    matched = 1
+    sub(/^[ \t]*(DatabaseDirectory|datadir)[ \t]*/, "")
+    sub(/[ \t]+$/, "")
+    if (substr($0, 1, 1) == "\"") {
+      sub(/^"/, "")
+      if (!sub(/"[^"]*$/, "")) exit 2
+    }
+    sub(/[ \t]*#.*/, "")
+    print
+    exit
+  }
+  END { if (!matched) print ENVIRON["DATABASE_DEFAULT"] }
+'
+}
+if [ "$force" = status ]; then
+  case "$config" in /*) ;; *) exit 1 ;; esac
+  # A failed open is distinct from a parser error after opening the file.
+  if d=$( { database_directory || exit 1; } 2>/dev/null < "$config" || exit 2 ); then
+    case "$d" in /*) printf '%s\n' "$d" ;; *) exit 1 ;; esac
+    exit 0
+  elif [ "$?" -eq 2 ]; then
+    # A distro config can be readable only to the privileged updater.
+    if [ "$distro_config" -eq 1 ]; then
+      printf '%s\n' "$database_default"
+      exit 3
+    fi
+    exit 2
+  fi
+  exit 1
+fi
+
 private=$(mktemp -d /tmp/clamui-freshclam.XXXXXX)
 # FreshClam stats the config after dropping privileges when it contains a
 # proxy password. Allow traversal, while keeping the config readable only
@@ -42,21 +114,38 @@ private=$(mktemp -d /tmp/clamui-freshclam.XXXXXX)
 chmod 0711 "$private"
 # FreshClam reads a 1024-byte buffer with fgets. Reject lines that cannot
 # fit in one read, and remove the file logger's command-line alias too.
-if ! (umask 077; awk -v private_source="$private_source" '
+# Suppress shell diagnostics that can expose the original config path.
+if ! (
+  # Keep FreshClam's permission check on the original proxy password file.
+  config_mode=$(stat -Lc '%a' -- "$config") || exit 1
+  case "$config_mode" in
+    0|*00) private_source=1 ;;
+    *) private_source=0 ;;
+  esac
+  umask 077
+  awk -v private_source="$private_source" '
   !private_source && /^[ \t]*HTTPProxyPassword[ \t]/ { exit 1 }
   length($0) > 1023 || index($0, sprintf("%c", 0)) { exit 1 }
   /^[ \t]*(UpdateLogFile|log|LogSyslog|quiet|no-warnings|daemon)([ \t]|$)/ { next }
   { print }
   END { print "LogSyslog no" }
-' < "$config" > "$private/freshclam.conf"); then
+' < "$config" > "$private/freshclam.conf"
+) 2>/dev/null; then
   printf '%s\n' 'Cannot prepare the FreshClam configuration file.' >&2
   exit 1
 fi
-if [ -z "$d" ]; then
+if [ "$force" = 0 ]; then
   "$freshclam" --config-file="$private/freshclam.conf" --verbose &
   wait "$!"
   exit 0
 fi
+
+# Read the same private snapshot FreshClam will use.
+d=$(database_directory < "$private/freshclam.conf") || d=
+case "$d" in
+  /*) ;;
+  *) printf '%s\n' 'Cannot locate the FreshClam database directory. Set DatabaseDirectory in the FreshClam configuration.' >&2; exit 1 ;;
+esac
 
 # Copy each pipe straight through for progress. Inspect a second copy for
 # terminal rate-limit diagnostics without storing FreshClam output on disk.

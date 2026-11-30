@@ -275,15 +275,11 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd";; esac
 "#,
     );
 
-    for database_dir in ["", temp.path().to_str().unwrap()] {
+    for force in ["0", "1"] {
         let output = Command::new("sh")
-            .args([
-                "-c",
-                force_update_script(),
-                "clamui-freshclam",
-                database_dir,
-            ])
+            .args(["-c", force_update_script(), "clamui-freshclam", force])
             .args([freshclam.as_path(), config.as_path()])
+            .args(["", "", temp.path().to_str().unwrap()])
             .output()
             .unwrap();
         assert!(output.status.success(), "{:?}", output.stderr);
@@ -307,12 +303,49 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd";; esac
     }
     fs::set_permissions(&config, fs::Permissions::from_mode(0o644)).unwrap();
     let output = Command::new("sh")
-        .args(["-c", force_update_script(), "clamui-freshclam", ""])
+        .args(["-c", force_update_script(), "clamui-freshclam", "0"])
         .args([freshclam.as_path(), config.as_path()])
+        .args(["", "", ""])
         .output()
         .unwrap();
     assert!(!output.status.success());
     assert!(output.stdout.is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn unreadable_config_with_a_colon_reports_only_the_generic_error() {
+    use std::os::unix::{fs::PermissionsExt, process::CommandExt};
+
+    let temp = tempfile::tempdir().unwrap();
+    let config = temp.path().join("private:config.conf");
+    fs::write(&config, "DatabaseMirror example.test\n").unwrap();
+    fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+
+    let mut command = Command::new("sh");
+    command
+        .args([
+            "-c",
+            force_update_script(),
+            "clamui-freshclam",
+            "0",
+            "/bin/false",
+        ])
+        .arg(&config)
+        .args(["", "", ""]);
+    // Run without root's permission bypass so opening the file fails.
+    if unsafe { libc::geteuid() } == 0 {
+        fs::set_permissions(temp.path(), fs::Permissions::from_mode(0o711)).unwrap();
+        command.gid(65534).uid(65534);
+    }
+
+    let output = command.output().unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(output.stdout.is_empty());
+    assert_eq!(
+        output.stderr,
+        b"Cannot prepare the FreshClam configuration file.\n"
+    );
 }
 
 #[cfg(unix)]
@@ -342,9 +375,10 @@ esac
 
     for fd in ["1", "2"] {
         let output = Command::new("sh")
-            .args(["-c", force_update_script(), "clamui-freshclam"])
-            .arg(database_dir)
+            .args(["-c", force_update_script(), "clamui-freshclam", "1"])
             .args([freshclam.as_path(), config.as_path()])
+            .args(["", ""])
+            .arg(database_dir)
             .env("RATE_LIMIT_FD", fd)
             .env(
                 "RATE_LIMIT_DIAGNOSTIC",
@@ -395,10 +429,10 @@ fn force_transaction_rolls_back_live_database_when_promotion_fails() {
     let status = Command::new("sh")
         .arg("-c")
         .arg(force_update_script())
-        .arg("clamui-force-update")
+        .args(["clamui-force-update", "1"])
+        .args([&freshclam, &config])
+        .args(["", ""])
         .arg(&database_dir)
-        .arg(&freshclam)
-        .arg(&config)
         .env("PATH", path)
         .env("FAIL_MARKER", &marker)
         .status()

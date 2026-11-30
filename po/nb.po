@@ -2163,6 +2163,10 @@ msgstr ""
 "Kunne ikke utløse freshclam-tjenesteoppdateringen. Prøv å starte tjenesten "
 "på nytt: sudo systemctl restart clamav-freshclam ({error})"
 
+#: crates/clamui-core/src/updater.rs:1740
+msgid "Cannot read the FreshClam configuration file."
+msgstr "Kan ikke lese konfigurasjonsfilen for FreshClam."
+
 #: crates/clamui-core/src/virustotal.rs:820
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "Filen er for stor ({size} MB). Største tillatte størrelse er {max} MB"

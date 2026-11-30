@@ -1,7 +1,7 @@
 use crate::common::{host_command, sanitize_line, sanitize_text, Context};
 use crate::host::{
-    check_tool, config_file_exists, database_status, detect_freshclam_conf_path,
-    freshclam_database_dir, host_binary, resolve_freshclam_conf_path, run_host,
+    check_tool, configured_freshclam_conf_path, database_status, database_status_in_dir,
+    detect_freshclam_conf_path, freshclam_database_dir, host_binary, run_host, FRESHCLAM_CONFIGS,
 };
 use crate::host_probe::run_limited_command;
 use crate::AppResult;
@@ -1078,20 +1078,8 @@ pub fn force_update_script() -> &'static str {
     include_str!("freshclam-update.sh")
 }
 
-fn freshclam_command_args(freshclam: String, database_dir: String, config: &str) -> Vec<String> {
-    vec![
-        "-c".to_owned(),
-        force_update_script().to_owned(),
-        "clamui-freshclam".to_owned(),
-        database_dir,
-        freshclam,
-        config.to_owned(),
-    ]
-}
-
-fn installed_freshclam_defaults(freshclam: &str) -> Option<(String, Option<String>)> {
-    // Use the companion from the same installation, even if freshclam was
-    // found through a symlink. Run the probe before requesting elevation.
+fn resolved_freshclam(freshclam: &str) -> Option<String> {
+    // Resolve on the host so symlinks and Flatpak find the same installation.
     let resolved = run_limited_command(
         "readlink",
         &["-f", "--", freshclam],
@@ -1102,72 +1090,106 @@ fn installed_freshclam_defaults(freshclam: &str) -> Option<(String, Option<Strin
         .stdout
         .strip_suffix('\n')
         .unwrap_or(&resolved.stdout);
-    if resolved.code != Some(0) || !Path::new(executable).is_absolute() {
-        return None;
-    }
-    let clamconf = Path::new(executable).with_file_name("clamconf");
-    let report = run_limited_command(clamconf.to_str()?, &[], Duration::from_secs(3), 256 * 1024);
-    if report.code != Some(0) {
-        return None;
-    }
-    // clamconf can print proxy credentials. Keep the report out of diagnostics.
-    let mut lines = report.stdout.lines();
-    let config_dir = lines
-        .next()?
-        .strip_prefix("Checking configuration files in ")?;
-    let config_dir = Path::new(config_dir);
-    if !config_dir.is_absolute() {
-        return None;
-    }
-    let database_dir = lines
-        .skip_while(|line| *line != "Config file: freshclam.conf")
-        .skip(1)
-        .take_while(|line| !line.is_empty())
-        .find_map(|line| {
-            let path = line
-                .strip_prefix("DatabaseDirectory = \"")?
-                .strip_suffix('"')?;
-            Path::new(path).is_absolute().then(|| path.to_owned())
-        });
-    Some((
-        config_dir.join("freshclam.conf").to_str()?.to_owned(),
-        database_dir,
-    ))
+    (resolved.code == Some(0) && Path::new(executable).is_absolute()).then(|| executable.to_owned())
 }
 
-fn freshclam_update_args(
-    freshclam: String,
-    force: bool,
-    config_path: Option<&str>,
-) -> AppResult<Vec<String>> {
-    let (config, database_dir) = match config_path {
-        Some(config) => {
-            let database_dir = if force {
-                freshclam_database_dir(Some(config))
-            } else {
-                String::new()
-            };
-            (config.to_owned(), database_dir)
-        }
-        None => {
-            let (config, database_dir) = installed_freshclam_defaults(&freshclam)
-                .ok_or_else(|| "Cannot locate the FreshClam configuration file.".to_owned())?;
-            let database_dir = if force {
-                database_dir
-                    .ok_or_else(|| "Cannot locate the FreshClam database directory.".to_owned())?
-            } else {
-                String::new()
-            };
-            (config, database_dir)
-        }
+fn clamconf_config_path(clamconf: &str) -> Option<String> {
+    let report = run_limited_command(clamconf, &[], Duration::from_secs(3), 256 * 1024);
+    // Only use the heading. The report can contain proxy credentials,
+    // and an unreadable config appears as missing in its body.
+    let dir = Path::new(
+        report
+            .stdout
+            .lines()
+            .next()?
+            .strip_prefix("Checking configuration files in ")?,
+    );
+    if report.code != Some(0) || !dir.is_absolute() {
+        return None;
+    }
+    dir.join("freshclam.conf").to_str().map(str::to_owned)
+}
+
+fn clamconf_database_default(clamconf: &str) -> Option<String> {
+    // The generated example reports the compiled default without opening
+    // the installed config.
+    let example = run_limited_command(
+        clamconf,
+        &["--generate-config=freshclam.conf"],
+        Duration::from_secs(3),
+        256 * 1024,
+    );
+    if example.code != Some(0) {
+        return None;
+    }
+    example
+        .stdout
+        .lines()
+        .zip(example.stdout.lines().skip(1))
+        .find_map(|(default, setting)| {
+            setting.strip_prefix("#DatabaseDirectory ")?;
+            let path = default.strip_prefix("# Default: ")?;
+            Path::new(path).is_absolute().then(|| path.to_owned())
+        })
+}
+
+fn freshclam_update_args(freshclam: &str, force: bool, config_path: Option<&str>) -> Vec<String> {
+    freshclam_command_args(freshclam, if force { "1" } else { "0" }, config_path)
+}
+
+fn freshclam_command_args(freshclam: &str, mode: &str, config_path: Option<&str>) -> Vec<String> {
+    let resolved = resolved_freshclam(freshclam);
+    let executable = Path::new(resolved.as_deref().unwrap_or(freshclam));
+    let prefix = executable
+        .parent()
+        .filter(|bin| {
+            matches!(
+                bin.file_name().and_then(|name| name.to_str()),
+                Some("bin" | "sbin")
+            )
+        })
+        .and_then(Path::parent)
+        .and_then(Path::to_str)
+        .unwrap_or_default();
+    let clamconf = executable.with_file_name("clamconf");
+    let reported_config = if config_path.is_none() {
+        clamconf.to_str().and_then(clamconf_config_path)
+    } else {
+        None
     };
-    Ok(freshclam_command_args(freshclam, database_dir, &config))
+    let database_default = if mode != "0" {
+        clamconf
+            .to_str()
+            .and_then(clamconf_database_default)
+            .or_else(|| {
+                // Debian splits the companion into a separate package. Retain
+                // the system database default for distro FreshClam installs.
+                matches!(prefix, "/usr" | "/").then(|| freshclam_database_dir(None))
+            })
+    } else {
+        None
+    };
+
+    let prefix = prefix.to_owned();
+    let mut args = vec![
+        "-c".to_owned(),
+        force_update_script().to_owned(),
+        "clamui-freshclam".to_owned(),
+        mode.to_owned(),
+        freshclam.to_owned(),
+        config_path.unwrap_or_default().to_owned(),
+        reported_config.unwrap_or_default(),
+        prefix,
+        database_default.unwrap_or_default(),
+    ];
+    args.extend(FRESHCLAM_CONFIGS.map(str::to_owned));
+    args
 }
 
 fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> {
     let freshclam =
         host_binary("freshclam").ok_or_else(|| "freshclam executable not found".to_owned())?;
-    let mut args = freshclam_update_args(freshclam, force, config_path)?;
+    let mut args = freshclam_update_args(&freshclam, force, config_path);
     if let Some(pkexec) = host_binary("pkexec") {
         args.insert(0, "sh".to_owned());
         Ok(host_command(&pkexec, &args))
@@ -1567,7 +1589,7 @@ fn selected_config(ctx: &Context, requested: Option<&str>) -> Option<String> {
             .filter(|path| !path.is_empty())
             .map(str::to_owned)
     });
-    resolve_freshclam_conf_path(configured.as_deref())
+    configured_freshclam_conf_path(configured.as_deref()).map(str::to_owned)
 }
 
 fn complete_update(
@@ -1592,11 +1614,18 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
         "status" => {
             let config = selected_config(ctx, args.get("config_path").and_then(Value::as_str));
             let probe = check_tool("freshclam");
+            let database = match probe.path.as_deref() {
+                Some(freshclam) => freshclam_database_status(
+                    ctx,
+                    &freshclam_command_args(freshclam, "status", config.as_deref()),
+                ),
+                None => database_status(config.or_else(detect_freshclam_conf_path).as_deref()),
+            };
             let (status, pid) = freshclam_service();
             Ok(json!({
                 "freshclam":{"installed":probe.available,"version_or_error":probe.detail,"path":probe.path},
                 "service":{"status":status,"pid":pid},
-                "database":database_status(config.as_deref())
+                "database":database
             }))
         }
         "cancel" => {
@@ -1616,12 +1645,12 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 .unwrap_or(true);
             let config = selected_config(ctx, args.get("config_path").and_then(Value::as_str));
             if let Some(path) = config.as_deref() {
-                if !config_file_exists(path) {
+                if !Path::new(path).is_absolute() || path.contains('\0') {
                     return Err(crate::i18n::translate(
                         ctx,
                         "Selected freshclam config does not exist: {path}",
                     )
-                    .replace("{path}", path));
+                    .replace("{path}", &sanitize_line(path)));
                 }
             }
             let job = ctx.job(&id)?;
@@ -1635,9 +1664,12 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 );
                 return complete_update(ctx, &id, result, started.elapsed());
             }
-            let service_default = detect_freshclam_conf_path();
-            let custom_config = config.as_deref() != service_default.as_deref();
-            let mut result = if !force && prefer_service && !custom_config {
+            let use_service = !force
+                && prefer_service
+                && config
+                    .as_deref()
+                    .is_none_or(|path| detect_freshclam_conf_path().as_deref() == Some(path));
+            let mut result = if use_service {
                 let (service, pid) = freshclam_service();
                 if service == FreshclamServiceStatus::Running {
                     match pid
@@ -1675,6 +1707,38 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
         }
         _ => Err(format!("Unknown updater action: {action}")),
     }
+}
+
+fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
+    // Status exit codes from freshclam-update.sh.
+    const CONFIG_UNREADABLE: i32 = 2;
+    const DISTRO_CONFIG_UNREADABLE: i32 = 3;
+
+    let args = args.iter().map(String::as_str).collect::<Vec<_>>();
+    let output = run_limited_command("sh", &args, Duration::from_secs(5), 4096);
+    let code = if output.timed_out || output.truncated || output.invalid_utf8 {
+        None
+    } else {
+        output.code
+    };
+    let distro_fallback = code == Some(DISTRO_CONFIG_UNREADABLE);
+    let dir = output.stdout.strip_suffix('\n').unwrap_or(&output.stdout);
+    let default_dir = (distro_fallback && dir.is_empty()).then(|| freshclam_database_dir(None));
+    let dir = default_dir.as_deref().unwrap_or(dir);
+    if (code == Some(0) || distro_fallback) && Path::new(dir).is_absolute() && !dir.contains('\0') {
+        let mut database = database_status_in_dir(dir);
+        if !distro_fallback || database["available"] == true {
+            for field in ["detail", "path"] {
+                if let Some(text) = database[field].as_str() {
+                    database[field] = Value::String(sanitize_line(text));
+                }
+            }
+            return database;
+        }
+    }
+    let detail = (distro_fallback || code == Some(CONFIG_UNREADABLE))
+        .then(|| crate::i18n::translate(ctx, "Cannot read the FreshClam configuration file."));
+    json!({"available": false, "detail": detail, "path": Value::Null, "age_days": Value::Null, "updated_at": Value::Null})
 }
 
 #[cfg(test)]
@@ -2156,9 +2220,16 @@ mod tests {
             r#"#!/bin/sh
 set -eu
 prefix=${0%/bin/clamconf}
+if [ "${1:-}" = --generate-config=freshclam.conf ]; then
+  printf '# Default: %s/custom database\n#DatabaseDirectory /var/lib/clamav\n' "$prefix"
+  exit 0
+fi
 printf 'Checking configuration files in %s/custom etc\n\n' "$prefix"
-printf 'Config file: clamd.conf\nDatabaseDirectory = "/wrong"\n\n'
-printf 'Config file: freshclam.conf\nDatabaseDirectory = "%s/custom database"\n\n' "$prefix"
+if [ ! -r "$prefix/custom etc/freshclam.conf" ]; then
+  printf 'freshclam.conf not found\n'
+else
+  printf 'Config file: freshclam.conf\nDatabaseDirectory = "%s/custom database"\n\n' "$prefix"
+fi
 "#,
         )
         .unwrap();
@@ -2169,7 +2240,7 @@ printf 'Config file: freshclam.conf\nDatabaseDirectory = "%s/custom database"\n\
 set -eu
 config=${1#--config-file=}
 [ "$(stat -c '%a' "$config")" = 600 ]
-[ "$(cat "$config")" = "$(printf 'DatabaseMirror example.test\nLogSyslog no')" ]
+[ "$(sed '/^[[:blank:]]*datadir[[:blank:]]/d' "$config")" = "$(printf 'DatabaseMirror example.test\nLogSyslog no')" ]
 case "$2" in
   --verbose) printf 'manual update\n' ;;
   --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;;
@@ -2185,9 +2256,7 @@ esac
         symlink(freshclam, &entrypoint).unwrap();
 
         for force in [false, true] {
-            let args =
-                super::freshclam_update_args(entrypoint.to_str().unwrap().to_owned(), force, None)
-                    .unwrap();
+            let args = super::freshclam_update_args(entrypoint.to_str().unwrap(), force, None);
             let output = Command::new("sh").args(args).output().unwrap();
             assert!(output.status.success(), "{output:?}");
             if force {
@@ -2198,6 +2267,287 @@ esac
                 assert!(!database_dir.join("daily.cvd").exists());
             }
             assert_eq!(fs::read_to_string(&config).unwrap(), original);
+        }
+
+        // Model a root-only config and an authorization boundary without
+        // prompting for administrator credentials during the test.
+        let protected_database = root.path().join("protected database");
+        fs::create_dir(&protected_database).unwrap();
+        let protected_config = format!(
+            "{original}  datadir \"{}\" # preferred directory\ndatadir {}\n",
+            protected_database.display(),
+            database_dir.display()
+        );
+        fs::write(&config, &protected_config).unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+        let args = super::freshclam_update_args(entrypoint.to_str().unwrap(), true, None);
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o600)).unwrap();
+
+        fs::write(database_dir.join("daily.cvd"), b"leave the default alone").unwrap();
+        let output = Command::new("sh").args(args).output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        assert_eq!(
+            fs::read(protected_database.join("daily.cvd")).unwrap(),
+            b"staged"
+        );
+        assert_eq!(
+            fs::read(database_dir.join("daily.cvd")).unwrap(),
+            b"leave the default alone"
+        );
+        assert_eq!(fs::read_to_string(&config).unwrap(), protected_config);
+    }
+
+    #[test]
+    fn database_status_and_update_prefer_prefix_config_and_reject_ambiguity() {
+        use std::fs;
+        use std::os::unix::fs::{symlink, PermissionsExt};
+
+        let root = tempfile::tempdir().unwrap();
+        let installation = root.path().join("custom prefix");
+        let bin = installation.join("sbin");
+        let etc = installation.join("etc");
+        let config_dir = etc.join("clamav");
+        let database_dir = installation.join("database");
+        fs::create_dir_all(&bin).unwrap();
+        fs::create_dir_all(&config_dir).unwrap();
+        fs::create_dir(&database_dir).unwrap();
+        let config = config_dir.join("freshclam.conf");
+        fs::write(
+            &config,
+            format!(
+                "DatabaseMirror selected.example.test\nDatabaseDirectory {}\n",
+                database_dir.display()
+            ),
+        )
+        .unwrap();
+        let distro_dir = root.path().join("distro-database");
+        fs::create_dir(&distro_dir).unwrap();
+        let distro_db = distro_dir.join("daily.cvd");
+        fs::write(&distro_db, "distro database").unwrap();
+        let fallback = root.path().join("freshclam.conf");
+        fs::write(
+            &fallback,
+            format!(
+                "DatabaseMirror distro.example.test\nDatabaseDirectory {}\n",
+                distro_dir.display()
+            ),
+        )
+        .unwrap();
+        let freshclam = bin.join("freshclam");
+        fs::write(
+            &freshclam,
+            r#"#!/bin/sh
+set -eu
+grep -Fx 'DatabaseMirror selected.example.test' "${1#--config-file=}"
+case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
+"#,
+        )
+        .unwrap();
+        fs::set_permissions(&freshclam, fs::Permissions::from_mode(0o755)).unwrap();
+        let entrypoint = root.path().join("freshclam");
+        symlink(freshclam, &entrypoint).unwrap();
+
+        let ctx = context(root.path());
+        let args = |mode, requested| {
+            let selected = super::selected_config(&ctx, requested);
+            let mut args = super::freshclam_command_args(
+                entrypoint.to_str().unwrap(),
+                mode,
+                selected.as_deref(),
+            );
+            // Replace the system candidates to keep the test independent of the host.
+            args.truncate(args.len() - super::FRESHCLAM_CONFIGS.len());
+            args.push(fallback.to_str().unwrap().to_owned());
+            args
+        };
+        let update = |mode, requested| {
+            Command::new("sh")
+                .args(args(mode, requested))
+                .output()
+                .unwrap()
+        };
+        let status = |requested| super::freshclam_database_status(&ctx, &args("status", requested));
+        let output = update("0", None);
+        assert!(output.status.success(), "{output:?}");
+        let output = update("1", None);
+        assert!(output.status.success(), "{output:?}");
+        let updated_db = database_dir.join("daily.cvd");
+        assert_eq!(fs::read(&updated_db).unwrap(), b"staged");
+        assert_eq!(fs::read(&distro_db).unwrap(), b"distro database");
+        assert_eq!(status(None)["path"], updated_db.to_str().unwrap());
+
+        fs::copy(&fallback, etc.join("freshclam.conf")).unwrap();
+        let output = update("0", None);
+        assert!(!output.status.success(), "{output:?}");
+        assert_eq!(status(None)["available"], false);
+        assert_eq!(
+            status(fallback.to_str())["path"],
+            distro_db.to_str().unwrap()
+        );
+        assert_eq!(
+            String::from_utf8(output.stderr).unwrap().trim(),
+            "Multiple FreshClam configuration files were found. Select the FreshClam configuration file explicitly."
+        );
+
+        let output = update("0", config.to_str());
+        assert!(output.status.success(), "{output:?}");
+        fs::remove_file(&config).unwrap();
+        fs::remove_file(etc.join("freshclam.conf")).unwrap();
+        assert_eq!(status(None)["path"], distro_db.to_str().unwrap());
+    }
+
+    #[test]
+    fn database_status_checks_default_when_distribution_config_is_unreadable() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let config = root.path().join("freshclam.conf");
+        fs::write(&config, "DatabaseMirror example.test\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+        let database_dir = root.path().join("database");
+        fs::create_dir(&database_dir).unwrap();
+        let daily = database_dir.join("daily.cvd");
+        fs::write(&daily, "database").unwrap();
+
+        let args = [
+            "-c",
+            super::force_update_script(),
+            "clamui-freshclam",
+            "status",
+            "/bin/false",
+            "",
+            "",
+            "",
+            database_dir.to_str().unwrap(),
+            config.to_str().unwrap(),
+        ]
+        .map(str::to_owned);
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(status["available"], true, "{status}");
+        assert_eq!(status["path"], daily.to_str().unwrap());
+        fs::remove_file(daily).unwrap();
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(status["available"], false, "{status}");
+        assert_eq!(
+            status["detail"],
+            "Cannot read the FreshClam configuration file."
+        );
+    }
+
+    #[test]
+    fn database_status_checks_default_when_clamconf_reports_unreadable_distribution_config() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        let bin = root.path().join("usr/bin");
+        let config_dir = root.path().join("etc/clamav");
+        let database_dir = root.path().join("var/lib/clamav");
+        for dir in [&bin, &config_dir, &database_dir] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let config = config_dir.join("freshclam.conf");
+        fs::write(&config, "DatabaseMirror example.test\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+        let daily = database_dir.join("daily.cvd");
+        fs::write(&daily, "database").unwrap();
+
+        let freshclam = bin.join("freshclam");
+        fs::write(&freshclam, "#!/bin/sh\nexit 1\n").unwrap();
+        let clamconf = bin.join("clamconf");
+        fs::write(
+            &clamconf,
+            r#"#!/bin/sh
+root=${0%/usr/bin/clamconf}
+if [ "${1:-}" = --generate-config=freshclam.conf ]; then
+  printf '# Default: %s/var/lib/clamav\n#DatabaseDirectory /var/lib/clamav\n' "$root"
+else
+  printf 'Checking configuration files in %s/etc/clamav\n\nfreshclam.conf not found\n' "$root"
+fi
+"#,
+        )
+        .unwrap();
+        for executable in [&freshclam, &clamconf] {
+            fs::set_permissions(executable, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+
+        let mut args = super::freshclam_command_args(freshclam.to_str().unwrap(), "status", None);
+        // Replace the system candidates with an isolated distro config.
+        args.truncate(args.len() - super::FRESHCLAM_CONFIGS.len());
+        args.push(config.to_str().unwrap().to_owned());
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(status["available"], true, "{status}");
+        assert_eq!(status["path"], daily.to_str().unwrap());
+    }
+
+    #[test]
+    fn database_status_reports_unreadable_selected_config_even_when_listed_as_distro_candidate() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let prefix = root.path().join("usr/local");
+        let etc = prefix.join("etc");
+        fs::create_dir_all(&etc).unwrap();
+        let configured_database = root.path().join("custom-database");
+        let default_database = root.path().join("var/lib/clamav");
+        fs::create_dir(&configured_database).unwrap();
+        fs::create_dir_all(&default_database).unwrap();
+        fs::write(default_database.join("daily.cvd"), "default database").unwrap();
+        let config = etc.join("freshclam.conf");
+        fs::write(
+            &config,
+            format!("DatabaseDirectory {}\n", configured_database.display()),
+        )
+        .unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+
+        let config = config.to_str().unwrap();
+        for (source, explicit, reported) in [
+            ("prefix", "", ""),
+            ("explicit", config, ""),
+            ("clamconf", "", config),
+        ] {
+            // /usr/local/etc/freshclam.conf can be both a match from the
+            // installation and an entry in the distro candidate list.
+            let args = [
+                "-c",
+                super::force_update_script(),
+                "clamui-freshclam",
+                "status",
+                "/bin/false",
+                explicit,
+                reported,
+                prefix.to_str().unwrap(),
+                default_database.to_str().unwrap(),
+                config,
+            ]
+            .map(str::to_owned);
+            let status = super::freshclam_database_status(&ctx, &args);
+            assert_eq!(status["available"], false, "{source}: {status}");
+            assert_eq!(
+                status["detail"], "Cannot read the FreshClam configuration file.",
+                "{source}: {status}"
+            );
+            assert!(status["path"].is_null(), "{source}: {status}");
         }
     }
 
@@ -2222,12 +2572,16 @@ esac
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&freshclam, std::fs::Permissions::from_mode(0o755)).unwrap();
         let config = root.path().join("freshclam.conf");
-        std::fs::write(&config, "# Test configuration\n").unwrap();
+        std::fs::write(
+            &config,
+            format!("DatabaseDirectory {}\n", root.path().display()),
+        )
+        .unwrap();
         let mut command = Command::new("sh");
-        command.args(super::freshclam_command_args(
-            freshclam.to_string_lossy().into_owned(),
-            root.path().to_string_lossy().into_owned(),
-            config.to_str().unwrap(),
+        command.args(super::freshclam_update_args(
+            freshclam.to_str().unwrap(),
+            true,
+            config.to_str(),
         ));
         let result = run_update_command(
             &context(root.path()),

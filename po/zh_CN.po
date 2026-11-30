@@ -2002,6 +2002,10 @@ msgstr ""
 "无法触发 freshclam 服务更新。请尝试重启服务：sudo systemctl restart clamav-"
 "freshclam ({error})"
 
+#: crates/clamui-core/src/updater.rs:1740
+msgid "Cannot read the FreshClam configuration file."
+msgstr "无法读取 FreshClam 配置文件。"
+
 #: crates/clamui-core/src/virustotal.rs:820
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "文件过大（{size} MB），上限为 {max} MB"
