@@ -398,85 +398,77 @@ fn scanner_status_aggregates_configured_database_directories_without_host_assump
 }
 
 #[test]
-fn standalone_scan_rejects_unreadable_main_even_with_a_readable_daily_database() {
+fn standalone_scan_accepts_success_with_an_unreadable_daily_database_and_no_alternate() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
     let mut environment = install_daemon_fixture(&temp);
-    install_clamscan_progress_fixture(&temp);
 
     let database = temp.path().join("host virus databases");
     fs::create_dir(&database).expect("database directory");
-    let main = database.join("main.cvd");
-    fs::write(&main, b"main").expect("main database");
-    fs::write(database.join("daily.cld"), b"daily").expect("daily database");
-    fs::set_permissions(&main, fs::Permissions::from_mode(0o000)).expect("restrict main database");
-    // A root test runner can still open the file despite its mode bits.
-    if fs::File::open(&main).is_ok() {
-        return;
-    }
+    fs::write(database.join("main.cvd"), b"main").expect("main database");
+    let daily = database.join("daily.cld");
+    fs::write(&daily, b"daily").expect("daily database");
+    fs::set_permissions(&daily, fs::Permissions::from_mode(0o000))
+        .expect("restrict daily database");
+    environment.set("CLAMUI_FIXTURE_DATABASE", database);
 
+    // Keep clamconf available to catch a reintroduced database preflight.
     let clamconf = temp.path().join("bin/clamconf");
     fs::write(
         &clamconf,
         r#"#!/bin/sh
-[ "$1" = --non-default ] && [ "$2" = --config-dir=/dev/null ] || exit 1
+touch "$CLAMUI_FIXTURE_CLAMCONF_CALLED"
 printf 'Database information\n--------------------\nDatabase directory: %s\n' "$CLAMUI_FIXTURE_DATABASE"
 "#,
     )
     .expect("clamconf fixture");
     fs::set_permissions(&clamconf, fs::Permissions::from_mode(0o700)).expect("clamconf mode");
-    environment.set("CLAMUI_FIXTURE_DATABASE", database.as_os_str());
+    let clamconf_called = temp.path().join("clamconf-called");
+    environment.set("CLAMUI_FIXTURE_CLAMCONF_CALLED", clamconf_called.clone());
 
+    // ClamAV 1.4 and 1.5 skip an unreadable daily.cld in a database directory.
+    install_clamscan_progress_fixture(&temp);
     let target = temp.path().join("scan");
     fs::create_dir(&target).expect("scan directory");
     fs::write(target.join("clean.txt"), b"clean").expect("clean target file");
-    // If clamscan runs, its fixture creates a second file in the scan target.
-    environment.set("CLAMUI_FIXTURE_GROW_TARGET", target.clone());
-    context
-        .update_settings(json!({"language": "de"}))
-        .expect("German settings");
-    let request = json!({"paths": [target], "backend_override": "clamscan"});
-    let result = scanner::dispatch(&context, "scan", request.clone()).expect("blocked scan");
-    assert_eq!(result["status"], "error");
-    assert_eq!(result["scanned_files"], 0);
-    let message = result["error_message"]
-        .as_str()
-        .expect("preflight diagnosis");
-    assert!(message.starts_with("ClamAV konnte die Virendatenbank nicht lesen."));
-    assert!(message.contains("clamav"));
-    assert!(!target.join("extra.txt").exists());
-
-    let daemon_request = json!({"paths": [target], "backend_override": "daemon"});
-    let daemon = scanner::dispatch(&context, "scan", daemon_request).expect("daemon scan");
-    assert_eq!(daemon["status"], "clean");
-    assert_eq!(daemon["scanned_files"], 1);
-
-    fs::set_permissions(&main, fs::Permissions::from_mode(0o600)).expect("allow reading main");
-    fs::write(database.join("daily.cvd"), b"old daily").expect("alternate daily database");
-    fs::set_permissions(
-        database.join("daily.cvd"),
-        fs::Permissions::from_mode(0o000),
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"paths": [target], "backend_override": "clamscan"}),
     )
-    .expect("restrict alternate daily database");
-    let result = scanner::dispatch(&context, "scan", request).expect("successful standalone scan");
+    .expect("standalone scan");
     assert_eq!(result["status"], "clean");
-    assert_eq!(result["scanned_files"], 2);
-    assert!(target.join("extra.txt").exists());
+    assert_eq!(result["scanned_files"], 1);
+    assert!(!clamconf_called.exists());
 }
 
 #[test]
 fn standalone_database_open_failure_takes_precedence_over_an_empty_summary() {
     let summary = "----------- SCAN SUMMARY -----------\nKnown viruses: 0\nScanned directories: 0\nScanned files: 0\nInfected files: 0\n";
-    let diagnostics = "LibClamAV Error: cli_load(): Can't open file /var/lib/clamav/main.cvd\nLibClamAV Error: cli_loaddbdir: error loading database /var/lib/clamav/main.cvd\nLibClamAV Error: cli_loaddbdir: No supported database files found in /var/lib/clamav\nERROR: Can't open file or directory\n";
-    let result = clamui_core::scan_parser::interpret_clamscan("/scan", summary, diagnostics, 2, 0);
-    assert_eq!(result.status, scanner::ScanStatus::Error);
-    assert_eq!(result.scanned_files, 0);
-    assert!(result.skipped_files.is_empty());
-    assert_eq!(result.stderr, diagnostics);
-    assert!(result
-        .error_message
-        .as_deref()
-        .is_some_and(|message| message.starts_with("ClamAV could not read its virus database.")));
+    for diagnostic in [
+        "cli_load(): Can't open file /var/lib/clamav/main.cvd",
+        "cli_loaddbdir: Can't open directory /var/lib/clamav",
+        "cli_loaddbdir: No supported database files found in /var/lib/clamav",
+        "cl_load: No such file or directory: /var/lib/clamav",
+        "cl_load: Access denied for path: /var/lib/clamav",
+        "cl_load: Access denied for path: /var/lib/Invalid offset arguments/daily.cld",
+        "cl_load(): No such file or directory: /var/lib/clamav",
+        "cl_load(): Access denied for path: /var/lib/clamav",
+    ] {
+        let stderr = format!("LibClamAV Error: {diagnostic}\n");
+        let result = clamui_core::scan_parser::interpret_clamscan("/scan", summary, &stderr, 2, 0);
+        assert_eq!(result.status, scanner::ScanStatus::Error);
+        assert_eq!(result.scanned_files, 0);
+        assert!(result.skipped_files.is_empty());
+        assert_eq!(result.stderr, stderr);
+        assert!(
+            result.error_message.as_deref().is_some_and(
+                |message| message.starts_with("ClamAV could not read its virus database.")
+            ),
+            "{diagnostic}: {:?}",
+            result.error_message
+        );
+    }
 }
 
 #[test]

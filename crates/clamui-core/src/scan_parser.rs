@@ -169,6 +169,10 @@ impl StreamEvidence {
                 }
             }
         }
+        if is_database_read_error(line) {
+            self.warnings.hard_errors.push((line.to_owned(), displayed));
+            return;
+        }
         if let Some(path) = skipped_path(&decoded) {
             let path = wire_path(raw, &decoded, path);
             if !self.warnings.skipped_files.contains(&path) {
@@ -419,6 +423,23 @@ fn genuine_error(line: &str) -> bool {
     line.ends_with(" ERROR") || line.starts_with("ERROR:") || line.starts_with("LibClamAV Error:")
 }
 
+fn is_database_read_error(line: &str) -> bool {
+    let Some(diagnostic) = line.strip_prefix("LibClamAV Error: ") else {
+        return false;
+    };
+    if let Some(reason) = diagnostic
+        .strip_prefix("cl_load: ")
+        .or_else(|| diagnostic.strip_prefix("cl_load(): "))
+    {
+        // ClamAV 1.4 uses cl_load(), while 1.5 uses cl_load.
+        return reason.starts_with("No such file or directory: ")
+            || reason.starts_with("Access denied for path: ");
+    }
+    diagnostic.starts_with("cli_load(): Can't open file ")
+        || diagnostic.starts_with("cli_loaddbdir: Can't open directory ")
+        || diagnostic.starts_with("cli_loaddbdir: No supported database files found in ")
+}
+
 fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
     let ScanEvidence {
         backend,
@@ -471,13 +492,10 @@ fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
         warning_message = Some("Threats were detected, but details are unavailable.".into());
     } else if exit_code == 2 {
         let database_read_failed = backend == BackendEvidence::Clamscan
-            && evidence.hard_errors.iter().any(|(line, _)| {
-                line.starts_with("LibClamAV Error: cli_load(): Can't open file ")
-                    || line.starts_with("LibClamAV Error: cli_loaddbdir: Can't open directory ")
-                    || line.starts_with(
-                        "LibClamAV Error: cli_loaddbdir: No supported database files found in ",
-                    )
-            });
+            && evidence
+                .hard_errors
+                .iter()
+                .any(|(line, _)| is_database_read_error(line));
         let positive = !evidence.skipped_files.is_empty()
             || !evidence.nonfatal_warnings.is_empty()
             || total_errors > 0;
