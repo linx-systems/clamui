@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 17:36+0100\n"
+"POT-Creation-Date: 2026-11-30 18:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -134,7 +134,7 @@ msgstr[1] ""
 msgid "Review open ports and close unnecessary services"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:220
+#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:305
 msgid "Some network socket rows could not be read."
 msgstr ""
 
@@ -394,266 +394,266 @@ msgstr[1] ""
 msgid "Investigate the detected threats immediately"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:88
+#: crates/clamui-core/src/audit/firewall.rs:89
 msgid "Firewall manager overlap"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:89
+#: crates/clamui-core/src/audit/firewall.rs:90
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:207
+#: crates/clamui-core/src/audit/firewall.rs:116
 msgid "UFW was not found at a trusted system path."
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:210
-#: crates/clamui-core/src/audit/firewall.rs:244
+#: crates/clamui-core/src/audit/firewall.rs:119
+#: crates/clamui-core/src/audit/firewall.rs:153
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:232
+#: crates/clamui-core/src/audit/firewall.rs:141
 msgid "The UFW status check timed out."
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:235
-#: crates/clamui-core/src/audit/firewall.rs:265
+#: crates/clamui-core/src/audit/firewall.rs:144
+#: crates/clamui-core/src/audit/firewall.rs:174
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:253
+#: crates/clamui-core/src/audit/firewall.rs:162
 msgid "The UFW status check failed."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:382
+#: crates/clamui-core/src/audit/firewall.rs:291
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:389
+#: crates/clamui-core/src/audit/firewall.rs:298
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:396
+#: crates/clamui-core/src/audit/firewall.rs:305
 msgid "UFW is active; the default incoming policy is deny."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:400
+#: crates/clamui-core/src/audit/firewall.rs:309
 msgid "UFW is active; the default incoming policy is reject."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:404
+#: crates/clamui-core/src/audit/firewall.rs:313
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:411
+#: crates/clamui-core/src/audit/firewall.rs:320
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:415
+#: crates/clamui-core/src/audit/firewall.rs:324
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:419
+#: crates/clamui-core/src/audit/firewall.rs:328
 msgid "UFW reports inactive."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:420
+#: crates/clamui-core/src/audit/firewall.rs:329
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:424
+#: crates/clamui-core/src/audit/firewall.rs:333
 msgid "UFW status could not be inspected safely."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:436
+#: crates/clamui-core/src/audit/firewall.rs:345
 msgid "UFW Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:441
+#: crates/clamui-core/src/audit/firewall.rs:350
 msgid "Check UFW with administrator access"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:443
+#: crates/clamui-core/src/audit/firewall.rs:352
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:481
+#: crates/clamui-core/src/audit/firewall.rs:390
 msgid "Firewalld"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:483
+#: crates/clamui-core/src/audit/firewall.rs:392
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:487
+#: crates/clamui-core/src/audit/firewall.rs:396
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:491
+#: crates/clamui-core/src/audit/firewall.rs:400
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:506
+#: crates/clamui-core/src/audit/firewall.rs:415
 msgid "firewall-cmd"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:512
+#: crates/clamui-core/src/audit/firewall.rs:421
 msgid "firewall-cmd is installed; it was not executed."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:519
+#: crates/clamui-core/src/audit/firewall.rs:428
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:657
+#: crates/clamui-core/src/audit/firewall.rs:566
 msgid "nftables (native rules)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:659
+#: crates/clamui-core/src/audit/firewall.rs:568
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:663
+#: crates/clamui-core/src/audit/firewall.rs:572
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:667
+#: crates/clamui-core/src/audit/firewall.rs:576
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:727
+#: crates/clamui-core/src/audit/firewall.rs:636
 msgid "iptables (IPv4)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:729
+#: crates/clamui-core/src/audit/firewall.rs:638
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:733
+#: crates/clamui-core/src/audit/firewall.rs:642
 msgid "iptables has a permissive INPUT default policy"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:734
+#: crates/clamui-core/src/audit/firewall.rs:643
 msgid "iptables INPUT policy could not be verified"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:740
+#: crates/clamui-core/src/audit/firewall.rs:649
 msgid "iptables (IPv6)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:742
+#: crates/clamui-core/src/audit/firewall.rs:651
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:746
+#: crates/clamui-core/src/audit/firewall.rs:655
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:747
+#: crates/clamui-core/src/audit/firewall.rs:656
 msgid "ip6tables INPUT policy could not be verified"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:791
+#: crates/clamui-core/src/audit/firewall.rs:700
 msgid "Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:794
+#: crates/clamui-core/src/audit/firewall.rs:703
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:799
+#: crates/clamui-core/src/audit/firewall.rs:708
 msgid "Firewalld is active and managing the firewall."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:804
+#: crates/clamui-core/src/audit/firewall.rs:713
 msgid "No active firewall manager was detected."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:808
+#: crates/clamui-core/src/audit/firewall.rs:717
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:811
+#: crates/clamui-core/src/audit/firewall.rs:720
 msgid "The active firewall manager could not be verified."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:827
+#: crates/clamui-core/src/audit/firewall.rs:736
 msgid "Gufw"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:833
+#: crates/clamui-core/src/audit/firewall.rs:742
 msgid "Gufw is available."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:836
+#: crates/clamui-core/src/audit/firewall.rs:745
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:844
+#: crates/clamui-core/src/audit/firewall.rs:753
 msgid "Open Gufw"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:850
+#: crates/clamui-core/src/audit/firewall.rs:759
 msgid "Firewall Config"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:856
+#: crates/clamui-core/src/audit/firewall.rs:765
 msgid "Firewall Config is available."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:859
+#: crates/clamui-core/src/audit/firewall.rs:768
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:867
+#: crates/clamui-core/src/audit/firewall.rs:776
 msgid "Open Firewall Config"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:905
+#: crates/clamui-core/src/audit/firewall.rs:814
 msgid "Plasma Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:911
+#: crates/clamui-core/src/audit/firewall.rs:820
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:921
+#: crates/clamui-core/src/audit/firewall.rs:830
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr ""
 
@@ -1460,38 +1460,54 @@ msgid_plural "Threats found: {count}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/network.rs:96
+#: crates/clamui-core/src/network.rs:115
 msgid "Network action is not supported."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:100
+#: crates/clamui-core/src/network.rs:119
 msgid "Network snapshot accepts no arguments."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:216
+#. Translators: Keep the executable name pkexec unchanged.
+#: crates/clamui-core/src/network.rs:141
+msgid "Administrator access requires pkexec at a trusted system path."
+msgstr ""
+
+#. Translators: Keep the executable name ss unchanged.
+#: crates/clamui-core/src/network.rs:151
+msgid "Administrator access requires ss at a trusted system path."
+msgstr ""
+
+#: crates/clamui-core/src/network.rs:173 crates/clamui-core/src/network.rs:880
+msgid ""
+"Administrator authorization for the network socket listing was denied or "
+"unavailable."
+msgstr ""
+
+#: crates/clamui-core/src/network.rs:301
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
 "rows."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:221
+#: crates/clamui-core/src/network.rs:306
 msgid "Network socket list was limited to 4096 rows."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:228
+#: crates/clamui-core/src/network.rs:313
 msgid "Network socket listing timed out. Try again."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:232
+#: crates/clamui-core/src/network.rs:317
 msgid "Network socket listing could not be completed safely. Try again."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:239
+#: crates/clamui-core/src/network.rs:324
 msgid ""
 "Network socket listing returned invalid text and could not be read safely."
 msgstr ""
 
-#: crates/clamui-core/src/network.rs:246
+#: crates/clamui-core/src/network.rs:331
 msgid ""
 "Network socket listing is unavailable. Check that the system socket tool is "
 "installed and try again."

@@ -2,10 +2,11 @@ use super::{
     tr, AuditCategory, AuditCheck, AuditSection, AuditStatus, Context, URL_FIREWALLD, URL_NFTABLES,
     URL_UFW,
 };
-use crate::host_probe::{run_limited_command, LimitedCommandOutput};
+use crate::host_probe::{
+    run_limited_command, trusted_host_executable, LimitedCommandOutput, PKEXEC_PATH,
+};
 use serde_json::Value;
-use std::collections::{BTreeMap, VecDeque};
-use std::path::{Path, PathBuf};
+use std::collections::BTreeMap;
 use std::time::Duration;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -109,104 +110,12 @@ fn trusted_ufw_path() -> Option<&'static str> {
         .find(|path| trusted_host_executable(path))
 }
 
-fn trusted_host_executable(path: &str) -> bool {
-    trusted_path_with(
-        path,
-        |path| {
-            let path = path.to_str()?;
-            let output = probe("/usr/bin/stat", &["--format=%u:%f", "--", path]);
-            if !usable(&output) {
-                return None;
-            }
-            let (uid, mode) = output.stdout.trim().split_once(':')?;
-            Some((
-                uid.parse::<u32>().ok()?,
-                u32::from_str_radix(mode, 16).ok()?,
-            ))
-        },
-        |path| {
-            let path = path.to_str()?;
-            let output = probe("/usr/bin/readlink", &["--", path]);
-            if !usable(&output) {
-                return None;
-            }
-            Some(output.stdout.strip_suffix('\n')?.to_owned())
-        },
-    )
-}
-
-fn trusted_path_with(
-    path: &str,
-    metadata: impl Fn(&Path) -> Option<(u32, u32)>,
-    read_link: impl Fn(&Path) -> Option<String>,
-) -> bool {
-    fn components(path: &str) -> Option<VecDeque<String>> {
-        Path::new(path)
-            .components()
-            .map(|part| part.as_os_str().to_str().map(str::to_owned))
-            .collect()
-    }
-    let Some(mut pending) = components(path) else {
-        return false;
-    };
-    let Some((0, root_mode)) = metadata(Path::new("/")) else {
-        return false;
-    };
-    if root_mode & 0o170000 != 0o040000 || root_mode & 0o022 != 0 {
-        return false;
-    }
-    let mut current = PathBuf::from("/");
-    // Bound both symlink cycles and hostile host path lengths.
-    for _ in 0..40 {
-        let Some(part) = pending.pop_front() else {
-            return false;
-        };
-        match part.as_str() {
-            "/" => {
-                current = PathBuf::from("/");
-                continue;
-            }
-            "." => continue,
-            ".." => {
-                current.pop();
-                continue;
-            }
-            _ => current.push(part),
-        }
-        let Some((0, mode)) = metadata(&current) else {
-            return false;
-        };
-        match mode & 0o170000 {
-            0o120000 => {
-                let Some(target) = read_link(&current) else {
-                    return false;
-                };
-                let Some(mut target_parts) = components(&target) else {
-                    return false;
-                };
-                if target_parts.is_empty() {
-                    return false;
-                }
-                current.pop();
-                target_parts.append(&mut pending);
-                pending = target_parts;
-            }
-            0o040000 if !pending.is_empty() && mode & 0o022 == 0 => {}
-            0o100000 if pending.is_empty() && mode & 0o022 == 0 && mode & 0o100 != 0 => {
-                return true;
-            }
-            _ => return false,
-        }
-    }
-    false
-}
-
 pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
     let Some(path) = trusted_ufw_path() else {
         // Translators: UFW is the name of the firewall application.
         return Err(tr(ctx, "UFW was not found at a trusted system path."));
     };
-    if !trusted_host_executable("/usr/bin/pkexec") {
+    if !trusted_host_executable(PKEXEC_PATH) {
         return Err(tr(
             ctx,
             // Translators: UFW is the name of the firewall application.
@@ -214,7 +123,7 @@ pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
         ));
     }
     let output = run_limited_command(
-        "/usr/bin/pkexec",
+        PKEXEC_PATH,
         &["--disable-internal-agent", path, "status", "verbose"],
         AUTH_TIMEOUT,
         PROBE_OUTPUT_LIMIT,
@@ -990,43 +899,6 @@ mod tests {
         );
         add_nftables(ctx, &mut section, assessment);
         section.checks.pop().expect("nftables row").status
-    }
-
-    #[test]
-    fn trusted_ufw_path_rejects_unsafe_owners_modes_and_symlink_resolution() {
-        let mut entries = BTreeMap::from([
-            ("/", (0, 0o040755)),
-            ("/usr", (0, 0o040755)),
-            ("/usr/sbin", (0, 0o040755)),
-            ("/usr/sbin/ufw", (0, 0o120777)),
-            ("/usr/lib", (0, 0o040755)),
-            ("/usr/lib/ufw", (0, 0o100755)),
-            ("/tmp", (0, 0o041777)),
-        ]);
-        let trusted = |entries: &BTreeMap<&str, (u32, u32)>, target: &str| {
-            trusted_path_with(
-                "/usr/sbin/ufw",
-                |path| entries.get(path.to_str()?).copied(),
-                |_| Some(target.to_owned()),
-            )
-        };
-        assert!(trusted(&entries, "../lib/ufw"));
-        assert!(!trusted(&entries, "/tmp/ufw"));
-        assert!(!trusted(&entries, "/usr/sbin/ufw"));
-        entries.insert("/usr/lib/ufw", (1000, 0o100755));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100775));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100757));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100644));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib/ufw", (0, 0o100755));
-        entries.insert("/usr/lib", (0, 0o040775));
-        assert!(!trusted(&entries, "../lib/ufw"));
-        entries.insert("/usr/lib", (0, 0o040755));
-        entries.insert("/usr/sbin/ufw", (1000, 0o120777));
-        assert!(!trusted(&entries, "../lib/ufw"));
     }
 
     #[test]

@@ -1583,6 +1583,28 @@ msgstr "Netzwerkaktion wird nicht unterstützt."
 msgid "Network snapshot accepts no arguments."
 msgstr "Netzwerk-Snapshot akzeptiert keine Argumente."
 
+#. Translators: Keep the executable name pkexec unchanged.
+#: crates/clamui-core/src/network.rs:141
+msgid "Administrator access requires pkexec at a trusted system path."
+msgstr ""
+"Für den Administratorzugriff muss pkexec an einem vertrauenswürdigen "
+"Systempfad liegen."
+
+#. Translators: Keep the executable name ss unchanged.
+#: crates/clamui-core/src/network.rs:151
+msgid "Administrator access requires ss at a trusted system path."
+msgstr ""
+"Für den Administratorzugriff muss ss an einem vertrauenswürdigen "
+"Systempfad liegen."
+
+#: crates/clamui-core/src/network.rs:173
+msgid ""
+"Administrator authorization for the network socket listing was denied or "
+"unavailable."
+msgstr ""
+"Die Administratorautorisierung für die Liste der Netzwerk-Sockets wurde "
+"verweigert oder ist nicht verfügbar."
+
 #: crates/clamui-core/src/network.rs:216
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
