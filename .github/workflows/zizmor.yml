@@ -43,7 +43,7 @@ jobs:
 
       # Findings are printed and annotated in the job; no SARIF upload, so the
       # job needs no security-events permission. Exceptions live inline in the
-      # workflows and in .github/zizmor.yml.
+      # workflows.
       - name: Audit workflows with zizmor
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
