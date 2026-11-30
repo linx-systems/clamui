@@ -30,7 +30,29 @@ pub(crate) fn run_limited_command(
         .iter()
         .map(|value| (*value).to_owned())
         .collect::<Vec<_>>();
-    let mut command: Command = watched_host_command(program, &arguments);
+    run_limited(
+        watched_host_command(program, &arguments),
+        timeout,
+        output_limit,
+    )
+}
+
+/// Collect stdout only when the command exits successfully with complete UTF-8
+/// output. Both streams are drained and bounded for the duration of the call.
+pub fn capture_bounded_stdout(
+    command: Command,
+    timeout: Duration,
+    output_limit: usize,
+) -> Option<String> {
+    let output = run_limited(command, timeout, output_limit);
+    (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
+}
+
+fn run_limited(
+    mut command: Command,
+    timeout: Duration,
+    output_limit: usize,
+) -> LimitedCommandOutput {
     command
         .process_group(0)
         .stdin(Stdio::null())

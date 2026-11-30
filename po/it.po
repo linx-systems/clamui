@@ -2116,6 +2116,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "Aggiornamento del database completato — {count} database aggiornato"
 msgstr[1] "Aggiornamento del database completato — {count} database aggiornati"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Aggiornamento del database completato con avvisi sul limite di richieste"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4044,6 +4048,10 @@ msgstr "Già aggiornato: {databases}"
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Limite di frequenza: {database}{cooldown}"
 
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Limite di richieste attivo fino a {cooldown}"
+
 #: desktop/src/pages/Database.tsx:89
 msgid "until"
 msgstr "fino a"
@@ -5625,11 +5633,11 @@ msgstr "Avvia in background e mostra solo l'icona nel vassoio."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Il vassoio di sistema non è disponibile. Le impostazioni del comportamento "
-"della finestra richiedono un vassoio di sistema attivo."
+"Il vassoio di sistema non è disponibile. Le opzioni per la chiusura della "
+"finestra e l'avvio nel vassoio richiedono un vassoio di sistema attivo."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6351,6 +6359,26 @@ msgstr ""
 msgid "Scan of the user's home directory and personal files"
 msgstr "Scansione della directory home dell'utente e dei file personali"
 
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "Minimizza"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "Massimizza"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Usa la barra del titolo di sistema"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Mostra la barra del titolo e i pulsanti della finestra del desktop invece dei pulsanti nell’intestazione di ClamUI."
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "Riavvia ClamUI per applicare la modifica alla barra del titolo"
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "
@@ -6439,3 +6467,33 @@ msgstr "È in corso un aggiornamento delle definizioni antivirus. Riavvia ClamUI
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "È in corso l'installazione dell'helper con privilegi. Riavvia ClamUI al termine dell'installazione."
+
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI sta ancora lavorando. Riprova a riavviarlo tra un momento."
+
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "La nuova finestra di ClamUI non ha segnalato il proprio avvio, quindi questa finestra resta aperta. Riprova, oppure chiudi e riapri ClamUI."
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI non è riuscito a stabilire da quale installazione Flatpak viene eseguito, quindi non è stato riavviato. Chiudi e riapri ClamUI per applicare la modifica."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam non ha potuto aggiornare un database di firme personalizzato da {origin}. Le altre fonti personalizzate sono state ignorate."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Controlla la fonte nelle impostazioni del database. Se non è più disponibile in modo permanente, puoi rimuoverla e salvare le modifiche."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Controlla la fonte nelle impostazioni del database e riprova ad aggiornare."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Apri le impostazioni del database"

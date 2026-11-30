@@ -10,6 +10,10 @@ pub struct StartupState {
     pub active_jobs: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub accent: Option<String>,
+    /// Whether the window currently uses the desktop's native title bar.
+    pub system_titlebar: bool,
+    /// What `system_titlebar` resolves to when the user has not chosen.
+    pub system_titlebar_default: bool,
 }
 
 #[derive(Debug, Deserialize, Default)]

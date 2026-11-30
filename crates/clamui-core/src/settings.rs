@@ -17,6 +17,7 @@ const SETTINGS_LOCK_FILE: &str = ".settings.lock";
 const RETIRED_TRAY_KEY: &str = "minimize_to_tray";
 const SECRET_SETTING_KEYS: &[&str] = &["virustotal_api_key", "portmaster_api_token"];
 const DEFAULT_UPDATE_INACTIVITY_TIMEOUT_MINUTES: u64 = 10;
+const SYSTEM_TITLEBAR_KEY: &str = "system_titlebar";
 const UPDATE_INACTIVITY_TIMEOUT_KEY: &str = "update_inactivity_timeout_minutes";
 
 pub(crate) fn update_inactivity_timeout_minutes(settings: &Value) -> u64 {
@@ -89,6 +90,7 @@ pub fn default_settings() -> Value {
         "notifications_enabled": true,
         "start_minimized": false,
         "close_behavior": null,
+        "system_titlebar": null,
         "quarantine_directory": "",
         "scheduled_scans_enabled": false,
         "schedule_frequency": "weekly",
@@ -247,6 +249,14 @@ fn normalize_settings(settings: &mut Value) {
         return;
     };
     object.remove(RETIRED_TRAY_KEY);
+    // `system_titlebar` is a tri-state: `null` follows the desktop default,
+    // a boolean is the user's explicit choice. Anything else is reset.
+    if object
+        .get(SYSTEM_TITLEBAR_KEY)
+        .is_some_and(|value| !value.is_null() && !value.is_boolean())
+    {
+        object.insert(SYSTEM_TITLEBAR_KEY.to_owned(), Value::Null);
+    }
     let exclusions = normalize_exclusion_patterns(object.get("exclusion_patterns"));
     object.insert("exclusion_patterns".to_owned(), exclusions);
     object.insert(
@@ -355,6 +365,28 @@ mod tests {
             assert_eq!(settings["update_inactivity_timeout_minutes"], minutes);
             assert_eq!(settings["future_setting"], json!({"retained": true}));
         }
+    }
+
+    #[test]
+    fn system_titlebar_keeps_explicit_choice_and_resets_invalid_values() {
+        let temp = TempDir::new().expect("temporary directory");
+        let context = Context::with_paths(paths(&temp)).expect("context");
+        for choice in [json!(true), json!(false), Value::Null] {
+            context
+                .update_settings(json!({ (SYSTEM_TITLEBAR_KEY): choice.clone() }))
+                .expect("settings saved");
+            assert_eq!(
+                context.settings().expect("read")[SYSTEM_TITLEBAR_KEY],
+                choice
+            );
+        }
+        context
+            .update_settings(json!({ (SYSTEM_TITLEBAR_KEY): "yes" }))
+            .expect("settings saved");
+        assert_eq!(
+            context.settings().expect("read")[SYSTEM_TITLEBAR_KEY],
+            Value::Null
+        );
     }
 
     #[test]

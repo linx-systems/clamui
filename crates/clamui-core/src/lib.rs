@@ -27,6 +27,7 @@ pub mod updater;
 pub mod virustotal;
 
 pub use common::{Context, Event, Job, Paths};
+pub use host_probe::capture_bounded_stdout;
 use serde_json::Value;
 
 /// Routes only documented ClamUI operations. It intentionally exposes no generic

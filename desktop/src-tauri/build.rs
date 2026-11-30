@@ -12,6 +12,7 @@ fn main() {
             "startup_state",
             "frontend_ready",
             "frontend_report",
+            "show_window_menu",
         ]),
     ))
     .expect("failed to generate Tauri command bindings");

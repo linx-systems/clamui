@@ -38,13 +38,14 @@
 
 * { box-sizing: border-box; }
 
+/* No minimum width here: the native window minimum keeps 360 CSS pixels
+   where the screen allows it, and on smaller screens a fixed minimum would
+   push the window controls out of the viewport. */
 html,
 body,
 #root {
   width: 100%;
-  min-width: 360px;
   height: 100%;
-  min-height: 480px;
   margin: 0;
 }
 
@@ -305,8 +306,51 @@ small,
   min-width: 0;
   min-height: var(--header-height);
   padding: 10px 22px;
-  border-bottom: 1px solid var(--border);
-  background: var(--sidebar-bg);
+  /* The headerbar shares the content surface; the divider only appears once
+     the page scrolls underneath it. */
+  border-bottom: 1px solid transparent;
+  background: var(--bg);
+  transition: border-color 120ms ease;
+}
+
+.content-scrolled > .headerbar { border-bottom-color: var(--border); }
+
+.client-decorations > .headerbar {
+  padding-inline-end: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.window-controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: 6px;
+  padding-inline-start: 10px;
+}
+
+.window-control {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 24px;
+  min-height: 24px;
+  block-size: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--hover-bg);
+  color: var(--fg);
+  cursor: default;
+}
+
+.window-control .ui-icon { inline-size: 14px; block-size: 14px; }
+.window-control:hover { background: var(--selected-bg); }
+.window-control:active { background: var(--border); }
+.window-control-close:hover { background: var(--danger); color: #ffffff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .headerbar { transition: none; }
 }
 
 .header-title,
@@ -2273,11 +2317,9 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
 }
 
 @media (max-width: 720px) {
-  html,
-  body,
-  #root { min-width: 360px; }
-
   .headerbar { gap: 8px; padding-inline: 14px; }
+  .client-decorations > .headerbar { padding-inline-end: 8px; }
+  .window-controls { gap: 6px; margin-inline-start: 2px; padding-inline-start: 4px; }
   .header-actions { flex-wrap: nowrap; }
   .header-actions > .button,
   .header-actions > .application-menu > .button { padding: 8px; }
@@ -2350,6 +2392,42 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
     grid-template-columns: minmax(0, 1fr);
     align-items: stretch;
   }
+}
+
+/* Below the regular minimum (a small screen at a large text scale) the
+   headerbar compacts so the window controls stay inside the viewport. */
+@media (max-width: 359px) {
+  .headerbar { gap: 6px; padding-inline: 8px; }
+  .client-decorations > .headerbar { padding-inline-end: 6px; }
+  .headerbar > :not(.window-controls) { min-width: 0; }
+  .window-controls { gap: 4px; margin-inline-start: 0; padding-inline-start: 2px; }
+  .header-actions { gap: 4px; }
+  .header-actions > .button,
+  .header-actions > .application-menu > .button { padding: 6px; }
+  div.header-title { gap: 4px; }
+  .header-title .back-button { gap: 0; padding: 6px; font-size: 0; }
+  .header-title .preferences-save-button { padding-inline: 8px; }
+  /* The title gives way first, then Save shrinks instead of running into
+     the window controls. */
+  div.header-title > h1 { flex-shrink: 100; }
+  .header-title .preferences-save-button {
+    /* A block box, so the label can end in an ellipsis. */
+    display: block;
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Up to here the scan trigger's right edge sits less than the menu's 180px
+   from the left edge (about 171px at 360px), so the menu opens along the
+   headerbar instead of leaving the viewport. */
+@media (max-width: 400px) {
+  .headerbar { position: relative; }
+  .headerbar .application-menu { position: static; }
+  .headerbar .menu-items { top: calc(100% - 4px); right: 8px; left: 8px; min-width: 0; }
 }
 
 @media (max-width: 480px) {

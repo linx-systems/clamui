@@ -2136,6 +2136,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "Databaseoppdatering fullført – {count} database oppdatert"
 msgstr[1] "Databaseoppdatering fullført – {count} databaser oppdatert"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Databaseoppdateringen er fullført med advarsler om forespørselsgrenser"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4039,6 +4043,10 @@ msgstr "Allerede oppdatert: {databases}"
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Midlertidig begrenset: {database}{cooldown}"
 
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Forespørsler begrenset frem til {cooldown}"
+
 #: desktop/src/pages/Database.tsx:89
 msgid "until"
 msgstr "til"
@@ -5592,11 +5600,11 @@ msgstr "Start i bakgrunnen og vis bare ikonet i varslingsområdet."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Varslingsområdet er ikke tilgjengelig. Innstillinger for vindusoppførsel "
-"krever et aktivt varslingsområde."
+"Varslingsområdet er ikke tilgjengelig. Valgene for lukking av vinduet og "
+"oppstart i varslingsområdet krever et aktivt varslingsområde."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6300,6 +6308,26 @@ msgstr "Omfattende systemomfattende skanning av alle tilgjengelige mapper"
 msgid "Scan of the user's home directory and personal files"
 msgstr "Skanning av brukerens hjemmemappe og personlige filer"
 
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "Minimer"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "Maksimer"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Bruk systemets tittellinje"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Vis tittellinjen og vindusknappene til skrivebordet i stedet for knappene i ClamUI-toppfeltet."
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "Start ClamUI på nytt for å ta i bruk endringen av tittellinjen"
+
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
 #~ "persists it only after the complete proposal is valid. Authorization is "
@@ -6385,3 +6413,33 @@ msgstr "En oppdatering av virusdefinisjonene pågår. Start ClamUI på nytt når
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Den privilegerte hjelperen installeres. Start ClamUI på nytt når installasjonen er ferdig."
+
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI jobber fortsatt. Prøv å starte programmet på nytt om et øyeblikk."
+
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "Det nye ClamUI-vinduet meldte ikke at det startet, så dette vinduet forblir åpent. Prøv igjen, eller lukk og åpne ClamUI på nytt."
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI kunne ikke fastslå hvilken Flatpak-installasjon det kjører fra, og ble derfor ikke startet på nytt. Lukk og åpne ClamUI på nytt for å ta i bruk endringen."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam kunne ikke oppdatere en egendefinert signaturdatabase fra {origin}. De resterende egendefinerte kildene ble hoppet over."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Sjekk kilden i databaseinnstillingene. Hvis den er permanent utilgjengelig, kan du fjerne den og lagre endringene."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Sjekk kilden i databaseinnstillingene og prøv å oppdatere på nytt."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Åpne databaseinnstillingene"

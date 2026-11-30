@@ -41,6 +41,7 @@ type SettingsPreferencesProps = {
   settings?: Settings;
   saveSetting?: SaveSetting;
   trayAvailable?: boolean;
+  systemTitlebarDefault?: boolean;
   isFlatpak?: boolean;
 };
 
@@ -138,6 +139,7 @@ export default function SettingsPreferences({
   settings: suppliedSettings,
   saveSetting: suppliedSave,
   trayAvailable = false,
+  systemTitlebarDefault = false,
   isFlatpak = false,
 }: SettingsPreferencesProps) {
   const [ownedSettings, setOwnedSettings] = useState<Settings>({});
@@ -168,10 +170,10 @@ export default function SettingsPreferences({
   if (selectedPage === "device_scan") return <DeviceScanPage settings={settings} saveSetting={saveSetting} />;
   if (selectedPage === "virustotal") return <VirusTotalPage settings={settings} saveSetting={saveSetting} />;
   if (selectedPage === "debug") return <DebugPage settings={settings} saveSetting={saveSetting} />;
-  return <BehaviorPage settings={settings} saveSetting={saveSetting} trayAvailable={trayAvailable} isFlatpak={isFlatpak} />;
+  return <BehaviorPage settings={settings} saveSetting={saveSetting} trayAvailable={trayAvailable} systemTitlebarDefault={systemTitlebarDefault} isFlatpak={isFlatpak} />;
 }
 
-function BehaviorPage({ settings, saveSetting, trayAvailable, isFlatpak }: { settings: Settings; saveSetting: SaveSetting; trayAvailable: boolean; isFlatpak: boolean }) {
+function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefault, isFlatpak }: { settings: Settings; saveSetting: SaveSetting; trayAvailable: boolean; systemTitlebarDefault: boolean; isFlatpak: boolean }) {
   const [languages, setLanguages] = useState(LANGUAGE_FALLBACK);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [integrations, setIntegrations] = useState<Integration[]>([]);
@@ -233,10 +235,15 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, isFlatpak }: { set
         if (await saveSetting("language", event.target.value)) notify(_("Restart ClamUI to apply the new language"), "info", { label: _("Restart Now"), onClick: requestRestart });
       }}><option value="auto">{_("Automatic (System)")}</option>{languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}</select></Field>
     </Section>
-    {trayAvailable ? <Section title={_("Window Behavior")} description={_("Configure what happens when closing the main window.")}>
+    <Section title={_("Window Behavior")} description={trayAvailable ? _("Configure what happens when closing the main window.") : undefined}>
+      <Field label={_("Use System Title Bar")} detail={_("Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header.")}><input type="checkbox" checked={valueBoolean(settings, "system_titlebar", systemTitlebarDefault)} onChange={async (event) => {
+        if (await saveSetting("system_titlebar", event.target.checked)) notify(_("Restart ClamUI to apply the title bar change"), "info");
+      }} /></Field>
+      {trayAvailable ? <>
       <Field label={_("When closing window")}><select value={valueString(settings, "close_behavior", "ask")} onChange={(event) => void saveSetting("close_behavior", event.target.value)}>{CLOSE_BEHAVIOR.map((value) => <option key={value} value={value}>{_(value === "minimize" ? "Minimize to tray" : value === "quit" ? "Quit completely" : "Always ask")}</option>)}</select></Field>
       <Field label={_("Start in System Tray")} detail={_("Launch in the background and show only the tray icon.")}><input type="checkbox" checked={valueBoolean(settings, "start_minimized", false)} onChange={(event) => void saveSetting("start_minimized", event.target.checked)} /></Field>
-    </Section> : <Section title={_("Window Behavior")} description={_("System tray is not available. Window behavior settings require an active system tray.")} />}
+      </> : <p>{_("System tray is not available. The options for closing the window and starting in the tray require an active system tray.")}</p>}
+    </Section>
     <Section title={_("Scan Behavior")}>
       <Field label={_("Show Live Scan Progress")} detail={_("Display files being scanned in real time.")}><input type="checkbox" checked={valueBoolean(settings, "show_live_progress", true)} onChange={(event) => void saveSetting("show_live_progress", event.target.checked)} /></Field>
       <Field label={_("Desktop Notifications")} detail={_("Allow scan, update, device, and VirusTotal notifications.")}><input type="checkbox" checked={valueBoolean(settings, "notifications_enabled", true)} onChange={(event) => void saveSetting("notifications_enabled", event.target.checked)} /></Field>

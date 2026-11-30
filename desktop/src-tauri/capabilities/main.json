@@ -10,6 +10,9 @@
     "core:window:allow-hide",
     "core:window:allow-show",
     "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-start-dragging",
     "core:window:allow-set-focus",
     "core:app:default",
     "clipboard-manager:allow-write-text",
@@ -24,6 +27,7 @@
     "allow-app-restart",
     "allow-startup-state",
     "allow-frontend-ready",
-    "allow-frontend-report"
+    "allow-frontend-report",
+    "allow-show-window-menu"
   ]
 }

@@ -1,0 +1,4 @@
+WARNING: DNS Update Info disabled. Falling back to HTTP mode.
+ERROR: Can't download daily.cvd from http://mirror.example/daily.cvd
+WARNING: FreshClam received error code 429 from the ClamAV Content Delivery Network (CDN).
+WARNING: You are on cool-down until after: 2026-11-30 15:06:42
