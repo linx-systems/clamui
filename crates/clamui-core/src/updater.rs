@@ -468,12 +468,15 @@ fn official_database_name(name: &str) -> bool {
     )
 }
 
-fn official_database_in_url(line: &str) -> Option<String> {
-    OUTPUT_URL.find_iter(line).find_map(|url| {
+fn download_filename(source: &str) -> Option<String> {
+    OUTPUT_URL.find_iter(source).find_map(|url| {
         let url = url::Url::parse(url.as_str().trim_end_matches(['.', ',', ';', '!', ')'])).ok()?;
-        let name = url.path_segments()?.next_back()?;
-        official_database_name(name).then(|| name.to_owned())
+        Some(url.path_segments()?.next_back()?.to_owned())
     })
+}
+
+fn official_database_in_url(line: &str) -> Option<String> {
+    download_filename(line).filter(|name| official_database_name(name))
 }
 
 fn cooldown_parts(line: &str) -> Option<(&str, &str)> {
@@ -514,8 +517,24 @@ pub fn parse_output(
     (parsed.updated, parsed.up_to_date, parsed.rate_limited)
 }
 
-fn available_official_database(message: &str) -> Option<String> {
-    let (name, _) = message.split_once(" database available for download")?;
+fn full_official_download(message: &str) -> Option<String> {
+    if let Some(filename) = message
+        .strip_prefix("Incremental update failed, trying to download ")
+        .or_else(|| {
+            message.strip_prefix(
+                "Empty CDIFF found. Skip incremental updates for this version and download ",
+            )
+        })
+    {
+        return official_database_name(filename).then(|| filename.to_owned());
+    }
+    let (name, detail) = message.split_once(" database available for ")?;
+    if !matches!(
+        detail.split_ascii_whitespace().next()?,
+        "download" | "update"
+    ) {
+        return None;
+    }
     let name = match name {
         "daily" => "daily.cvd",
         "main" => "main.cvd",
@@ -530,19 +549,46 @@ fn parse_freshclam_output(stdout: &str, stderr: &str) -> ParsedFreshclamOutput {
     let mut official_sources = BTreeSet::new();
     let mut custom_sources = BTreeSet::new();
     for output in [stdout, stderr] {
-        // FreshClam announces a new full official download immediately before
-        // Retrieving. A custom source can use an identical database filename.
-        let mut available = None;
+        let mut announced = None;
         for line in diagnostic_lines(output) {
             let message = diagnostic_message(&line);
-            if let Some(source) = message.strip_prefix("Retrieving ") {
-                if available.is_some() && available == official_database_in_url(source) {
-                    official_sources.insert(source.to_owned());
-                } else {
+            if let Some(database) = full_official_download(message) {
+                announced = Some(database);
+            } else if let Some(source) = message.strip_prefix("Retrieving ") {
+                let filename = download_filename(source);
+                let database = announced
+                    .as_deref()
+                    .and_then(|name| name.split_once('.').map(|(stem, _)| stem));
+                let Some((name, filename)) = database.zip(filename.as_deref()) else {
                     custom_sources.insert(source.to_owned());
+                    announced = None;
+                    continue;
+                };
+                if official_database_name(filename)
+                    && filename
+                        .split_once('.')
+                        .is_some_and(|(stem, _)| stem == name)
+                {
+                    // Private mirrors can serve a CLD in place of a CVD.
+                    official_sources.insert(source.to_owned());
+                    announced = None;
+                } else if !(filename
+                    .split_once('-')
+                    .is_some_and(|(stem, _)| stem == name)
+                    && (filename.ends_with(".cdiff") || filename.ends_with(".cdiff.sign")))
+                {
+                    custom_sources.insert(source.to_owned());
+                    announced = None;
                 }
+                // The CDIFF and its signature can precede a full download.
+                // The fallback warning may be written to the other pipe.
+            } else if message.starts_with("Current working dir is ")
+                || message.contains(" updated (version:")
+                || message.contains(" is up-to-date")
+                || message.contains(" is up to date")
+            {
+                announced = None;
             }
-            available = available_official_database(message);
         }
     }
     // Each pipe preserves its own line order. Only an exact URL can correlate
@@ -574,7 +620,7 @@ fn parse_diagnostic_stream(
                 .record(parsed, validated_cooldown(value));
             continue;
         }
-        if let Some(database) = available_official_database(message) {
+        if let Some(database) = full_official_download(message) {
             attempt = Some(DownloadScope::Official(database));
             rate_limit = None;
             continue;
@@ -798,8 +844,8 @@ fn interpret_update_result(
     };
     let stdout = safe_output(&stdout);
     let stderr = safe_output(&stderr);
-    if staged && exit_code != 0 {
-        // The force-update wrapper exits nonzero if FreshClam or promotion fails.
+    if staged && databases_updated == 0 {
+        // No staged databases reached the live directory.
         updated_databases.clear();
         up_to_date_databases.clear();
     }
@@ -959,98 +1005,34 @@ fn signal_service(ctx: &Context, pid: &str) -> AppResult<String> {
 }
 
 pub fn force_update_script() -> &'static str {
-    r#"set -eu
-d=$1
-freshclam=$2
-config=${3:-}
-staging=
-backup=
-staged_manifest=
-original_manifest=
-promoting=0
-freshclam_pid=
-rollback() {
-  [ "$promoting" -eq 1 ] || return 0
-  while IFS= read -r name; do [ -z "$name" ] || rm -f -- "$d/$name"; done < "$staged_manifest"
-  if [ -f "$original_manifest" ]; then while IFS= read -r name; do [ -z "$name" ] || { mv -f -- "$backup/$name" "$d/$name" || cp -p -- "$backup/$name" "$d/$name"; }; done < "$original_manifest"; fi
+    include_str!("freshclam-update.sh")
 }
-cleanup() { rc=$?; trap '' HUP INT QUIT TERM; trap - 0; [ "$promoting" -eq 0 ] || rollback || rc=1; [ -z "$staging" ] || rm -rf -- "$staging"; exit "$rc"; }
-trap cleanup 0
-trap 'exit 130' INT TERM HUP QUIT
-[ -d "$d" ] || exit 1
-mode=$(stat -c '%a' "$d")
-owner=$(stat -c '%u' "$d")
-group=$(stat -c '%g' "$d")
-staging=$(mktemp -d "$d/.clamui-force-update.XXXXXX")
-chmod "$mode" "$staging"
-chown "$owner:$group" "$staging"
-if [ -n "$config" ]; then "$freshclam" "$config" --datadir="$staging" --verbose --log=/dev/null & else "$freshclam" --datadir="$staging" --verbose --log=/dev/null & fi
-freshclam_pid=$!
-wait "$freshclam_pid"
-freshclam_pid=
-for f in "$staging"/*.cvd "$staging"/*.cld "$staging"/*.cud; do [ -f "$f" ] && break; done
-[ -f "$f" ] || exit 1
-backup="$staging/.original"
-original_manifest="$staging/.originals"
-staged_manifest="$staging/.staged"
-mkdir "$backup"
-for f in "$d"/*.cvd "$d"/*.cld "$d"/*.cud; do [ -f "$f" ] || continue; name=${f##*/}; cp -p -- "$f" "$backup/$name"; printf '%s\n' "$name" >> "$original_manifest"; done
-for f in "$staging"/*.cvd "$staging"/*.cld "$staging"/*.cud; do [ -f "$f" ] || continue; printf '%s\n' "${f##*/}" >> "$staged_manifest"; done
-promoting=1
-promoted=0
-for f in "$staging"/*.cvd "$staging"/*.cld "$staging"/*.cud; do
-  [ -f "$f" ] || continue
-  mv -f -- "$f" "$d/${f##*/}"
-  promoted=$((promoted + 1))
-done
-for f in "$d"/*.cvd "$d"/*.cld "$d"/*.cud; do [ -f "$f" ] || continue; grep -Fxq "${f##*/}" "$staged_manifest" || rm -f -- "$f"; done
-promoting=0
-command -v clamdscan >/dev/null 2>&1 && clamdscan --reload >/dev/null 2>&1 || :
-printf 'ClamUI: promoted database files: %s\n' "$promoted"
-"#
+
+fn freshclam_command_args(freshclam: String, database_dir: String, config: &str) -> Vec<String> {
+    vec![
+        "-c".to_owned(),
+        force_update_script().to_owned(),
+        "clamui-freshclam".to_owned(),
+        database_dir,
+        freshclam,
+        config.to_owned(),
+    ]
 }
 
 fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> {
     let freshclam =
         host_binary("freshclam").ok_or_else(|| "freshclam executable not found".to_owned())?;
-    let config = config_path.map(|path| format!("--config-file={path}"));
-    if force {
-        let database_dir = freshclam_database_dir(config_path);
-        let mut args = vec![
-            "-c".to_owned(),
-            force_update_script().to_owned(),
-            "clamui-force-update".to_owned(),
-            database_dir,
-            freshclam,
-        ];
-        args.push(config.unwrap_or_default());
-        if let Some(pkexec) = host_binary("pkexec") {
-            return Ok(host_command(
-                &pkexec,
-                &[
-                    "sh".to_owned(),
-                    args[0].clone(),
-                    args[1].clone(),
-                    args[2].clone(),
-                    args[3].clone(),
-                    args[4].clone(),
-                    args[5].clone(),
-                ],
-            ));
-        }
-        return Ok(host_command("sh", &args));
-    }
-    let mut args = vec![freshclam];
-    if let Some(config) = config {
-        args.push(config);
-    }
-    // FreshClam can persist raw proxy credentials, even in non-verbose messages.
-    // Keep diagnostics on the captured pipes for ClamUI to redact.
-    args.extend(["--verbose".to_owned(), "--log=/dev/null".to_owned()]);
+    let database_dir = if force {
+        freshclam_database_dir(config_path)
+    } else {
+        String::new()
+    };
+    let mut args = freshclam_command_args(freshclam, database_dir, config_path.unwrap_or_default());
     if let Some(pkexec) = host_binary("pkexec") {
+        args.insert(0, "sh".to_owned());
         Ok(host_command(&pkexec, &args))
     } else {
-        Ok(host_command(&args[0], &args[1..]))
+        Ok(host_command("sh", &args))
     }
 }
 
@@ -1975,6 +1957,19 @@ mod tests {
     }
 
     #[test]
+    fn staged_updates_report_no_databases_when_rate_limit_prevents_promotion() {
+        let result = super::interpret_update_result(
+            "daily.cvd updated (version: 1)\nClamUI: promoted database files: 0\n".to_owned(),
+            include_str!("../tests/fixtures/freshclam-1.5.4-custom-429.stderr").to_owned(),
+            0,
+            true,
+        );
+        assert_eq!(result.status, UpdateStatus::Warning);
+        assert_eq!(result.databases_updated, 0);
+        assert!(result.updated_databases.is_empty());
+    }
+
+    #[test]
     fn force_update_counts_promoted_files_when_custom_sources_share_a_destination() {
         let root = tempfile::tempdir().unwrap();
         let freshclam = root.path().join("freshclam");
@@ -1982,7 +1977,7 @@ mod tests {
             &freshclam,
             concat!(
                 "#!/bin/sh\n",
-                "dir=${1#--datadir=}\n",
+                "dir=${2#--datadir=}\n",
                 "printf first > \"$dir/shared.cud\"\n",
                 "printf '%s\\n' 'shared.cud updated (version: custom database, sigs: 1)'\n",
                 "printf second > \"$dir/shared.cud\"\n",
@@ -1994,11 +1989,14 @@ mod tests {
         .unwrap();
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&freshclam, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let config = root.path().join("freshclam.conf");
+        std::fs::write(&config, "# Test configuration\n").unwrap();
         let mut command = Command::new("sh");
-        command
-            .args(["-c", super::force_update_script(), "clamui-force-update"])
-            .arg(root.path())
-            .arg(&freshclam);
+        command.args(super::freshclam_command_args(
+            freshclam.to_string_lossy().into_owned(),
+            root.path().to_string_lossy().into_owned(),
+            config.to_str().unwrap(),
+        ));
         let result = run_update_command(
             &context(root.path()),
             "force-update",
