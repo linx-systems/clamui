@@ -20,7 +20,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: "ClamUI Documentation",
+      title: "ClamUI · Docs",
       description: "Install, use, configure, and contribute to ClamUI.",
       logo: {
         src: "./src/assets/logo.svg",
