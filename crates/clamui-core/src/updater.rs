@@ -1615,11 +1615,10 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             let config = selected_config(ctx, args.get("config_path").and_then(Value::as_str));
             let probe = check_tool("freshclam");
             let database = match probe.path.as_deref() {
-                Some(freshclam) => freshclam_database_status(&freshclam_command_args(
-                    freshclam,
-                    "status",
-                    config.as_deref(),
-                )),
+                Some(freshclam) => freshclam_database_status(
+                    ctx,
+                    &freshclam_command_args(freshclam, "status", config.as_deref()),
+                ),
                 None => database_status(config.or_else(detect_freshclam_conf_path).as_deref()),
             };
             let (status, pid) = freshclam_service();
@@ -1710,26 +1709,36 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     }
 }
 
-fn freshclam_database_status(args: &[String]) -> Value {
+fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
+    // Status exit codes from freshclam-update.sh.
+    const CONFIG_UNREADABLE: i32 = 2;
+    const DISTRO_CONFIG_UNREADABLE: i32 = 3;
+
     let args = args.iter().map(String::as_str).collect::<Vec<_>>();
     let output = run_limited_command("sh", &args, Duration::from_secs(5), 4096);
+    let code = if output.timed_out || output.truncated || output.invalid_utf8 {
+        None
+    } else {
+        output.code
+    };
+    let distro_fallback = code == Some(DISTRO_CONFIG_UNREADABLE);
     let dir = output.stdout.strip_suffix('\n').unwrap_or(&output.stdout);
-    if output.code == Some(0)
-        && !output.timed_out
-        && !output.truncated
-        && !output.invalid_utf8
-        && Path::new(dir).is_absolute()
-        && !dir.contains('\0')
-    {
+    let default_dir = (distro_fallback && dir.is_empty()).then(|| freshclam_database_dir(None));
+    let dir = default_dir.as_deref().unwrap_or(dir);
+    if (code == Some(0) || distro_fallback) && Path::new(dir).is_absolute() && !dir.contains('\0') {
         let mut database = database_status_in_dir(dir);
-        for field in ["detail", "path"] {
-            if let Some(text) = database[field].as_str() {
-                database[field] = Value::String(sanitize_line(text));
+        if !distro_fallback || database["available"] == true {
+            for field in ["detail", "path"] {
+                if let Some(text) = database[field].as_str() {
+                    database[field] = Value::String(sanitize_line(text));
+                }
             }
+            return database;
         }
-        return database;
     }
-    json!({"available": false, "detail": Value::Null, "path": Value::Null, "age_days": Value::Null, "updated_at": Value::Null})
+    let detail = (distro_fallback || code == Some(CONFIG_UNREADABLE))
+        .then(|| crate::i18n::translate(ctx, "Cannot read the FreshClam configuration file."));
+    json!({"available": false, "detail": detail, "path": Value::Null, "age_days": Value::Null, "updated_at": Value::Null})
 }
 
 #[cfg(test)]
@@ -2357,7 +2366,7 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
                 .output()
                 .unwrap()
         };
-        let status = |requested| super::freshclam_database_status(&args("status", requested));
+        let status = |requested| super::freshclam_database_status(&ctx, &args("status", requested));
         let output = update("0", None);
         assert!(output.status.success(), "{output:?}");
         let output = update("1", None);
@@ -2385,6 +2394,51 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
         fs::remove_file(&config).unwrap();
         fs::remove_file(etc.join("freshclam.conf")).unwrap();
         assert_eq!(status(None)["path"], distro_db.to_str().unwrap());
+    }
+
+    #[test]
+    fn database_status_checks_default_when_distribution_config_is_unreadable() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let config = root.path().join("freshclam.conf");
+        fs::write(&config, "DatabaseMirror example.test\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+        let database_dir = root.path().join("database");
+        fs::create_dir(&database_dir).unwrap();
+        let daily = database_dir.join("daily.cvd");
+        fs::write(&daily, "database").unwrap();
+
+        let args = [
+            "-c",
+            super::force_update_script(),
+            "clamui-freshclam",
+            "status",
+            "/bin/false",
+            "",
+            "",
+            "",
+            database_dir.to_str().unwrap(),
+            config.to_str().unwrap(),
+        ]
+        .map(str::to_owned);
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(status["available"], true, "{status}");
+        assert_eq!(status["path"], daily.to_str().unwrap());
+        fs::remove_file(daily).unwrap();
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(status["available"], false, "{status}");
+        assert_eq!(
+            status["detail"],
+            "Cannot read the FreshClam configuration file."
+        );
     }
 
     #[test]

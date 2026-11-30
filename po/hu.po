@@ -2142,6 +2142,10 @@ msgstr ""
 "Nem indítható el a freshclam szolgáltatás frissítése. Próbálja újraindítani "
 "a szolgáltatást: sudo systemctl restart clamav-freshclam ({error})"
 
+#: crates/clamui-core/src/updater.rs:1740
+msgid "Cannot read the FreshClam configuration file."
+msgstr "A FreshClam konfigurációs fájlja nem olvasható."
+
 #: crates/clamui-core/src/virustotal.rs:820
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "A fájl túl nagy ({size} MB). A megengedett legnagyobb méret {max} MB"

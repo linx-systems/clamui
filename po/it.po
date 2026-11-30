@@ -2143,6 +2143,10 @@ msgstr ""
 "Impossibile attivare l'aggiornamento del servizio freshclam. Prova a "
 "riavviare il servizio: sudo systemctl restart clamav-freshclam ({error})"
 
+#: crates/clamui-core/src/updater.rs:1740
+msgid "Cannot read the FreshClam configuration file."
+msgstr "Impossibile leggere il file di configurazione di FreshClam."
+
 #: crates/clamui-core/src/virustotal.rs:820
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "File troppo grande ({size}MB). La dimensione massima è {max}MB"

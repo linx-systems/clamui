@@ -72,13 +72,25 @@ database_directory() {
     exit
   }
   END { if (!matched) print ENVIRON["DATABASE_DEFAULT"] }
-' < "$1"
+'
 }
 if [ "$force" = status ]; then
   case "$config" in /*) ;; *) exit 1 ;; esac
-  d=$(database_directory "$config") || exit 1
-  case "$d" in /*) printf '%s\n' "$d" ;; *) exit 1 ;; esac
-  exit 0
+  # A failed open is distinct from a parser error after opening the file.
+  if d=$( { database_directory || exit 1; } 2>/dev/null < "$config" || exit 2 ); then
+    case "$d" in /*) printf '%s\n' "$d" ;; *) exit 1 ;; esac
+    exit 0
+  elif [ "$?" -eq 2 ]; then
+    # A distro config can be readable only to the privileged updater.
+    for candidate do
+      if [ "$config" = "$candidate" ]; then
+        printf '%s\n' "$database_default"
+        exit 3
+      fi
+    done
+    exit 2
+  fi
+  exit 1
 fi
 
 private=$(mktemp -d /tmp/clamui-freshclam.XXXXXX)
@@ -115,7 +127,7 @@ if [ "$force" = 0 ]; then
 fi
 
 # Read the same private snapshot FreshClam will use.
-d=$(database_directory "$private/freshclam.conf") || d=
+d=$(database_directory < "$private/freshclam.conf") || d=
 case "$d" in
   /*) ;;
   *) printf '%s\n' 'Cannot locate the FreshClam database directory. Set DatabaseDirectory in the FreshClam configuration.' >&2; exit 1 ;;
