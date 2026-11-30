@@ -218,8 +218,16 @@ fn run_history_test_in_zone(test: &str, child_flag: &str, zone: &str) {
 fn history_migrates_dst_boundaries_like_chrono() {
     const CHILD: &str = "CLAMUI_DST_BOUNDARIES_TEST";
     if std::env::var_os(CHILD).is_none() {
-        for zone in ["Europe/Berlin", "right/Europe/Berlin"] {
-            if Path::new("/usr/share/zoneinfo").join(zone).is_file() {
+        for zone in [
+            "Europe/Berlin",
+            "right/Europe/Berlin",
+            "Australia/Lord_Howe",
+            "LHST-10:30LHDT-11,M10.1.0,M4.1.0",
+            "EST5EDT,M3.2.0,M11.1.0",
+            "IST-1GMT0,M10.5.0,M3.5.0/1",
+            "Europe/Lisbon",
+        ] {
+            if zone.contains(',') || Path::new("/usr/share/zoneinfo").join(zone).is_file() {
                 run_history_test_in_zone(
                     "history_migrates_dst_boundaries_like_chrono",
                     CHILD,
@@ -235,10 +243,44 @@ fn history_migrates_dst_boundaries_like_chrono() {
     let (_temp, context) = context();
     let logs_dir = context.paths.data_dir.join("logs");
     fs::create_dir_all(&logs_dir).expect("legacy log directory");
-    // Chrono 0.4.45 compares whole seconds against the TZif transition times.
-    let right = std::env::var("TZ").unwrap().starts_with("right/");
-    let cases: &[(&str, bool)] = if right {
-        &[
+    // Expected .single() results from Chrono 0.4.45, which compares whole seconds.
+    let zone = std::env::var("TZ").unwrap();
+    let cases: &[(&str, bool)] = match zone.as_str() {
+        "Australia/Lord_Howe" => &[
+            ("2024-10-06T01:59:59", true),
+            ("2024-10-06T02:00:00", true),
+            ("2024-10-06T02:00:01", false),
+            ("2040-10-07T01:59:59", true),
+            ("2040-10-07T02:00:00", false),
+            ("2040-10-07T02:00:00.999999999", false),
+            ("2040-10-07T02:00:01", false),
+        ],
+        "LHST-10:30LHDT-11,M10.1.0,M4.1.0" => &[
+            ("2024-10-06T01:59:59", true),
+            ("2024-10-06T02:00:00", false),
+            ("2024-10-06T02:00:01", false),
+        ],
+        "EST5EDT,M3.2.0,M11.1.0" => &[
+            ("2024-03-10T01:59:59", true),
+            ("2024-03-10T02:00:00", true),
+            ("2024-03-10T02:00:00.999999999", true),
+            ("2024-03-10T02:00:01", false),
+        ],
+        "IST-1GMT0,M10.5.0,M3.5.0/1" => &[
+            ("2024-03-31T00:59:59", true),
+            ("2024-03-31T01:00:00", true),
+            ("2024-03-31T01:00:01", false),
+        ],
+        "Europe/Lisbon" => &[
+            ("1992-09-27T01:59:59", true),
+            ("1992-09-27T02:00:00", false),
+            ("1992-09-27T02:00:00.999999999", false),
+            ("1992-09-27T02:00:01", true),
+            ("1996-03-31T01:59:59", true),
+            ("1996-03-31T02:00:00", false),
+            ("1996-03-31T02:00:01", true),
+        ],
+        "right/Europe/Berlin" => &[
             ("2024-03-31T02:00:26", true),
             ("2024-03-31T02:00:27", true),
             ("2024-03-31T02:00:27.999", true),
@@ -253,9 +295,8 @@ fn history_migrates_dst_boundaries_like_chrono() {
             ("2024-10-27T03:00:27", false),
             ("2024-10-27T03:00:27.999", false),
             ("2024-10-27T03:00:28", true),
-        ]
-    } else {
-        &[
+        ],
+        "Europe/Berlin" => &[
             ("2024-03-31T01:59:59", true),
             ("2024-03-31T02:00:00", true),
             ("2024-03-31T02:00:01", false),
@@ -268,7 +309,8 @@ fn history_migrates_dst_boundaries_like_chrono() {
             ("2024-10-27T02:59:59", false),
             ("2024-10-27T03:00:00", false),
             ("2024-10-27T03:00:01", true),
-        ]
+        ],
+        _ => panic!("unexpected test zone {zone}"),
     };
 
     for (index, (timestamp, _)) in cases.iter().enumerate() {

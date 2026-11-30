@@ -587,25 +587,68 @@ pub fn now_iso() -> String {
         .to_string()
 }
 
-pub(crate) fn local_now() -> ZonedDateTime {
-    Timestamp::now().to_zoned_datetime(local_time_zone())
+#[derive(Clone)]
+pub(crate) struct LocalTimeZone {
+    pub(crate) zone: TimeZone,
+    explicit: ExplicitTransitions,
 }
 
-pub(crate) fn local_time_zone() -> TimeZone {
+#[derive(Clone)]
+enum ExplicitTransitions {
+    System,
+    Tzif(TimeZone),
+    None,
+}
+
+impl LocalTimeZone {
+    pub(crate) fn has_explicit_transition(&self, boundary: Timestamp) -> bool {
+        let Ok(before) = boundary.checked_sub(jiff::SignedDuration::from_secs(1)) else {
+            return false;
+        };
+        let matches = |zone: &TimeZone| {
+            zone.following(before)
+                .next()
+                .is_some_and(|transition| transition.timestamp() == boundary)
+        };
+        match &self.explicit {
+            ExplicitTransitions::Tzif(zone) => matches(zone),
+            ExplicitTransitions::None => false,
+            ExplicitTransitions::System => read_time_zone(Path::new("/etc/localtime"))
+                .is_some_and(|local| local.has_explicit_transition(boundary)),
+        }
+    }
+}
+
+pub(crate) fn local_now() -> ZonedDateTime {
+    Timestamp::now().to_zoned_datetime(local_time_zone().zone)
+}
+
+pub(crate) fn local_time_zone() -> LocalTimeZone {
     // TZ is inherited at startup. Cache explicit overrides so reading history
     // does not reopen the same zoneinfo file for every entry.
-    static OVERRIDE: LazyLock<Option<TimeZone>> = LazyLock::new(|| {
+    static OVERRIDE: LazyLock<Option<LocalTimeZone>> = LazyLock::new(|| {
         let setting = env::var("TZ").ok()?;
         Some(resolve_time_zone(&setting).unwrap_or_else(|| {
-            read_time_zone(Path::new("/etc/localtime")).unwrap_or(TimeZone::UTC)
+            read_time_zone(Path::new("/etc/localtime")).unwrap_or(LocalTimeZone {
+                zone: TimeZone::UTC,
+                explicit: ExplicitTransitions::None,
+            })
         }))
     });
-    OVERRIDE.clone().unwrap_or_else(TimeZone::system)
+    OVERRIDE.clone().unwrap_or_else(|| LocalTimeZone {
+        zone: TimeZone::system(),
+        explicit: ExplicitTransitions::System,
+    })
 }
 
-fn resolve_time_zone(setting: &str) -> Option<TimeZone> {
+pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     match setting {
-        "" => return Some(TimeZone::UTC),
+        "" => {
+            return Some(LocalTimeZone {
+                zone: TimeZone::UTC,
+                explicit: ExplicitTransitions::None,
+            })
+        }
         "localtime" => return read_time_zone(Path::new("/etc/localtime")),
         _ => {}
     }
@@ -629,10 +672,13 @@ fn resolve_time_zone(setting: &str) -> Option<TimeZone> {
     if setting.starts_with(':') {
         return None;
     }
-    TimeZone::posix(setting.trim_ascii()).ok()
+    Some(LocalTimeZone {
+        zone: TimeZone::posix(setting.trim_ascii()).ok()?,
+        explicit: ExplicitTransitions::None,
+    })
 }
 
-fn read_time_zone(path: &Path) -> Option<TimeZone> {
+fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     // TZ can name an arbitrary path. Avoid blocking on pipes or reading
     // an unbounded amount of data from a non-TZif file.
     const MAX_TZIF_BYTES: u64 = 1024 * 1024;
@@ -649,7 +695,28 @@ fn read_time_zone(path: &Path) -> Option<TimeZone> {
     if data.len() as u64 > MAX_TZIF_BYTES {
         return None;
     }
-    TimeZone::tzif(path.to_str()?, &data).ok()
+    let name = path.to_str()?;
+    let zone = TimeZone::tzif(name, &data).ok()?;
+
+    // TZif v2 and later end with a POSIX rule enclosed in newlines. Let Jiff
+    // read the same explicit transitions with an empty rule for boundary checks.
+    let mut explicit = zone.clone();
+    let footer = data
+        .strip_suffix(b"\n")
+        .and_then(|body| body.iter().rposition(|&b| b == b'\n'));
+    if let Some(footer) =
+        footer.filter(|&start| matches!(data[4], b'2'..=b'4') && start + 2 < data.len())
+    {
+        data.truncate(footer + 1);
+        data.push(b'\n');
+        if let Ok(without_footer) = TimeZone::tzif(name, &data) {
+            explicit = without_footer;
+        }
+    }
+    Some(LocalTimeZone {
+        zone,
+        explicit: ExplicitTransitions::Tzif(explicit),
+    })
 }
 
 pub(crate) fn format_rfc3339(value: &ZonedDateTime) -> String {

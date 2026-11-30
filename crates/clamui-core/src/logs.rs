@@ -1,7 +1,7 @@
 use crate::{
     common::{
         format_rfc3339, is_legacy_civil_timestamp, local_now, local_time_zone, parse_naive_date,
-        parse_naive_timestamp, parse_rfc3339, parse_rfc3339_parts,
+        parse_naive_timestamp, parse_rfc3339, parse_rfc3339_parts, LocalTimeZone,
     },
     AppResult, Context,
 };
@@ -373,7 +373,8 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         .filter(|entry| entry["type"] == "scan")
         .take(MAX_HISTORY)
         .collect::<Vec<_>>();
-    let now = local_now();
+    let local_zone = local_time_zone();
+    let now = Timestamp::now().to_zoned_datetime(local_zone.zone.clone());
     let today = now.date();
     let mut trends = BTreeMap::<Date, (u64, u64)>::new();
     let mut earliest_trend_date: Option<Date> = None;
@@ -388,10 +389,8 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
     let mut first_scan_time = None;
 
     for (position, entry) in all_scans.iter().enumerate() {
-        let Some(time) = parse_time(
-            entry["timestamp"].as_str().unwrap_or_default(),
-            now.time_zone(),
-        ) else {
+        let Some(time) = parse_time(entry["timestamp"].as_str().unwrap_or_default(), &local_zone)
+        else {
             continue;
         };
         if position == 0 {
@@ -430,7 +429,13 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
 
     let definition = args.get("last_definition_update").and_then(Value::as_str);
     let last_scan = all_scans.first().cloned().unwrap_or(Value::Null);
-    let protection = protection_status(all_scans.first(), first_scan_time, definition, &now);
+    let protection = protection_status(
+        all_scans.first(),
+        first_scan_time,
+        definition,
+        &now,
+        &local_zone,
+    );
     Ok(json!({
         "timeframe": timeframe,
         "total_scans": total,
@@ -1288,12 +1293,13 @@ fn protection_status(
     last_scan_time: Option<Timestamp>,
     definition: Option<&str>,
     now: &ZonedDateTime,
+    local_zone: &LocalTimeZone,
 ) -> Value {
     let last_scan_timestamp = last.and_then(|entry| entry["timestamp"].as_str());
     let last_scan_age_hours =
         last_scan_time.map(|time| now.timestamp().duration_since(time).as_secs() as f64 / 3600.0);
     let definition_age_hours = definition
-        .and_then(|date| parse_time(date, now.time_zone()))
+        .and_then(|date| parse_time(date, local_zone))
         .map(|time| time.timestamp())
         .map(|time| now.timestamp().duration_since(time).as_secs() as f64 / 3600.0);
     let (level, message, is_protected) = match last_scan_age_hours {
@@ -1815,20 +1821,30 @@ fn required_debug_name(args: &Value) -> AppResult<&str> {
         Err("invalid debug log name".to_owned())
     }
 }
-fn parse_time(value: &str, zone: &TimeZone) -> Option<ZonedDateTime> {
+fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> {
+    let zone = &local_zone.zone;
     if let Some(value) = parse_rfc3339(value) {
         return Some(value.with_time_zone(zone.clone()));
     }
     let local = parse_legacy_local_time(value)?;
+    let whole_second = local.with().subsec_nanosecond(0).build().ok()?;
     let offset = match zone.to_ambiguous_timestamp(local).offset() {
-        AmbiguousOffset::Gap { before, .. } => {
-            let instant = before.to_timestamp(local).ok()?;
-            let transition = zone
-                .preceding(instant.checked_add(1.nanosecond()).ok()?)
-                .next()?;
-            // Chrono accepts the first whole second of a gap with the old
-            // offset. Jiff keeps raw TZif transition times, including right/.
-            if instant.as_second() == transition.timestamp().as_second() {
+        AmbiguousOffset::Gap { before, after } => {
+            let boundary = before.to_timestamp(whole_second).ok()?;
+            let prior = boundary.checked_sub(1.second()).ok()?;
+            if zone.following(prior).next()?.timestamp() != boundary {
+                return None;
+            }
+            // Chrono accepts the first whole second of a TZif gap. For a
+            // recurring POSIX rule it accepts it only if the gap precedes
+            // the fold in that local year, including rules with negative DST.
+            if local_zone.has_explicit_transition(boundary)
+                || zone.following(boundary).next().is_some_and(|fold| {
+                    fold.offset() == before
+                        && after.to_datetime(fold.timestamp()).year() == local.year()
+                })
+            {
+                let instant = before.to_timestamp(local).ok()?;
                 return Some(instant.to_zoned_datetime(before.to_time_zone()));
             }
             return None;
@@ -1837,12 +1853,17 @@ fn parse_time(value: &str, zone: &TimeZone) -> Option<ZonedDateTime> {
         AmbiguousOffset::Unambiguous { offset } => offset,
     };
     let instant = offset.to_timestamp(local).ok()?;
-    if let Some(transition) = zone.preceding(instant).next() {
+    let second = offset.to_timestamp(whole_second).ok()?;
+    let next_second = second.checked_add(1.second()).unwrap_or(Timestamp::MAX);
+    if let Some(transition) = zone.preceding(next_second).next() {
         let boundary = transition.timestamp();
-        let before = zone.to_offset(boundary.checked_sub(1.nanosecond()).ok()?);
-        // Chrono treats the final whole second of a fold as ambiguous too.
+        let before = zone.to_offset(boundary.checked_sub(1.second()).ok()?);
+        // Chrono rejects the trailing second of a fold, and the exact second
+        // of an explicit transition that changes only the local time type.
         let change = i64::from(before.seconds()) - i64::from(offset.seconds());
-        if change > 0 && instant.as_second() == boundary.as_second() + change {
+        if (change > 0 && second.as_second() == boundary.as_second() + change)
+            || (change == 0 && second == boundary && local_zone.has_explicit_transition(boundary))
+        {
             return None;
         }
     }
@@ -1891,11 +1912,12 @@ fn restrict_file(path: &Path) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::common::resolve_time_zone;
     use jiff::civil::date;
 
     #[test]
     fn parse_time_interprets_offset_and_historical_local_formats() {
-        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        let berlin = resolve_time_zone("Europe/Berlin").unwrap();
         for (input, expected) in [
             ("2026-03-29T00:30:00-04:00", "2026-03-29T04:30:00Z"),
             (
@@ -1907,21 +1929,21 @@ mod tests {
             ("2026-10-25T02:30:00+01:00", "2026-10-25T01:30:00Z"),
         ] {
             let local = parse_time(input, &berlin).unwrap();
-            assert_eq!(local.time_zone(), &berlin);
+            assert_eq!(local.time_zone(), &berlin.zone);
             assert_eq!(local.timestamp(), expected.parse::<Timestamp>().unwrap());
         }
     }
 
     #[test]
     fn parse_time_rejects_dst_gaps_and_ambiguous_local_times() {
-        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        let berlin = resolve_time_zone("Europe/Berlin").unwrap();
         assert!(parse_time("2026-03-29T02:30:00", &berlin).is_none());
         assert!(parse_time("2026-10-25T02:30:00", &berlin).is_none());
     }
 
     #[test]
     fn statistics_cutoff_uses_elapsed_hours_across_dst() {
-        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        let berlin = resolve_time_zone("Europe/Berlin").unwrap();
         for (now, expected) in [
             ("2026-03-29T12:30:00", "2026-03-28T11:30:00+01:00"),
             ("2026-10-25T12:30:00", "2026-10-24T13:30:00+02:00"),
@@ -1934,7 +1956,7 @@ mod tests {
 
     #[test]
     fn monthly_trend_buckets_follow_local_dates_across_dst_and_month_boundaries() {
-        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        let berlin = resolve_time_zone("Europe/Berlin").unwrap();
         let today = parse_time("2026-04-02T08:00:00", &berlin).unwrap().date();
         let mut scans = BTreeMap::<Date, (u64, u64)>::new();
         for (input, threats) in [
