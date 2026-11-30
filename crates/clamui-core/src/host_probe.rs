@@ -6,6 +6,7 @@ use std::os::fd::AsRawFd;
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use crate::common::watched_host_command;
@@ -15,6 +16,7 @@ pub(crate) struct LimitedCommandOutput {
     pub code: Option<i32>,
     pub stdout: String,
     pub timed_out: bool,
+    pub cancelled: bool,
     pub truncated: bool,
     pub invalid_utf8: bool,
 }
@@ -30,6 +32,26 @@ pub(crate) fn run_limited_command(
     timeout: Duration,
     output_limit: usize,
 ) -> LimitedCommandOutput {
+    run_host_probe(program, args, timeout, output_limit, None)
+}
+
+pub(crate) fn run_limited_command_cancellable(
+    program: &str,
+    args: &[&str],
+    timeout: Duration,
+    output_limit: usize,
+    cancelled: &AtomicBool,
+) -> LimitedCommandOutput {
+    run_host_probe(program, args, timeout, output_limit, Some(cancelled))
+}
+
+fn run_host_probe(
+    program: &str,
+    args: &[&str],
+    timeout: Duration,
+    output_limit: usize,
+    cancelled: Option<&AtomicBool>,
+) -> LimitedCommandOutput {
     let arguments = args
         .iter()
         .map(|value| (*value).to_owned())
@@ -38,14 +60,15 @@ pub(crate) fn run_limited_command(
         watched_host_command(program, &arguments),
         timeout,
         output_limit,
+        cancelled,
     )
 }
 
-pub(crate) fn trusted_host_executable(path: &str) -> bool {
+pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>) -> bool {
     const TIMEOUT: Duration = Duration::from_secs(2);
     const OUTPUT_LIMIT: usize = 4096;
     let probe = |program, args: &[&str]| {
-        let output = run_limited_command(program, args, TIMEOUT, OUTPUT_LIMIT);
+        let output = run_host_probe(program, args, TIMEOUT, OUTPUT_LIMIT, cancelled);
         (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
     };
     trusted_path_with(
@@ -140,7 +163,7 @@ pub fn capture_bounded_stdout(
     timeout: Duration,
     output_limit: usize,
 ) -> Option<String> {
-    let output = run_limited(command, timeout, output_limit);
+    let output = run_limited(command, timeout, output_limit, None);
     (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
 }
 
@@ -148,7 +171,16 @@ fn run_limited(
     mut command: Command,
     timeout: Duration,
     output_limit: usize,
+    cancellation_flag: Option<&AtomicBool>,
 ) -> LimitedCommandOutput {
+    let is_cancelled = || cancellation_flag.is_some_and(|flag| flag.load(Ordering::Acquire));
+    if is_cancelled() {
+        return LimitedCommandOutput {
+            cancelled: true,
+            truncated: false,
+            ..incomplete_limited_output()
+        };
+    }
     command
         .process_group(0)
         .stdin(Stdio::null())
@@ -185,7 +217,13 @@ fn run_limited(
     let mut truncated = false;
     let mut incomplete = false;
 
+    let mut cancelled = false;
+
     loop {
+        if is_cancelled() {
+            cancelled = true;
+            break;
+        }
         if started.elapsed() >= timeout {
             timed_out = true;
             break;
@@ -250,7 +288,7 @@ fn run_limited(
         }
     }
 
-    let complete = !timed_out && !truncated && !incomplete && status.is_some();
+    let complete = !cancelled && !timed_out && !truncated && !incomplete && status.is_some();
     drop(stdout_reader);
     drop(stderr_reader);
     if !complete {
@@ -264,6 +302,7 @@ fn run_limited(
             .flatten(),
         stdout,
         timed_out,
+        cancelled,
         truncated: truncated || incomplete,
         invalid_utf8: stdout_invalid_utf8 || stderr_invalid_utf8,
     }
@@ -274,6 +313,7 @@ fn incomplete_limited_output() -> LimitedCommandOutput {
         code: None,
         stdout: String::new(),
         timed_out: false,
+        cancelled: false,
         truncated: true,
         invalid_utf8: false,
     }
@@ -476,6 +516,59 @@ mod tests {
         );
         assert!(reaped, "controlled child was not reaped");
         assert!(returned_promptly, "cleanup blocked on a running child");
+    }
+
+    #[test]
+    fn cancelling_a_running_probe_terminates_and_reaps_its_child() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let pid_file = temp.path().join("pid");
+        let flag = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            let probe = scope.spawn(|| {
+                run_limited_command_cancellable(
+                    "/bin/sh",
+                    &[
+                        "-c",
+                        r#"printf '%s\n' "$$" > "$1"; exec /bin/sleep 30"#,
+                        "clamui-probe-test",
+                        pid_file.to_str().unwrap(),
+                    ],
+                    Duration::from_secs(8),
+                    1024,
+                    &flag,
+                )
+            });
+
+            let deadline = Instant::now() + Duration::from_secs(3);
+            let pid = loop {
+                let pid = std::fs::read_to_string(&pid_file)
+                    .ok()
+                    .and_then(|text| text.strip_suffix('\n')?.parse::<libc::pid_t>().ok());
+                if pid.is_some() || Instant::now() >= deadline {
+                    break pid;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            };
+            let started = Instant::now();
+            flag.store(true, Ordering::Release);
+            let result = probe.join().expect("probe worker");
+            let pid = pid.expect("child wrote its PID before cancellation");
+            assert!(result.cancelled);
+            assert!(!result.timed_out);
+            assert!(result.code.is_none());
+            assert!(started.elapsed() < Duration::from_secs(2));
+
+            let deadline = Instant::now() + Duration::from_secs(2);
+            loop {
+                if unsafe { libc::kill(pid, 0) } != 0
+                    && io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
+                {
+                    break;
+                }
+                assert!(Instant::now() < deadline, "cancelled child was not reaped");
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        });
     }
 
     #[test]

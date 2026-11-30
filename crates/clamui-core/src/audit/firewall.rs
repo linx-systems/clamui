@@ -2,11 +2,14 @@ use super::{
     tr, AuditCategory, AuditCheck, AuditSection, AuditStatus, Context, URL_FIREWALLD, URL_NFTABLES,
     URL_UFW,
 };
+use crate::common::new_operation_id;
 use crate::host_probe::{
-    run_limited_command, trusted_host_executable, LimitedCommandOutput, PKEXEC_PATH,
+    run_limited_command, run_limited_command_cancellable, trusted_host_executable,
+    LimitedCommandOutput, PKEXEC_PATH,
 };
 use serde_json::Value;
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
@@ -72,7 +75,7 @@ fn build_firewall(ctx: &Context, ufw: UfwState, ufw_service_active: bool) -> Aud
         ufw,
         firewalld == FirewalldOwner::Present,
         ufw_service_active,
-        || trusted_ufw_path().is_some(),
+        || trusted_ufw_path(None).is_some(),
     );
     add_firewalld(ctx, &mut section, firewalld);
     add_firewalld_command(ctx, &mut section, command_available("firewall-cmd"));
@@ -104,29 +107,39 @@ fn probe(program: &str, args: &[&str]) -> LimitedCommandOutput {
     run_limited_command(program, args, PROBE_TIMEOUT, PROBE_OUTPUT_LIMIT)
 }
 
-fn trusted_ufw_path() -> Option<&'static str> {
+fn trusted_ufw_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
     UFW_PATHS
         .into_iter()
-        .find(|path| trusted_host_executable(path))
+        .find(|path| trusted_host_executable(path, cancelled))
 }
 
 pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
-    let Some(path) = trusted_ufw_path() else {
+    let job = ctx.job(&new_operation_id(None))?;
+    let path = trusted_ufw_path(Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    let Some(path) = path else {
         // Translators: UFW is the name of the firewall application.
         return Err(tr(ctx, "UFW was not found at a trusted system path."));
     };
-    if !trusted_host_executable(PKEXEC_PATH) {
+    let pkexec_available = trusted_host_executable(PKEXEC_PATH, Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    if !pkexec_available {
         return Err(tr(
             ctx,
             // Translators: UFW is the name of the firewall application.
             "Administrator authorization for the UFW status check was denied or unavailable.",
         ));
     }
-    let output = run_limited_command(
+    let output = run_limited_command_cancellable(
         PKEXEC_PATH,
         &["--disable-internal-agent", path, "status", "verbose"],
         AUTH_TIMEOUT,
         PROBE_OUTPUT_LIMIT,
+        &job.cancelled,
     );
     finish_ufw_status(ctx, &output, |state| build_firewall(ctx, state, false))
 }
@@ -136,6 +149,9 @@ fn finish_ufw_status(
     output: &LimitedCommandOutput,
     build: impl FnOnce(UfwState) -> AuditSection,
 ) -> crate::AppResult<Value> {
+    if output.cancelled {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
     if output.timed_out {
         // Translators: UFW is the name of the firewall application.
         return Err(tr(ctx, "The UFW status check timed out."));
@@ -873,6 +889,7 @@ mod tests {
             code: Some(0),
             stdout,
             timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8,
         }
@@ -1004,6 +1021,14 @@ mod tests {
             serde_json::json!({"cancelled": true})
         );
 
+        output.code = None;
+        output.cancelled = true;
+        assert_eq!(
+            finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap(),
+            serde_json::json!({"cancelled": true}),
+        );
+        output.cancelled = false;
+
         output.code = Some(127);
         assert_eq!(
             finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).unwrap_err(),
@@ -1045,6 +1070,17 @@ mod tests {
         output.stdout = "Status: active\nDefault: deny (incoming), allow (incoming)\n".to_owned();
         assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
         assert!(events.lock().expect("event lock").is_empty());
+    }
+
+    #[test]
+    fn queued_ufw_status_returns_cancelled_after_shutdown() {
+        let temp = TempDir::new().expect("create temporary context root");
+        let ctx = test_context(&temp);
+        ctx.shutdown_jobs();
+        assert_eq!(
+            request_ufw_status(&ctx).unwrap(),
+            serde_json::json!({"cancelled": true}),
+        );
     }
 
     #[test]

@@ -1882,6 +1882,7 @@ mod open_ports_tests {
             code: Some(0),
             stdout: stdout.to_owned(),
             timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8: false,
         }
