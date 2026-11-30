@@ -6,6 +6,7 @@ use std::{
     io::{Cursor, Read, Write},
     os::unix::fs::PermissionsExt,
     path::Path,
+    process::Command,
 };
 use tempfile::TempDir;
 
@@ -137,6 +138,81 @@ fn save_migrates_legacy_history_and_never_persists_private_values() {
     assert!(!saved.to_string().contains("/another/private/path"));
     assert!(!saved.to_string().contains("secret-value"));
     assert!(saved.to_string().contains("Malware.Name"));
+}
+
+#[test]
+fn legacy_migration_preserves_chrono_numeric_timestamp_spellings() {
+    let (_temp, context) = context();
+    let logs_dir = context.paths.data_dir.join("logs");
+    fs::create_dir_all(&logs_dir).expect("legacy log directory");
+    let timestamps = [
+        "2026-03-29T00:\u{a0}30:00",
+        "2026-3-29T1:2:3",
+        "\t2026- 3-\u{2003}29",
+    ];
+    for (index, timestamp) in timestamps.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        atomically_replace_json(
+            &logs_dir.join(format!("{id}.json")),
+            &history_entry(&id, timestamp, "scan", "legacy scan"),
+        );
+    }
+
+    let entries = logs::dispatch(&context, "list", json!({"limit": 10})).expect("legacy list");
+    for (index, timestamp) in timestamps.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        let stored: Value =
+            serde_json::from_slice(&fs::read(logs_dir.join(format!("{id}.json"))).unwrap())
+                .unwrap();
+        assert_eq!(stored["timestamp"], *timestamp);
+        assert!(entries
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| { entry["id"] == id && entry["timestamp"] == *timestamp }));
+    }
+}
+
+#[test]
+fn history_rejects_dst_gaps_and_folds_with_right_zoneinfo() {
+    const CHILD: &str = "CLAMUI_RIGHT_ZONEINFO_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        if !Path::new("/usr/share/zoneinfo/right/Europe/Berlin").is_file() {
+            eprintln!("right/Europe/Berlin is unavailable");
+            return;
+        }
+
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "history_rejects_dst_gaps_and_folds_with_right_zoneinfo",
+            ])
+            .env(CHILD, "1")
+            .env("TZ", "right/Europe/Berlin")
+            .output()
+            .expect("run history test under right/Europe/Berlin");
+        assert!(
+            output.status.success(),
+            "{}\n{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+
+    let (_temp, context) = context();
+    for (timestamp, accepted) in [
+        ("2024-03-31T02:30:00", false),
+        ("2024-10-27T02:30:00", false),
+        ("2024-10-27T03:30:00", true),
+    ] {
+        let entry = logs::save(
+            &context,
+            json!({"type": "scan", "status": "success", "timestamp": timestamp}),
+        )
+        .expect("save scan history");
+        assert_eq!(entry["timestamp"] == timestamp, accepted, "{timestamp}");
+    }
 }
 
 #[test]

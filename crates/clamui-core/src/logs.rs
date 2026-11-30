@@ -1,5 +1,8 @@
 use crate::{
-    common::{format_rfc3339, parse_naive_timestamp, parse_rfc3339},
+    common::{
+        format_rfc3339, local_now, local_time_zone, parse_naive_date, parse_naive_timestamp,
+        parse_rfc3339,
+    },
     AppResult, Context,
 };
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
@@ -160,7 +163,7 @@ pub fn save(ctx: &Context, entry: Value) -> AppResult<Value> {
     let timestamp = raw
         .get("timestamp")
         .and_then(Value::as_str)
-        .filter(|value| parse_time(value, &TimeZone::system()).is_some())
+        .filter(|value| parse_time(value, &local_time_zone()).is_some())
         .map(ToOwned::to_owned)
         .unwrap_or_else(now_iso);
 
@@ -234,7 +237,7 @@ pub fn write_debug(ctx: &Context, level: &str, target: &str, message: &str) -> A
     migrate_debug(&dir)?;
     let line = format!(
         "{} - {} - {} - {}\n",
-        ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S"),
+        local_now().strftime("%Y-%m-%d %H:%M:%S"),
         level,
         private_line(target),
         private_text(message).replace(['\n', '\r'], " ")
@@ -363,14 +366,14 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         .get("timeframe")
         .and_then(Value::as_str)
         .unwrap_or("all");
-    let reference = ZonedDateTime::now();
+    let reference = local_now();
     let (timeframe, period) = timeframe(requested, &reference)?;
     let all_scans = load_entries(ctx, &logs_dir(ctx))?
         .into_iter()
         .filter(|entry| entry["type"] == "scan")
         .take(MAX_HISTORY)
         .collect::<Vec<_>>();
-    let now = ZonedDateTime::now();
+    let now = local_now();
     let today = now.date();
     let mut trends = BTreeMap::<Date, (u64, u64)>::new();
     let mut earliest_trend_date: Option<Date> = None;
@@ -615,7 +618,7 @@ fn debug_export(ctx: &Context) -> AppResult<Value> {
         .map_err(|error| error.to_string())?
         .into_inner();
     Ok(
-        json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S"))}),
+        json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", local_now().strftime("%Y-%m-%d-%H%M%S"))}),
     )
 }
 
@@ -698,7 +701,7 @@ fn read_entry_with_timestamp_source(path: &Path) -> AppResult<(Value, bool)> {
     let timestamp = object
         .get("timestamp")
         .and_then(Value::as_str)
-        .filter(|value| parse_time(value, &TimeZone::system()).is_some());
+        .filter(|value| parse_time(value, &local_time_zone()).is_some());
     let generated_timestamp = timestamp.is_none();
     let log_type = private_line(string_field(object, "type", "unknown"));
     let scanned_files = (log_type == "scan")
@@ -922,7 +925,7 @@ fn indexed_entry_is_structurally_valid(entry: &IndexedLogEntry) -> bool {
         (None, None, None) => true,
         (Some(id), Some(timestamp), Some(log_type)) => {
             valid_id(id)
-                && parse_time(timestamp, &TimeZone::system()).is_some()
+                && parse_time(timestamp, &local_time_zone()).is_some()
                 && private_line(log_type) == log_type.as_str()
         }
         _ => false,
@@ -1796,11 +1799,8 @@ fn parse_time(value: &str, zone: &TimeZone) -> Option<ZonedDateTime> {
     if let Some(value) = parse_rfc3339(value) {
         return Some(value.with_time_zone(zone.clone()));
     }
-    let local = parse_naive_timestamp(value).or_else(|| {
-        Date::strptime("%Y-%m-%d", value)
-            .ok()
-            .map(|date| date.at(0, 0, 0, 0))
-    })?;
+    let local = parse_naive_timestamp(value)
+        .or_else(|| parse_naive_date(value).map(|date| date.at(0, 0, 0, 0)))?;
     zone.to_ambiguous_zoned_datetime(local)
         .disambiguate(Disambiguation::Reject)
         .ok()

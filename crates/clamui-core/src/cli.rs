@@ -1863,3 +1863,21 @@ mod routing_tests {
         assert!(is_cli_in(&["--help"], cwd.path()));
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::format_timestamp;
+
+    #[test]
+    fn history_formats_legacy_naive_timestamps() {
+        assert_eq!(
+            format_timestamp(Some("2026-3-29T1:\u{a0}2:3")),
+            "2026-03-29 01:02"
+        );
+        assert_eq!(format_timestamp(Some("2026-3-29")), "2026-3-29");
+        assert_eq!(
+            format_timestamp(Some("2026-3-29T1:2:3Z")),
+            "2026-3-29T1:2:3Z"
+        );
+    }
+}

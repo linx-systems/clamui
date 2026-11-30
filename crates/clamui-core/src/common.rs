@@ -1,7 +1,7 @@
 use crate::{settings, AppResult};
 use jiff::{
     civil::{Date, DateTime, Time},
-    tz::Offset,
+    tz::{Offset, TimeZone},
     Timestamp, ZonedDateTime,
 };
 use regex::Regex;
@@ -12,7 +12,7 @@ use std::{
     collections::HashMap,
     env,
     fs::{self, File, OpenOptions},
-    io::Write,
+    io::{Read, Write},
     os::unix::{
         ffi::{OsStrExt, OsStringExt},
         fs::{OpenOptionsExt, PermissionsExt},
@@ -587,6 +587,71 @@ pub fn now_iso() -> String {
         .to_string()
 }
 
+pub(crate) fn local_now() -> ZonedDateTime {
+    Timestamp::now().to_zoned_datetime(local_time_zone())
+}
+
+pub(crate) fn local_time_zone() -> TimeZone {
+    // TZ is inherited at startup. Cache explicit overrides so reading history
+    // does not reopen the same zoneinfo file for every entry.
+    static OVERRIDE: LazyLock<Option<TimeZone>> = LazyLock::new(|| {
+        let setting = env::var("TZ").ok()?;
+        Some(resolve_time_zone(&setting).unwrap_or_else(|| {
+            read_time_zone(Path::new("/etc/localtime")).unwrap_or(TimeZone::UTC)
+        }))
+    });
+    OVERRIDE.clone().unwrap_or_else(TimeZone::system)
+}
+
+fn resolve_time_zone(setting: &str) -> Option<TimeZone> {
+    match setting {
+        "" => return Some(TimeZone::UTC),
+        "localtime" => return read_time_zone(Path::new("/etc/localtime")),
+        _ => {}
+    }
+
+    // Chrono tried these files before POSIX rules. Jiff's zone database
+    // skips some of them (notably right/ and posix/).
+    let path = Path::new(setting.strip_prefix(':').unwrap_or(setting));
+    if path.is_absolute() {
+        return read_time_zone(path);
+    }
+    for dir in [
+        "/usr/share/zoneinfo",
+        "/share/zoneinfo",
+        "/etc/zoneinfo",
+        "/usr/share/lib/zoneinfo",
+    ] {
+        if let Some(zone) = read_time_zone(&Path::new(dir).join(path)) {
+            return Some(zone);
+        }
+    }
+    if setting.starts_with(':') {
+        return None;
+    }
+    TimeZone::posix(setting.trim_ascii()).ok()
+}
+
+fn read_time_zone(path: &Path) -> Option<TimeZone> {
+    // TZ can name an arbitrary path. Avoid blocking on pipes or reading
+    // an unbounded amount of data from a non-TZif file.
+    const MAX_TZIF_BYTES: u64 = 1024 * 1024;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut data = Vec::new();
+    file.take(MAX_TZIF_BYTES + 1).read_to_end(&mut data).ok()?;
+    if data.len() as u64 > MAX_TZIF_BYTES {
+        return None;
+    }
+    TimeZone::tzif(path.to_str()?, &data).ok()
+}
+
 pub(crate) fn format_rfc3339(value: &ZonedDateTime) -> String {
     // Keep the persisted fractional precision in groups of three digits.
     let nanos = value.subsec_nanosecond();
@@ -646,7 +711,47 @@ pub(crate) fn parse_minute_offset(sign: &str, hours: &str, minutes: &str) -> Opt
 }
 
 pub(crate) fn parse_naive_timestamp(value: &str) -> Option<DateTime> {
-    DateTime::strptime("%Y-%m-%dT%H:%M:%S%.f", trim_extra_fraction(value)).ok()
+    let (date, rest) = parse_legacy_date_prefix(value)?;
+    static CLOCK: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\AT\s*([0-9]{1,2}):\s*([0-9]{1,2}):\s*([0-9]{1,2})(?:\.([0-9]+))?\z")
+            .expect("static legacy clock pattern")
+    });
+    let parts = CLOCK.captures(rest)?;
+    let hour = parts[1].parse().ok()?;
+    let minute = parts[2].parse().ok()?;
+    // Jiff represents a leap second as second 59, as in its RFC 3339 parser.
+    let second = match parts[3].parse::<i8>().ok()? {
+        60 => 59,
+        second => second,
+    };
+    let nanos = parts.get(4).map_or(Some(0), |fraction| {
+        let digits = fraction.as_str();
+        let digits = &digits[..digits.len().min(9)];
+        Some(digits.parse::<i32>().ok()? * 10_i32.pow(9 - digits.len() as u32))
+    })?;
+    Some(date.to_datetime(Time::new(hour, minute, second, nanos).ok()?))
+}
+
+pub(crate) fn parse_naive_date(value: &str) -> Option<Date> {
+    let (date, rest) = parse_legacy_date_prefix(value)?;
+    rest.is_empty().then_some(date)
+}
+
+fn parse_legacy_date_prefix(value: &str) -> Option<(Date, &str)> {
+    // Chrono skipped Unicode whitespace before numeric fields and allowed
+    // shorter fields. Only a signed year could exceed the usual field width.
+    static DATE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\A\s*([+-][0-9]+|[0-9]{1,4})-\s*([0-9]{1,2})-\s*([0-9]{1,2})")
+            .expect("static legacy date pattern")
+    });
+    let parts = DATE.captures(value)?;
+    let year = parts[1].parse().ok()?;
+    let month = parts[2].parse().ok()?;
+    let day = parts[3].parse().ok()?;
+    Some((
+        Date::new(year, month, day).ok()?,
+        &value[parts.get(0)?.end()..],
+    ))
 }
 
 fn trim_extra_fraction(value: &str) -> &str {
@@ -665,6 +770,35 @@ fn trim_extra_fraction(value: &str) -> &str {
 mod tests {
     use super::*;
     use std::{ffi::OsStr, sync::atomic::Ordering};
+
+    #[test]
+    fn legacy_timestamp_allows_whitespace_only_before_numeric_fields() {
+        assert_eq!(
+            parse_naive_timestamp("\u{2003}+00002026- 3-29T\t1:\u{a0}2: 3.12345678942"),
+            Some(Date::new(2026, 3, 29).unwrap().at(1, 2, 3, 123_456_789))
+        );
+        for input in [
+            "2026 -03-29T01:02:03",
+            "2026-03 -29T01:02:03",
+            "2026-03-29 T01:02:03",
+            "2026-03-29T01 :02:03",
+            "2026-03-29T01:02:03 .1",
+            "2026-03-29T01:02:03. 1",
+            "2026-03-29T01:02:03.",
+            "2026-03-29T01:02:03 ",
+            "2026-03-29T01:02:003",
+            "02026-03-29T01:02:03",
+            "2026-02-29T01:02:03",
+        ] {
+            assert!(parse_naive_timestamp(input).is_none(), "{input:?}");
+        }
+        assert_eq!(
+            parse_naive_date(" 2026-\t3- 29"),
+            Date::new(2026, 3, 29).ok()
+        );
+        assert!(parse_naive_date("2026-3-29 ").is_none());
+        assert!(parse_naive_date("2026-3-290").is_none());
+    }
 
     #[test]
     fn rfc3339_matches_persisted_offset_and_fraction_widths() {
@@ -699,6 +833,8 @@ mod tests {
     fn rfc3339_rejects_abbreviated_and_annotated_timestamps() {
         for input in [
             "2026-03-29T00:30Z",
+            "2026-3-29T1:2:3Z",
+            "2026-03-29T00:\u{a0}30:00Z",
             "2026-03-29T00:30:001Z",
             "2026-03-29T00:30:00+0200",
             "2026-03-29T00:30:00+24:00",
