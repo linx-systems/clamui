@@ -111,13 +111,15 @@ try {
 
     // First start: the privileged helper prompt opens over the dashboard.
     const first = await context.newPage();
+    first.on("pageerror", (error) => problems.push(error.message));
     await first.goto(`${origin}/index.html?scenario=onboarding`);
     await first.getByRole("dialog").waitFor({ timeout: 15_000 });
     await settle(first);
     await check(first, `Helper onboarding dialog (${scheme})`);
+    const unmockedFirst = await first.evaluate(() => window.__a11yUnmocked ?? []);
     await first.close();
 
-    const unmocked = [...new Set(await page.evaluate(() => window.__a11yUnmocked ?? []))];
+    const unmocked = [...new Set([...(await page.evaluate(() => window.__a11yUnmocked ?? [])), ...unmockedFirst])];
     if (unmocked.length > 0) console.log(`note (${scheme}): operations without mock data: ${unmocked.join(", ")}`);
     if (problems.length > 0) {
       failed += 1;
