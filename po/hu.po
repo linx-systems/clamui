@@ -5595,11 +5595,11 @@ msgstr "Indítás a háttérben, csak a tálcaikon megjelenítésével."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"A rendszertálca nem érhető el. Az ablakviselkedési beállításokhoz aktív "
-"rendszertálca szükséges."
+"A rendszertálca nem érhető el. Az ablak bezárására és a tálcán való "
+"indításra vonatkozó beállításokhoz aktív rendszertálca szükséges."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6314,6 +6314,26 @@ msgstr "Az összes elérhető könyvtár átfogó, rendszerszintű vizsgálata"
 #: desktop/src/profilePresentation.ts:38
 msgid "Scan of the user's home directory and personal files"
 msgstr "A felhasználó saját könyvtárának és személyes fájljainak vizsgálata"
+
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "Kis méret"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "Teljes méret"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Rendszer címsorának használata"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Az asztali környezet címsorának és ablakgombjainak megjelenítése a ClamUI fejlécében lévő gombok helyett."
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "Indítsa újra a ClamUI-t a címsor módosításának alkalmazásához"
 
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "

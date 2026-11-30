@@ -5642,11 +5642,11 @@ msgstr "Im Hintergrund starten und nur das Symbol im Infobereich anzeigen."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Der Infobereich ist nicht verfügbar. Einstellungen zum Fensterverhalten "
-"erfordern einen aktiven Infobereich."
+"Der Infobereich ist nicht verfügbar. Die Optionen zum Schließen des Fensters "
+"und zum Start im Infobereich erfordern einen aktiven Infobereich."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6359,6 +6359,26 @@ msgstr "Umfassender systemweiter Scan aller zugänglichen Verzeichnisse"
 #: desktop/src/profilePresentation.ts:38
 msgid "Scan of the user's home directory and personal files"
 msgstr "Scan des Home-Verzeichnisses und persönlicher Dateien"
+
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "Minimieren"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "Maximieren"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Systemtitelleiste verwenden"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Die Titelleiste und Fensterknöpfe der Arbeitsumgebung statt der Knöpfe in der ClamUI-Kopfleiste anzeigen."
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "ClamUI neu starten, um die geänderte Titelleiste zu übernehmen"
 
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "

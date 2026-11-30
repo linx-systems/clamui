@@ -5325,9 +5325,9 @@ msgstr "在后台启动，仅显示托盘图标。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
-msgstr "系统托盘不可用。窗口行为设置需要系统托盘处于启用状态。"
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
+msgstr "系统托盘不可用。关闭窗口和启动到托盘的选项需要系统托盘处于启用状态。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6008,6 +6008,26 @@ msgstr "对系统中所有可访问的目录进行全面扫描"
 #: desktop/src/profilePresentation.ts:38
 msgid "Scan of the user's home directory and personal files"
 msgstr "扫描用户主目录和个人文件"
+
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "最小化"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "最大化"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "使用系统标题栏"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "显示桌面环境的标题栏和窗口按钮，而不是 ClamUI 标题区中的按钮。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "重启 ClamUI 以应用标题栏更改"
 
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "

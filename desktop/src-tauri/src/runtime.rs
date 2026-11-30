@@ -6,6 +6,7 @@ use crate::{
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
     tray::{TrayController, TrayEvent, TrayLabels},
+    window_chrome,
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clamui_core::{
@@ -43,6 +44,13 @@ pub struct AppState {
     tray: Arc<TrayController>,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
     notifications: Notifications,
+    /// Desktop default for the native title bar, decided once at startup.
+    titlebar_default: bool,
+    /// Title bar the main window was created with. Decorations are fixed for
+    /// the life of the window: on Wayland, GTK cannot add a native title bar
+    /// to a window created without one, so a changed setting applies on the
+    /// next start.
+    active_system_titlebar: AtomicBool,
 }
 
 struct RunningJobs {
@@ -274,6 +282,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             version: env!("CARGO_PKG_VERSION").into(),
             active_jobs: Vec::new(),
             accent: None,
+            system_titlebar: false,
+            system_titlebar_default: false,
         }),
         active_jobs: RunningJobs {
             entries: Mutex::new(HashMap::new()),
@@ -286,6 +296,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         tray,
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
+        titlebar_default: window_chrome::desktop_default(),
+        active_system_titlebar: AtomicBool::new(false),
     };
 
     let builder = tauri::Builder::default()
@@ -331,7 +343,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             open_path,
             app_close,
             app_restart,
-            startup_state
+            startup_state,
+            show_window_menu
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
@@ -351,15 +364,28 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             let trace = trace.clone();
             move |app| {
             trace.mark("setup entered");
-            WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let system_titlebar = current_system_titlebar(&app.state::<AppState>());
+            app.state::<AppState>()
+                .active_system_titlebar
+                .store(system_titlebar, Ordering::SeqCst);
+            let main_window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("ClamUI")
                 .inner_size(900.0, 700.0)
-                .min_inner_size(360.0, 480.0)
+                .min_inner_size(window_chrome::MIN_CSS_SIZE.0, window_chrome::MIN_CSS_SIZE.1)
                 .resizable(true)
+                .decorations(system_titlebar)
                 .on_navigation(allow_navigation)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
                 .map_err(|error| error.to_string())?;
+            #[cfg(target_os = "linux")]
+            window_chrome::follow_font_dpi(&main_window);
+            #[cfg(target_os = "linux")]
+            if !system_titlebar {
+                window_chrome::track_presses(&main_window);
+            }
+            #[cfg(not(target_os = "linux"))]
+            let _ = main_window;
             trace.mark("main window created");
             *app_slot.lock().expect("app handle poisoned") = Some(app.handle().clone());
             let state = app.state::<AppState>();
@@ -785,7 +811,41 @@ fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
     startup.tray_available = state.tray.available();
     startup.active_jobs = state.active_jobs.snapshot();
     startup.accent = app.state::<crate::accent_color::AccentColor>().current();
+    startup.system_titlebar = state.active_system_titlebar.load(Ordering::SeqCst);
+    startup.system_titlebar_default = state.titlebar_default;
     startup
+}
+
+fn current_system_titlebar(state: &AppState) -> bool {
+    let settings = state.ctx.settings().unwrap_or(Value::Null);
+    window_chrome::use_system_titlebar(&settings, state.titlebar_default)
+}
+
+/// Opens the window manager's menu (move, resize, always on top, ...) for a
+/// secondary click on an empty part of ClamUI's headerbar. `x` and `y` are
+/// the click position as fractions of the viewport's width and height.
+#[tauri::command]
+fn show_window_menu(app: AppHandle, x: f64, y: f64) -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    {
+        let Some(window) = app.get_webview_window("main") else {
+            return Ok(());
+        };
+        let ctx = &app.state::<AppState>().ctx;
+        let labels = window_chrome::MenuLabels {
+            minimize: translate(ctx, "Minimize"),
+            maximize: translate(ctx, "Maximize"),
+            restore: translate(ctx, "Restore"),
+            close: translate(ctx, "Close"),
+        };
+        let target = window.clone();
+        window
+            .run_on_main_thread(move || window_chrome::show_window_menu(&target, labels, x, y))
+            .map_err(|error| error.to_string())?;
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = (app, x, y);
+    Ok(())
 }
 
 fn install_notification_actions(app: &AppHandle, ctx: &Context) {
@@ -921,6 +981,37 @@ fn toggle_window(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every invoke handler needs an entry in the app manifest and an allow
+    /// permission for the main window, or Tauri rejects the call at runtime.
+    #[test]
+    fn every_command_is_in_the_manifest_and_the_main_capability() {
+        let source = include_str!("runtime.rs");
+        let start = source.find("generate_handler![").unwrap() + "generate_handler![".len();
+        let end = start + source[start..].find(']').unwrap();
+        let handlers: Vec<&str> = source[start..end]
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .collect();
+        assert!(handlers.contains(&"show_window_menu"));
+
+        let manifest = include_str!("../build.rs");
+        let capability: Value =
+            serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
+        let permissions = capability["permissions"].as_array().unwrap();
+        for handler in handlers {
+            assert!(
+                manifest.contains(&format!("\"{handler}\"")),
+                "{handler} missing from build.rs"
+            );
+            let permission = format!("allow-{}", handler.replace('_', "-"));
+            assert!(
+                permissions.iter().any(|entry| entry == permission.as_str()),
+                "{permission} missing from capabilities/main.json"
+            );
+        }
+    }
 
     #[test]
     fn startup_arguments_keep_every_clamav_target() {

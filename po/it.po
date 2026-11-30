@@ -5625,11 +5625,11 @@ msgstr "Avvia in background e mostra solo l'icona nel vassoio."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Il vassoio di sistema non è disponibile. Le impostazioni del comportamento "
-"della finestra richiedono un vassoio di sistema attivo."
+"Il vassoio di sistema non è disponibile. Le opzioni per la chiusura della "
+"finestra e l'avvio nel vassoio richiedono un vassoio di sistema attivo."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6350,6 +6350,26 @@ msgstr ""
 #: desktop/src/profilePresentation.ts:38
 msgid "Scan of the user's home directory and personal files"
 msgstr "Scansione della directory home dell'utente e dei file personali"
+
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "Minimizza"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "Massimizza"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Usa la barra del titolo di sistema"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Mostra la barra del titolo e i pulsanti della finestra del desktop invece dei pulsanti nell’intestazione di ClamUI."
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "Riavvia ClamUI per applicare la modifica alla barra del titolo"
 
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "

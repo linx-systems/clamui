@@ -5592,11 +5592,11 @@ msgstr "Start i bakgrunnen og vis bare ikonet i varslingsområdet."
 
 #: desktop/src/pages/SettingsPreferences.tsx:238
 msgid ""
-"System tray is not available. Window behavior settings require an active "
-"system tray."
+"System tray is not available. The options for closing the window and "
+"starting in the tray require an active system tray."
 msgstr ""
-"Varslingsområdet er ikke tilgjengelig. Innstillinger for vindusoppførsel "
-"krever et aktivt varslingsområde."
+"Varslingsområdet er ikke tilgjengelig. Valgene for lukking av vinduet og "
+"oppstart i varslingsområdet krever et aktivt varslingsområde."
 
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Scan Behavior"
@@ -6299,6 +6299,26 @@ msgstr "Omfattende systemomfattende skanning av alle tilgjengelige mapper"
 #: desktop/src/profilePresentation.ts:38
 msgid "Scan of the user's home directory and personal files"
 msgstr "Skanning av brukerens hjemmemappe og personlige filer"
+
+#: desktop/src/WindowControls.tsx:92 desktop/src/WindowControls.tsx:93
+msgid "Minimize"
+msgstr "Minimer"
+
+#: desktop/src/WindowControls.tsx:85
+msgid "Maximize"
+msgstr "Maksimer"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Use System Title Bar"
+msgstr "Bruk systemets tittellinje"
+
+#: desktop/src/pages/SettingsPreferences.tsx:238
+msgid "Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header."
+msgstr "Vis tittellinjen og vindusknappene til skrivebordet i stedet for knappene i ClamUI-toppfeltet."
+
+#: desktop/src/pages/SettingsPreferences.tsx:240
+msgid "Restart ClamUI to apply the title bar change"
+msgstr "Start ClamUI på nytt for å ta i bruk endringen av tittellinjen"
 
 #~ msgid ""
 #~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
