@@ -250,17 +250,19 @@ mod min_size {
     }
 
     /// Scales the native minimum size with the font DPI now and whenever the
-    /// desktop changes its text scaling or monitor layout, or the window
-    /// moves to another monitor or gets its native frame.
+    /// desktop changes its text scaling or monitor layout. On X11 it also
+    /// follows the window to another monitor and picks up its native frame;
+    /// Wayland uses the smallest monitor instead (see `work_area`).
     pub(crate) fn follow_font_dpi(window: &tauri::WebviewWindow) {
         apply(window);
         if let Ok(gtk_window) = window.gtk_window() {
             // The work area is known only once the window is on a monitor.
             let map_window = window.clone();
             gtk_window.connect_map(move |_| apply(&map_window));
-            // Moving to another monitor and the window manager adding its
-            // frame both arrive as configure events. `apply` only updates the
-            // size hints when the result changes.
+            // On X11, moving to another monitor and the window manager adding
+            // its frame both arrive as configure events. Wayland may not send
+            // one for an output change, which `work_area` covers. `apply` only
+            // updates the size hints when the result changes.
             let configure_window = window.clone();
             gtk_window.connect_configure_event(move |_, _| {
                 apply(&configure_window);

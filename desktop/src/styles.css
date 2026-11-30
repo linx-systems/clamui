@@ -2419,8 +2419,12 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* The scan menu opens along the headerbar instead of its trigger's right
-     edge, which would push it past the left edge of the viewport. */
+}
+
+/* Up to here the scan trigger's right edge sits less than the menu's 180px
+   from the left edge (about 171px at 360px), so the menu opens along the
+   headerbar instead of leaving the viewport. */
+@media (max-width: 400px) {
   .headerbar { position: relative; }
   .headerbar .application-menu { position: static; }
   .headerbar .menu-items { top: calc(100% - 4px); right: 8px; left: 8px; min-width: 0; }
