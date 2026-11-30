@@ -1,0 +1,47 @@
+[advisories]
+# Keep the IDs and reasons in sync with osv-scanner.toml.
+# Removal of the zbus exceptions is tracked in linx-systems/clamui#416.
+# RustSec may warn about OSV's GHSA alias; the RUSTSEC ID covers that advisory.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Present in Cargo.lock through serde_with via tauri-utils. The optional chrono feature is disabled in the workspace build." },
+    { id = "RUSTSEC-2024-0370", reason = "Informational 'unmaintained' notice. Compile-time only transitive dependency of glib-macros 0.18 via Tauri's GTK 3 bindings; not part of the runtime. Cannot be updated until Tauri leaves gtk-rs 0.18." },
+    { id = "RUSTSEC-2024-0429", reason = "Unsound glib::VariantStrIter in glib 0.18.5, only reachable through Tauri's GTK 3 stack. No call site in ClamUI or in the Tauri/GTK crates that use it (checked with a source search); fix requires glib >= 0.20 which Tauri 2 cannot use yet. ClamUI's own glib is 0.22." },
+    { id = "GHSA-wrw7-89jp-8q8g", reason = "Alias of RUSTSEC-2024-0429, see above. Both IDs are listed because OSV-Scanner reports the GHSA id and other tools report the RUSTSEC id." },
+    { id = "RUSTSEC-2026-0370", reason = "Informational 'unmaintained' notice for zvariant (merged into zbus 6). No vulnerability. Pulled in by zbus 5.19 through ksni and two Tauri plugins; cargo update finds no newer compatible release. Remove once those crates move to zbus 6 (linx-systems/clamui#416)." },
+    { id = "RUSTSEC-2026-0371", reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370; waits on ksni and the Tauri plugins moving to zbus 6." },
+    { id = "RUSTSEC-2026-0372", reason = "Informational 'unmaintained' notice for zvariant_derive (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370." },
+]
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "ISC",
+    "MIT",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Zlib",
+]
+exceptions = [
+    # Windows clipboard support and its error types use Boost.
+    { crate = "clipboard-win", allow = ["BSL-1.0"] },
+    { crate = "error-code", allow = ["BSL-1.0"] },
+    # The Linux tray uses ksni, which declares the Unlicense.
+    { crate = "ksni", allow = ["Unlicense"] },
+    # Target triple definitions carry the LLVM exception.
+    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
+    # Mozilla root certificates are distributed under CDLA Permissive 2.0.
+    { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
+]
+
+[bans]
+# Tauri and other transitive dependencies still use parallel major versions.
+multiple-versions = "warn"
+# The desktop crate uses a versionless path dependency on clamui-core.
+wildcards = "warn"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
