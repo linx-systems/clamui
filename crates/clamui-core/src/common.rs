@@ -314,17 +314,18 @@ const SNAP_RUNTIME_VARIABLES: &[&str] = &[
 ];
 
 pub fn host_command(program: &str, args: &[String]) -> Command {
-    build_host_command(program, args, false)
+    build_host_command(program, args, is_flatpak(), false)
 }
 
 pub(crate) fn watched_host_command(program: &str, args: &[String]) -> Command {
-    build_host_command(program, args, true)
+    build_host_command(program, args, is_flatpak(), true)
 }
 
-fn build_host_command(program: &str, args: &[String], watch_bus: bool) -> Command {
-    let mut command = if is_flatpak() {
+fn build_host_command(program: &str, args: &[String], flatpak: bool, watch_bus: bool) -> Command {
+    let mut command = if flatpak {
         let mut command = Command::new("flatpak-spawn");
-        command.arg("--host");
+        // The Flatpak session helper starts from its own environment.
+        command.args(["--host", "--env=LC_ALL=C", "--env=LANGUAGE="]);
         if watch_bus {
             command.arg("--watch-bus");
         }
@@ -335,7 +336,8 @@ fn build_host_command(program: &str, args: &[String], watch_bus: bool) -> Comman
         command.args(args);
         command
     };
-    command.env("LC_ALL", "C");
+    // Python's gettext checks LANGUAGE before LC_ALL, even when LC_ALL=C.
+    command.env("LC_ALL", "C").env_remove("LANGUAGE");
     for variable in [
         "LD_LIBRARY_PATH",
         "LD_PRELOAD",
@@ -580,6 +582,7 @@ mod tests {
                 ])
                 .env(CHILD, "1")
                 .env("LC_ALL", "POSIX")
+                .env("LANGUAGE", "de")
                 .envs(variables)
                 .status()
                 .expect("run isolated host-command test");
@@ -587,8 +590,10 @@ mod tests {
             return;
         }
 
-        let command = host_command("firewall-cmd", &[]);
+        let command = build_host_command("firewall-cmd", &[], false, false);
         let overrides: HashMap<_, _> = command.get_envs().collect();
+        assert_eq!(env::var("LANGUAGE").as_deref(), Ok("de"));
+        assert_eq!(overrides.get(OsStr::new("LANGUAGE")), Some(&None));
         for (key, value) in variables {
             assert_eq!(env::var(key).as_deref(), Ok(value));
             assert_eq!(overrides.get(OsStr::new(key)), Some(&None), "{key}");
@@ -597,6 +602,55 @@ mod tests {
             overrides.get(OsStr::new("LC_ALL")),
             Some(&Some(OsStr::new("C")))
         );
+    }
+
+    #[test]
+    fn flatpak_host_commands_pass_the_neutral_locale_to_the_session_helper() {
+        for watch_bus in [false, true] {
+            let command = build_host_command("ufw", &["status".into()], true, watch_bus);
+            let mut expected = vec!["--host", "--env=LC_ALL=C", "--env=LANGUAGE="];
+            if watch_bus {
+                expected.push("--watch-bus");
+            }
+            expected.extend(["ufw", "status"]);
+
+            assert_eq!(command.get_program(), "flatpak-spawn");
+            assert!(command.get_args().eq(expected));
+        }
+    }
+
+    #[test]
+    fn ufw_authorization_keeps_pkexec_as_the_direct_launcher() {
+        let args = [
+            "--disable-internal-agent",
+            "/usr/sbin/ufw",
+            "status",
+            "verbose",
+        ]
+        .map(str::to_owned);
+        let native = build_host_command("/usr/bin/pkexec", &args, false, true);
+        assert_eq!(native.get_program(), "/usr/bin/pkexec");
+        assert!(native.get_args().eq(args.iter().map(OsStr::new)));
+        let overrides: HashMap<_, _> = native.get_envs().collect();
+        assert_eq!(overrides.get(OsStr::new("LANGUAGE")), Some(&None));
+        assert_eq!(
+            overrides.get(OsStr::new("LC_ALL")),
+            Some(&Some(OsStr::new("C")))
+        );
+
+        let flatpak = build_host_command("/usr/bin/pkexec", &args, true, true);
+        assert_eq!(flatpak.get_program(), "flatpak-spawn");
+        assert!(flatpak.get_args().eq([
+            "--host",
+            "--env=LC_ALL=C",
+            "--env=LANGUAGE=",
+            "--watch-bus",
+            "/usr/bin/pkexec",
+            "--disable-internal-agent",
+            "/usr/sbin/ufw",
+            "status",
+            "verbose",
+        ]));
     }
 
     #[test]
