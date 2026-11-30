@@ -144,26 +144,30 @@ mod window_menu {
         }
     }
 
-    fn show_fallback_menu(
-        gtk_window: &gtk::ApplicationWindow,
-        event: &gtk::gdk::Event,
-        labels: MenuLabels,
-    ) {
+    /// The fallback menu and its maximize item, built once and reused, so
+    /// repeated clicks do not leave menus behind.
+    struct FallbackMenu {
+        menu: gtk::Menu,
+        minimize: gtk::MenuItem,
+        maximize: gtk::MenuItem,
+        close: gtk::MenuItem,
+    }
+
+    thread_local! {
+        static FALLBACK_MENU: RefCell<Option<FallbackMenu>> = const { RefCell::new(None) };
+    }
+
+    fn build_fallback_menu(gtk_window: &gtk::ApplicationWindow) -> FallbackMenu {
         let menu = gtk::Menu::new();
-        let minimize = gtk::MenuItem::with_label(&labels.minimize);
+        let minimize = gtk::MenuItem::new();
         let window = gtk_window.clone();
         minimize.connect_activate(move |_| window.iconify());
         menu.append(&minimize);
 
-        let maximized = gtk_window.is_maximized();
-        let maximize = gtk::MenuItem::with_label(if maximized {
-            &labels.restore
-        } else {
-            &labels.maximize
-        });
+        let maximize = gtk::MenuItem::new();
         let window = gtk_window.clone();
         maximize.connect_activate(move |_| {
-            if maximized {
+            if window.is_maximized() {
                 window.unmaximize();
             } else {
                 window.maximize();
@@ -172,7 +176,7 @@ mod window_menu {
         menu.append(&maximize);
 
         menu.append(&gtk::SeparatorMenuItem::new());
-        let close = gtk::MenuItem::with_label(&labels.close);
+        let close = gtk::MenuItem::new();
         let window = gtk_window.clone();
         // Goes through delete-event, so ClamUI's close handling still applies.
         close.connect_activate(move |_| window.close());
@@ -180,7 +184,31 @@ mod window_menu {
 
         menu.set_attach_widget(Some(gtk_window));
         menu.show_all();
-        menu.popup_at_pointer(Some(event));
+        FallbackMenu {
+            menu,
+            minimize,
+            maximize,
+            close,
+        }
+    }
+
+    fn show_fallback_menu(
+        gtk_window: &gtk::ApplicationWindow,
+        event: &gtk::gdk::Event,
+        labels: MenuLabels,
+    ) {
+        FALLBACK_MENU.with(|slot| {
+            let mut slot = slot.borrow_mut();
+            let fallback = slot.get_or_insert_with(|| build_fallback_menu(gtk_window));
+            fallback.minimize.set_label(&labels.minimize);
+            fallback.maximize.set_label(if gtk_window.is_maximized() {
+                &labels.restore
+            } else {
+                &labels.maximize
+            });
+            fallback.close.set_label(&labels.close);
+            fallback.menu.popup_at_pointer(Some(event));
+        });
     }
 }
 
