@@ -35,19 +35,21 @@ describe("WindowControls", () => {
       const press = (target: unknown, enabled: boolean) => {
         let prevented = false;
         let opened = 0;
+        let position: number[] = [];
         openHeaderbarWindowMenu(
-          { target: target as EventTarget, preventDefault: () => { prevented = true; } },
+          { target: target as EventTarget, preventDefault: () => { prevented = true; }, clientX: 120, clientY: 18 },
           enabled,
           () => undefined,
-          async () => { opened += 1; },
+          async (x, y) => { opened += 1; position = [x, y]; },
         );
-        return { prevented, opened: () => opened };
+        return { prevented, opened: () => opened, position: () => position };
       };
       const empty = press(new FakeElement(false), true);
       await Promise.resolve();
       await Promise.resolve();
       expect(empty.prevented).toBe(true);
       expect(empty.opened()).toBe(1);
+      expect(empty.position()).toEqual([120, 18]);
 
       const button = press(new FakeElement(true), true);
       const native = press(new FakeElement(false), false);

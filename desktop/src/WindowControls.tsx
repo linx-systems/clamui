@@ -55,14 +55,16 @@ export function useHeaderbarDrag(enabled: boolean, onError: WindowErrorHandler) 
  * menu, as on a native title bar. Clicks on controls keep their own behavior.
  */
 export function openHeaderbarWindowMenu(
-  event: Pick<ReactMouseEvent<HTMLElement>, "target" | "preventDefault">,
+  event: Pick<ReactMouseEvent<HTMLElement>, "target" | "preventDefault" | "clientX" | "clientY">,
   enabled: boolean,
   onError: WindowErrorHandler,
-  open: () => Promise<void> = showWindowMenu,
+  open: (x: number, y: number) => Promise<void> = showWindowMenu,
 ): void {
   if (!enabled || !isHeaderbarDragTarget(event.target)) return;
   event.preventDefault();
-  void Promise.resolve().then(open).catch(onError);
+  // The position lets the backend pick the native click this event came from.
+  const { clientX, clientY } = event;
+  void Promise.resolve().then(() => open(clientX, clientY)).catch(onError);
 }
 
 export function useHeaderbarContextMenu(enabled: boolean, onError: WindowErrorHandler) {

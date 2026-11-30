@@ -250,9 +250,9 @@ export function startupState(): Promise<StartupState> {
   return invoke<StartupState>("startup_state");
 }
 
-/** Opens the window manager's menu for the secondary click that just happened. */
-export function showWindowMenu(): Promise<void> {
-  return invoke<void>("show_window_menu");
+/** Opens the window manager's menu for the secondary click at this client position. */
+export function showWindowMenu(x: number, y: number): Promise<void> {
+  return invoke<void>("show_window_menu", { x, y });
 }
 
 export type NetworkEndpoint = {

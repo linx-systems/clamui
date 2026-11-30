@@ -80,16 +80,44 @@ pub(crate) fn use_system_titlebar(settings: &Value, desktop_default: bool) -> bo
 mod window_menu {
     use gtk::prelude::*;
     use std::cell::RefCell;
+    use std::collections::VecDeque;
     use std::time::{Duration, Instant};
 
     /// How long a secondary click stays usable for the menu request the
     /// frontend sends after its `contextmenu` event.
     const CLICK_LIFETIME: Duration = Duration::from_secs(2);
+    /// Recent secondary clicks kept, so a quick second click elsewhere does not
+    /// replace the one a pending request belongs to.
+    const TRACKED_CLICKS: usize = 4;
+    /// How far, in CSS pixels, the frontend's position may differ from the
+    /// tracked click (rounding between GTK and the webview).
+    const POSITION_TOLERANCE: f64 = 3.0;
+
+    struct TrackedClick {
+        event: gtk::gdk::Event,
+        at: Instant,
+        /// Position relative to the webview, in the same units as the DOM's
+        /// `clientX` and `clientY`.
+        x: f64,
+        y: f64,
+    }
 
     thread_local! {
         // GTK objects live on the main thread only.
         static GESTURE: RefCell<Option<gtk::GestureMultiPress>> = const { RefCell::new(None) };
-        static LAST_CLICK: RefCell<Option<(gtk::gdk::Event, Instant)>> = const { RefCell::new(None) };
+        static CLICKS: RefCell<VecDeque<TrackedClick>> = const { RefCell::new(VecDeque::new()) };
+    }
+
+    /// The webview inside the window. Its origin is the DOM's client origin.
+    fn find_webview(widget: &gtk::Widget) -> Option<gtk::Widget> {
+        if widget.type_().name() == "WebKitWebView" {
+            return Some(widget.clone());
+        }
+        widget
+            .downcast_ref::<gtk::Container>()?
+            .children()
+            .iter()
+            .find_map(find_webview)
     }
 
     /// Remembers each secondary click on the main window, without consuming it.
@@ -103,12 +131,45 @@ mod window_menu {
         let gesture = gtk::GestureMultiPress::new(&gtk_window);
         gesture.set_button(3);
         gesture.set_propagation_phase(gtk::PropagationPhase::Capture);
-        gesture.connect_pressed(|gesture, _, _, _| {
-            let event = gesture.last_event(gesture.current_sequence().as_ref());
-            LAST_CLICK
-                .with(|click| *click.borrow_mut() = event.map(|event| (event, Instant::now())));
+        let window = gtk_window.clone();
+        gesture.connect_pressed(move |gesture, _, x, y| {
+            let Some(event) = gesture.last_event(gesture.current_sequence().as_ref()) else {
+                return;
+            };
+            let (x, y) = find_webview(window.upcast_ref())
+                .and_then(|webview| {
+                    window.translate_coordinates(&webview, x.round() as i32, y.round() as i32)
+                })
+                .map_or((x, y), |(x, y)| (f64::from(x), f64::from(y)));
+            CLICKS.with(|clicks| {
+                let mut clicks = clicks.borrow_mut();
+                if clicks.len() == TRACKED_CLICKS {
+                    clicks.pop_front();
+                }
+                clicks.push_back(TrackedClick {
+                    event,
+                    at: Instant::now(),
+                    x,
+                    y,
+                });
+            });
         });
         GESTURE.with(|slot| *slot.borrow_mut() = Some(gesture));
+    }
+
+    /// Takes the newest recent click at (`x`, `y`) and drops it together with
+    /// everything older, so no later request can reuse them.
+    fn take_click_at(x: f64, y: f64) -> Option<gtk::gdk::Event> {
+        CLICKS.with(|clicks| {
+            let mut clicks = clicks.borrow_mut();
+            let index = clicks.iter().rposition(|click| {
+                click.at.elapsed() <= CLICK_LIFETIME
+                    && (click.x - x).abs() <= POSITION_TOLERANCE
+                    && (click.y - y).abs() <= POSITION_TOLERANCE
+            })?;
+            let click = clicks.drain(..=index).next_back()?;
+            Some(click.event)
+        })
     }
 
     /// Labels for the fallback menu, already translated by the caller.
@@ -119,18 +180,19 @@ mod window_menu {
         pub(crate) close: String,
     }
 
-    /// Opens the window menu for the secondary click that just happened.
-    ///
-    /// The frontend asks right after its `contextmenu` event, which the webview
-    /// delivers after GTK saw the press, so the newest tracked click is the one
-    /// that asked. Taking it keeps a later request from reusing it.
-    pub(crate) fn show_window_menu(window: &tauri::WebviewWindow, labels: MenuLabels) {
-        let Some((mut event, at)) = LAST_CLICK.with(|click| click.borrow_mut().take()) else {
+    /// Opens the window menu for the secondary click at (`x`, `y`), the
+    /// position the frontend saw in its `contextmenu` event. Matching by
+    /// position ties the request to its own click even when another secondary
+    /// click (on a button, for example) arrived in between.
+    pub(crate) fn show_window_menu(
+        window: &tauri::WebviewWindow,
+        labels: MenuLabels,
+        x: f64,
+        y: f64,
+    ) {
+        let Some(mut event) = take_click_at(x, y) else {
             return;
         };
-        if at.elapsed() > CLICK_LIFETIME {
-            return;
-        }
         let Ok(gtk_window) = window.gtk_window() else {
             return;
         };

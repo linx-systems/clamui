@@ -822,7 +822,7 @@ fn current_system_titlebar(state: &AppState) -> bool {
 /// Opens the window manager's menu (move, resize, always on top, ...) for a
 /// secondary click on an empty part of ClamUI's headerbar.
 #[tauri::command]
-fn show_window_menu(app: AppHandle) -> Result<(), String> {
+fn show_window_menu(app: AppHandle, x: f64, y: f64) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     {
         let Some(window) = app.get_webview_window("main") else {
@@ -837,11 +837,11 @@ fn show_window_menu(app: AppHandle) -> Result<(), String> {
         };
         let target = window.clone();
         window
-            .run_on_main_thread(move || window_chrome::show_window_menu(&target, labels))
+            .run_on_main_thread(move || window_chrome::show_window_menu(&target, labels, x, y))
             .map_err(|error| error.to_string())?;
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = app;
+    let _ = (app, x, y);
     Ok(())
 }
 
