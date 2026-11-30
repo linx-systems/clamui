@@ -246,9 +246,6 @@ fn history_migrates_dst_boundaries_like_chrono() {
         return;
     }
 
-    let (_temp, context) = context();
-    let logs_dir = context.paths.data_dir.join("logs");
-    fs::create_dir_all(&logs_dir).expect("legacy log directory");
     // Expected .single() results from Chrono 0.4.45, which compares whole seconds.
     let zone = std::env::var("TZ").unwrap();
     let cases: &[(&str, bool)] = match zone.as_str() {
@@ -359,9 +356,68 @@ fn history_migrates_dst_boundaries_like_chrono() {
             cases.push((timestamp, false));
         }
     }
-    if cases.is_empty() {
+    if !cases.is_empty() {
+        assert_history_timestamps(&cases);
+    }
+}
+
+#[test]
+fn history_accepts_extended_transition_times_only_in_tzif_footers() {
+    const CHILD: &str = "CLAMUI_TZ_TRANSITION_GRAMMAR_TEST";
+    const TEST: &str = "history_accepts_extended_transition_times_only_in_tzif_footers";
+    const RULES: [(&str, &str); 3] = [
+        ("-1", "2024-03-09T23:30:00"),
+        ("25", "2024-03-11T01:30:00"),
+        ("+2", "2024-03-10T02:30:00"),
+    ];
+
+    if std::env::var_os(CHILD).is_none() {
+        let temp = TempDir::new().unwrap();
+        // Both TZif blocks contain STD and DST types and no explicit transitions.
+        let mut block = b"TZif3".to_vec();
+        block.extend_from_slice(&[0; 15]);
+        for count in [0_u32, 0, 0, 0, 2, 8] {
+            block.extend_from_slice(&count.to_be_bytes());
+        }
+        block.extend_from_slice(&0_i32.to_be_bytes());
+        block.extend_from_slice(&[0, 0]); // STD flag and abbreviation index
+        block.extend_from_slice(&3600_i32.to_be_bytes());
+        block.extend_from_slice(&[1, 4]); // DST flag and abbreviation index
+        block.extend_from_slice(b"STD\0DST\0");
+        let mut tzif = block.repeat(2);
+        let footer_start = tzif.len();
+
+        for (time, _) in RULES {
+            let rule = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
+            run_history_test_in_zone(TEST, CHILD, &rule);
+            tzif.truncate(footer_start);
+            tzif.extend_from_slice(format!("\n{rule}\n").as_bytes());
+            let path = temp.path().join(time);
+            fs::write(&path, &tzif).unwrap();
+            run_history_test_in_zone(TEST, CHILD, path.to_str().unwrap());
+        }
         return;
     }
+
+    let setting = std::env::var("TZ").unwrap();
+    let is_footer = Path::new(&setting).is_absolute();
+    let (_, timestamp) = RULES
+        .iter()
+        .find(|(time, _)| {
+            if is_footer {
+                Path::new(&setting).ends_with(time)
+            } else {
+                setting.contains(&format!("/{time},"))
+            }
+        })
+        .expect("test rule");
+    assert_history_timestamps(&[(timestamp, !is_footer)]);
+}
+
+fn assert_history_timestamps(cases: &[(&str, bool)]) {
+    let (_temp, context) = context();
+    let logs_dir = context.paths.data_dir.join("logs");
+    fs::create_dir_all(&logs_dir).expect("legacy log directory");
 
     for (index, (timestamp, _)) in cases.iter().enumerate() {
         let id = format!("legacy-{index}");

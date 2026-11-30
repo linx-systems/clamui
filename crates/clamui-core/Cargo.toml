@@ -23,6 +23,7 @@ gio.workspace = true
 glib.workspace = true
 globset.workspace = true
 hex.workspace = true
+iana-time-zone.workspace = true
 icu_casemap.workspace = true
 icu_locale_core.workspace = true
 jiff.workspace = true

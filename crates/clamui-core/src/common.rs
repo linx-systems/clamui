@@ -873,17 +873,31 @@ pub(crate) fn local_time_zone() -> LocalTimeZone {
     // does not reopen the same zoneinfo file for every entry.
     static OVERRIDE: LazyLock<Option<LocalTimeZone>> = LazyLock::new(|| {
         let setting = env::var("TZ").ok()?;
-        Some(resolve_time_zone(&setting).unwrap_or_else(|| {
-            read_time_zone(Path::new("/etc/localtime")).unwrap_or(LocalTimeZone {
-                zone: TimeZone::UTC,
-                rules: ZoneRules::Resolved(Arc::default()),
-            })
-        }))
+        Some(
+            resolve_time_zone(&setting)
+                .or_else(fallback_time_zone)
+                .unwrap_or(LocalTimeZone {
+                    zone: TimeZone::UTC,
+                    rules: ZoneRules::Resolved(Arc::default()),
+                }),
+        )
     });
     OVERRIDE.clone().unwrap_or_else(|| LocalTimeZone {
         zone: TimeZone::system(),
         rules: ZoneRules::System,
     })
+}
+
+fn fallback_time_zone() -> Option<LocalTimeZone> {
+    let name = iana_time_zone::get_timezone().ok()?;
+    let relative = Path::new(&name);
+    if !relative
+        .components()
+        .all(|part| matches!(part, std::path::Component::Normal(_)))
+    {
+        return None;
+    }
+    read_time_zone(&Path::new("/usr/share/zoneinfo").join(relative))
 }
 
 pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
@@ -918,8 +932,20 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
         return None;
     }
     let setting = setting.trim_ascii();
+    let zone = TimeZone::posix(setting).ok()?;
+    // Jiff validates the rule, including minutes and seconds. Chrono reserves
+    // signed transition times and hours above 24 for TZif v3 footers.
+    let invalid_transition_time = setting
+        .split(',')
+        .skip(1)
+        .filter_map(|rule| rule.split_once('/'))
+        .filter_map(|(_, time)| time.split(':').next())
+        .any(|hour| hour.starts_with(['+', '-']) || !matches!(hour.parse::<u8>(), Ok(0..=24)));
+    if invalid_transition_time {
+        return None;
+    }
     Some(LocalTimeZone {
-        zone: TimeZone::posix(setting).ok()?,
+        zone,
         rules: ZoneRules::Resolved(Arc::new(TransitionRules {
             recurring: RecurringRule::parse(setting),
             ..TransitionRules::default()

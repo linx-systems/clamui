@@ -693,6 +693,7 @@ dependencies = [
  "glib 0.22.11",
  "globset",
  "hex",
+ "iana-time-zone",
  "icu_casemap",
  "icu_locale_core",
  "jiff 1.0.3",
