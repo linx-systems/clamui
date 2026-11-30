@@ -59,6 +59,29 @@ fn rate_limit_follows_an_explicit_official_download_attempt() {
 }
 
 #[test]
+fn full_official_download_keeps_the_cooldown_after_retrieving() {
+    // FreshClam 1.5.4 --verbose, with a CVD header response of 206 followed
+    // by a 429 for the full download. Only the relevant stdout lines are kept.
+    let stdout = include_str!("fixtures/freshclam-1.5.4-full-429.stdout");
+    let stderr = include_str!("fixtures/freshclam-1.5.4-full-429.stderr");
+    for (stdout, stderr) in [
+        (stdout.to_owned(), stderr),
+        (format!("{stdout}{stderr}"), ""),
+    ] {
+        let result = interpret_result(stdout, stderr.to_owned(), 0);
+        assert_eq!(result.status, UpdateStatus::Warning);
+        assert_eq!(
+            result.rate_limited_databases["daily.cvd"].as_deref(),
+            Some("2026-11-30 15:06:42")
+        );
+        assert!(serde_json::to_value(&result)
+            .unwrap()
+            .get("other_rate_limits")
+            .is_none());
+    }
+}
+
+#[test]
 fn a_custom_429_does_not_mark_the_previous_official_database_rate_limited() {
     let stderr = include_str!("fixtures/freshclam-1.5.4-custom-429.stderr");
     for stderr in [

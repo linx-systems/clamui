@@ -27,6 +27,14 @@ const CUSTOM_URL_ABORT: &str = "fc_download_url_databases: fc_download_url_datab
 static OUTPUT_URL: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(?i)(?:https?|ftps?|file)://\S+").expect("valid URL pattern"));
 
+static INLINE_USERINFO: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"[^\s:/()<>]+:[^\s/()<>]*@").expect("valid inline credential pattern")
+});
+static FRESHCLAM_LOG_TIME: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^[A-Za-z]{3} [A-Za-z]{3} [ 0-9][0-9] \d{2}:\d{2}:\d{2} \d{4} -> ")
+        .expect("valid FreshClam log time pattern")
+});
+
 const SERVICE_NAMES: [&str; 2] = ["clamav-freshclam.service", "freshclam.service"];
 
 fn trn(ctx: &Context, singular: &str, plural: &str, count: u64) -> String {
@@ -205,9 +213,13 @@ impl CurlTrace {
 
 fn diagnostic_message(line: &str) -> &str {
     let line = line.trim_start();
-    line.strip_prefix("ERROR: ")
+    let line = line
+        .strip_prefix("ERROR: ")
         .or_else(|| line.strip_prefix("WARNING: "))
-        .unwrap_or(line)
+        .unwrap_or(line);
+    FRESHCLAM_LOG_TIME
+        .find(line)
+        .map_or(line, |timestamp| &line[timestamp.end()..])
 }
 
 fn mask_output_line(line: &str) -> String {
@@ -220,8 +232,16 @@ fn mask_output_line(line: &str) -> String {
     }
     let message = diagnostic_message(line);
     let prefix = &line[..line.len() - message.len()];
-    if message.starts_with("Using proxy:") {
-        return format!("{prefix}Using proxy: [proxy]");
+    for marker in [
+        "Using proxy:",
+        "Connecting via ",
+        "create_curl_handle: Failed to set CURLOPT_PROXY ",
+        "create_curl_handle: Failed to set CURLOPT_PROXYUSERNAME ",
+        "create_curl_handle: Failed to set CURLOPT_PROXYPASSWORD ",
+    ] {
+        if message.starts_with(marker) {
+            return format!("{prefix}{} [proxy]", marker.trim_end());
+        }
     }
     if let Some((diagnostic, _)) = line.split_once(" (Proxy: ") {
         return format!("{} (Proxy: [proxy])", mask_output_line(diagnostic));
@@ -279,24 +299,25 @@ fn mask_output_line(line: &str) -> String {
         };
         return format!(
             "[filename] {action} (version: custom database{}",
-            mask_urls(status)
+            mask_urls_and_userinfo(status)
         );
     }
-    mask_urls(line)
+    mask_urls_and_userinfo(line)
 }
 
 fn masked_source(source: &str) -> String {
     url_origin(source).map_or_else(|| "[URL]".to_owned(), |origin| format!("{origin} [URL]"))
 }
 
-fn mask_urls(line: &str) -> String {
-    OUTPUT_URL
-        .replace_all(line, |captures: &regex::Captures<'_>| {
-            let matched = &captures[0];
-            let url = matched.trim_end_matches(['.', ',', ';', '!', ')']);
-            let origin = url_origin(url).map_or_else(String::new, |origin| format!("{origin} "));
-            format!("{origin}[URL]{}", &matched[url.len()..])
-        })
+fn mask_urls_and_userinfo(line: &str) -> String {
+    let masked = OUTPUT_URL.replace_all(line, |captures: &regex::Captures<'_>| {
+        let matched = &captures[0];
+        let url = matched.trim_end_matches(['.', ',', ';', '!', ')']);
+        let origin = url_origin(url).map_or_else(String::new, |origin| format!("{origin} "));
+        format!("{origin}[URL]{}", &matched[url.len()..])
+    });
+    INLINE_USERINFO
+        .replace_all(&masked, "[credentials]@")
         .into_owned()
 }
 
@@ -493,29 +514,48 @@ pub fn parse_output(
     (parsed.updated, parsed.up_to_date, parsed.rate_limited)
 }
 
+fn available_official_database(message: &str) -> Option<String> {
+    let (name, _) = message.split_once(" database available for download")?;
+    let name = match name {
+        "daily" => "daily.cvd",
+        "main" => "main.cvd",
+        "bytecode" => "bytecode.cvd",
+        name => name,
+    };
+    official_database_name(name).then(|| name.to_owned())
+}
+
 fn parse_freshclam_output(stdout: &str, stderr: &str) -> ParsedFreshclamOutput {
     let mut parsed = ParsedFreshclamOutput::default();
-    // An exact URL can identify a custom retrieval even when FreshClam logs
-    // its HTTP error to a different pipe.
-    let custom_sources = [stdout, stderr]
-        .into_iter()
-        .flat_map(diagnostic_lines)
-        .filter_map(|line| {
-            diagnostic_message(&line)
-                .strip_prefix("Retrieving ")
-                .map(str::to_owned)
-        })
-        .collect();
-    // Each pipe preserves its own line order. FreshClam can buffer its streams
-    // independently, so a neighboring line from the other pipe cannot identify a download.
+    let mut official_sources = BTreeSet::new();
+    let mut custom_sources = BTreeSet::new();
     for output in [stdout, stderr] {
-        parse_diagnostic_stream(output, &custom_sources, &mut parsed);
+        // FreshClam announces a new full official download immediately before
+        // Retrieving. A custom source can use an identical database filename.
+        let mut available = None;
+        for line in diagnostic_lines(output) {
+            let message = diagnostic_message(&line);
+            if let Some(source) = message.strip_prefix("Retrieving ") {
+                if available.is_some() && available == official_database_in_url(source) {
+                    official_sources.insert(source.to_owned());
+                } else {
+                    custom_sources.insert(source.to_owned());
+                }
+            }
+            available = available_official_database(message);
+        }
+    }
+    // Each pipe preserves its own line order. Only an exact URL can correlate
+    // a retrieval in one pipe with a download error in the other.
+    for output in [stdout, stderr] {
+        parse_diagnostic_stream(output, &official_sources, &custom_sources, &mut parsed);
     }
     parsed
 }
 
 fn parse_diagnostic_stream(
     output: &str,
+    official_sources: &BTreeSet<String>,
     custom_sources: &BTreeSet<String>,
     parsed: &mut ParsedFreshclamOutput,
 ) {
@@ -534,8 +574,18 @@ fn parse_diagnostic_stream(
                 .record(parsed, validated_cooldown(value));
             continue;
         }
+        if let Some(database) = available_official_database(message) {
+            attempt = Some(DownloadScope::Official(database));
+            rate_limit = None;
+            continue;
+        }
         if let Some(source) = message.strip_prefix("Retrieving ") {
-            attempt = Some(DownloadScope::Other(url_origin(source)));
+            let database = official_database_in_url(source)
+                .filter(|_| official_sources.contains(source) && !custom_sources.contains(source));
+            attempt = Some(database.map_or_else(
+                || DownloadScope::Other(url_origin(source)),
+                DownloadScope::Official,
+            ));
             rate_limit = None;
             continue;
         }
@@ -563,15 +613,19 @@ fn parse_diagnostic_stream(
             .or_else(|| message.strip_prefix("downloadPatchAndApply: Can't download "))
         {
             let (filename, source) = download.split_once(" from ").unwrap_or((download, ""));
-            if custom_sources.contains(source)
-                || !matches!(&attempt, Some(DownloadScope::Official(database)) if database == filename)
-            {
-                let scope = DownloadScope::Other(url_origin(source));
-                if attempt.as_ref() != Some(&scope) {
-                    rate_limit = None;
-                }
-                attempt = Some(scope);
+            let is_official = !custom_sources.contains(source)
+                && (matches!(&attempt, Some(DownloadScope::Official(database)) if database == filename)
+                    || (official_sources.contains(source)
+                        && official_database_in_url(source).as_deref() == Some(filename)));
+            let scope = if is_official {
+                DownloadScope::Official(filename.to_owned())
+            } else {
+                DownloadScope::Other(url_origin(source))
+            };
+            if attempt.as_ref() != Some(&scope) {
+                rate_limit = None;
             }
+            attempt = Some(scope);
             continue;
         }
         if message.starts_with("FreshClam received error code 429 ")
@@ -598,12 +652,6 @@ fn parse_diagnostic_stream(
                 append_unique(&mut parsed.updated, Some(database.clone()));
             } else if lower.contains("is up-to-date") || lower.contains("is up to date") {
                 append_unique(&mut parsed.up_to_date, Some(database.clone()));
-            } else if lower.contains("database available for download")
-                && official_database_name(&database)
-            {
-                attempt = Some(DownloadScope::Official(database));
-                rate_limit = None;
-                continue;
             } else {
                 continue;
             }
@@ -936,7 +984,7 @@ group=$(stat -c '%g' "$d")
 staging=$(mktemp -d "$d/.clamui-force-update.XXXXXX")
 chmod "$mode" "$staging"
 chown "$owner:$group" "$staging"
-if [ -n "$config" ]; then "$freshclam" "$config" --datadir="$staging" --verbose & else "$freshclam" --datadir="$staging" --verbose & fi
+if [ -n "$config" ]; then "$freshclam" "$config" --datadir="$staging" --verbose --log=/dev/null & else "$freshclam" --datadir="$staging" --verbose --log=/dev/null & fi
 freshclam_pid=$!
 wait "$freshclam_pid"
 freshclam_pid=
@@ -996,7 +1044,9 @@ fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> 
     if let Some(config) = config {
         args.push(config);
     }
-    args.push("--verbose".to_owned());
+    // FreshClam can persist raw proxy credentials, even in non-verbose messages.
+    // Keep diagnostics on the captured pipes for ClamUI to redact.
+    args.extend(["--verbose".to_owned(), "--log=/dev/null".to_owned()]);
     if let Some(pkexec) = host_binary("pkexec") {
         Ok(host_command(&pkexec, &args))
     } else {
@@ -1398,6 +1448,23 @@ fn selected_config(ctx: &Context, requested: Option<&str>) -> Option<String> {
     resolve_freshclam_conf_path(configured.as_deref())
 }
 
+fn complete_update(
+    ctx: &Context,
+    id: &str,
+    mut result: UpdateResult,
+    duration: Duration,
+) -> AppResult<Value> {
+    localize_result(ctx, &mut result);
+    save_log(ctx, &result, duration);
+    let value = serde_json::to_value(&result)
+        .map_err(|error| format!("Cannot serialize update result: {error}"))?;
+    ctx.emit(
+        "update-complete",
+        json!({"id": id, "result": value.clone()}),
+    );
+    Ok(value)
+}
+
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "status" => {
@@ -1439,17 +1506,12 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             let started = Instant::now();
             let availability = check_tool("freshclam");
             if !availability.available {
-                let mut result = UpdateResult::error(
+                let result = UpdateResult::error(
                     availability
                         .detail
                         .unwrap_or_else(|| "freshclam not installed".to_owned()),
                 );
-                localize_result(ctx, &mut result);
-                save_log(ctx, &result, started.elapsed());
-                let value = serde_json::to_value(&result)
-                    .map_err(|error| format!("Cannot serialize update result: {error}"))?;
-                ctx.emit("update-complete", json!({"id":id,"result":value.clone()}));
-                return Ok(value);
+                return complete_update(ctx, &id, result, started.elapsed());
             }
             let service_default = detect_freshclam_conf_path();
             let custom_config = config.as_deref() != service_default.as_deref();
@@ -1487,12 +1549,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             if result.update_method == UpdateMethod::ServiceSignal {
                 result.databases_updated = 0;
             }
-            localize_result(ctx, &mut result);
-            save_log(ctx, &result, started.elapsed());
-            let value = serde_json::to_value(&result)
-                .map_err(|error| format!("Cannot serialize update result: {error}"))?;
-            ctx.emit("update-complete", json!({"id":id,"result":value.clone()}));
-            Ok(value)
+            complete_update(ctx, &id, result, started.elapsed())
         }
         _ => Err(format!("Unknown updater action: {action}")),
     }
@@ -1601,11 +1658,17 @@ mod tests {
         let captured_events = Arc::clone(&events);
         let ctx = context(root.path())
             .with_emitter(move |event| captured_events.lock().unwrap().push(event));
+        // FreshClam 1.5.4 --verbose with LogTime yes through an authenticated
+        // loopback proxy. The CVD header returns 206 and the full download 502.
         let stdout = concat!(
+            include_str!("../tests/fixtures/freshclam-1.5.4-proxy-502.stdout"),
             "Using proxy: http://scheme-user:scheme-password@proxy.example:3128\n",
             "Using proxy: bare-user:bare-password@proxy.example:3128\n",
         );
         let stderr = concat!(
+            include_str!("../tests/fixtures/freshclam-1.5.4-proxy-502.stderr"),
+            "ERROR: Another proxy diagnostic (generic-user:generic-pass@proxy.example)\n",
+            "ERROR: create_curl_handle: Failed to set CURLOPT_PROXYPASSWORD (separate pass)!\n",
             "WARNING: Using proxy: ipv6-user:ipv6-password@[2001:db8::1]:3128\n",
             "Using proxy: special-user:special-p@ss%2F!?# @[2001:db8::2]:3128\n",
             "ERROR: downloadFile: Unexpected response (502) from https://mirror.example/daily.cvd (Proxy: inline-user:inline-password@proxy.example:3128)\n",
@@ -1627,17 +1690,32 @@ mod tests {
             Duration::from_secs(10),
             1,
         );
-        super::save_log(&ctx, &result, Duration::ZERO);
+        let result = super::complete_update(&ctx, "proxy", result, Duration::ZERO).unwrap();
+        assert!(result["error_message"].is_string());
         let history = crate::logs::dispatch(&ctx, "list", json!({})).unwrap();
         let details = crate::logs::dispatch(&ctx, "get", json!({"id": history[0]["id"]})).unwrap();
+        let events = events.lock().unwrap();
+        assert!(events.iter().any(|event| {
+            event.event == "update-progress" && event.data["line"] == "Connecting via [proxy]"
+        }));
+        let completed = events.last().unwrap();
+        assert_eq!(completed.event, "update-complete");
+        assert_eq!(completed.data["result"], result);
         for text in [
-            serde_json::to_string(&*events.lock().unwrap()).unwrap(),
+            serde_json::to_string(&*events).unwrap(),
             serde_json::to_string(&result).unwrap(),
             serde_json::to_string(&details).unwrap(),
         ] {
             assert!(text.matches("Using proxy: [proxy]").count() >= 4);
             assert!(text.contains("(Proxy: [proxy])"));
+            assert!(text.contains("Connecting via [proxy]"));
             for secret in [
+                "test-proxy-user",
+                "test-proxy-pass",
+                "dGVzdC1wcm94eS11c2VyOnRlc3QtcHJveHktcGFzcw==",
+                "generic-user",
+                "generic-pass",
+                "separate pass",
                 "scheme-user",
                 "scheme-password",
                 "bare-user",
@@ -1652,6 +1730,19 @@ mod tests {
                 assert!(!text.contains(secret));
             }
         }
+    }
+
+    #[test]
+    fn proxy_connection_diagnostic_is_redacted_in_fallback_error_message() {
+        let connecting = include_str!("../tests/fixtures/freshclam-1.5.4-proxy-502.stdout")
+            .lines()
+            .next()
+            .unwrap();
+        let result = interpret_result(String::new(), connecting.to_owned(), 11);
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("Connecting via [proxy]")
+        );
     }
 
     #[test]

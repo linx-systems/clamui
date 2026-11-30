@@ -1,0 +1,4 @@
+Trying to retrieve CVD header from http://mirror.example/daily.cvd
+daily database version obtained using HTTP GET: 28197
+daily database available for download (remote version: 28197)
+Retrieving http://mirror.example/daily.cvd
