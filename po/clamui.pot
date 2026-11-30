@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 13:20+0100\n"
+"POT-Creation-Date: 2026-11-30 13:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2611,24 +2611,24 @@ msgstr ""
 msgid "Choose a file or folder first"
 msgstr ""
 
-#: desktop/src/i18n.ts:92 desktop/src/pages/Results.tsx:63
+#: desktop/src/i18n.ts:103 desktop/src/pages/Results.tsx:63
 msgid "Clean"
 msgstr ""
 
-#: desktop/src/i18n.ts:93
+#: desktop/src/i18n.ts:104
 msgid "Infected"
 msgstr ""
 
-#: desktop/src/i18n.ts:94 desktop/src/pages/Results.tsx:65
+#: desktop/src/i18n.ts:105 desktop/src/pages/Results.tsx:65
 #: desktop/src/pages/Statistics.tsx:141
 msgid "Error"
 msgstr ""
 
-#: desktop/src/i18n.ts:95
+#: desktop/src/i18n.ts:106
 msgid "Cancelled"
 msgstr ""
 
-#: desktop/src/i18n.ts:96 desktop/src/pages/Audit.tsx:70
+#: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
 #: desktop/src/pages/Logs.tsx:121 desktop/src/pages/Results.tsx:56
 #: desktop/src/pages/Results.tsx:70 desktop/src/pages/Results.tsx:77
