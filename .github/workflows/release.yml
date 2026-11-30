@@ -21,8 +21,11 @@ jobs:
       sign: true
     secrets: inherit
 
+  build-sbom:
+    uses: ./.github/workflows/build-sbom.yml
+
   release:
-    needs: [build-deb, build-rpm]
+    needs: [build-deb, build-rpm, build-sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -47,6 +50,12 @@ jobs:
           merge-multiple: true
           path: rpms
 
+      - name: Download SBOM artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sbom
+          path: sbom
+
       - name: Read release notes
         id: notes
         run: |
@@ -70,6 +79,20 @@ jobs:
             rpms/clamui-privileged-helper-*.rpm
             rpms/clamui-privileged-helper-*.rpm.asc
 
+      # The CycloneDX SBOM is attested against every package, so
+      #   gh attestation verify <file> --repo linx-systems/clamui --predicate-type https://cyclonedx.org/bom
+      # shows which dependencies the package was built from.
+      - name: Attest SBOM
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          sbom-path: sbom/clamui.cdx.json
+          subject-path: |
+            debs/clamui_*_amd64.deb
+            debs/clamui-privileged-helper_*_amd64.deb
+            debs/clamui_*_arm64.deb
+            debs/clamui-privileged-helper_*_arm64.deb
+            rpms/clamui-privileged-helper-*.rpm
+
       - name: Create draft release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
@@ -82,5 +105,6 @@ jobs:
             debs/clamui-privileged-helper_*_arm64.deb
             rpms/clamui-privileged-helper-*.rpm
             rpms/clamui-privileged-helper-*.rpm.asc
+            sbom/clamui.cdx.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
