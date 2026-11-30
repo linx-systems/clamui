@@ -10,10 +10,10 @@
 # chrono: the crate is flagged "unmaintained" and no patched version exists.
 # It is used directly by clamui-core for timestamps and calendar maths. No
 # vulnerability is known. Moving to `jiff` or `time` is a separate code
-# migration and out of scope for a dependency bump.
+# migration, tracked in https://github.com/linx-systems/clamui/issues/415.
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
-reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Used by clamui-core for timestamps only. Migration to jiff or time is tracked separately."
+reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Used by clamui-core for timestamps only. Migration to jiff or time is tracked in linx-systems/clamui#415."
 
 # proc-macro-error: build-time proc-macro dependency of glib-macros 0.18, which
 # is part of the GTK 3 / WebKitGTK 4.1 Rust bindings that Tauri 2 requires on
@@ -39,16 +39,17 @@ reason = "Alias of RUSTSEC-2024-0429, see above. Both IDs are listed because OSV
 
 # zbus family: zvariant, zvariant_derive and zbus_names 5.x/4.x are marked
 # unmaintained because they were merged into zbus 6. The consumers still on
-# zbus 5.19 are ksni, secret-service, tauri-plugin-notification and
-# tauri-plugin-single-instance. `cargo update` finds nothing newer inside their
-# semver ranges, so the fix has to come from those crates.
+# zbus 5.19 are ksni, tauri-plugin-notification and tauri-plugin-single-instance
+# (secret-service moved to zbus 6 with 6.0.0). `cargo update` finds nothing newer
+# inside their semver ranges, so the fix has to come from those crates. Removal
+# is tracked in https://github.com/linx-systems/clamui/issues/416.
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0370"
-reason = "Informational 'unmaintained' notice for zvariant (merged into zbus 6). No vulnerability. Pulled in by zbus 5.19 through ksni, secret-service and two Tauri plugins; cargo update finds no newer compatible release. Remove once those crates move to zbus 6."
+reason = "Informational 'unmaintained' notice for zvariant (merged into zbus 6). No vulnerability. Pulled in by zbus 5.19 through ksni and two Tauri plugins; cargo update finds no newer compatible release. Remove once those crates move to zbus 6 (linx-systems/clamui#416)."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0371"
-reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370; waits on ksni, secret-service and the Tauri plugins moving to zbus 6."
+reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370; waits on ksni and the Tauri plugins moving to zbus 6."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"
