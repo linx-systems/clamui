@@ -59,12 +59,18 @@ export function openHeaderbarWindowMenu(
   enabled: boolean,
   onError: WindowErrorHandler,
   open: (x: number, y: number) => Promise<void> = showWindowMenu,
+  viewport: () => { width: number; height: number } = () => ({ width: window.innerWidth, height: window.innerHeight }),
 ): void {
   if (!enabled || !isHeaderbarDragTarget(event.target)) return;
   event.preventDefault();
-  // The position lets the backend pick the native click this event came from.
-  const { clientX, clientY } = event;
-  void Promise.resolve().then(() => open(clientX, clientY)).catch(onError);
+  // The position lets the backend check that this event belongs to the latest
+  // native click. Fractions of the viewport, because CSS pixels and GTK units
+  // differ when WebKitGTK scales the page.
+  const { width, height } = viewport();
+  if (!(width > 0 && height > 0)) return;
+  const x = event.clientX / width;
+  const y = event.clientY / height;
+  void Promise.resolve().then(() => open(x, y)).catch(onError);
 }
 
 export function useHeaderbarContextMenu(enabled: boolean, onError: WindowErrorHandler) {

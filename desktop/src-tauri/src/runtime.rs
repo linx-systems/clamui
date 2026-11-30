@@ -380,7 +380,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .map_err(|error| error.to_string())?;
             #[cfg(target_os = "linux")]
             if !system_titlebar {
-                window_chrome::track_secondary_clicks(&main_window);
+                window_chrome::track_presses(&main_window);
             }
             #[cfg(not(target_os = "linux"))]
             let _ = main_window;
@@ -820,7 +820,8 @@ fn current_system_titlebar(state: &AppState) -> bool {
 }
 
 /// Opens the window manager's menu (move, resize, always on top, ...) for a
-/// secondary click on an empty part of ClamUI's headerbar.
+/// secondary click on an empty part of ClamUI's headerbar. `x` and `y` are
+/// the click position as fractions of the viewport's width and height.
 #[tauri::command]
 fn show_window_menu(app: AppHandle, x: f64, y: f64) -> Result<(), String> {
     #[cfg(target_os = "linux")]

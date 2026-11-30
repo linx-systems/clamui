@@ -41,6 +41,7 @@ describe("WindowControls", () => {
           enabled,
           () => undefined,
           async (x, y) => { opened += 1; position = [x, y]; },
+          () => ({ width: 960, height: 600 }),
         );
         return { prevented, opened: () => opened, position: () => position };
       };
@@ -49,7 +50,7 @@ describe("WindowControls", () => {
       await Promise.resolve();
       expect(empty.prevented).toBe(true);
       expect(empty.opened()).toBe(1);
-      expect(empty.position()).toEqual([120, 18]);
+      expect(empty.position()).toEqual([0.125, 0.03]);
 
       const button = press(new FakeElement(true), true);
       const native = press(new FakeElement(false), false);
