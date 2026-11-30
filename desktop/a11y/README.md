@@ -1,12 +1,17 @@
 # Accessibility check (axe-core)
 
-`bun run a11y` (from `desktop/`) builds the real frontend with a mocked native
+`bun run a11y` (from `desktop/a11y/`) builds the real frontend with a mocked native
 bridge and runs [axe-core](https://github.com/dequelabs/axe-core) on it in
 Chromium. The rules are WCAG 2.0 to 2.2 level A and AA. Any violation that is
 not listed in `axe-exemptions.json` fails the run.
 
 CI: `.github/workflows/a11y-desktop.yml` runs on pull requests that touch
 `desktop/` (not `desktop/src-tauri/`) and once a week.
+
+`a11y/` has its own `package.json` and `bun.lock` for axe-core and Playwright.
+Keep them out of `desktop/package.json`: Playwright adds browser downloads
+(about 570 MB) to the Flatpak sources, which the Flatpak build never uses.
+Run `bun install` in `desktop/` and in `desktop/a11y/` first.
 
 How it works:
 

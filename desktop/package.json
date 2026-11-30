@@ -7,7 +7,6 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "test": "bun test",
-    "a11y": "vite build --config vite.a11y.config.ts && node a11y/axe.mjs",
     "build": "bun run check && vite build",
     "tauri": "tauri"
   },
@@ -17,13 +16,11 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.1",
     "@babel/parser": "8.1.2",
     "@tauri-apps/cli": "^2.12.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "playwright": "1.65.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0"
   }

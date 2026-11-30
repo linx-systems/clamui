@@ -29,6 +29,18 @@ updates:
     cooldown:
       default-days: 7
   - package-ecosystem: "bun"
+    directory: "/desktop/a11y"
+    schedule:
+      interval: "weekly"
+    groups:
+      desktop-a11y-minor-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+  - package-ecosystem: "bun"
     directory: "/website"
     schedule:
       interval: "weekly"

@@ -1,0 +1,13 @@
+{
+  "name": "clamui-a11y",
+  "private": true,
+  "type": "module",
+  "description": "axe-core check for the desktop UI. Kept apart from desktop/package.json so Playwright and its browser downloads never reach the Flatpak sources.",
+  "scripts": {
+    "a11y": "cd .. && ./node_modules/.bin/vite build --config vite.a11y.config.ts && node a11y/axe.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright": "1.65.1"
+  }
+}

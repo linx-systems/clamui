@@ -48,12 +48,18 @@ jobs:
         working-directory: desktop
         run: bun install --frozen-lockfile
 
+      # Playwright lives in its own package so that it and its browser
+      # downloads never reach desktop/yarn.lock or the Flatpak sources.
+      - name: Install axe-core and Playwright
+        working-directory: desktop/a11y
+        run: bun install --frozen-lockfile
+
       - name: Install Chromium
-        working-directory: desktop
+        working-directory: desktop/a11y
         run: bunx playwright install --with-deps chromium
 
       # Builds the real frontend with a mocked native bridge (desktop/a11y), then
       # runs axe-core on every page and the main dialogs in light and dark mode.
       - name: Check accessibility
-        working-directory: desktop
+        working-directory: desktop/a11y
         run: bun run a11y
