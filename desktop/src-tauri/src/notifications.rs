@@ -152,7 +152,11 @@ fn notification_for(
                     tr("Virus definitions are already current"),
                 ),
                 ("warning", _, _) => (
-                    tr("Database Updated"),
+                    if count > 0 {
+                        tr("Database Updated")
+                    } else {
+                        tr("Rate limited")
+                    },
                     tr("Database update completed with rate limit warnings"),
                 ),
                 ("cancelled", _, _) => (
