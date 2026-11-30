@@ -227,6 +227,7 @@ fn history_migrates_dst_boundaries_like_chrono() {
             "America/Nuuk",
             "Antarctica/Troll",
             "STD0DST,M3.2.0/2,J365/24",
+            "STD0DST,M3.2.0/2,M3.4.0/2",
             "LHST-10:30LHDT-11,M10.1.0,M4.1.0",
             "EST5EDT,M3.2.0,M11.1.0",
             "IST-1GMT0,M10.5.0,M3.5.0/1",
@@ -266,6 +267,21 @@ fn history_migrates_dst_boundaries_like_chrono() {
             ("2024-03-10T02:00:00", true),
             ("2024-03-10T02:00:00.999999999", true),
             ("2024-03-10T02:00:01", false),
+            ("2024-12-31T22:59:59", true),
+            ("2024-12-31T23:00:00", false),
+            ("2024-12-31T23:59:59", false),
+            ("2025-01-01T00:00:00", true),
+            ("2025-01-01T00:00:00.999", true),
+        ],
+        "STD0DST,M3.2.0/2,M3.4.0/2" => &[
+            ("2024-03-10T01:59:59", true),
+            ("2024-03-10T02:00:00", true),
+            ("2024-03-10T02:00:01", true),
+            ("2024-03-10T02:30:00", true),
+            ("2024-03-10T03:00:00", true),
+            ("2024-03-24T01:00:00", false),
+            ("2024-03-24T02:00:00", false),
+            ("2024-03-24T02:00:01", true),
         ],
         "LHST-10:30LHDT-11,M10.1.0,M4.1.0" => &[
             ("2024-10-06T01:59:59", true),
@@ -355,8 +371,22 @@ fn history_migrates_dst_boundaries_like_chrono() {
         );
     }
 
-    let entries = logs::dispatch(&context, "list", json!({"limit": cases.len()}))
-        .expect("list migrated history");
+    let output = Command::new(env!("CARGO_BIN_EXE_clamui-cli"))
+        .args(["history", "--json", "--limit", &cases.len().to_string()])
+        .env("HOME", &context.paths.home)
+        .env(
+            "XDG_CONFIG_HOME",
+            context.paths.config_dir.parent().unwrap(),
+        )
+        .env("XDG_DATA_HOME", context.paths.data_dir.parent().unwrap())
+        .output()
+        .expect("run history CLI");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let entries: Value = serde_json::from_slice(&output.stdout).expect("JSON history");
     for (index, &(timestamp, accepted)) in cases.iter().enumerate() {
         let id = format!("legacy-{index}");
         let stored: Value =
@@ -379,6 +409,36 @@ fn history_migrates_dst_boundaries_like_chrono() {
         .expect("save scan history");
         assert_eq!(saved["timestamp"] == timestamp, accepted, "{timestamp}");
     }
+}
+
+#[test]
+fn statistics_uses_tzif_leap_correction_for_utc_scan_days() {
+    const CHILD: &str = "CLAMUI_TZIF_LEAP_STATISTICS_TEST";
+    const ZONE: &str = "right/America/Santiago";
+    if std::env::var_os(CHILD).is_none() {
+        if Path::new("/usr/share/zoneinfo").join(ZONE).is_file() {
+            run_history_test_in_zone(
+                "statistics_uses_tzif_leap_correction_for_utc_scan_days",
+                CHILD,
+                ZONE,
+            );
+        }
+        return;
+    }
+
+    let (_temp, context) = context();
+    let saved = logs::save(
+        &context,
+        json!({"type": "scan", "status": "clean", "timestamp": "2024-04-07T03:00:00Z"}),
+    )
+    .expect("save scan");
+    assert_eq!(saved["timestamp"], "2024-04-07T03:00:00Z");
+    let stats = logs::dispatch(&context, "statistics", json!({"timeframe": "all"}))
+        .expect("calculate scan statistics");
+    assert_eq!(
+        stats["trends"][0],
+        json!({"date": "2024-04-06", "scans": 1, "threats": 0})
+    );
 }
 
 #[test]
@@ -889,8 +949,18 @@ fn statistics_preserves_historical_localized_counts() {
 
 #[test]
 fn statistics_respects_timeframe_boundaries_and_reports_real_trends() {
+    const CHILD: &str = "CLAMUI_STATISTICS_TIMEFRAME_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        run_history_test_in_zone(
+            "statistics_respects_timeframe_boundaries_and_reports_real_trends",
+            CHILD,
+            "UTC",
+        );
+        return;
+    }
+
     let (_temp, context) = context();
-    let now = jiff::ZonedDateTime::now();
+    let now = jiff::Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC);
     let manual_time = &now - jiff::SignedDuration::from_hours(11);
     let scheduled_time = &now - jiff::SignedDuration::from_hours(5);
     let old_time = &now - jiff::SignedDuration::from_hours(8 * 24);

@@ -1,8 +1,8 @@
 use crate::{settings, AppResult};
 use jiff::{
-    civil::{date, Date, DateTime, Time},
+    civil::{Date, DateTime, Time, Weekday},
     tz::{Offset, TimeZone},
-    Timestamp, ZonedDateTime,
+    SignedDuration, Timestamp, ZonedDateTime,
 };
 use regex::Regex;
 use serde::Serialize;
@@ -602,7 +602,10 @@ enum ZoneRules {
 #[derive(Default)]
 pub(crate) struct TransitionRules {
     explicit: Option<TimeZone>,
-    recurring_months: Option<[(i8, i8); 2]>,
+    recurring: Option<RecurringRule>,
+    last_transition: Option<i64>,
+    leaps: Vec<LeapSecond>,
+    has_footer: bool,
 }
 
 impl LocalTimeZone {
@@ -629,7 +632,7 @@ impl LocalTimeZone {
 
 impl TransitionRules {
     pub(crate) fn has_explicit_transition(&self, boundary: Timestamp) -> bool {
-        let Ok(before) = boundary.checked_sub(jiff::SignedDuration::from_secs(1)) else {
+        let Ok(before) = boundary.checked_sub(SignedDuration::from_secs(1)) else {
             return false;
         };
         self.explicit.as_ref().is_some_and(|zone| {
@@ -639,49 +642,226 @@ impl TransitionRules {
         })
     }
 
-    pub(crate) fn accepts_recurring_gap(&self, date: Date, enters_dst: bool) -> bool {
-        self.recurring_months.is_some_and(|months| {
-            let (start, end) = months[usize::from(date.in_leap_year())];
-            // Chrono compares the nominal rule months, even if a signed or
-            // extended transition time moves the clock into another month.
-            (start < end) == enters_dst
+    /// The outer option selects the recurring rule. The inner option is
+    /// absent when that rule maps the clock reading to a gap or fold.
+    pub(crate) fn recurring_local_offset(&self, local: DateTime) -> Option<Option<Offset>> {
+        let rule = self.recurring.as_ref()?;
+        if let Some(last) = self.last_transition {
+            let zone = self.explicit.as_ref()?;
+            let transition = Timestamp::from_second(last).ok()?;
+            let prior = Timestamp::from_second(last.checked_sub(1)?).ok()?;
+            let offset = zone.to_offset(prior).max(zone.to_offset(transition));
+            if Offset::UTC.to_timestamp(local).ok()?.as_second()
+                <= last + i64::from(offset.seconds())
+            {
+                return None;
+            }
+        }
+        Some(rule.local_offset(local))
+    }
+
+    pub(crate) fn explicit_utc_offset(&self, instant: Timestamp) -> Option<Offset> {
+        if self.leaps.is_empty() {
+            return None;
+        }
+        let unix = instant.as_second();
+        let mut leap_time = unix;
+        for &LeapSecond {
+            transition,
+            correction,
+        } in &self.leaps
+        {
+            if leap_time < transition {
+                break;
+            }
+            leap_time = unix + i64::from(correction);
+        }
+        if leap_time == unix
+            || (self.has_footer && self.last_transition.is_some_and(|last| leap_time >= last))
+        {
+            return None;
+        }
+        Some(
+            self.explicit
+                .as_ref()?
+                .to_offset(Timestamp::from_second(leap_time).ok()?),
+        )
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RecurringRule {
+    standard: Offset,
+    daylight: Offset,
+    start: RuleTransition,
+    end: RuleTransition,
+}
+
+impl RecurringRule {
+    fn parse(rule: &str) -> Option<Self> {
+        // Jiff validates the enclosing POSIX rule before we read its fields.
+        static OFFSETS: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(concat!(
+                r"^(?:[a-zA-Z]+|<[^>]+>)([+-]?\d+(?::\d+){0,2})",
+                r"(?:[a-zA-Z]+|<[^>]+>)([+-]?\d+(?::\d+){0,2})?$",
+            ))
+            .expect("POSIX offset pattern")
+        });
+        let (header, transitions) = rule.split_once(',')?;
+        let (start, end) = transitions.split_once(',')?;
+        let offsets = OFFSETS.captures(header)?;
+        let standard = -clock_seconds(offsets.get(1)?.as_str())?;
+        let daylight = match offsets.get(2) {
+            Some(offset) => -clock_seconds(offset.as_str())?,
+            None => standard + 3600,
+        };
+        Some(Self {
+            standard: Offset::from_seconds(standard).ok()?,
+            daylight: Offset::from_seconds(daylight).ok()?,
+            start: RuleTransition::parse(start)?,
+            end: RuleTransition::parse(end)?,
         })
     }
-}
 
-fn recurring_rule_months(rule: &str) -> Option<[(i8, i8); 2]> {
-    let (_, transitions) = rule.split_once(',')?;
-    let (start, end) = transitions.split_once(',')?;
-    let months = |jan1| {
-        Some((
-            nominal_rule_month(start, jan1)?,
-            nominal_rule_month(end, jan1)?,
-        ))
-    };
-    Some([months(date(2001, 1, 1))?, months(date(2000, 1, 1))?])
-}
-
-fn nominal_rule_month(rule: &str, jan1: Date) -> Option<i8> {
-    let day = rule.split('/').next()?;
-    if let Some(month_weekday) = day.strip_prefix('M') {
-        let (month, _) = month_weekday.split_once('.')?;
-        return month.parse().ok();
+    fn local_offset(self, local: DateTime) -> Option<Offset> {
+        if self.standard == self.daylight {
+            return Some(self.standard);
+        }
+        let (start_month, start) = self.start.in_year(local.year())?;
+        let (end_month, end) = self.end.in_year(local.year())?;
+        let time = Offset::UTC.to_timestamp(local).ok()?.as_second();
+        let (gap, fold, before, after, gap_first) = if self.standard < self.daylight {
+            (
+                start,
+                end,
+                self.standard,
+                self.daylight,
+                start_month < end_month,
+            )
+        } else {
+            (
+                end,
+                start,
+                self.daylight,
+                self.standard,
+                end_month <= start_month,
+            )
+        };
+        let change = i64::from(after.seconds() - before.seconds());
+        // Chrono chooses the season order from the nominal months of the
+        // local year, even for same-month or out-of-day transitions.
+        if gap_first {
+            if time <= gap {
+                Some(before)
+            } else if time < gap + change {
+                None
+            } else if time < fold - change {
+                Some(after)
+            } else if time <= fold {
+                None
+            } else {
+                Some(before)
+            }
+        } else if time < fold - change {
+            Some(after)
+        } else if time <= fold {
+            None
+        } else if time < gap {
+            Some(before)
+        } else if time < gap + change {
+            None
+        } else {
+            Some(after)
+        }
     }
-    let (jan1, ordinal) = if let Some(day) = day.strip_prefix('J') {
-        // Jn counts from 1 and ignores February 29.
-        (date(2001, 1, 1), day.parse::<i16>().ok()?)
-    } else {
-        // n counts from 0 and includes February 29.
-        (jan1, day.parse::<i16>().ok()?.checked_add(1)?)
-    };
-    // Chrono treats day 365 as December for the month comparison even
-    // in a common year, when its transition time lands in January.
-    let date = jan1
-        .with()
-        .day_of_year(ordinal.min(jan1.days_in_year()))
-        .build()
-        .ok()?;
-    Some(date.month())
+}
+
+#[derive(Clone, Copy)]
+struct RuleTransition {
+    day: RuleDay,
+    seconds: i32,
+}
+
+#[derive(Clone, Copy)]
+enum RuleDay {
+    MonthWeekday {
+        month: i8,
+        week: i8,
+        weekday: Weekday,
+    },
+    JulianWithoutLeap(i16),
+    JulianWithLeap(i16),
+}
+
+impl RuleTransition {
+    fn parse(rule: &str) -> Option<Self> {
+        let (day, time) = rule.split_once('/').unwrap_or((rule, "2"));
+        let day = if let Some(day) = day.strip_prefix('M') {
+            let (month, rest) = day.split_once('.')?;
+            let (week, weekday) = rest.split_once('.')?;
+            let week = week.parse().ok()?;
+            RuleDay::MonthWeekday {
+                month: month.parse().ok()?,
+                week: if week == 5 { -1 } else { week },
+                weekday: Weekday::from_sunday_zero_offset(weekday.parse().ok()?).ok()?,
+            }
+        } else if let Some(day) = day.strip_prefix('J') {
+            RuleDay::JulianWithoutLeap(day.parse().ok()?)
+        } else {
+            RuleDay::JulianWithLeap(day.parse().ok()?)
+        };
+        Some(Self {
+            day,
+            seconds: clock_seconds(time)?,
+        })
+    }
+
+    fn in_year(self, year: i16) -> Option<(i8, i64)> {
+        let january = Date::new(year, 1, 1).ok()?;
+        let (day, extra_day) = match self.day {
+            RuleDay::MonthWeekday {
+                month,
+                week,
+                weekday,
+            } => (
+                Date::new(year, month, 1)
+                    .ok()?
+                    .nth_weekday_of_month(week, weekday)
+                    .ok()?,
+                0,
+            ),
+            RuleDay::JulianWithoutLeap(ordinal) => {
+                let ordinal = ordinal + i16::from(january.in_leap_year() && ordinal >= 60);
+                (january.with().day_of_year(ordinal).build().ok()?, 0)
+            }
+            RuleDay::JulianWithLeap(day) => {
+                let ordinal = day + 1;
+                let clamped = ordinal.min(january.days_in_year());
+                (
+                    january.with().day_of_year(clamped).build().ok()?,
+                    ordinal - clamped,
+                )
+            }
+        };
+        let midnight = Offset::UTC
+            .to_timestamp(day.at(0, 0, 0, 0))
+            .ok()?
+            .as_second();
+        Some((
+            day.month(),
+            midnight + i64::from(extra_day) * 86_400 + i64::from(self.seconds),
+        ))
+    }
+}
+
+fn clock_seconds(value: &str) -> Option<i32> {
+    let value_without_sign = value.trim_start_matches(['+', '-']);
+    let mut parts = value_without_sign.split(':');
+    let hours: i32 = parts.next()?.parse().ok()?;
+    let minutes: i32 = parts.next().unwrap_or("0").parse().ok()?;
+    let seconds: i32 = parts.next().unwrap_or("0").parse().ok()?;
+    let sign = if value.starts_with('-') { -1 } else { 1 };
+    Some(sign * (hours * 3600 + minutes * 60 + seconds))
 }
 
 pub(crate) fn local_now() -> ZonedDateTime {
@@ -741,8 +921,8 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     Some(LocalTimeZone {
         zone: TimeZone::posix(setting).ok()?,
         rules: ZoneRules::Resolved(Arc::new(TransitionRules {
-            explicit: None,
-            recurring_months: recurring_rule_months(setting),
+            recurring: RecurringRule::parse(setting),
+            ..TransitionRules::default()
         })),
     })
 }
@@ -770,16 +950,19 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     // TZif v2 and later end with a POSIX rule enclosed in newlines. Let Jiff
     // read the same explicit transitions with an empty rule for boundary checks.
     let mut explicit = Some(zone.clone());
-    let mut recurring_months = None;
+    let mut recurring = None;
+    let (last_transition, leaps) = tzif_transition_metadata(&data)?;
+    let mut has_footer = false;
     let footer = data
         .strip_suffix(b"\n")
         .and_then(|body| body.iter().rposition(|&b| b == b'\n'));
     if let Some(footer) =
         footer.filter(|&start| matches!(data[4], b'2'..=b'4') && start + 2 < data.len())
     {
-        recurring_months = std::str::from_utf8(&data[footer + 1..data.len() - 1])
+        has_footer = true;
+        recurring = std::str::from_utf8(&data[footer + 1..data.len() - 1])
             .ok()
-            .and_then(recurring_rule_months);
+            .and_then(RecurringRule::parse);
         data.truncate(footer + 1);
         data.push(b'\n');
         explicit = TimeZone::tzif(name, &data).ok();
@@ -788,9 +971,63 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
         zone,
         rules: ZoneRules::Resolved(Arc::new(TransitionRules {
             explicit,
-            recurring_months,
+            recurring,
+            last_transition,
+            leaps,
+            has_footer,
         })),
     })
+}
+
+#[derive(Clone, Copy)]
+struct LeapSecond {
+    transition: i64,
+    correction: i32,
+}
+
+// The validated TZif block stores transitions, indices, local time types,
+// abbreviations, then leap records. Version 2+ repeats it with 64-bit times.
+fn tzif_transition_metadata(data: &[u8]) -> Option<(Option<i64>, Vec<LeapSecond>)> {
+    fn counts(header: &[u8]) -> Option<[usize; 6]> {
+        let mut counts = [0; 6];
+        for (count, bytes) in counts.iter_mut().zip(header.get(20..44)?.chunks_exact(4)) {
+            *count = u32::from_be_bytes(bytes.try_into().ok()?) as usize;
+        }
+        Some(counts)
+    }
+
+    let mut header = data;
+    let mut width = 4;
+    if matches!(*data.get(4)?, b'2'..=b'4') {
+        let [ut, std, leaps, transitions, types, names] = counts(header)?;
+        let first_block = ut + std + leaps * 8 + transitions * 5 + types * 6 + names;
+        header = data.get(44 + first_block..)?;
+        width = 8;
+    }
+    let [_, _, leap_count, transitions, types, names] = counts(header)?;
+    let time = |bytes: &[u8]| match width {
+        4 => Some(i64::from(i32::from_be_bytes(bytes.try_into().ok()?))),
+        _ => Some(i64::from_be_bytes(bytes.try_into().ok()?)),
+    };
+    let transition_end = 44 + transitions * width;
+    let last = if transitions == 0 {
+        None
+    } else {
+        Some(time(header.get(transition_end - width..transition_end)?)?)
+    };
+    let leap_start = transition_end + transitions + types * 6 + names;
+    let leaps = header
+        .get(leap_start..leap_start + leap_count * (width + 4))?
+        .chunks_exact(width + 4)
+        .map(|record| {
+            let (when, correction) = record.split_at(width);
+            Some(LeapSecond {
+                transition: time(when)?,
+                correction: i32::from_be_bytes(correction.try_into().ok()?),
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some((last, leaps))
 }
 
 pub(crate) fn format_rfc3339(value: &ZonedDateTime) -> String {

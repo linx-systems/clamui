@@ -1823,12 +1823,34 @@ fn required_debug_name(args: &Value) -> AppResult<&str> {
 }
 fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> {
     let zone = &local_zone.zone;
+    let rules = local_zone.transition_rules();
     if let Some(value) = parse_rfc3339(value) {
+        let instant = value.timestamp();
+        if let Some(offset) = rules
+            .as_ref()
+            .and_then(|rules| rules.explicit_utc_offset(instant))
+        {
+            if offset != zone.to_offset(instant) {
+                return Some(instant.to_zoned_datetime(offset.to_time_zone()));
+            }
+        }
         return Some(value.with_time_zone(zone.clone()));
     }
     let local = parse_legacy_local_time(value)?;
+    if let Some(offset) = rules
+        .as_ref()
+        .and_then(|rules| rules.recurring_local_offset(local))
+    {
+        let offset = offset?;
+        let instant = offset.to_timestamp(local).ok()?;
+        let mapped_zone = if zone.to_offset(instant) == offset {
+            zone.clone()
+        } else {
+            offset.to_time_zone()
+        };
+        return Some(instant.to_zoned_datetime(mapped_zone));
+    }
     let whole_second = local.with().subsec_nanosecond(0).build().ok()?;
-    let rules = local_zone.transition_rules();
     let has_explicit_transition = |boundary| {
         rules
             .as_ref()
@@ -1837,18 +1859,8 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
     let offset = match zone.to_ambiguous_timestamp(local).offset() {
         AmbiguousOffset::Gap { before, .. } => {
             let boundary = before.to_timestamp(whole_second).ok()?;
-            let prior = boundary.checked_sub(1.second()).ok()?;
             // Chrono accepts the first whole second of an explicit gap.
-            // For recurring rules the nominal start/end months determine
-            // whether Chrono also accepts the boundary.
-            if has_explicit_transition(boundary)
-                || zone.following(prior).next().is_some_and(|transition| {
-                    transition.timestamp() == boundary
-                        && rules.as_ref().is_some_and(|rules| {
-                            rules.accepts_recurring_gap(local.date(), transition.dst().is_dst())
-                        })
-                })
-            {
+            if has_explicit_transition(boundary) {
                 let instant = before.to_timestamp(local).ok()?;
                 return Some(instant.to_zoned_datetime(before.to_time_zone()));
             }
