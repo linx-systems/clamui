@@ -222,6 +222,11 @@ fn history_migrates_dst_boundaries_like_chrono() {
             "Europe/Berlin",
             "right/Europe/Berlin",
             "Australia/Lord_Howe",
+            "Pacific/Chatham",
+            "America/Santiago",
+            "America/Nuuk",
+            "Antarctica/Troll",
+            "STD0DST,M3.2.0/2,J365/24",
             "LHST-10:30LHDT-11,M10.1.0,M4.1.0",
             "EST5EDT,M3.2.0,M11.1.0",
             "IST-1GMT0,M10.5.0,M3.5.0/1",
@@ -254,6 +259,13 @@ fn history_migrates_dst_boundaries_like_chrono() {
             ("2040-10-07T02:00:00", false),
             ("2040-10-07T02:00:00.999999999", false),
             ("2040-10-07T02:00:01", false),
+        ],
+        "Pacific/Chatham" | "America/Santiago" | "America/Nuuk" | "Antarctica/Troll" => &[],
+        "STD0DST,M3.2.0/2,J365/24" => &[
+            ("2024-03-10T01:59:59", true),
+            ("2024-03-10T02:00:00", true),
+            ("2024-03-10T02:00:00.999999999", true),
+            ("2024-03-10T02:00:01", false),
         ],
         "LHST-10:30LHDT-11,M10.1.0,M4.1.0" => &[
             ("2024-10-06T01:59:59", true),
@@ -312,6 +324,28 @@ fn history_migrates_dst_boundaries_like_chrono() {
         ],
         _ => panic!("unexpected test zone {zone}"),
     };
+
+    // Some TZif distributions retain a final explicit transition at i32::MAX.
+    // Only assert that boundary when the host's file contains it.
+    let last_transition = match zone.as_str() {
+        "Australia/Lord_Howe" => Some("2038-01-19T14:14:07"),
+        "Pacific/Chatham" => Some("2038-01-19T16:59:07"),
+        "America/Santiago" => Some("2038-01-19T00:14:07"),
+        "America/Nuuk" => Some("2038-01-19T01:14:07"),
+        "Antarctica/Troll" => Some("2038-01-19T03:14:07"),
+        _ => None,
+    };
+    let mut cases = cases.to_vec();
+    if let Some(timestamp) = last_transition {
+        let tzif = fs::read(Path::new("/usr/share/zoneinfo").join(&zone)).unwrap();
+        let sentinel = i64::from(i32::MAX).to_be_bytes();
+        if tzif.windows(sentinel.len()).any(|bytes| bytes == sentinel) {
+            cases.push((timestamp, false));
+        }
+    }
+    if cases.is_empty() {
+        return;
+    }
 
     for (index, (timestamp, _)) in cases.iter().enumerate() {
         let id = format!("legacy-{index}");

@@ -1,6 +1,6 @@
 use crate::{settings, AppResult};
 use jiff::{
-    civil::{Date, DateTime, Time},
+    civil::{date, Date, DateTime, Time},
     tz::{Offset, TimeZone},
     Timestamp, ZonedDateTime,
 };
@@ -590,33 +590,98 @@ pub fn now_iso() -> String {
 #[derive(Clone)]
 pub(crate) struct LocalTimeZone {
     pub(crate) zone: TimeZone,
-    explicit: ExplicitTransitions,
+    rules: ZoneRules,
 }
 
 #[derive(Clone)]
-enum ExplicitTransitions {
+enum ZoneRules {
     System,
-    Tzif(TimeZone),
-    None,
+    Resolved(Arc<TransitionRules>),
+}
+
+#[derive(Default)]
+pub(crate) struct TransitionRules {
+    explicit: Option<TimeZone>,
+    recurring_months: Option<[(i8, i8); 2]>,
 }
 
 impl LocalTimeZone {
+    pub(crate) fn transition_rules(&self) -> Option<Arc<TransitionRules>> {
+        match &self.rules {
+            ZoneRules::Resolved(rules) => Some(Arc::clone(rules)),
+            ZoneRules::System => {
+                type Cache = Option<(TimeZone, Option<Arc<TransitionRules>>)>;
+                static CACHE: Mutex<Cache> = Mutex::new(None);
+                let mut cache = CACHE.lock().ok()?;
+                if let Some((_, rules)) = cache.as_ref().filter(|(zone, _)| zone == &self.zone) {
+                    return rules.clone();
+                }
+                // Read the explicit transitions once per system zone rather
+                // than reopening /etc/localtime for each legacy log entry.
+                let rules = read_time_zone(Path::new("/etc/localtime"))
+                    .and_then(|local| local.transition_rules());
+                *cache = Some((self.zone.clone(), rules.clone()));
+                rules
+            }
+        }
+    }
+}
+
+impl TransitionRules {
     pub(crate) fn has_explicit_transition(&self, boundary: Timestamp) -> bool {
         let Ok(before) = boundary.checked_sub(jiff::SignedDuration::from_secs(1)) else {
             return false;
         };
-        let matches = |zone: &TimeZone| {
+        self.explicit.as_ref().is_some_and(|zone| {
             zone.following(before)
                 .next()
                 .is_some_and(|transition| transition.timestamp() == boundary)
-        };
-        match &self.explicit {
-            ExplicitTransitions::Tzif(zone) => matches(zone),
-            ExplicitTransitions::None => false,
-            ExplicitTransitions::System => read_time_zone(Path::new("/etc/localtime"))
-                .is_some_and(|local| local.has_explicit_transition(boundary)),
-        }
+        })
     }
+
+    pub(crate) fn accepts_recurring_gap(&self, date: Date, enters_dst: bool) -> bool {
+        self.recurring_months.is_some_and(|months| {
+            let (start, end) = months[usize::from(date.in_leap_year())];
+            // Chrono compares the nominal rule months, even if a signed or
+            // extended transition time moves the clock into another month.
+            (start < end) == enters_dst
+        })
+    }
+}
+
+fn recurring_rule_months(rule: &str) -> Option<[(i8, i8); 2]> {
+    let (_, transitions) = rule.split_once(',')?;
+    let (start, end) = transitions.split_once(',')?;
+    let months = |jan1| {
+        Some((
+            nominal_rule_month(start, jan1)?,
+            nominal_rule_month(end, jan1)?,
+        ))
+    };
+    Some([months(date(2001, 1, 1))?, months(date(2000, 1, 1))?])
+}
+
+fn nominal_rule_month(rule: &str, jan1: Date) -> Option<i8> {
+    let day = rule.split('/').next()?;
+    if let Some(month_weekday) = day.strip_prefix('M') {
+        let (month, _) = month_weekday.split_once('.')?;
+        return month.parse().ok();
+    }
+    let (jan1, ordinal) = if let Some(day) = day.strip_prefix('J') {
+        // Jn counts from 1 and ignores February 29.
+        (date(2001, 1, 1), day.parse::<i16>().ok()?)
+    } else {
+        // n counts from 0 and includes February 29.
+        (jan1, day.parse::<i16>().ok()?.checked_add(1)?)
+    };
+    // Chrono treats day 365 as December for the month comparison even
+    // in a common year, when its transition time lands in January.
+    let date = jan1
+        .with()
+        .day_of_year(ordinal.min(jan1.days_in_year()))
+        .build()
+        .ok()?;
+    Some(date.month())
 }
 
 pub(crate) fn local_now() -> ZonedDateTime {
@@ -631,13 +696,13 @@ pub(crate) fn local_time_zone() -> LocalTimeZone {
         Some(resolve_time_zone(&setting).unwrap_or_else(|| {
             read_time_zone(Path::new("/etc/localtime")).unwrap_or(LocalTimeZone {
                 zone: TimeZone::UTC,
-                explicit: ExplicitTransitions::None,
+                rules: ZoneRules::Resolved(Arc::default()),
             })
         }))
     });
     OVERRIDE.clone().unwrap_or_else(|| LocalTimeZone {
         zone: TimeZone::system(),
-        explicit: ExplicitTransitions::System,
+        rules: ZoneRules::System,
     })
 }
 
@@ -646,7 +711,7 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
         "" => {
             return Some(LocalTimeZone {
                 zone: TimeZone::UTC,
-                explicit: ExplicitTransitions::None,
+                rules: ZoneRules::Resolved(Arc::default()),
             })
         }
         "localtime" => return read_time_zone(Path::new("/etc/localtime")),
@@ -672,9 +737,13 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     if setting.starts_with(':') {
         return None;
     }
+    let setting = setting.trim_ascii();
     Some(LocalTimeZone {
-        zone: TimeZone::posix(setting.trim_ascii()).ok()?,
-        explicit: ExplicitTransitions::None,
+        zone: TimeZone::posix(setting).ok()?,
+        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+            explicit: None,
+            recurring_months: recurring_rule_months(setting),
+        })),
     })
 }
 
@@ -700,22 +769,27 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
 
     // TZif v2 and later end with a POSIX rule enclosed in newlines. Let Jiff
     // read the same explicit transitions with an empty rule for boundary checks.
-    let mut explicit = zone.clone();
+    let mut explicit = Some(zone.clone());
+    let mut recurring_months = None;
     let footer = data
         .strip_suffix(b"\n")
         .and_then(|body| body.iter().rposition(|&b| b == b'\n'));
     if let Some(footer) =
         footer.filter(|&start| matches!(data[4], b'2'..=b'4') && start + 2 < data.len())
     {
+        recurring_months = std::str::from_utf8(&data[footer + 1..data.len() - 1])
+            .ok()
+            .and_then(recurring_rule_months);
         data.truncate(footer + 1);
         data.push(b'\n');
-        if let Ok(without_footer) = TimeZone::tzif(name, &data) {
-            explicit = without_footer;
-        }
+        explicit = TimeZone::tzif(name, &data).ok();
     }
     Some(LocalTimeZone {
         zone,
-        explicit: ExplicitTransitions::Tzif(explicit),
+        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+            explicit,
+            recurring_months,
+        })),
     })
 }
 

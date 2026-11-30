@@ -1828,20 +1828,25 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
     }
     let local = parse_legacy_local_time(value)?;
     let whole_second = local.with().subsec_nanosecond(0).build().ok()?;
+    let rules = local_zone.transition_rules();
+    let has_explicit_transition = |boundary| {
+        rules
+            .as_ref()
+            .is_some_and(|rules| rules.has_explicit_transition(boundary))
+    };
     let offset = match zone.to_ambiguous_timestamp(local).offset() {
-        AmbiguousOffset::Gap { before, after } => {
+        AmbiguousOffset::Gap { before, .. } => {
             let boundary = before.to_timestamp(whole_second).ok()?;
             let prior = boundary.checked_sub(1.second()).ok()?;
-            if zone.following(prior).next()?.timestamp() != boundary {
-                return None;
-            }
-            // Chrono accepts the first whole second of a TZif gap. For a
-            // recurring POSIX rule it accepts it only if the gap precedes
-            // the fold in that local year, including rules with negative DST.
-            if local_zone.has_explicit_transition(boundary)
-                || zone.following(boundary).next().is_some_and(|fold| {
-                    fold.offset() == before
-                        && after.to_datetime(fold.timestamp()).year() == local.year()
+            // Chrono accepts the first whole second of an explicit gap.
+            // For recurring rules the nominal start/end months determine
+            // whether Chrono also accepts the boundary.
+            if has_explicit_transition(boundary)
+                || zone.following(prior).next().is_some_and(|transition| {
+                    transition.timestamp() == boundary
+                        && rules.as_ref().is_some_and(|rules| {
+                            rules.accepts_recurring_gap(local.date(), transition.dst().is_dst())
+                        })
                 })
             {
                 let instant = before.to_timestamp(local).ok()?;
@@ -1854,16 +1859,22 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
     };
     let instant = offset.to_timestamp(local).ok()?;
     let second = offset.to_timestamp(whole_second).ok()?;
+    // The combined zone can hide the final explicit transition behind its
+    // POSIX footer. Check the footer-free transition table at this second.
+    if has_explicit_transition(second)
+        && second
+            .checked_sub(1.second())
+            .is_ok_and(|prior| zone.to_offset(prior) == offset)
+    {
+        return None;
+    }
     let next_second = second.checked_add(1.second()).unwrap_or(Timestamp::MAX);
     if let Some(transition) = zone.preceding(next_second).next() {
         let boundary = transition.timestamp();
         let before = zone.to_offset(boundary.checked_sub(1.second()).ok()?);
-        // Chrono rejects the trailing second of a fold, and the exact second
-        // of an explicit transition that changes only the local time type.
+        // Chrono rejects the trailing second of a fold.
         let change = i64::from(before.seconds()) - i64::from(offset.seconds());
-        if (change > 0 && second.as_second() == boundary.as_second() + change)
-            || (change == 0 && second == boundary && local_zone.has_explicit_transition(boundary))
-        {
+        if change > 0 && second.as_second() == boundary.as_second() + change {
             return None;
         }
     }
