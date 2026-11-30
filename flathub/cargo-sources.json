@@ -5241,14 +5241,14 @@
     {
         "type": "archive",
         "archive-type": "tar-gzip",
-        "url": "https://static.crates.io/crates/secret-service/secret-service-5.2.0.crate",
-        "sha256": "5107b24b91445dd2aa449a258a1807b63240942157292354dc5bfdbeb8bc6db8",
-        "dest": "cargo/vendor/secret-service-5.2.0"
+        "url": "https://static.crates.io/crates/secret-service/secret-service-6.0.0.crate",
+        "sha256": "02ce5a46d499a2841b922de2d0f11f190efe0013dbd3b9d0fd0fc2bf5a0c24d8",
+        "dest": "cargo/vendor/secret-service-6.0.0"
     },
     {
         "type": "inline",
-        "contents": "{\"package\": \"5107b24b91445dd2aa449a258a1807b63240942157292354dc5bfdbeb8bc6db8\", \"files\": {}}",
-        "dest": "cargo/vendor/secret-service-5.2.0",
+        "contents": "{\"package\": \"02ce5a46d499a2841b922de2d0f11f190efe0013dbd3b9d0fd0fc2bf5a0c24d8\", \"files\": {}}",
+        "dest": "cargo/vendor/secret-service-6.0.0",
         "dest-filename": ".cargo-checksum.json"
     },
     {
