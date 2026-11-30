@@ -888,12 +888,21 @@ impl<'a> BusPredecessor<'a> {
     fn capture(bus: &'a zbus::Connection, limit: Duration) -> Result<Self, String> {
         Ok(Self {
             bus,
-            owners: application_name_owners(bus, limit.min(BUS_CALL_TIMEOUT))?,
+            owners: application_name_owners(bus, limit.min(BUS_CALL_TIMEOUT))
+                .ok_or_else(|| START_UNCONFIRMED.to_owned())?,
         })
     }
 
     fn released(&self, limit: Duration) -> Result<bool, String> {
-        let current = application_name_owners(self.bus, limit)?;
+        let current = application_name_owners(self.bus, limit);
+        if self.bus.is_closed() {
+            return Err(START_UNCONFIRMED.into());
+        }
+        let Some(current) = current else {
+            // An unanswered query leaves ownership unknown. Retry within the
+            // handover deadline while the connection is still alive.
+            return Ok(false);
+        };
         for (owner, previous) in current.iter().zip(&self.owners) {
             if owner.is_some() && owner != previous {
                 // Another instance won activation. Leave its registrations alone.
@@ -907,7 +916,7 @@ impl<'a> BusPredecessor<'a> {
 fn application_name_owners(
     bus: &zbus::Connection,
     limit: Duration,
-) -> Result<ApplicationNameOwners, String> {
+) -> Option<ApplicationNameOwners> {
     block_on_with_timeout(
         async {
             let proxy = zbus::fdo::DBusProxy::new(bus).await?;
@@ -924,7 +933,6 @@ fn application_name_owners(
         limit,
     )
     .and_then(Result::ok)
-    .ok_or_else(|| START_UNCONFIRMED.into())
 }
 
 fn wait_until(deadline: Instant, mut ready: impl FnMut() -> bool) -> bool {
@@ -1695,6 +1703,31 @@ flatpak-version=1.18.6
             result.recv_timeout(Duration::from_secs(2)).unwrap(),
             Err(START_UNCONFIRMED.to_owned())
         );
+    }
+
+    #[test]
+    fn an_accepted_replacement_retries_a_timed_out_bus_query() {
+        let bus = HandoverBus::start();
+        let old = bus.connect();
+        tauri::async_runtime::block_on(old.request_name(SINGLE_INSTANCE_NAME)).unwrap();
+        let result = accept_replacement_on_disk(bus.connect());
+
+        // Pause the private daemon for longer than a full owner query, then
+        // let the predecessor release its name on the same connection.
+        let signal = |signal: &str| {
+            assert!(Command::new("kill")
+                .args([signal, &bus.daemon.id().to_string()])
+                .status()
+                .unwrap()
+                .success());
+        };
+        signal("-STOP");
+        let while_paused = result.recv_timeout(2 * BUS_CALL_TIMEOUT + POLL_INTERVAL);
+        signal("-CONT");
+        tauri::async_runtime::block_on(old.close()).unwrap();
+
+        assert_eq!(while_paused, Err(mpsc::RecvTimeoutError::Timeout));
+        assert_eq!(result.recv_timeout(Duration::from_secs(2)).unwrap(), Ok(()));
     }
 
     #[test]
