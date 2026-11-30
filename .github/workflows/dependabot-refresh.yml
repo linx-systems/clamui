@@ -1,7 +1,9 @@
 name: Refresh Dependabot sources
 
 on:
-  pull_request_target:
+  # Guarded: only Dependabot PRs, PR files are read as data from a snapshot
+  # and only trusted scripts from master run (see the steps below).
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize, reopened]
     branches: [master]
     paths:
@@ -130,14 +132,14 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/generator-venv"
           "$RUNNER_TEMP/generator-venv/bin/pip" install 'aiohttp==3.13.3' 'PyYAML==6.0.3' 'tomlkit==0.13.3' 'poetry-core==2.2.1'
           "$RUNNER_TEMP/generator-venv/bin/pip" install --no-build-isolation --no-deps "$GITHUB_WORKSPACE/generators/node"
-          echo "$RUNNER_TEMP/generator-venv/bin" >> "$GITHUB_PATH"
 
       - name: Generate from trusted scripts and snapshot data
         working-directory: repo
         env:
           FLATPAK_CARGO_GENERATOR: ${{ github.workspace }}/generators/cargo/flatpak-cargo-generator.py
           SNAPSHOT: ${{ runner.temp }}/dependency-snapshot
-        run: bash scripts/refresh-dependabot-sources.sh "$SNAPSHOT"
+        # The generator venv goes on PATH for this step only, not via GITHUB_PATH.
+        run: PATH="$RUNNER_TEMP/generator-venv/bin:$PATH" bash scripts/refresh-dependabot-sources.sh "$SNAPSHOT"
 
       - name: Save only generated files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

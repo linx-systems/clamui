@@ -27,24 +27,30 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Build snap
         id: snapcraft
         uses: snapcore/action-build@3bdaa03e1ba6bf59a65f84a751d943d549a54e79 # v1.3.0
 
       - name: Check snap contents
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
         run: |
           set -euo pipefail
-          snap="${{ steps.snapcraft.outputs.snap }}"
+          snap="$SNAP_FILE"
           unsquashfs -l "$snap" | grep -q 'squashfs-root/bin/clamui$'
           unsquashfs -l "$snap" | grep -q 'squashfs-root/bin/clamui-scheduled-scan$'
           unsquashfs -l "$snap" | grep -q 'squashfs-root/bin/clamui-apply-preferences$'
           unsquashfs -l "$snap" | grep -q 'squashfs-root/wk$'
 
       - name: Install and run headless CLI
+        env:
+          SNAP_FILE: ${{ steps.snapcraft.outputs.snap }}
         run: |
           set -euo pipefail
-          sudo snap install --dangerous --classic "${{ steps.snapcraft.outputs.snap }}"
+          sudo snap install --dangerous --classic "$SNAP_FILE"
           /snap/bin/clamui --help >/dev/null
 
       - name: Upload snap artifact

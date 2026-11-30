@@ -41,6 +41,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
+          persist-credentials: false
 
       - name: Verify runner architecture
         run: test "$(dpkg --print-architecture)" = "${{ matrix.architecture }}"
@@ -93,6 +94,8 @@ jobs:
 
       - name: Sign Debian packages
         if: startsWith(github.ref, 'refs/tags/') || inputs.sign == true
+        env:
+          GPG_FINGERPRINT: ${{ steps.gpg.outputs.fingerprint }}
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -108,7 +111,7 @@ jobs:
             debs+=( "${matches[0]}" )
           done
 
-          dpkg-sig --sign builder -k "${{ steps.gpg.outputs.fingerprint }}" "${debs[@]}"
+          dpkg-sig --sign builder -k "$GPG_FINGERPRINT" "${debs[@]}"
 
           for deb in "${debs[@]}"; do
             verification="$(dpkg-sig --verify "$deb")" || {
@@ -116,7 +119,7 @@ jobs:
               exit 1
             }
             printf '%s\n' "$verification"
-            grep -q "^GOODSIG _gpgbuilder ${{ steps.gpg.outputs.fingerprint }} " <<< "$verification"
+            grep -q "^GOODSIG _gpgbuilder ${GPG_FINGERPRINT} " <<< "$verification"
           done
 
       - name: Upload Debian package artifacts

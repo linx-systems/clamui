@@ -28,7 +28,7 @@ jobs:
 
   build-deb:
     needs: verify-ref
-    uses: ./.github/workflows/build-deb.yml
+    uses: $/.github/workflows/build-deb.yml
     with:
       sign: ${{ inputs.sign }}
     secrets:
@@ -37,7 +37,7 @@ jobs:
 
   build-rpm:
     needs: verify-ref
-    uses: ./.github/workflows/build-rpm.yml
+    uses: $/.github/workflows/build-rpm.yml
     with:
       sign: ${{ inputs.sign }}
     secrets:
@@ -46,11 +46,11 @@ jobs:
 
   build-flatpak:
     needs: verify-ref
-    uses: ./.github/workflows/build-flatpak.yml
+    uses: $/.github/workflows/build-flatpak.yml
 
   build-appimage:
     needs: verify-ref
-    uses: ./.github/workflows/build-appimage.yml
+    uses: $/.github/workflows/build-appimage.yml
     with:
       sign: ${{ inputs.sign }}
     secrets:

@@ -1,27 +1,33 @@
 name: Dependency Audit
 
 on:
-  # Pull requests and pushes only run when dependency manifests or lockfiles
-  # change. The weekly schedule catches newly published advisories.
+  # Pull requests and pushes run when dependencies, audit policy or this
+  # workflow change. The weekly schedule catches newly published advisories.
   push:
     branches: [master]
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
+      - "deny.toml"
       - "crates/*/Cargo.toml"
       - "desktop/src-tauri/Cargo.toml"
       - "desktop/package.json"
       - "desktop/bun.lock"
+      - "desktop/a11y/package.json"
+      - "desktop/a11y/bun.lock"
       - ".github/workflows/dependency-audit.yml"
   pull_request:
     branches: [master]
     paths:
       - "Cargo.toml"
       - "Cargo.lock"
+      - "deny.toml"
       - "crates/*/Cargo.toml"
       - "desktop/src-tauri/Cargo.toml"
       - "desktop/package.json"
       - "desktop/bun.lock"
+      - "desktop/a11y/package.json"
+      - "desktop/a11y/bun.lock"
       - ".github/workflows/dependency-audit.yml"
   schedule:
     - cron: "0 6 * * 1"
@@ -55,6 +61,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -66,6 +74,21 @@ jobs:
 
       - name: Audit locked Rust dependencies
         run: cargo audit
+
+      - name: Check Cargo dependencies against policy
+        shell: bash
+        env:
+          CARGO_DENY_VERSION: "0.22.2"
+          CARGO_DENY_SHA256: "9f831cfb5d03a5093c0810091a7bd3b5e4724a1288cbe5718d8ce8cef2590adf"
+        run: |
+          release="cargo-deny-${CARGO_DENY_VERSION}-x86_64-unknown-linux-musl"
+          install_dir="$(mktemp -d "$RUNNER_TEMP/cargo-deny.XXXXXXXX")"
+          archive="$install_dir/$release.tar.gz"
+          curl -fsSL -o "$archive" \
+            "https://github.com/EmbarkStudios/cargo-deny/releases/download/${CARGO_DENY_VERSION}/$release.tar.gz"
+          echo "$CARGO_DENY_SHA256  $archive" | sha256sum -c -
+          tar -xzf "$archive" -C "$install_dir" --strip-components=1 "$release/cargo-deny"
+          PATH="$install_dir:$PATH" cargo deny --locked check
 
       - name: Install Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -83,3 +106,9 @@ jobs:
         # affected versions <=4.0.7. Remove this exception when picomatch or
         # Vite publishes a fix; keep all other advisories enforced.
         run: bun audit --ignore GHSA-fc5q-39xc-vjpf
+
+      - name: Audit axe-core tooling
+        working-directory: desktop/a11y
+        run: |
+          bun install --frozen-lockfile
+          bun audit
