@@ -898,6 +898,7 @@ mod tests {
             cancelled: false,
             truncated: false,
             invalid_utf8,
+            signal: None,
         }
     }
 

@@ -296,6 +296,7 @@ mod tests {
             cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         }
     }
 
@@ -343,6 +344,7 @@ mod tests {
             cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         })
     }
 
@@ -533,6 +535,7 @@ mod tests {
             cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         };
         assert_eq!(inspect_gui(&unavailable), GuiTarget::Unknown);
     }

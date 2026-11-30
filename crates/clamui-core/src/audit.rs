@@ -1885,6 +1885,7 @@ mod open_ports_tests {
             cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal: None,
         }
     }
 

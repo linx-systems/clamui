@@ -3,7 +3,7 @@
 use std::collections::VecDeque;
 use std::io::{self, Read};
 use std::os::fd::AsRawFd;
-use std::os::unix::process::CommandExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStderr, ChildStdout, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -20,6 +20,8 @@ pub(crate) struct LimitedCommandOutput {
     pub cancelled: bool,
     pub truncated: bool,
     pub invalid_utf8: bool,
+    /// The signal that ended a completely captured run, if any.
+    pub signal: Option<i32>,
 }
 
 pub(crate) const PKEXEC_PATH: &str = "/usr/bin/pkexec";
@@ -74,15 +76,20 @@ const KILL_ESCALATION_PROBE: [&str; 5] = [
     "0.1",
     "/bin/sh",
     "-c",
-    "trap '' TERM; exec sleep 3",
+    "trap '' TERM; exec /bin/sleep 3",
 ];
 
 /// The privileged call relies on SIGKILL to stop a root process that ignores
 /// SIGTERM. BusyBox rejects `--kill-after`, and uutils before 0.8 (Ubuntu
 /// 25.10) accepts it but never sends SIGKILL, so check the behaviour itself.
-/// GNU timeout is killed along with its child; uutils reports 137.
+/// GNU timeout is killed along with its child; uutils and flatpak-spawn
+/// report 137. Anything else, including start failures, cut-off output and
+/// other signals, does not prove the escalation.
 fn escalates_to_kill(output: &LimitedCommandOutput) -> bool {
-    !output.timed_out && !output.cancelled && matches!(output.code, None | Some(137))
+    !output.timed_out
+        && !output.cancelled
+        && !output.truncated
+        && (output.code == Some(137) || output.signal == Some(libc::SIGKILL))
 }
 
 /// GNU coreutils and uutils coreutils (the default from Ubuntu 25.10) report
@@ -419,6 +426,9 @@ fn run_limited(
         cancelled,
         truncated: truncated || incomplete,
         invalid_utf8: stdout_invalid_utf8 || stderr_invalid_utf8,
+        signal: complete
+            .then(|| status.as_ref().and_then(ExitStatus::signal))
+            .flatten(),
     }
 }
 
@@ -430,6 +440,7 @@ fn incomplete_limited_output() -> LimitedCommandOutput {
         cancelled: false,
         truncated: true,
         invalid_utf8: false,
+        signal: None,
     }
 }
 
@@ -584,6 +595,7 @@ mod tests {
                 cancelled: false,
                 truncated: false,
                 invalid_utf8,
+                signal: None,
             };
             assert_eq!(
                 reports_supported_timeout(&output),
@@ -678,20 +690,41 @@ mod tests {
 
     #[test]
     fn accepts_only_a_timeout_that_escalated_to_kill() {
-        let output = |code, timed_out, cancelled| LimitedCommandOutput {
+        let output = |code, signal| LimitedCommandOutput {
             code,
             stdout: String::new(),
-            timed_out,
-            cancelled,
+            timed_out: false,
+            cancelled: false,
             truncated: false,
             invalid_utf8: false,
+            signal,
         };
-        assert!(escalates_to_kill(&output(None, false, false)));
-        assert!(escalates_to_kill(&output(Some(137), false, false)));
-        assert!(!escalates_to_kill(&output(None, true, false)));
-        assert!(!escalates_to_kill(&output(None, false, true)));
-        assert!(!escalates_to_kill(&output(Some(1), false, false)));
-        assert!(!escalates_to_kill(&output(Some(124), false, false)));
+        assert!(escalates_to_kill(&output(None, Some(libc::SIGKILL))));
+        assert!(escalates_to_kill(&output(Some(137), None)));
+        // Start failures and other signals leave no proof of SIGKILL.
+        assert!(!escalates_to_kill(&output(None, None)));
+        assert!(!escalates_to_kill(&output(None, Some(libc::SIGTERM))));
+        assert!(!escalates_to_kill(&output(Some(1), None)));
+        assert!(!escalates_to_kill(&output(Some(124), None)));
+        assert!(!escalates_to_kill(&output(Some(126), None)));
+        assert!(!escalates_to_kill(&output(Some(127), None)));
+        // Incomplete runs never count, even when a status looks right.
+        for incomplete in [
+            LimitedCommandOutput {
+                timed_out: true,
+                ..output(Some(137), Some(libc::SIGKILL))
+            },
+            LimitedCommandOutput {
+                cancelled: true,
+                ..output(Some(137), Some(libc::SIGKILL))
+            },
+            LimitedCommandOutput {
+                truncated: true,
+                ..output(Some(137), Some(libc::SIGKILL))
+            },
+        ] {
+            assert!(!escalates_to_kill(&incomplete));
+        }
     }
 
     #[test]
@@ -713,6 +746,23 @@ mod tests {
             .expect("executable");
         assert!(!probe(fake.to_str().unwrap()));
         assert!(!probe("/bin/false"));
+        // A program that cannot start leaves no exit code behind.
+        assert!(!probe(temp.path().join("missing").to_str().unwrap()));
+        // Ends by a signal other than SIGKILL.
+        let terminated = temp.path().join("terminated");
+        std::fs::write(&terminated, "#!/bin/sh\nkill -TERM $$\n").expect("terminated");
+        std::fs::set_permissions(
+            &terminated,
+            std::os::unix::fs::PermissionsExt::from_mode(0o755),
+        )
+        .expect("executable");
+        assert!(!probe(terminated.to_str().unwrap()));
+        // Floods its output past the limit.
+        let flood = temp.path().join("flood");
+        std::fs::write(&flood, "#!/bin/sh\nexec /usr/bin/yes\n").expect("flood");
+        std::fs::set_permissions(&flood, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .expect("executable");
+        assert!(!probe(flood.to_str().unwrap()));
 
         let gnu = std::process::Command::new("/usr/bin/timeout")
             .arg("--version")
