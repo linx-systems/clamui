@@ -6324,6 +6324,10 @@ msgstr "Đang cập nhật cơ sở dữ liệu virus. Hãy khởi động lại
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Đang cài đặt trình trợ giúp đặc quyền. Hãy khởi động lại ClamUI sau khi cài đặt xong."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI vẫn đang xử lý. Hãy thử khởi động lại sau giây lát."
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "Cửa sổ ClamUI mới không báo rằng nó đã khởi động, nên cửa sổ này vẫn mở. Hãy thử lại, hoặc đóng rồi mở lại ClamUI."

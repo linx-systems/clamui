@@ -6435,6 +6435,10 @@ msgstr "Uma atualização das definições de vírus está em andamento. Reinici
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "O auxiliar com privilégios está sendo instalado. Reinicie o ClamUI quando a instalação terminar."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "O ClamUI ainda está trabalhando. Tente reiniciá-lo novamente daqui a pouco."
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "A nova janela do ClamUI não informou que foi iniciada, então esta janela continua aberta. Tente novamente ou feche e abra o ClamUI de novo."

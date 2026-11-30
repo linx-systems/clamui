@@ -6468,6 +6468,10 @@ msgstr "È in corso un aggiornamento delle definizioni antivirus. Riavvia ClamUI
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "È in corso l'installazione dell'helper con privilegi. Riavvia ClamUI al termine dell'installazione."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI sta ancora lavorando. Riprova a riavviarlo tra un momento."
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "La nuova finestra di ClamUI non ha segnalato il proprio avvio, quindi questa finestra resta aperta. Riprova, oppure chiudi e riapri ClamUI."

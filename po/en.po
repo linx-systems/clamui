@@ -6306,6 +6306,10 @@ msgstr "A virus definition update is running. Restart ClamUI after it has finish
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI is still working. Try restarting again in a moment."
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."

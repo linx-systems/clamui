@@ -6121,6 +6121,10 @@ msgstr "病毒定义正在更新。请在更新完成后重启 ClamUI。"
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "正在安装特权辅助程序。请在安装完成后重启 ClamUI。"
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI 仍在处理任务。请稍后重试。"
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "新的 ClamUI 窗口未报告已启动，因此此窗口保持打开。请重试，或关闭后重新打开 ClamUI。"

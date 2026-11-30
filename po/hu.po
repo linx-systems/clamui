@@ -6432,6 +6432,10 @@ msgstr "Vírusdefiníció-frissítés fut. Indítsa újra a ClamUI-t, miután be
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "A jogosultsággal rendelkező segédprogram telepítése folyamatban van. Indítsa újra a ClamUI-t, miután a telepítés befejeződött."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "A ClamUI még dolgozik. Próbálja meg egy kis idő múlva újraindítani."
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "Az új ClamUI-ablak nem jelezte, hogy elindult, ezért ez az ablak nyitva marad. Próbálja újra, vagy zárja be, majd nyissa meg újra a ClamUI-t."

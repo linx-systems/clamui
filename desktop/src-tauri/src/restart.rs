@@ -15,10 +15,7 @@ use std::{
     },
     path::{Path, PathBuf},
     process::{self, Child, Command, Stdio},
-    sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    },
+    sync::{mpsc, Arc, Mutex},
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -27,6 +24,7 @@ use std::{
 pub const SCAN_ACTIVE: &str = "scan_active";
 pub const UPDATE_ACTIVE: &str = "update_active";
 pub const HELPER_INSTALL_ACTIVE: &str = "helper_install_active";
+pub const JOBS_ACTIVE: &str = "restart_jobs_active";
 /// The new process never confirmed its start; this one stays open.
 pub const START_UNCONFIRMED: &str = "start_unconfirmed";
 /// The Flatpak deployment to start again cannot be named unambiguously.
@@ -45,6 +43,7 @@ const READY_NAME_PREFIX: &str = "io.github.linx_systems.ClamUI.Restart.";
 const READY_OBJECT: &str = "/io/github/linx_systems/ClamUI/Restart";
 const READY_INTERFACE: &str = "io.github.linx_systems.ClamUI.Restart";
 const FLATPAK_APP_ID: &str = "io.github.linx_systems.ClamUI";
+const FLATPAK_HOST_ARGS: [&str; 2] = ["--host", "--directory=/"];
 const FLATPAK_INFO: &str = "/.flatpak-info";
 /// Default system installation root; a user installation lives below the home.
 const FLATPAK_SYSTEM_ROOT: &str = "/var/lib/flatpak";
@@ -64,7 +63,7 @@ for f in "$dir"/*.conf "$dir"/.[!.]* "$dir"/..?*; do
     printf '\0' || exit "$?"
 done
 "#;
-/// How long reading the host installation configuration may take.
+/// How long resolving an installation through the host helper may take.
 const HOST_QUERY_TIMEOUT: Duration = Duration::from_secs(5);
 const HOST_QUERY_OUTPUT_LIMIT: usize = 16 * 1024 * 1024;
 /// Prefix for the file-based handshake, which also works without a session bus.
@@ -83,6 +82,16 @@ pub enum FlatpakInstallation {
     User,
     /// An additional system installation from `installations.d`, by its ID.
     Named(String),
+}
+
+impl FlatpakInstallation {
+    fn option(&self) -> String {
+        match self {
+            Self::System => "--system".into(),
+            Self::User => "--user".into(),
+            Self::Named(name) => format!("--installation={name}"),
+        }
+    }
 }
 
 /// Which deployment of the app to start again. With the same app installed
@@ -140,11 +149,19 @@ impl Install {
                 .filter(|path| path.is_absolute())
                 .unwrap_or_else(|| glib::home_dir().join(".local/share"));
             let user_root = user_data.join("flatpak");
+            let deadline = Instant::now() + HOST_QUERY_TIMEOUT;
             Some(FlatpakTarget::from_info(
                 app_id,
                 &info,
                 &user_root,
-                host_named_installation,
+                |root, app_id, arch, branch| {
+                    host_named_installation(root, app_id, arch, branch, deadline)
+                },
+                |root, installation, app_id, arch, branch| {
+                    verify_host_installation(root, installation, app_id, arch, branch, |args| {
+                        host_output(args, remaining(deadline))
+                    })
+                },
             )?)
         } else {
             None
@@ -175,19 +192,13 @@ impl Install {
             // That sandbox has its own PID namespace: it waits for the bus
             // name instead of the PID. The sandbox working directory (/app)
             // does not exist on the host, so the host command starts in /.
-            let mut args: Vec<OsString> = vec![
-                "--host".into(),
-                "--directory=/".into(),
-                "flatpak".into(),
-                "run".into(),
-            ];
-            match &target.installation {
-                Some(FlatpakInstallation::System) => args.push("--system".into()),
-                Some(FlatpakInstallation::User) => args.push("--user".into()),
-                Some(FlatpakInstallation::Named(name)) => {
-                    args.push(format!("--installation={name}").into());
-                }
-                None => {}
+            let mut args: Vec<OsString> = FLATPAK_HOST_ARGS
+                .into_iter()
+                .chain(["flatpak", "run"])
+                .map(OsString::from)
+                .collect();
+            if let Some(installation) = &target.installation {
+                args.push(installation.option().into());
             }
             if let Some(arch) = &target.arch {
                 args.push(format!("--arch={arch}").into());
@@ -235,6 +246,7 @@ impl FlatpakTarget {
         info: &str,
         user_root: &Path,
         resolve_named: impl FnOnce(&str, &str, &str, &str) -> Option<String>,
+        verify: impl FnOnce(&str, &FlatpakInstallation, &str, &str, &str) -> bool,
     ) -> Result<Self, String> {
         let instance = ini_section(info, "Instance");
         let field = |key: &str| {
@@ -253,13 +265,22 @@ impl FlatpakTarget {
         let root = field("app-path")
             .and_then(|path| installation_root(path, &app_id, user_root))
             .ok_or_else(unknown)?;
-        let installation = match root {
-            InstallationRoot::System => FlatpakInstallation::System,
-            InstallationRoot::User => FlatpakInstallation::User,
-            InstallationRoot::Other(path) => resolve_named(path, &app_id, arch, branch)
-                .map(FlatpakInstallation::Named)
-                .ok_or_else(unknown)?,
+        let (root, installation) = match root {
+            InstallationRoot::System => (FLATPAK_SYSTEM_ROOT, FlatpakInstallation::System),
+            InstallationRoot::User => (
+                user_root.to_str().ok_or_else(unknown)?,
+                FlatpakInstallation::User,
+            ),
+            InstallationRoot::Other(path) => (
+                path,
+                resolve_named(path, &app_id, arch, branch)
+                    .map(FlatpakInstallation::Named)
+                    .ok_or_else(unknown)?,
+            ),
         };
+        if !verify(root, &installation, &app_id, arch, branch) {
+            return Err(unknown());
+        }
         Ok(Self {
             app_id,
             installation: Some(installation),
@@ -305,7 +326,8 @@ fn installation_root<'a>(
     user_root: &Path,
 ) -> Option<InstallationRoot<'a>> {
     let marker = format!("/app/{app_id}/");
-    let root = trim_trailing_slashes(&app_path[..app_path.find(&marker)?]);
+    let (root, _) = app_path.rsplit_once(&marker)?;
+    let root = trim_trailing_slashes(root);
     if root.is_empty() || !root.starts_with('/') {
         None
     } else if root == FLATPAK_SYSTEM_ROOT {
@@ -397,7 +419,13 @@ fn visible_installation_configs() -> Option<Vec<String>> {
     Some(configs)
 }
 
-fn host_named_installation(root: &str, app_id: &str, arch: &str, branch: &str) -> Option<String> {
+fn host_named_installation(
+    root: &str,
+    app_id: &str,
+    arch: &str,
+    branch: &str,
+    deadline: Instant,
+) -> Option<String> {
     if Path::new(HOST_ETC).is_dir() {
         if let Some(configs) = visible_installation_configs() {
             let configs: Vec<_> = configs.iter().map(String::as_str).collect();
@@ -405,7 +433,6 @@ fn host_named_installation(root: &str, app_id: &str, arch: &str, branch: &str) -
         }
     }
 
-    let deadline = Instant::now() + HOST_QUERY_TIMEOUT;
     let configs = host_output(
         &["sh", "-c", HOST_INSTALLATIONS_SCRIPT],
         remaining(deadline),
@@ -421,26 +448,12 @@ fn host_named_installation(root: &str, app_id: &str, arch: &str, branch: &str) -
 
     // Shell enumeration does not use GIO's order. Ask Flatpak itself
     // which deployment each candidate ID actually selects on the host.
-    let arch_arg = format!("--arch={arch}");
     let mut matching = None;
     for id in candidates {
-        let location = host_output(
-            &[
-                "flatpak",
-                "info",
-                &format!("--installation={id}"),
-                "--show-location",
-                &arch_arg,
-                "--",
-                app_id,
-                branch,
-            ],
-            remaining(deadline),
-        );
-        if location.as_deref().and_then(|location| {
-            installation_root(location.trim_end_matches('\n'), app_id, Path::new(""))
-        }) == Some(InstallationRoot::Other(root))
-            && matching.replace(id).is_some()
+        let installation = FlatpakInstallation::Named(id.clone());
+        if verify_host_installation(root, &installation, app_id, arch, branch, |args| {
+            host_output(args, remaining(deadline))
+        }) && matching.replace(id).is_some()
         {
             return None;
         }
@@ -448,10 +461,45 @@ fn host_named_installation(root: &str, app_id: &str, arch: &str, branch: &str) -
     (Instant::now() < deadline).then_some(matching).flatten()
 }
 
+fn verify_host_installation(
+    root: &str,
+    installation: &FlatpakInstallation,
+    app_id: &str,
+    arch: &str,
+    branch: &str,
+    output: impl FnOnce(&[&str]) -> Option<String>,
+) -> bool {
+    // Use the same host helper and installation selector as flatpak run.
+    // Its FLATPAK_CONFIG_DIR and data home can differ from the sandbox's.
+    let location = output(&[
+        "flatpak",
+        "info",
+        &installation.option(),
+        "--show-location",
+        &format!("--arch={arch}"),
+        "--",
+        app_id,
+        branch,
+    ]);
+    let marker = format!("/app/{app_id}/{arch}/{branch}/");
+    location.is_some_and(|location| {
+        location
+            .strip_suffix('\n')
+            .unwrap_or(&location)
+            .rsplit_once(&marker)
+            .is_some_and(|(path, deployment)| {
+                !deployment.is_empty()
+                    && !deployment.contains(['\n', '/'])
+                    && matches_root(path, root)
+            })
+    })
+}
+
 fn host_output(args: &[&str], limit: Duration) -> Option<String> {
     let mut command = Command::new("flatpak-spawn");
     command
-        .args(["--host", "--watch-bus", "--directory=/"])
+        .args(FLATPAK_HOST_ARGS)
+        .arg("--watch-bus")
         .args(args);
     capture_bounded_stdout(command, limit, HOST_QUERY_OUTPUT_LIMIT)
 }
@@ -551,26 +599,31 @@ impl ReadyFile {
         })
     }
 
-    fn remove(&self, published: &fs::File) {
+    fn withdraw(&self, published: &fs::File) -> bool {
+        // Unlinking the ready file races with the predecessor's atomic rename.
+        // Check acceptance after unlinking so either outcome is definitive.
         let _ = fs::remove_file(&self.ready);
-        if self.accepted(published) {
+        let accepted = self.accepted(published);
+        if accepted {
             let _ = fs::remove_file(&self.accepted);
         }
+        accepted
     }
 }
 
 struct BusReady {
-    accepted: Arc<AtomicBool>,
+    accepted: Arc<Mutex<bool>>,
     deadline: Instant,
 }
 
 #[zbus::interface(name = "io.github.linx_systems.ClamUI.Restart")]
 impl BusReady {
     fn accept(&self) -> bool {
+        let mut accepted = self.accepted.lock().expect("restart acceptance poisoned");
         if Instant::now() >= self.deadline {
             return false;
         }
-        self.accepted.store(true, Ordering::Release);
+        *accepted = true;
         true
     }
 }
@@ -613,16 +666,19 @@ pub fn start(launch: &Launch) -> Result<(), String> {
             })
     });
     if result.is_err() {
+        // Kill a hung local launcher before reaping it. A detached host
+        // replacement that already started still has its own acceptance limit.
+        stop_unconfirmed_launcher(&mut child);
         if let Some(file) = file {
             let _ = fs::remove_file(file.ready);
         }
-        // An unaccepted replacement exits on its own deadline, even if the
-        // launcher starts it late. Reap the launcher without blocking the UI.
-        thread::spawn(move || {
-            let _ = child.wait();
-        });
     }
     result
+}
+
+fn stop_unconfirmed_launcher(child: &mut Child) {
+    let _ = child.kill();
+    let _ = child.wait();
 }
 
 fn spawn(launch: &Launch) -> io::Result<Child> {
@@ -671,7 +727,7 @@ fn confirm_started(
     Err(START_UNCONFIRMED.to_owned())
 }
 
-/// A restart builds its window before advertising readiness. It may acquire
+/// A restart mounts its frontend before advertising readiness. It may acquire
 /// the single-instance name and show the window only after the handover.
 pub struct Replacement {
     pid: Option<u32>,
@@ -704,8 +760,11 @@ impl Replacement {
         }))
     }
 
-    /// Called only once the core and the hidden native window are initialized.
-    pub fn handover(self) -> Result<(), String> {
+    /// The native event loop keeps running while this worker waits for React.
+    pub fn handover(self, frontend: mpsc::Receiver<Result<(), ()>>) -> Result<(), String> {
+        if frontend.recv_timeout(remaining(self.deadline)) != Ok(Ok(())) {
+            return Err(START_UNCONFIRMED.into());
+        }
         let bus = block_on_with_timeout(
             zbus::Connection::session(),
             remaining(self.deadline).min(BUS_CALL_TIMEOUT),
@@ -739,7 +798,7 @@ impl Replacement {
                     remaining(self.deadline).min(BUS_CALL_TIMEOUT),
                 )
                 .is_some_and(|result| result.is_ok())
-                && self.previous_exited(Some(bus))
+                && wait_until(self.deadline, || self.previous_exited(Some(bus)))
             {
                 return Ok(());
             }
@@ -747,7 +806,7 @@ impl Replacement {
         }
 
         let file = file.and_then(|file| Some((file, file.publish().ok()?)));
-        let accepted = Arc::new(AtomicBool::new(false));
+        let accepted = Arc::new(Mutex::new(false));
         let bus_ready = bus.is_some_and(|bus| {
             block_on_with_timeout(
                 async {
@@ -770,38 +829,34 @@ impl Replacement {
             )
             .is_some_and(|result| result.is_ok())
         });
-        let acknowledged = (file.is_some() || bus_ready)
-            && wait_until(self.deadline, || {
+        if file.is_some() || bus_ready {
+            wait_until(self.deadline, || {
                 file.as_ref()
                     .is_some_and(|(file, published)| file.accepted(published))
-                    || accepted.load(Ordering::Acquire)
+                    || *accepted.lock().expect("restart acceptance poisoned")
             });
-        if let Some((file, published)) = file {
-            file.remove(&published);
         }
-        if acknowledged && self.previous_exited(bus) {
-            return Ok(());
+        let file_accepted = file.is_some_and(|(file, published)| file.withdraw(&published));
+        if !file_accepted && !*accepted.lock().expect("restart acceptance poisoned") {
+            return Err(unconfirmed());
         }
-        Err(unconfirmed())
+        // Acceptance commits the predecessor to exiting. From here the
+        // startup deadline no longer applies, including during shutdown.
+        while !self.previous_exited(bus) {
+            thread::sleep(POLL_INTERVAL);
+        }
+        Ok(())
     }
 
     fn previous_exited(&self, bus: Option<&zbus::Connection>) -> bool {
-        wait_until(self.deadline, || {
-            self.pid.is_none_or(|pid| !process_alive(pid))
-                && bus.is_none_or(|bus| {
-                    // The Flatpak launcher spans PID namespaces. The GTK and
-                    // Tauri names are separate and may be released at different times.
-                    [SINGLE_INSTANCE_NAME, FLATPAK_APP_ID]
-                        .into_iter()
-                        .all(|name| {
-                            name_owned_within(
-                                bus,
-                                name,
-                                remaining(self.deadline).min(BUS_CALL_TIMEOUT),
-                            ) == Some(false)
-                        })
-                })
-        })
+        self.pid.is_none_or(|pid| !process_alive(pid))
+            && bus.is_none_or(|bus| {
+                // The Flatpak launcher spans PID namespaces. The GTK and
+                // Tauri names are separate and may be released at different times.
+                [SINGLE_INSTANCE_NAME, FLATPAK_APP_ID]
+                    .into_iter()
+                    .all(|name| name_owned_within(bus, name, BUS_CALL_TIMEOUT) == Some(false))
+            })
     }
 }
 
@@ -943,12 +998,17 @@ flatpak-version=1.18.6
         panic!("the host configuration is only read for a non-default installation")
     }
 
+    fn skip_location_check(_: &str, _: &FlatpakInstallation, _: &str, _: &str, _: &str) -> bool {
+        true
+    }
+
     fn target(info: &str, configs: Option<&str>) -> Result<FlatpakTarget, String> {
         FlatpakTarget::from_info(
             APP_ID.into(),
             info,
             Path::new("/home/u/.local/share/flatpak"),
             |root, _, _, _| named_installation(root, &[configs?]),
+            skip_location_check,
         )
     }
 
@@ -963,6 +1023,7 @@ flatpak-version=1.18.6
             SYSTEM_INFO,
             Path::new("/home/u/.local/share/flatpak"),
             no_configs,
+            skip_location_check,
         )
         .unwrap();
         let launch = flatpak(target);
@@ -1000,6 +1061,7 @@ flatpak-version=1.18.6
                 &info,
                 Path::new("/home/u/.local/share/flatpak"),
                 no_configs,
+                skip_location_check,
             )
             .unwrap(),
         );
@@ -1018,6 +1080,7 @@ flatpak-version=1.18.6
             &info,
             Path::new("/data/u/xdg/flatpak"),
             no_configs,
+            skip_location_check,
         )
         .unwrap();
         assert_eq!(target.installation, Some(FlatpakInstallation::User));
@@ -1050,6 +1113,57 @@ flatpak-version=1.18.6
                 .installation,
             Some(FlatpakInstallation::Named("shared".into()))
         );
+    }
+
+    #[test]
+    fn all_flatpak_launch_targets_must_match_the_host_selected_installation() {
+        let user_root = Path::new("/home/u/.local/share/flatpak");
+        for (root, option) in [
+            (FLATPAK_SYSTEM_ROOT, "--system"),
+            (user_root.to_str().unwrap(), "--user"),
+            ("/srv/visible", "--installation=extra"),
+        ] {
+            let info = custom_info(root);
+            let target = |location: Option<String>| {
+                FlatpakTarget::from_info(
+                    APP_ID.into(),
+                    &info,
+                    user_root,
+                    |_, _, _, _| Some("extra".into()),
+                    |root, installation, app_id, arch, branch| {
+                        verify_host_installation(root, installation, app_id, arch, branch, |args| {
+                            assert_eq!(
+                                args,
+                                [
+                                    "flatpak",
+                                    "info",
+                                    option,
+                                    "--show-location",
+                                    "--arch=x86_64",
+                                    "--",
+                                    APP_ID,
+                                    "stable"
+                                ],
+                            );
+                            location
+                        })
+                    },
+                )
+            };
+
+            // The helper can map the visible installation ID or a default
+            // selector to a different path. Only the matching root may run.
+            for invalid in [
+                None,
+                Some(format!("/srv/host/app/{APP_ID}/x86_64/stable/updated\n")),
+                Some(format!("{root}/app/{APP_ID}/x86_64/beta/updated\n")),
+            ] {
+                assert_eq!(target(invalid), Err(FLATPAK_TARGET_UNKNOWN.into()));
+            }
+            let target =
+                target(Some(format!("{root}/app/{APP_ID}/x86_64/stable/updated\n"))).unwrap();
+            assert!(args(&flatpak(target)).contains(&option));
+        }
     }
 
     #[test]
@@ -1162,7 +1276,7 @@ flatpak-version=1.18.6
             "[Application]\narch=x86_64\nbranch=stable\napp-path=/var/lib/flatpak/app/io.github.linx_systems.ClamUI/x/s/c/files",
         ] {
             assert_eq!(
-                FlatpakTarget::from_info(APP_ID.into(), info, Path::new("/home/u/.local/share/flatpak"), no_configs),
+                FlatpakTarget::from_info(APP_ID.into(), info, Path::new("/home/u/.local/share/flatpak"), no_configs, skip_location_check),
                 Err(FLATPAK_TARGET_UNKNOWN.to_owned()),
                 "{info:?}"
             );
@@ -1201,8 +1315,7 @@ flatpak-version=1.18.6
         let started = Instant::now();
         let result = confirm_started(&mut child, Instant::now() + limit, || ready);
         let elapsed = started.elapsed();
-        let _ = child.kill();
-        let _ = child.wait();
+        stop_unconfirmed_launcher(&mut child);
         (result, elapsed)
     }
 
@@ -1228,6 +1341,19 @@ flatpak-version=1.18.6
     }
 
     #[test]
+    fn an_unconfirmed_launcher_is_killed_and_reaped() {
+        let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+        let pid = child.id();
+        assert_eq!(
+            confirm_started(&mut child, Instant::now(), || false),
+            Err(START_UNCONFIRMED.into())
+        );
+        stop_unconfirmed_launcher(&mut child);
+        assert!(child.try_wait().unwrap().is_some());
+        assert!(!Path::new(&format!("/proc/{pid}")).exists());
+    }
+
+    #[test]
     fn a_ready_file_is_accepted_only_by_renaming_it() {
         let dir = env::temp_dir().join(format!("clamui-restart-test-{}", new_ready_token()));
         fs::create_dir(&dir).unwrap();
@@ -1244,7 +1370,7 @@ flatpak-version=1.18.6
         assert!(file.accept());
         assert!(file.accepted(&published));
         assert!(!file.ready.exists());
-        file.remove(&published);
+        assert!(file.withdraw(&published));
         fs::remove_dir(&dir).unwrap();
     }
 
@@ -1259,8 +1385,7 @@ flatpak-version=1.18.6
             deadline: Instant::now() + Duration::from_millis(200),
         };
 
-        // Even if the old PID is already gone, a ready file alone means
-        // nothing. The call happens only after window initialization.
+        // Even if the old PID is gone, the replacement needs acceptance.
         assert_eq!(
             replacement.handover_with(None, Some(&file)),
             Err(START_UNCONFIRMED.to_owned())
@@ -1271,12 +1396,12 @@ flatpak-version=1.18.6
     }
 
     #[test]
-    fn with_file_acceptance_the_replacement_waits_for_the_old_process() {
+    fn after_acceptance_the_replacement_waits_past_the_startup_deadline() {
         let dir = env::temp_dir().join(format!("clamui-restart-test-{}", new_ready_token()));
         fs::create_dir(&dir).unwrap();
         let file = ReadyFile::new(&dir, TOKEN);
         let mut old_process = Command::new("sleep").arg("10").spawn().unwrap();
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(1);
         let replacement = Replacement {
             pid: Some(old_process.id()),
             token: TOKEN.into(),
@@ -1286,9 +1411,14 @@ flatpak-version=1.18.6
             let waiter = scope.spawn(|| replacement.handover_with(None, Some(&file)));
             assert!(wait_until(deadline, || file.accept()));
             assert!(wait_until(deadline, || !file.accepted.exists()));
-            assert!(!waiter.is_finished());
+            thread::sleep(remaining(deadline) + 2 * POLL_INTERVAL);
+            let still_waiting = !waiter.is_finished();
             old_process.kill().unwrap();
             old_process.wait().unwrap();
+            assert!(
+                still_waiting,
+                "accepted replacement left while predecessor was still active"
+            );
             assert_eq!(waiter.join().unwrap(), Ok(()));
         });
         fs::remove_dir(&dir).unwrap();

@@ -3,6 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { isRestartRefusal, restartFailureMessage } from "../src/restart";
 
 describe("restartFailureMessage", () => {
+  test("explains a refused restart when outstanding operations take too long", () => {
+    expect(restartFailureMessage("restart_jobs_active")).toBe(
+      "ClamUI is still working. Try restarting again in a moment.",
+    );
+    expect(isRestartRefusal("restart_jobs_active")).toBe(true);
+  });
+
   test("explains a refused restart while a scan is running", () => {
     expect(restartFailureMessage("scan_active")).toBe("A scan is running. Restart ClamUI after it has finished.");
     expect(restartFailureMessage(new Error("scan_active"))).toBe("A scan is running. Restart ClamUI after it has finished.");

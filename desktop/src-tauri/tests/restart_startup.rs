@@ -94,7 +94,7 @@ fn bus_owner_pid(bus: &zbus::Connection, name: &str) -> Option<u32> {
 
 #[test]
 #[ignore = "requires isolated GTK and session bus; run with xvfb-run -a dbus-run-session -- cargo test -p clamui --test restart_startup -- --ignored"]
-fn a_replacement_window_initializes_before_acquiring_the_application_names() {
+fn a_replacement_mounts_react_before_acquiring_the_application_names() {
     let bus = tauri::async_runtime::block_on(zbus::Connection::session()).unwrap();
     assert_eq!(
         bus_owner_pid(&bus, APP_ID),
@@ -119,17 +119,18 @@ fn a_replacement_window_initializes_before_acquiring_the_application_names() {
     let accepted = ready.with_extension("accepted");
     replacement.until(|_| ready.exists());
     assert!(replacement.trace().contains("main window created"));
-    assert!(!replacement.trace().contains("setup finished"));
+    assert!(replacement.trace().contains("frontend mounted"));
+    assert!(!replacement.trace().contains("restart handover complete"));
     assert_eq!(bus_owner_pid(&bus, SINGLE_INSTANCE), Some(old.child.id()));
 
     fs::rename(&ready, &accepted).unwrap();
     replacement.until(|_| !accepted.exists());
     assert_eq!(bus_owner_pid(&bus, APP_ID), Some(old.child.id()));
-    assert!(!replacement.trace().contains("setup finished"));
+    assert!(!replacement.trace().contains("restart handover complete"));
 
     old.child.kill().unwrap();
     old.child.wait().unwrap();
-    replacement.until(|replacement| replacement.trace().contains("frontend mounted"));
+    replacement.until(|replacement| replacement.trace().contains("restart handover complete"));
     assert_eq!(bus_owner_pid(&bus, APP_ID), Some(replacement.child.id()));
     assert_eq!(
         bus_owner_pid(&bus, SINGLE_INSTANCE),

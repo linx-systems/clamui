@@ -52,8 +52,13 @@ export class StartupBoundary extends Component<{ children: ReactNode }, Boundary
 /** Renders nothing; tells the native watchdog the interface mounted. */
 export function StartupReady(): null {
   useEffect(() => {
-    bootMark("mounted");
-    void reportFrontendReady();
+    // Let React finish the commit and unmount this effect if the boundary
+    // catches a startup error in a layout or passive effect.
+    const timer = window.setTimeout(() => {
+      bootMark("mounted");
+      void reportFrontendReady();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   return null;
 }

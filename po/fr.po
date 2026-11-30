@@ -6505,6 +6505,10 @@ msgstr "Une mise à jour des définitions virales est en cours. Redémarrez Clam
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Le helper privilégié est en cours d’installation. Redémarrez ClamUI une fois l’installation terminée."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI travaille encore. Réessayez de le redémarrer dans un instant."
+
 #: desktop/src/restart.ts:29
 msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
 msgstr "La nouvelle fenêtre de ClamUI n’a pas signalé son démarrage, cette fenêtre reste donc ouverte. Réessayez, ou fermez puis rouvrez ClamUI."
