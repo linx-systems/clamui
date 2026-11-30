@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  compareIp,
+  copyableEndpoint,
+  createLayoutPreference,
   formatCapturedAt,
   formatEndpoint,
   groupByProcess,
@@ -14,6 +17,7 @@ import {
   virustotalUrl,
 } from "../src/networkView";
 import { rawSnapshot, rawSockets } from "./fixtures/networkSnapshot";
+import type { NetworkView } from "../src/networkView";
 
 function parsed() {
   const snapshot = snapshotFrom(rawSnapshot());
@@ -66,6 +70,30 @@ describe("network snapshot parser", () => {
     expect(formatEndpoint({ ip: "fe80::1", port: 546 })).toBe("[fe80::1]:546");
   });
 
+  test("copies the full endpoint including its interface scope", () => {
+    expect(copyableEndpoint({ address: "fe80::1%eth0", port: 546 })).toBe("[fe80::1%eth0]:546");
+    expect(copyableEndpoint({ address: "127.0.0.53%lo", port: 53 })).toBe("127.0.0.53%lo:53");
+    expect(copyableEndpoint({ address: "2001:db8::1", port: null })).toBe("2001:db8::1");
+    expect(copyableEndpoint({ address: "*", port: 5353 })).toBe("*:5353");
+  });
+
+  test("rejects endpoints whose address does not match ip and scope", () => {
+    const withLocal = (local: Record<string, unknown>) => rawSnapshot({ sockets: [{ ...rawSockets[1], local: { ...rawSockets[1].local, ...local } }] });
+    expect(snapshotFrom(withLocal({}))).not.toBeNull();
+    for (const local of [
+      { address: "127.0.0.1%lo" },
+      { address: "127.0.0.53" },
+      { scope: null },
+      { scope: "", address: "127.0.0.53%" },
+      { scope: "eth/0", address: "127.0.0.53%eth/0" },
+      { scope: "a-very-long-interface", address: "127.0.0.53%a-very-long-interface" },
+      { ip: "127.0.0.53%lo", address: "127.0.0.53%lo%lo" },
+      { ip: "", scope: null, address: "" },
+    ]) {
+      expect(snapshotFrom(withLocal(local))).toBeNull();
+    }
+  });
+
   test("falls back to the table view for unknown settings", () => {
     expect(networkViewFrom("grouped")).toBe("grouped");
     expect(networkViewFrom("table")).toBe("table");
@@ -107,6 +135,16 @@ describe("network sorting", () => {
     const ips = sortSockets(sockets, { key: "local", direction: "ascending" }).map((socket) => socket.local.ip);
     expect(ips.indexOf("127.0.0.53")).toBeLessThan(ips.indexOf("192.168.1.35"));
     expect(ips.indexOf("192.168.1.35")).toBeLessThan(ips.indexOf("192.168.122.1"));
+  });
+
+  test("sorts IPv6 by expanded segments and IPv4 by octets, IPv4 first", () => {
+    const ips = ["2001:10::1", "*", "fe80::1", "::ffff:192.0.2.1", "10.0.0.2", "2001:2::1", "::1", "9.255.255.255", "2001:2::"];
+    expect([...ips].sort(compareIp)).toEqual(["9.255.255.255", "10.0.0.2", "::1", "::ffff:192.0.2.1", "2001:2::", "2001:2::1", "2001:10::1", "fe80::1", "*"]);
+    expect(compareIp("2001:db8::1", "2001:0db8:0:0:0:0:0:1")).toBe(0);
+    const v6 = (ip: string) => ({ ...rawSockets[0], local: { address: ip, ip, scope: null, port: 53, virustotal_url: null } });
+    const snapshot = snapshotFrom(rawSnapshot({ sockets: [v6("2001:10::1"), v6("2001:2::1")] }));
+    if (!snapshot) throw new Error("did not parse");
+    expect(sortSockets(snapshot.sockets, { key: "local", direction: "ascending" }).map((socket) => socket.local.ip)).toEqual(["2001:2::1", "2001:10::1"]);
   });
 
   test("toggles direction on the same column and resets on a new one", () => {
@@ -170,8 +208,52 @@ describe("administrator snapshot", () => {
 
   test("reports request errors and malformed responses as errors", async () => {
     expect(await requestPrivilegedSnapshot(async () => { throw new Error("pkexec failed"); })).toEqual({ kind: "error", message: "pkexec failed" });
-    for (const response of [null, {}, { cancelled: "no" }, { cancelled: false }, { cancelled: false, snapshot: { status: "available" } }]) {
+    for (const response of [null, {}, { cancelled: "no" }, { cancelled: false }, { cancelled: false, snapshot: { status: "available" } }, { cancelled: false, snapshot: rawSnapshot({ privileged: false }) }]) {
       expect((await requestPrivilegedSnapshot(async () => response)).kind).toBe("error");
     }
+  });
+});
+
+describe("network layout preference", () => {
+  function setup() {
+    const saves: { view: NetworkView; resolve: () => void; reject: (error: Error) => void }[] = [];
+    const shown: NetworkView[] = [];
+    const errors: unknown[] = [];
+    const preference = createLayoutPreference(
+      (view) => new Promise<void>((resolve, reject) => saves.push({ view, resolve, reject })),
+      (view) => shown.push(view),
+      (error) => errors.push(error),
+    );
+    return { preference, saves, shown, errors };
+  }
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  test("applies the stored layout until the person picks one", () => {
+    const { preference, shown } = setup();
+    preference.loaded("grouped");
+    preference.loaded("nonsense");
+    expect(shown).toEqual(["grouped", "table"]);
+    void preference.choose("grouped");
+    preference.loaded("table");
+    expect(shown).toEqual(["grouped", "table", "grouped"]);
+  });
+
+  test("saves one at a time and writes only the newest pending choice", async () => {
+    const { preference, saves, shown, errors } = setup();
+    const done = preference.choose("grouped");
+    void preference.choose("table");
+    void preference.choose("grouped");
+    void preference.choose("table");
+    expect(shown).toEqual(["grouped", "table", "grouped", "table"]);
+    expect(saves.map((save) => save.view)).toEqual(["grouped"]);
+    saves[0].reject(new Error("disk full"));
+    await tick();
+    expect(saves.map((save) => save.view)).toEqual(["grouped", "table"]);
+    saves[1].resolve();
+    await done;
+    expect(saves).toHaveLength(2);
+    expect(errors.map(String)).toEqual(["Error: disk full"]);
+    void preference.choose("grouped");
+    expect(saves.map((save) => save.view)).toEqual(["grouped", "table", "grouped"]);
   });
 });

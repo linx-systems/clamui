@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 18:38+0100\n"
+"POT-Creation-Date: 2026-11-30 18:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2385,7 +2385,7 @@ msgstr ""
 #: desktop/src/App.tsx:1110 desktop/src/App.tsx:1114
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
 #: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Network.tsx:433 desktop/src/pages/Profiles.tsx:245
+#: desktop/src/pages/Network.tsx:452 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
 #: desktop/src/pages/SettingsPreferences.tsx:393
@@ -2645,7 +2645,7 @@ msgid "ClamUI could not start"
 msgstr ""
 
 #: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:42
-#: desktop/src/pages/Network.tsx:373 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Network.tsx:399 desktop/src/pages/Network.tsx:400
 msgid "Retry"
 msgstr ""
 
@@ -2684,7 +2684,7 @@ msgstr ""
 
 #: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
-#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:120
+#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:121
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
 #: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
@@ -2933,17 +2933,17 @@ msgstr ""
 msgid "Unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:374
+#: desktop/src/pages/Audit.tsx:631 desktop/src/pages/Network.tsx:400
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:403
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:377
+#: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:403
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr ""
 
@@ -2952,15 +2952,15 @@ msgid ""
 "Listening sockets do not prove that a port is reachable through the firewall."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:66
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:68
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:170
+#: desktop/src/pages/Audit.tsx:635 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr ""
 
@@ -2973,8 +2973,8 @@ msgid "Process"
 msgstr ""
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:125
-#: desktop/src/pages/Network.tsx:189
+#: desktop/src/pages/Audit.tsx:641 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Network.tsx:211
 msgid "PID {pid}"
 msgstr ""
 
@@ -3006,7 +3006,7 @@ msgstr ""
 msgid "Checking UFW…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Audit.tsx:683 desktop/src/pages/Network.tsx:452
 msgid "Open in browser"
 msgstr ""
 
@@ -4127,7 +4127,7 @@ msgid "Previous scan and update operations"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:368 desktop/src/pages/Logs.tsx:401
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/Quarantine.tsx:296
+#: desktop/src/pages/Network.tsx:394 desktop/src/pages/Quarantine.tsx:296
 #: desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:475
 #: desktop/src/pages/Statistics.tsx:234
@@ -4162,7 +4162,7 @@ msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:421
+#: desktop/src/pages/Logs.tsx:382 desktop/src/pages/Network.tsx:440
 msgid "Load More"
 msgstr ""
 
@@ -4229,215 +4229,215 @@ msgid ""
 "undone."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:51
+#: desktop/src/pages/Network.tsx:52
 msgid "Reachable from the network"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:53
+#: desktop/src/pages/Network.tsx:54
 msgid "This computer only"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:55
+#: desktop/src/pages/Network.tsx:56
 msgid "Outgoing or connected"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:71
+#: desktop/src/pages/Network.tsx:72
 msgid "Service"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:74
+#: desktop/src/pages/Network.tsx:75
 msgid "Local"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:77
+#: desktop/src/pages/Network.tsx:78
 msgid "Peer"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:80
+#: desktop/src/pages/Network.tsx:81
 msgid "Program"
 msgstr ""
 
 #. Translators: Preserve the {label} placeholder. It is the translated endpoint label, such as “Local address”.
-#: desktop/src/pages/Network.tsx:87
+#: desktop/src/pages/Network.tsx:88
 msgid "Copy {label}"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:95
+#: desktop/src/pages/Network.tsx:96
 msgid "Address copied to clipboard"
 msgstr ""
 
 #. Translators: Preserve the {error} placeholder. It is a technical clipboard error.
-#: desktop/src/pages/Network.tsx:97
+#: desktop/src/pages/Network.tsx:98
 msgid "Could not copy address: {error}"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:106
+#: desktop/src/pages/Network.tsx:107
 msgid "Network interface"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:111 desktop/src/pages/Network.tsx:425
+#: desktop/src/pages/Network.tsx:112 desktop/src/pages/Network.tsx:444
 msgid "Open VirusTotal IP report"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:173
+#: desktop/src/pages/Network.tsx:174
 msgid "Remote address"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:184
+#: desktop/src/pages/Network.tsx:192
+msgid ""
+"Some entries show no program. Without administrator rights, the system hides "
+"programs that belong to other users."
+msgstr ""
+
+#: desktop/src/pages/Network.tsx:195
+msgid "Waiting for authorization…"
+msgstr ""
+
+#: desktop/src/pages/Network.tsx:195
+msgid "Show All Processes (Administrator)"
+msgstr ""
+
+#: desktop/src/pages/Network.tsx:206
 msgid "Without process information"
 msgstr ""
 
 #. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
-#: desktop/src/pages/Network.tsx:194
+#: desktop/src/pages/Network.tsx:216
 msgid "{count} entry"
 msgid_plural "{count} entries"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
-#: desktop/src/pages/Network.tsx:200
+#: desktop/src/pages/Network.tsx:222
 msgid "{count} open to the network"
 msgid_plural "{count} open to the network"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Network.tsx:248
+#: desktop/src/pages/Network.tsx:270
 msgid "Could not load network connections. Try again."
 msgstr ""
 
 #. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
-#: desktop/src/pages/Network.tsx:270
+#: desktop/src/pages/Network.tsx:292
 msgid "Could not load all processes: {error}"
 msgstr ""
 
 #. Translators: Preserve the {error} placeholder. It is a technical settings error.
-#: desktop/src/pages/Network.tsx:302
+#: desktop/src/pages/Network.tsx:311
 msgid "Could not save the network layout: {error}"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:333
+#: desktop/src/pages/Network.tsx:359
 msgid "The VirusTotal report address was invalid."
 msgstr ""
 
 #. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
-#: desktop/src/pages/Network.tsx:342
+#: desktop/src/pages/Network.tsx:368
 msgid "Could not open VirusTotal: {error}"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:364
+#: desktop/src/pages/Network.tsx:390
 msgid "Network Connections"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:365
+#: desktop/src/pages/Network.tsx:391
 msgid ""
 "View the current listening ports and socket peers from one local snapshot."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:368
+#: desktop/src/pages/Network.tsx:394
 msgid "Refreshing…"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:368 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/Network.tsx:394 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:66
 #: desktop/src/pages/SettingsPreferences.tsx:472
 #: desktop/src/pages/SettingsPreferences.tsx:475
 msgid "Loading…"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:372
+#: desktop/src/pages/Network.tsx:398
 msgid "Loading network connections…"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:380
-msgid ""
-"Some entries show no program. Without administrator rights, the system hides "
-"programs that belong to other users."
-msgstr ""
-
-#: desktop/src/pages/Network.tsx:383
-msgid "Waiting for authorization…"
-msgstr ""
-
-#: desktop/src/pages/Network.tsx:383
-msgid "Show All Processes (Administrator)"
-msgstr ""
-
 #. Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
-#: desktop/src/pages/Network.tsx:388
+#: desktop/src/pages/Network.tsx:407
 msgid "Captured at {time}"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:393
+#: desktop/src/pages/Network.tsx:412
 msgid "Captured with administrator rights"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:396
+#: desktop/src/pages/Network.tsx:415
 msgid "Network socket filter"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:397
+#: desktop/src/pages/Network.tsx:416
 msgid "All"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:399
+#: desktop/src/pages/Network.tsx:418
 msgid "Connections"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:420
 msgid "Search sockets"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:401
+#: desktop/src/pages/Network.tsx:420
 msgid "Search address, port, service, program, or PID"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:402
+#: desktop/src/pages/Network.tsx:421
 msgid "Network layout"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:403
+#: desktop/src/pages/Network.tsx:422
 msgid "Table"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:404
+#: desktop/src/pages/Network.tsx:423
 msgid "By Program"
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:427
 msgid "No socket records could be read from this snapshot."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:408
+#: desktop/src/pages/Network.tsx:427
 msgid "No network sockets were found in this snapshot."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:410
+#: desktop/src/pages/Network.tsx:429
 msgid "No sockets match the current filters."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:414
+#: desktop/src/pages/Network.tsx:433
 msgid "Network sockets"
 msgstr ""
 
 #. Translators: Preserve the {shown} and {count} placeholders. Both are socket counts.
-#: desktop/src/pages/Network.tsx:415
+#: desktop/src/pages/Network.tsx:434
 msgid "Showing {shown} of {count} matching socket"
 msgid_plural "Showing {shown} of {count} matching sockets"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Preserve the {address} placeholder; it is an IP address that will be disclosed to VirusTotal through the browser.
-#: desktop/src/pages/Network.tsx:426
+#: desktop/src/pages/Network.tsx:445
 msgid ""
 "Opening this report sends the IP address {address} to VirusTotal through "
 "your browser. Do not check sensitive IP addresses."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:431
+#: desktop/src/pages/Network.tsx:450
 msgid "No port, process information, or API key is sent by ClamUI."
 msgstr ""
 
-#: desktop/src/pages/Network.tsx:433
+#: desktop/src/pages/Network.tsx:452
 msgid "Opening…"
 msgstr ""
 

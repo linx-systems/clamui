@@ -18,11 +18,12 @@ import { Modal } from "../Modal";
 import {
   DEFAULT_NETWORK_VIEW,
   DEFAULT_SORT,
+  copyableEndpoint,
+  createLayoutPreference,
   formatCapturedAt,
   formatEndpoint,
   groupByProcess,
   hasSocketsWithoutProcess,
-  networkViewFrom,
   nextSort,
   requestPrivilegedSnapshot,
   snapshotFrom,
@@ -91,7 +92,7 @@ function EndpointCell({ endpoint, label, onVirusTotal }: { endpoint: NetworkEndp
   );
   const copy = async (): Promise<void> => {
     try {
-      await copyText(formatted);
+      await copyText(copyableEndpoint(endpoint));
       notify(_("Address copied to clipboard"), "success");
     } catch (error) {
       notify(_(
@@ -176,6 +177,27 @@ export function SocketTable({ sockets, sort, onSort, showProcess, label, onVirus
       </tbody>
     </table>
   </div>;
+}
+
+/**
+ * Explains missing program names once, and offers an administrator snapshot when the
+ * backend can take one. Nothing renders when every socket has a program or the snapshot
+ * already has administrator rights.
+ */
+export function ProcessNotice({ snapshot, busy, waiting, onLoadAll }: { snapshot: NetworkSnapshot; busy: boolean; waiting: boolean; onLoadAll: () => void }): JSX.Element | null {
+  if (snapshot.privileged || !hasSocketsWithoutProcess(snapshot)) {
+    return null;
+  }
+  return <section className="notice network-process-notice" data-network-process-notice="true">
+    <span>{_("Some entries show no program. Without administrator rights, the system hides programs that belong to other users.")}</span>
+    {snapshot.privileged_available
+      ? <button className="button" disabled={busy} onClick={onLoadAll} type="button" data-network-privileged="true">
+        {waiting ? _("Waiting for authorization…") : _("Show All Processes (Administrator)")}
+      </button>
+      : snapshot.privileged_unavailable_reason
+        ? <span className="muted network-privileged-reason" data-network-privileged-reason="true">{snapshot.privileged_unavailable_reason}</span>
+        : null}
+  </section>;
 }
 
 export function GroupedView({ groups, sort, expanded, onVirusTotal }: { groups: ProcessGroup[]; sort: SocketSort; expanded: boolean; onVirusTotal: OnVirusTotal }): JSX.Element {
@@ -282,11 +304,22 @@ export default function Network(): JSX.Element {
     };
   }, [refresh]);
 
+  const layout = useRef<ReturnType<typeof createLayoutPreference> | null>(null);
+  layout.current ??= createLayoutPreference(
+    (next) => request("settings.update", { network_view: next }),
+    setView,
+    (saveError) => notify(_(
+      // Translators: Preserve the {error} placeholder. It is a technical settings error.
+      "Could not save the network layout: {error}",
+      { error: errorText(saveError) },
+    ), "error"),
+  );
+
   useEffect(() => {
     let active = true;
     request<Record<string, unknown>>("settings.get")
       .then((settings) => {
-        if (active) setView(networkViewFrom(settings?.network_view));
+        if (active) layout.current?.loaded(settings?.network_view);
       })
       .catch(() => undefined);
     return () => {
@@ -295,15 +328,9 @@ export default function Network(): JSX.Element {
   }, []);
 
   const chooseView = (next: NetworkView): void => {
-    if (next === view) {
-      return;
+    if (next !== view) {
+      void layout.current?.choose(next);
     }
-    setView(next);
-    request("settings.update", { network_view: next }).catch((saveError: unknown) => notify(_(
-      // Translators: Preserve the {error} placeholder. It is a technical settings error.
-      "Could not save the network layout: {error}",
-      { error: errorText(saveError) },
-    ), "error"));
   };
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
@@ -313,7 +340,6 @@ export default function Network(): JSX.Element {
   const groups = useMemo(() => groupByProcess(sockets), [sockets]);
   const visibleSockets = sockets.slice(0, shown);
   const isUnavailable = snapshot?.status === "unavailable";
-  const showProcessNotice = snapshot !== null && !snapshot.privileged && hasSocketsWithoutProcess(snapshot);
 
   const selectVirusTotal = (endpoint: NetworkEndpoint): void => {
     const url = virustotalUrl(endpoint);
@@ -376,14 +402,7 @@ export default function Network(): JSX.Element {
     {snapshot && !isUnavailable ? <>
       {(snapshot.status === "partial" || snapshot.limited) ? <p className="notice warning" role="status">{snapshot.limited ? _("The socket list was limited. This snapshot may be incomplete.") : _("Some socket records could not be read. This snapshot may be incomplete.")}</p> : null}
       {privilegedError ? <p className="notice error" role="alert">{privilegedError}</p> : null}
-      {showProcessNotice ? <section className="notice network-process-notice" data-network-process-notice="true">
-        <span>{_("Some entries show no program. Without administrator rights, the system hides programs that belong to other users.")}</span>
-        {snapshot.privileged_available
-          ? <button className="button" disabled={privilegedBusy || loading} onClick={() => void loadPrivileged()} type="button" data-network-privileged="true">
-            {privilegedBusy ? _("Waiting for authorization…") : _("Show All Processes (Administrator)")}
-          </button>
-          : snapshot.privileged_unavailable_reason ? <span className="muted network-privileged-reason">{snapshot.privileged_unavailable_reason}</span> : null}
-      </section> : null}
+      <ProcessNotice snapshot={snapshot} busy={privilegedBusy || loading} waiting={privilegedBusy} onLoadAll={() => void loadPrivileged()} />
       <p className="network-capture-time muted">
         {_(
           // Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.

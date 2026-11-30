@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { GroupedView, SocketTable } from "../src/pages/Network";
+import { GroupedView, ProcessNotice, SocketTable } from "../src/pages/Network";
 import { DEFAULT_SORT, groupByProcess, snapshotFrom, sortSockets } from "../src/networkView";
 import { rawSnapshot } from "./fixtures/networkSnapshot";
 
@@ -58,5 +58,41 @@ describe("grouped network markup", () => {
   test("does not repeat the program column inside a group", () => {
     expect(markup).not.toContain("data-network-sort=");
     expect(markup).not.toContain(">Program<");
+  });
+});
+
+describe("process notice", () => {
+  const notice = (overrides: Record<string, unknown>) => {
+    const snapshot = snapshotFrom(rawSnapshot(overrides));
+    if (!snapshot) throw new Error("did not parse");
+    return renderToStaticMarkup(createElement(ProcessNotice, { snapshot, busy: false, waiting: false, onLoadAll: noop }));
+  };
+  const withPrograms = rawSnapshot().sockets as Record<string, unknown>[];
+  const allOwned = withPrograms.map((socket) => ({ ...socket, processes: [{ name: "x", pid: 1 }] }));
+
+  test("offers the administrator snapshot when programs are missing", () => {
+    const markup = notice({});
+    expect(markup).toContain("data-network-privileged=\"true\"");
+    expect(markup).not.toContain("data-network-privileged-reason");
+  });
+
+  test("shows the reason instead of a button when the backend cannot elevate", () => {
+    const markup = notice({ privileged_available: false, privileged_unavailable_reason: "pkexec is not installed." });
+    expect(markup).toContain("pkexec is not installed.");
+    expect(markup).not.toContain("<button");
+  });
+
+  test("renders nothing when every socket has a program, even without a reason", () => {
+    expect(notice({ sockets: allOwned, privileged_available: false, privileged_unavailable_reason: null })).toBe("");
+  });
+
+  test("renders nothing for an administrator snapshot", () => {
+    expect(notice({ privileged: true })).toBe("");
+  });
+
+  test("shows no empty reason when elevation is off without one", () => {
+    const markup = notice({ privileged_available: false, privileged_unavailable_reason: null });
+    expect(markup).not.toContain("<button");
+    expect(markup).not.toContain("network-privileged-reason");
   });
 });

@@ -26,6 +26,8 @@ const VIRUSTOTAL_PREFIX = "https://www.virustotal.com/gui/ip-address/";
 const VIRUSTOTAL_SUFFIX = "/detection";
 const DECIMAL = /^\d+$/;
 const HEX_HEXTET = /^[0-9a-fA-F]{1,4}$/;
+// Mirrors the backend: interface names as the kernel allows them, without separators.
+const SCOPE_NAME = /^[A-Za-z0-9_.-]{1,15}$/;
 const REACHABILITY: readonly NetworkReachability[] = ["network", "local", "connection"];
 
 type Obj = Record<string, unknown>;
@@ -131,11 +133,15 @@ export function endpointFrom(value: unknown): NetworkEndpoint | null {
     typeof value.ip !== "string" ||
     !isNullableString(value.scope) ||
     (value.port !== null && (typeof value.port !== "number" || !Number.isSafeInteger(value.port) || value.port < 0 || value.port > 65535)) ||
-    !isNullableString(value.virustotal_url)
+    !isNullableString(value.virustotal_url) ||
+    !value.ip ||
+    value.ip.includes("%") ||
+    (value.scope !== null && !SCOPE_NAME.test(value.scope)) ||
+    value.address !== (value.scope === null ? value.ip : `${value.ip}%${value.scope}`)
   ) {
     return null;
   }
-  return { address: value.address, ip: value.ip, scope: value.scope || null, port: value.port, virustotal_url: value.virustotal_url };
+  return { address: value.address, ip: value.ip, scope: value.scope, port: value.port, virustotal_url: value.virustotal_url };
 }
 
 export function socketFrom(value: unknown): NetworkSocket | null {
@@ -230,7 +236,7 @@ export function privilegedResponseFrom(value: unknown): { cancelled: true } | { 
     return { cancelled: true };
   }
   const snapshot = snapshotFrom(value.snapshot);
-  return snapshot ? { cancelled: false, snapshot } : null;
+  return snapshot?.privileged === true ? { cancelled: false, snapshot } : null;
 }
 
 /**
@@ -261,6 +267,14 @@ export function formatEndpoint(endpoint: Pick<NetworkEndpoint, "ip" | "port">): 
   return endpoint.ip.includes(":") ? `[${endpoint.ip}]:${endpoint.port}` : `${endpoint.ip}:${endpoint.port}`;
 }
 
+/** The full endpoint for the clipboard: the address including its interface scope, plus the port. */
+export function copyableEndpoint(endpoint: Pick<NetworkEndpoint, "address" | "port">): string {
+  if (endpoint.port === null) {
+    return endpoint.address;
+  }
+  return endpoint.address.includes(":") ? `[${endpoint.address}]:${endpoint.port}` : `${endpoint.address}:${endpoint.port}`;
+}
+
 /** The endpoint a VirusTotal check makes sense for: the peer of a connection, or a public local address. */
 export function virusTotalEndpoint(socket: NetworkSocket): NetworkEndpoint | null {
   for (const endpoint of [socket.remote, socket.local]) {
@@ -288,19 +302,78 @@ export function socketMatches(socket: NetworkSocket, query: string): boolean {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
-function ipSortKey(ip: string): string {
-  const ipv4 = ip.split(".");
-  if (ipv4.length === 4 && ipv4.every((part) => DECIMAL.test(part))) {
-    return `4:${ipv4.map((part) => part.padStart(3, "0")).join(".")}`;
+function ipv4Octets(ip: string): number[] | null {
+  const parts = ip.split(".");
+  if (parts.length !== 4 || !parts.every((part) => DECIMAL.test(part) && Number(part) <= 255)) {
+    return null;
   }
-  return `6:${ip.toLowerCase()}`;
+  return parts.map(Number);
+}
+
+function ipv6Hextets(ip: string): number[] | null {
+  let text = ip.toLowerCase();
+  if (text.includes(".")) {
+    // An embedded IPv4 address such as ::ffff:192.0.2.1 fills the last two hextets.
+    const lastColon = text.lastIndexOf(":");
+    const octets = lastColon < 0 ? null : ipv4Octets(text.slice(lastColon + 1));
+    if (!octets) {
+      return null;
+    }
+    const hex = (high: number, low: number): string => ((high << 8) | low).toString(16);
+    text = `${text.slice(0, lastColon + 1)}${hex(octets[0], octets[1])}:${hex(octets[2], octets[3])}`;
+  }
+  const halves = text.split("::");
+  if (halves.length > 2) {
+    return null;
+  }
+  const parse = (half: string): number[] | null => {
+    if (!half) {
+      return [];
+    }
+    const parts = half.split(":");
+    return parts.every((part) => HEX_HEXTET.test(part)) ? parts.map((part) => parseInt(part, 16)) : null;
+  };
+  const head = parse(halves[0]);
+  const rest = halves.length === 2 ? parse(halves[1]) : [];
+  if (!head || !rest) {
+    return null;
+  }
+  const known = head.length + rest.length;
+  if (halves.length === 2 ? known >= 8 : known !== 8) {
+    return null;
+  }
+  return [...head, ...Array<number>(8 - known).fill(0), ...rest];
+}
+
+/** Family rank and numeric parts of an IP: IPv4 before IPv6, anything unparsable (such as `*`) last. */
+function ipSortKey(ip: string): [number, number[]] {
+  const ipv4 = ipv4Octets(ip);
+  if (ipv4) {
+    return [0, ipv4];
+  }
+  const ipv6 = ipv6Hextets(ip);
+  return ipv6 ? [1, ipv6] : [2, []];
+}
+
+export function compareIp(left: string, right: string): number {
+  const [leftFamily, leftParts] = ipSortKey(left);
+  const [rightFamily, rightParts] = ipSortKey(right);
+  if (leftFamily !== rightFamily) {
+    return leftFamily - rightFamily;
+  }
+  for (let index = 0; index < leftParts.length; index += 1) {
+    if (leftParts[index] !== rightParts[index]) {
+      return leftParts[index] - rightParts[index];
+    }
+  }
+  return leftFamily === 2 ? collator.compare(left, right) : 0;
 }
 
 function compareEndpoint(left: NetworkEndpoint | null, right: NetworkEndpoint | null): number {
   if (!left || !right) {
     return left ? -1 : right ? 1 : 0;
   }
-  return ipSortKey(left.ip).localeCompare(ipSortKey(right.ip)) || (left.port ?? -1) - (right.port ?? -1);
+  return compareIp(left.ip, right.ip) || (left.port ?? -1) - (right.port ?? -1);
 }
 
 function compareText(left: string | null, right: string | null): number {
@@ -409,4 +482,46 @@ export function formatCapturedAt(value: string, locale?: string): string {
   } catch {
     return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" }).format(date);
   }
+}
+
+/**
+ * Keeps the layout choice: the stored value applies only until the person picks one,
+ * and saves run one at a time with only the newest pending value written.
+ */
+export function createLayoutPreference(
+  save: (view: NetworkView) => Promise<unknown>,
+  onChange: (view: NetworkView) => void,
+  onError: (error: unknown) => void,
+): { loaded: (value: unknown) => void; choose: (view: NetworkView) => Promise<void> } {
+  let chosen = false;
+  let pending: NetworkView | null = null;
+  let running: Promise<void> | null = null;
+
+  const drain = async (): Promise<void> => {
+    while (pending !== null) {
+      const next = pending;
+      pending = null;
+      try {
+        await save(next);
+      } catch (error) {
+        onError(error);
+      }
+    }
+    running = null;
+  };
+
+  return {
+    loaded(value) {
+      if (!chosen) {
+        onChange(networkViewFrom(value));
+      }
+    },
+    choose(view) {
+      chosen = true;
+      onChange(view);
+      pending = view;
+      running ??= drain();
+      return running;
+    },
+  };
 }
