@@ -21,8 +21,7 @@ const qas = [
 
 <section id="why" class="container-tight py-20 sm:py-28">
   <div class="max-w-2xl">
-    <span class="eyebrow">Honest answers</span>
-    <h2 class="mt-3 section-title">Why antivirus on Linux?</h2>
+    <h2 class="section-title">Why antivirus on Linux?</h2>
     <p class="mt-4 lede">
       The most common comment about desktop AV on Linux is that it's unnecessary. That's half true - and the other half is where ClamUI earns its place.
     </p>
@@ -33,9 +32,6 @@ const qas = [
       qas.map((qa, i) => (
         <details class="group open:bg-white/[0.015]" open={i === 0}>
           <summary class="flex items-start gap-4 cursor-pointer list-none px-5 py-5 sm:px-7">
-            <span class="mt-0.5 w-6 h-6 grid place-items-center rounded-full bg-clam-forest/20 border border-clam-forest/30 text-clam-sage text-[11px] font-mono shrink-0">
-              {String(i + 1).padStart(2, "0")}
-            </span>
             <h3 class="flex-1 text-base sm:text-lg font-semibold text-white">
               {qa.q}
             </h3>
@@ -52,7 +48,7 @@ const qas = [
               <path d="m6 9 6 6 6-6"></path>
             </svg>
           </summary>
-          <p class="pl-[3.15rem] pr-5 pb-5 sm:pr-7 text-white/70 leading-relaxed">
+          <p class="pl-5 sm:pl-7 pr-5 pb-5 sm:pr-7 text-white/70 leading-relaxed">
             {qa.a}
           </p>
         </details>
