@@ -1,7 +1,11 @@
 set -eu
-d=$1
+force=$1
 freshclam=$2
 config=$3
+reported_config=$4
+prefix=$5
+database_default=$6
+shift 6
 export LC_ALL=C
 private=
 staging=
@@ -25,8 +29,30 @@ cleanup() {
 }
 trap cleanup 0
 trap 'exit 130' INT TERM HUP QUIT
+if [ -z "$config" ]; then
+  if [ -f "$reported_config" ]; then
+    config=$reported_config
+  elif [ -n "$prefix" ]; then
+    for candidate in "${prefix%/}/etc/freshclam.conf" "${prefix%/}/etc/clamav/freshclam.conf"; do
+      [ -f "$candidate" ] || continue
+      if [ -n "$config" ]; then
+        printf '%s\n' 'Multiple FreshClam configuration files were found. Select the FreshClam configuration file explicitly.' >&2
+        exit 1
+      fi
+      config=$candidate
+    done
+  fi
+  if [ -z "$config" ]; then
+    for candidate do
+      if [ -f "$candidate" ]; then
+        config=$candidate
+        break
+      fi
+    done
+  fi
+fi
 if [ ! -f "$config" ]; then
-  printf '%s\n' 'Cannot locate the FreshClam configuration file.' >&2
+  printf '%s\n' 'Cannot locate the FreshClam configuration file. Select the FreshClam configuration file explicitly.' >&2
   exit 1
 fi
 # Keep FreshClam's permission check on the original proxy password file.
@@ -52,11 +78,36 @@ if ! (umask 077; awk -v private_source="$private_source" '
   printf '%s\n' 'Cannot prepare the FreshClam configuration file.' >&2
   exit 1
 fi
-if [ -z "$d" ]; then
+if [ "$force" = 0 ]; then
   "$freshclam" --config-file="$private/freshclam.conf" --verbose &
   wait "$!"
   exit 0
 fi
+
+# Read the same private snapshot FreshClam will use. FreshClam takes the
+# first value, strips outer quotes and inline comments, and accepts datadir
+# as an alias in its config. An invalid value must never select the default.
+if ! d=$(DATABASE_DEFAULT="$database_default" awk '
+  /^[ \t]*(DatabaseDirectory|datadir)([ \t]|$)/ {
+    matched = 1
+    sub(/^[ \t]*(DatabaseDirectory|datadir)[ \t]*/, "")
+    sub(/[ \t]+$/, "")
+    if (substr($0, 1, 1) == "\"") {
+      sub(/^"/, "")
+      if (!sub(/"[^"]*$/, "")) exit 2
+    }
+    sub(/[ \t]*#.*/, "")
+    print
+    exit
+  }
+  END { if (!matched) print ENVIRON["DATABASE_DEFAULT"] }
+' "$private/freshclam.conf"); then
+  d=
+fi
+case "$d" in
+  /*) ;;
+  *) printf '%s\n' 'Cannot locate the FreshClam database directory. Set DatabaseDirectory in the FreshClam configuration.' >&2; exit 1 ;;
+esac
 
 # Copy each pipe straight through for progress. Inspect a second copy for
 # terminal rate-limit diagnostics without storing FreshClam output on disk.

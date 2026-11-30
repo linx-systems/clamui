@@ -16,7 +16,7 @@ const CLAMD_CONFIGS: [&str; 3] = [
     "/etc/clamd.d/scan.conf",
     "/etc/clamd.conf",
 ];
-const FRESHCLAM_CONFIGS: [&str; 3] = [
+pub(crate) const FRESHCLAM_CONFIGS: [&str; 3] = [
     "/etc/clamav/freshclam.conf",
     "/etc/freshclam.conf",
     "/usr/local/etc/freshclam.conf",
