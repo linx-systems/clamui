@@ -20,4 +20,4 @@ Leaders assess both impact and pattern:
 3. **Temporary ban:** a serious or sustained violation results in a time-limited ban from public and private community interaction, including unsolicited contact with enforcement participants.
 4. **Permanent ban:** a pattern of serious violations, harassment, or aggression/disparagement toward protected classes results in permanent exclusion from public interaction.
 
-This policy is adapted from the Contributor Covenant. Its Community Impact Guidelines are inspired by Mozilla's enforcement ladder; see the Covenant's [FAQ](https://www.contributor-covenant.org/faq/) and [translations](https://www.contributor-covenant.org/translations/).
+This policy is adapted from the [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); it condenses the original text. Its Community Impact Guidelines are inspired by Mozilla's enforcement ladder; see the Covenant's [FAQ](https://www.contributor-covenant.org/faq/) and [translations](https://www.contributor-covenant.org/translations/).

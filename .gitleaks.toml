@@ -1,0 +1,22 @@
+# gitleaks configuration: the default rules plus reviewed false positives.
+# Reviewed 2026-11-30 in linx-systems/clamui#436.
+
+[extend]
+useDefault = true
+
+# Fixed placeholder token the restart integration test passes between two app
+# processes. It is not a credential.
+[[allowlists]]
+description = "Restart test placeholder token"
+condition = "AND"
+paths = ['''^desktop/src-tauri/tests/restart_startup\.rs$''']
+regexes = ['''^rV2xIntegration$''']
+
+# Synthetic hex string in the Python test for API key format validation. The
+# file was removed with the Python app; only this historical commit has it.
+[[allowlists]]
+description = "Synthetic API key in removed Python test"
+condition = "AND"
+commits = ["48991866318c153398c723e94f641f5292cda016"]
+paths = ['''^tests/core/test_keyring_manager\.py$''']
+regexes = ['''^0123456789abcdefABCDEF$''']
