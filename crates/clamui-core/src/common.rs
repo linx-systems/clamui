@@ -990,8 +990,9 @@ struct LeapSecond {
 fn tzif_transition_metadata(data: &[u8]) -> Option<(Option<i64>, Vec<LeapSecond>)> {
     fn counts(header: &[u8]) -> Option<[usize; 6]> {
         let mut counts = [0; 6];
-        for (count, bytes) in counts.iter_mut().zip(header.get(20..44)?.chunks_exact(4)) {
-            *count = u32::from_be_bytes(bytes.try_into().ok()?) as usize;
+        let (fields, _) = header.get(20..44)?.as_chunks::<4>();
+        for (count, bytes) in counts.iter_mut().zip(fields) {
+            *count = u32::from_be_bytes(*bytes) as usize;
         }
         Some(counts)
     }
