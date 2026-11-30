@@ -16,7 +16,11 @@ const CLAMD_CONFIGS: [&str; 3] = [
     "/etc/clamd.d/scan.conf",
     "/etc/clamd.conf",
 ];
-const FRESHCLAM_CONFIGS: [&str; 2] = ["/etc/clamav/freshclam.conf", "/etc/freshclam.conf"];
+const FRESHCLAM_CONFIGS: [&str; 3] = [
+    "/etc/clamav/freshclam.conf",
+    "/etc/freshclam.conf",
+    "/usr/local/etc/freshclam.conf",
+];
 
 // `find` emits timestamp-only records, but the capture remains bounded rather
 // than allowing an unexpected host directory to allocate unbounded memory.

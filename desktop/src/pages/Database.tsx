@@ -31,7 +31,7 @@ type UpdaterStatus = {
 };
 
 type UpdateResult = {
-  status: "success" | "up_to_date" | "error" | "cancelled";
+  status: "success" | "up_to_date" | "warning" | "error" | "cancelled";
   stdout: string;
   stderr: string;
   exit_code: number;
@@ -41,10 +41,13 @@ type UpdateResult = {
   updated_databases: string[];
   up_to_date_databases: string[];
   rate_limited_databases: Record<string, string | null>;
+  other_rate_limits?: { origin: string | null; cooldown: string | null }[];
+  failed_custom_source?: { origin: string; fingerprint: string; http_status?: number };
 };
 
 type DatabaseProps = {
   startRequest?: number;
+  onOpenCustomSources: (fingerprint: string) => void;
 };
 
 
@@ -76,9 +79,9 @@ function databaseDescription(database: DatabaseStatus | undefined): JSX.Element 
   return <span className="inline-metadata"><span className="metadata-item">{database.detail || _("Virus database available")}</span><span className="metadata-item">{freshness}</span></span>;
 }
 
-function formatResultSummary(result: UpdateResult): string {
+export function formatResultSummary(result: UpdateResult): string {
   const lines = [
-    _("Status: {status}", { status: result.status }),
+    _("Status: {status}", { status: result.status === "warning" ? _("Warning") : result.status }),
     _("Method: {method}", { method: result.update_method === "service_signal" ? _("freshclam service signal accepted") : _("manual freshclam") }),
     _("Exit code: {code}", { code: result.exit_code }),
   ];
@@ -88,11 +91,24 @@ function formatResultSummary(result: UpdateResult): string {
   for (const [database, cooldown] of Object.entries(result.rate_limited_databases)) {
     lines.push(_("Rate limited: {database}{cooldown}", { database, cooldown: cooldown ? ` ${_("until")} ${cooldown}` : "" }));
   }
+  for (const { origin, cooldown } of result.other_rate_limits ?? []) {
+    lines.push(origin
+      ? _("Rate limited: {database}{cooldown}", { database: origin, cooldown: cooldown ? ` ${_("until")} ${cooldown}` : "" })
+      : cooldown ? _("Rate limited until {cooldown}", { cooldown }) : _("Rate limited"));
+  }
   if (result.update_method === "service_signal" && result.status === "success") {
     lines.push(_("The service accepted the signal; it performs the update asynchronously. Check its logs for completion."));
   }
   if (result.error_message) lines.push(_("Error: {error}", { error: result.error_message }));
   return lines.join("\n");
+}
+
+export function updateResultNotification(result: UpdateResult): Parameters<typeof notify> {
+  if (result.status === "error") return [result.error_message || _("Database update failed"), "error"];
+  if (result.status === "cancelled") return [_("Database update cancelled"), "warning"];
+  if (result.status === "warning") return [_("Database update completed with rate limit warnings"), "warning"];
+  if (result.update_method === "service_signal") return [_("Update signal accepted by the freshclam service"), "info"];
+  return [result.status === "success" ? _("Database update completed") : _("Database is already up to date"), "success"];
 }
 
 function formatFreshclamOutput(result: UpdateResult): string {
@@ -105,13 +121,14 @@ function formatFreshclamOutput(result: UpdateResult): string {
   return lines.join("\n");
 }
 
-export default function Database({ startRequest }: DatabaseProps): JSX.Element {
+export default function Database({ startRequest, onOpenCustomSources }: DatabaseProps): JSX.Element {
   const [status, setStatus] = useState<UpdaterStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [runningId, setRunningId] = useState<string | null>(null);
   const [progress, setProgress] = useState<string[]>([]);
   const [result, setResult] = useState<UpdateResult | null>(null);
+  const failedSource = result?.failed_custom_source;
   const [actionError, setActionError] = useState<string | null>(null);
   const [eventsReady, setEventsReady] = useState(false);
   const [forceConfirmation, setForceConfirmation] = useState(false);
@@ -186,7 +203,15 @@ export default function Database({ startRequest }: DatabaseProps): JSX.Element {
           typeof data.result.rate_limited_databases !== "object" ||
           data.result.rate_limited_databases === null ||
           Array.isArray(data.result.rate_limited_databases) ||
-          !Object.values(data.result.rate_limited_databases).every((cooldown) => cooldown === null || typeof cooldown === "string")
+          !Object.values(data.result.rate_limited_databases).every((cooldown) => cooldown === null || typeof cooldown === "string") ||
+          ("other_rate_limits" in data.result && (
+            !Array.isArray(data.result.other_rate_limits) ||
+            !data.result.other_rate_limits.every((limit: unknown) =>
+              typeof limit === "object" && limit !== null &&
+              "origin" in limit && (limit.origin === null || typeof limit.origin === "string") &&
+              "cooldown" in limit && (limit.cooldown === null || typeof limit.cooldown === "string")
+            )
+          ))
         ) return;
         setResult(data.result as UpdateResult);
       }
@@ -217,10 +242,7 @@ export default function Database({ startRequest }: DatabaseProps): JSX.Element {
       const update = await request<UpdateResult>("updater.update", { id, force, prefer_service: !force });
       if (sequence.current !== run) return;
       setResult(update);
-      if (update.status === "error") notify(update.error_message || _("Database update failed"), "error");
-      else if (update.status === "cancelled") notify(_("Database update cancelled"), "warning");
-      else if (update.update_method === "service_signal") notify(_("Update signal accepted by the freshclam service"), "info");
-      else notify(update.status === "success" ? _("Database update completed") : _("Database is already up to date"), "success");
+      notify(...updateResultNotification(update));
       await refreshStatus();
     } catch (error) {
       if (sequence.current === run) setActionError(errorText(error));
@@ -327,6 +349,12 @@ export default function Database({ startRequest }: DatabaseProps): JSX.Element {
             {progress.length > 0 && <pre className={`monospace database-update-text${result ? "" : " database-update-terminal"}`}>{progress.join("\n")}</pre>}
             {result ? <>
               <pre className="monospace database-update-text">{formatResultSummary(result)}</pre>
+              {failedSource && typeof failedSource.fingerprint === "string" && <div className="notice warning">
+                <p>{failedSource.http_status === 404 || failedSource.http_status === 410
+                  ? _("Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes.")
+                  : _("Check the source in database settings and try the update again.")}</p>
+                <button className="button" type="button" onClick={() => onOpenCustomSources(failedSource.fingerprint)}>{_("Open database settings")}</button>
+              </div>}
               {(result.stdout || result.stderr) && <pre className="monospace database-update-text database-update-terminal">{formatFreshclamOutput(result)}</pre>}
             </> : !runningId && progress.length === 0 && <p className="muted">{_("No update has been requested in this session.")}</p>}
           </div>

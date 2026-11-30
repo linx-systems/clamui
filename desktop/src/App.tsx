@@ -207,6 +207,7 @@ export default function App(): ReactNode {
   const [previousPage, setPreviousPage] = useState<Exclude<PageId, "preferences">>("dashboard");
   const [mountedPages, setMountedPages] = useState<Set<PageId>>(() => new Set(INITIAL_MOUNTED_PAGES));
   const preferencesRef = useRef<PreferencesHandle>(null);
+  const [customSourceRequest, setCustomSourceRequest] = useState<{ fingerprint: string }>();
   const [preferencesSaveStatus, setPreferencesSaveStatus] = useState<{ dirty: boolean; busy: boolean }>({ dirty: false, busy: false });
   const flushPreferencesBeforeClose = useCallback(async (): Promise<void> => {
     if (activePageRef.current !== "preferences") return;
@@ -341,8 +342,9 @@ export default function App(): ReactNode {
 
   const selectPage = useCallback((page: PageId, args: Record<string, unknown> = {}): void => {
     const currentPage = activePageRef.current;
-    if (page === "preferences" && currentPage !== "preferences") {
-      setPreviousPage(currentPage);
+    if (page === "preferences") {
+      if (currentPage !== "preferences") setPreviousPage(currentPage);
+      setCustomSourceRequest(typeof args.customSource === "string" ? { fingerprint: args.customSource } : undefined);
     }
     activePageRef.current = page;
     setMountedPages((current) => {
@@ -891,7 +893,7 @@ export default function App(): ReactNode {
       if (page === "database") {
         return (
           <section className="content-page" key={page} hidden={!selected} aria-hidden={!selected} aria-label={pageLabel(page)}>
-            <Database startRequest={updateStartRequest} />
+            <Database startRequest={updateStartRequest} onOpenCustomSources={(fingerprint) => selectPage("preferences", { customSource: fingerprint })} />
           </section>
         );
       }
@@ -905,7 +907,7 @@ export default function App(): ReactNode {
       if (page === "preferences") {
         return (
           <section className="content-page" key={page} hidden={!selected} aria-hidden={!selected} aria-label={pageLabel(page)}>
-            <Preferences ref={preferencesRef} active={selected} onSaveStatusChange={setPreferencesSaveStatus} />
+            <Preferences ref={preferencesRef} active={selected} onSaveStatusChange={setPreferencesSaveStatus} customSourceRequest={customSourceRequest} />
           </section>
         );
       }
@@ -916,7 +918,7 @@ export default function App(): ReactNode {
         </section>
       );
     });
-  }, [activePage, mountedPages, scanJobId, updateStartRequest]);
+  }, [activePage, customSourceRequest, mountedPages, scanJobId, selectPage, updateStartRequest]);
 
   useEffect(() => {
     setContentScrolled((pageScrollRef.current?.scrollTop ?? 0) > 0);

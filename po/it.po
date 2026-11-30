@@ -2116,6 +2116,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "Aggiornamento del database completato — {count} database aggiornato"
 msgstr[1] "Aggiornamento del database completato — {count} database aggiornati"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Aggiornamento del database completato con avvisi sul limite di richieste"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4043,6 +4047,10 @@ msgstr "Già aggiornato: {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Limite di frequenza: {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Limite di richieste attivo fino a {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"
@@ -6459,3 +6467,21 @@ msgstr "È in corso un aggiornamento delle definizioni antivirus. Riavvia ClamUI
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "È in corso l'installazione dell'helper con privilegi. Riavvia ClamUI al termine dell'installazione."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam non ha potuto aggiornare un database di firme personalizzato da {origin}. Le altre fonti personalizzate sono state ignorate."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Controlla la fonte nelle impostazioni del database. Se non è più disponibile in modo permanente, puoi rimuoverla e salvare le modifiche."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Controlla la fonte nelle impostazioni del database e riprova ad aggiornare."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Apri le impostazioni del database"

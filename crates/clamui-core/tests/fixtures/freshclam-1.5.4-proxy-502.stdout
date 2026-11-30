@@ -1,0 +1,81 @@
+Connecting via test-proxy-user:test-proxy-pass@127.0.0.1
+Mon Nov 30 15:05:35 2026 -> Current working dir is /tmp/freshclam-probe/
+Mon Nov 30 15:05:35 2026 -> Can't open freshclam.dat in /tmp/freshclam-probe
+Mon Nov 30 15:05:35 2026 -> It probably doesn't exist yet. That's ok.
+Mon Nov 30 15:05:35 2026 -> Failed to load freshclam.dat; will create a new freshclam.dat
+Mon Nov 30 15:05:35 2026 -> Creating new freshclam.dat
+Mon Nov 30 15:05:35 2026 -> Saved freshclam.dat
+ClamAV update process started at Mon Nov 30 15:05:35 2026
+Mon Nov 30 15:05:35 2026 -> Current working dir is /tmp/freshclam-probe/
+Mon Nov 30 15:05:35 2026 -> check_for_new_database_version: No local copy of "daily" database.
+Mon Nov 30 15:05:35 2026 -> Trying to retrieve CVD header from http://mirror.example/daily.cvd
+Mon Nov 30 15:05:35 2026 -> Using proxy: test-proxy-user:test-proxy-pass@127.0.0.1:46859
+*   Trying 127.0.0.1:46859...
+* Connected to 127.0.0.1 (127.0.0.1) port 46859
+* CONNECT tunnel: HTTP/1.1 negotiated
+* allocate connect buffer
+* Proxy auth using Basic with user 'test-proxy-user'
+* Establish HTTP proxy tunnel to mirror.example:80
+> CONNECT mirror.example:80 HTTP/1.1
+Host: mirror.example:80
+Proxy-Authorization: Basic dGVzdC1wcm94eS11c2VyOnRlc3QtcHJveHktcGFzcw==
+User-Agent: ClamAV/1.5.4 (OS: Linux, ARCH: x86_64, CPU: x86_64, UUID: 00000000-0000-0000-0000-000000000000)
+Proxy-Connection: Keep-Alive
+
+< HTTP/1.0 200 OK
+< Server: BaseHTTP/0.6 Python/3.12.3
+< Date: Mon, 30 Nov 2026 14:05:35 GMT
+* CONNECT phase completed
+* CONNECT tunnel established, response 200
+> GET /daily.cvd HTTP/1.1
+Host: mirror.example
+Range: bytes=0-511
+User-Agent: ClamAV/1.5.4 (OS: Linux, ARCH: x86_64, CPU: x86_64, UUID: 00000000-0000-0000-0000-000000000000)
+Accept: */*
+Connection: close
+
+* HTTP 1.0, assume close after body
+< HTTP/1.0 206 Partial Content
+< Server: BaseHTTP/0.6 Python/3.12.3
+< Date: Mon, 30 Nov 2026 14:05:35 GMT
+< Content-Length: 512
+< Retry-After: 120
+* Closing connection
+Mon Nov 30 15:05:35 2026 -> OK
+Mon Nov 30 15:05:35 2026 -> daily database version obtained using HTTP GET: 28197
+Mon Nov 30 15:05:35 2026 -> daily database available for download (remote version: 28197)
+Mon Nov 30 15:05:35 2026 -> Retrieving http://mirror.example/daily.cvd
+Mon Nov 30 15:05:35 2026 -> Using proxy: test-proxy-user:test-proxy-pass@127.0.0.1:46859
+Mon Nov 30 15:05:35 2026 -> downloadFile: Download source:      http://mirror.example/daily.cvd
+Mon Nov 30 15:05:35 2026 -> downloadFile: Download destination: /tmp/freshclam-probe/tmp.d4a44324dc/daily.cvd
+*   Trying 127.0.0.1:46859...
+* Connected to 127.0.0.1 (127.0.0.1) port 46859
+* CONNECT tunnel: HTTP/1.1 negotiated
+* allocate connect buffer
+* Proxy auth using Basic with user 'test-proxy-user'
+* Establish HTTP proxy tunnel to mirror.example:80
+> CONNECT mirror.example:80 HTTP/1.1
+Host: mirror.example:80
+Proxy-Authorization: Basic dGVzdC1wcm94eS11c2VyOnRlc3QtcHJveHktcGFzcw==
+User-Agent: ClamAV/1.5.4 (OS: Linux, ARCH: x86_64, CPU: x86_64, UUID: 00000000-0000-0000-0000-000000000000)
+Proxy-Connection: Keep-Alive
+
+< HTTP/1.0 200 OK
+< Server: BaseHTTP/0.6 Python/3.12.3
+< Date: Mon, 30 Nov 2026 14:05:35 GMT
+* CONNECT phase completed
+* CONNECT tunnel established, response 200
+> GET /daily.cvd HTTP/1.1
+Host: mirror.example
+User-Agent: ClamAV/1.5.4 (OS: Linux, ARCH: x86_64, CPU: x86_64, UUID: 00000000-0000-0000-0000-000000000000)
+Accept: */*
+Connection: close
+
+* HTTP 1.0, assume close after body
+< HTTP/1.0 502 Bad Gateway
+< Server: BaseHTTP/0.6 Python/3.12.3
+< Date: Mon, 30 Nov 2026 14:05:35 GMT
+< Content-Length: 0
+< Retry-After: 120
+* Closing connection
+Mon Nov 30 15:05:35 2026 -> Giving up on http://mirror.example...

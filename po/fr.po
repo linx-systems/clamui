@@ -2133,6 +2133,10 @@ msgstr[1] ""
 "Mise à jour des bases de données terminée — {count} bases de données mises à "
 "jour"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Mise à jour de la base de données terminée avec des avertissements de limitation des requêtes"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4068,6 +4072,10 @@ msgstr "Déjà à jour : {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Limitation de débit : {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "Limite de requêtes active jusqu’à {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"
@@ -6496,3 +6504,21 @@ msgstr "Une mise à jour des définitions virales est en cours. Redémarrez Clam
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Le helper privilégié est en cours d’installation. Redémarrez ClamUI une fois l’installation terminée."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam n’a pas pu mettre à jour une base de signatures personnalisée depuis {origin}. Les autres sources personnalisées ont été ignorées."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Vérifiez la source dans les paramètres de la base de données. Si elle est définitivement indisponible, vous pouvez la supprimer et enregistrer vos modifications."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Vérifiez la source dans les paramètres de la base de données, puis réessayez la mise à jour."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Ouvrir les paramètres de la base de données"

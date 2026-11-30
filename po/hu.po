@@ -2115,6 +2115,10 @@ msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] "Az adatbázis-frissítés befejeződött — {count} adatbázis frissítve"
 msgstr[1] "Az adatbázis-frissítés befejeződött — {count} adatbázis frissítve"
 
+#: crates/clamui-core/src/updater.rs:1367 desktop/src/pages/Database.tsx:109
+msgid "Database update completed with rate limit warnings"
+msgstr "Az adatbázis-frissítés lekérési korlátozásra vonatkozó figyelmeztetésekkel fejeződött be"
+
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:972
 msgid "Database update completed — Already up to date"
@@ -4029,6 +4033,10 @@ msgstr "Már naprakész: {databases}"
 #: desktop/src/pages/Database.tsx:89
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Sebességkorlátozás: {database}{cooldown}"
+
+#: desktop/src/pages/Database.tsx:97
+msgid "Rate limited until {cooldown}"
+msgstr "A lekérések korlátozva eddig: {cooldown}"
 
 #: desktop/src/pages/Database.tsx:89
 msgid "until"
@@ -6423,3 +6431,21 @@ msgstr "Vírusdefiníció-frissítés fut. Indítsa újra a ClamUI-t, miután be
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "A jogosultsággal rendelkező segédprogram telepítése folyamatban van. Indítsa újra a ClamUI-t, miután a telepítés befejeződött."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "A FreshClam nem tudta frissíteni az egyéni szignatúraadatbázist innen: {origin}. A többi egyéni forrást kihagyta."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Ellenőrizze a forrást az adatbázis beállításaiban. Ha végleg elérhetetlenné vált, eltávolíthatja, majd mentheti a módosításokat."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Ellenőrizze a forrást az adatbázis beállításaiban, majd próbálja meg újra a frissítést."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Adatbázis-beállítások megnyitása"
