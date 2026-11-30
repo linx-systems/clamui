@@ -209,3 +209,39 @@ fn notification_for(
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clamui_core::common::Paths;
+
+    #[test]
+    fn rate_limited_update_title_reflects_whether_any_databases_changed() {
+        let temp = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(Paths {
+            home: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        for (language, warning, updated) in [
+            ("en", "Rate limited", "Database Updated"),
+            ("de", "Ratenbegrenzung erreicht", "Datenbank aktualisiert"),
+        ] {
+            ctx.update_settings(json!({ "language": language }))
+                .unwrap();
+            for (count, title) in [(0, warning), (1, updated)] {
+                let data = json!({
+                    "result": {
+                        "status": "warning",
+                        "update_method": "manual",
+                        "databases_updated": count,
+                    }
+                });
+                let (_, actual_title, _, _, _) =
+                    notification_for(&ctx, "update-complete", &data).unwrap();
+                assert_eq!(actual_title, title);
+            }
+        }
+    }
+}

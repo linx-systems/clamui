@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 16:02+0100\n"
+"POT-Creation-Date: 2026-11-30 16:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1918,35 +1918,35 @@ msgstr ""
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:379
+#: crates/clamui-core/src/updater.rs:381
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
 "skipped the remaining custom sources."
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:388
+#: crates/clamui-core/src/updater.rs:390
 msgid "Update cancelled by user"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:393
+#: crates/clamui-core/src/updater.rs:395
 msgid ""
 "Update process output did not close after cleanup; result cannot be "
 "classified."
 msgstr ""
 
 #. Translators: Keep `freshclam` and `PID` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1040
+#: crates/clamui-core/src/updater.rs:1042
 msgid "Update signal sent to freshclam service (PID {pid})"
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1280
+#: crates/clamui-core/src/updater.rs:1352
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1311
+#: crates/clamui-core/src/updater.rs:1383
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
@@ -1954,33 +1954,33 @@ msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:1451
+#: crates/clamui-core/src/updater.rs:1523
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:1461
+#: crates/clamui-core/src/updater.rs:1533
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1467
+#: crates/clamui-core/src/updater.rs:1539
 #: desktop/src-tauri/src/notifications.rs:160
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1548
+#: crates/clamui-core/src/updater.rs:1620
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
 #. Translators: Keep `freshclam` and `PID` unchanged; they name the service and its process identifier.
-#: crates/clamui-core/src/updater.rs:1575
+#: crates/clamui-core/src/updater.rs:1647
 msgid "Could not determine freshclam PID"
 msgstr ""
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:1585
+#: crates/clamui-core/src/updater.rs:1657
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"

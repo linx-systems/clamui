@@ -3,6 +3,7 @@ use crate::host::{
     check_tool, config_file_exists, database_status, detect_freshclam_conf_path,
     freshclam_database_dir, host_binary, resolve_freshclam_conf_path, run_host,
 };
+use crate::host_probe::run_limited_command;
 use crate::AppResult;
 use jiff::{
     civil::{Date, Time},
@@ -14,6 +15,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
+use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::{mpsc, Arc, LazyLock, Mutex};
 use std::thread;
@@ -1087,15 +1089,85 @@ fn freshclam_command_args(freshclam: String, database_dir: String, config: &str)
     ]
 }
 
+fn installed_freshclam_defaults(freshclam: &str) -> Option<(String, Option<String>)> {
+    // Use the companion from the same installation, even if freshclam was
+    // found through a symlink. Run the probe before requesting elevation.
+    let resolved = run_limited_command(
+        "readlink",
+        &["-f", "--", freshclam],
+        Duration::from_secs(2),
+        4096,
+    );
+    let executable = resolved
+        .stdout
+        .strip_suffix('\n')
+        .unwrap_or(&resolved.stdout);
+    if resolved.code != Some(0) || !Path::new(executable).is_absolute() {
+        return None;
+    }
+    let clamconf = Path::new(executable).with_file_name("clamconf");
+    let report = run_limited_command(clamconf.to_str()?, &[], Duration::from_secs(3), 256 * 1024);
+    if report.code != Some(0) {
+        return None;
+    }
+    // clamconf can print proxy credentials. Keep the report out of diagnostics.
+    let mut lines = report.stdout.lines();
+    let config_dir = lines
+        .next()?
+        .strip_prefix("Checking configuration files in ")?;
+    let config_dir = Path::new(config_dir);
+    if !config_dir.is_absolute() {
+        return None;
+    }
+    let database_dir = lines
+        .skip_while(|line| *line != "Config file: freshclam.conf")
+        .skip(1)
+        .take_while(|line| !line.is_empty())
+        .find_map(|line| {
+            let path = line
+                .strip_prefix("DatabaseDirectory = \"")?
+                .strip_suffix('"')?;
+            Path::new(path).is_absolute().then(|| path.to_owned())
+        });
+    Some((
+        config_dir.join("freshclam.conf").to_str()?.to_owned(),
+        database_dir,
+    ))
+}
+
+fn freshclam_update_args(
+    freshclam: String,
+    force: bool,
+    config_path: Option<&str>,
+) -> AppResult<Vec<String>> {
+    let (config, database_dir) = match config_path {
+        Some(config) => {
+            let database_dir = if force {
+                freshclam_database_dir(Some(config))
+            } else {
+                String::new()
+            };
+            (config.to_owned(), database_dir)
+        }
+        None => {
+            let (config, database_dir) = installed_freshclam_defaults(&freshclam)
+                .ok_or_else(|| "Cannot locate the FreshClam configuration file.".to_owned())?;
+            let database_dir = if force {
+                database_dir
+                    .ok_or_else(|| "Cannot locate the FreshClam database directory.".to_owned())?
+            } else {
+                String::new()
+            };
+            (config, database_dir)
+        }
+    };
+    Ok(freshclam_command_args(freshclam, database_dir, &config))
+}
+
 fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> {
     let freshclam =
         host_binary("freshclam").ok_or_else(|| "freshclam executable not found".to_owned())?;
-    let database_dir = if force {
-        freshclam_database_dir(config_path)
-    } else {
-        String::new()
-    };
-    let mut args = freshclam_command_args(freshclam, database_dir, config_path.unwrap_or_default());
+    let mut args = freshclam_update_args(freshclam, force, config_path)?;
     if let Some(pkexec) = host_binary("pkexec") {
         args.insert(0, "sh".to_owned());
         Ok(host_command(&pkexec, &args))
@@ -2060,6 +2132,73 @@ mod tests {
         assert_eq!(result.status, UpdateStatus::Warning);
         assert_eq!(result.databases_updated, 0);
         assert!(result.updated_databases.is_empty());
+    }
+
+    #[test]
+    fn manual_and_forced_updates_use_the_installed_default_config() {
+        use std::fs;
+        use std::os::unix::fs::{symlink, PermissionsExt};
+
+        let root = tempfile::tempdir().unwrap();
+        let bin = root.path().join("bin");
+        let config_dir = root.path().join("custom etc");
+        let database_dir = root.path().join("custom database");
+        for dir in [&bin, &config_dir, &database_dir] {
+            fs::create_dir(dir).unwrap();
+        }
+        let config = config_dir.join("freshclam.conf");
+        let original =
+            "LogSyslog yes\nUpdateLogFile /tmp/native.log\nDatabaseMirror example.test\n";
+        fs::write(&config, original).unwrap();
+        let clamconf = bin.join("clamconf");
+        fs::write(
+            &clamconf,
+            r#"#!/bin/sh
+set -eu
+prefix=${0%/bin/clamconf}
+printf 'Checking configuration files in %s/custom etc\n\n' "$prefix"
+printf 'Config file: clamd.conf\nDatabaseDirectory = "/wrong"\n\n'
+printf 'Config file: freshclam.conf\nDatabaseDirectory = "%s/custom database"\n\n' "$prefix"
+"#,
+        )
+        .unwrap();
+        let freshclam = bin.join("freshclam");
+        fs::write(
+            &freshclam,
+            r#"#!/bin/sh
+set -eu
+config=${1#--config-file=}
+[ "$(stat -c '%a' "$config")" = 600 ]
+[ "$(cat "$config")" = "$(printf 'DatabaseMirror example.test\nLogSyslog no')" ]
+case "$2" in
+  --verbose) printf 'manual update\n' ;;
+  --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;;
+  *) exit 1 ;;
+esac
+"#,
+        )
+        .unwrap();
+        for executable in [&clamconf, &freshclam] {
+            fs::set_permissions(executable, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let entrypoint = root.path().join("freshclam");
+        symlink(freshclam, &entrypoint).unwrap();
+
+        for force in [false, true] {
+            let args =
+                super::freshclam_update_args(entrypoint.to_str().unwrap().to_owned(), force, None)
+                    .unwrap();
+            let output = Command::new("sh").args(args).output().unwrap();
+            assert!(output.status.success(), "{output:?}");
+            if force {
+                assert_eq!(fs::read(database_dir.join("daily.cvd")).unwrap(), b"staged");
+                assert_eq!(output.stdout, b"ClamUI: promoted database files: 1\n");
+            } else {
+                assert_eq!(output.stdout, b"manual update\n");
+                assert!(!database_dir.join("daily.cvd").exists());
+            }
+            assert_eq!(fs::read_to_string(&config).unwrap(), original);
+        }
     }
 
     #[test]
