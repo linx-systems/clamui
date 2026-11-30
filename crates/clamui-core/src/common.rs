@@ -331,9 +331,16 @@ pub(crate) fn watched_host_command(program: &str, args: &[String]) -> Command {
     build_host_command(program, args, is_flatpak(), true, HostLocale::Neutral)
 }
 
-/// Host application the user opens; it keeps the user's language.
+/// Host program that keeps the user's language: applications the user opens
+/// and tools whose result depends on the locale, such as per-language caches.
 pub fn host_app_command(program: &str, args: &[String]) -> Command {
     build_host_command(program, args, is_flatpak(), false, HostLocale::User)
+}
+
+/// Like [`watched_host_command`], but keeps the user's locale. For tools whose
+/// output ClamUI does not read as text, so their matching stays unchanged.
+pub(crate) fn watched_host_command_in_user_locale(program: &str, args: &[String]) -> Command {
+    build_host_command(program, args, is_flatpak(), true, HostLocale::User)
 }
 
 fn build_host_command(
@@ -695,6 +702,9 @@ mod tests {
         let flatpak = build_host_command("gufw", &[], true, false, HostLocale::User);
         assert_eq!(flatpak.get_program(), "flatpak-spawn");
         assert!(flatpak.get_args().eq(["--host", "gufw"]));
+
+        let watched = build_host_command("find", &[], true, true, HostLocale::User);
+        assert!(watched.get_args().eq(["--host", "--watch-bus", "find"]));
     }
 
     #[test]
