@@ -13,13 +13,7 @@ const flip = index % 2 === 1;
   class={`grid lg:grid-cols-2 gap-10 lg:gap-14 items-center ${flip ? "lg:[&>div:first-child]:order-2" : ""}`}
 >
   <div>
-    <span class="eyebrow">
-      {feature.highlight && (
-        <span class="h-1.5 w-1.5 rounded-full bg-clam-amber"></span>
-      )}
-      {feature.eyebrow}
-    </span>
-    <h3 class="mt-3 section-title">{feature.title}</h3>
+    <h3 class="section-title">{feature.title}</h3>
     <p class="mt-4 lede">{feature.blurb}</p>
     <ul class="mt-6 space-y-2.5">
       {
@@ -44,11 +38,7 @@ const flip = index % 2 === 1;
     </ul>
   </div>
 
-  <div class="relative">
-    <div
-      class={`absolute -inset-6 bg-gradient-to-br ${feature.highlight ? "from-clam-amber/10" : "from-clam-forest/10"} to-clam-sky/10 blur-2xl rounded-full -z-10`}
-    ></div>
-    <div class={`transition-transform duration-700 ${flip ? "lg:-rotate-[0.5deg]" : "lg:rotate-[0.5deg]"}`}>
+  <div>
       <img
         src={feature.screenshot}
         alt={feature.alt}
@@ -58,6 +48,5 @@ const flip = index % 2 === 1;
         decoding="async"
         class="shot"
       />
-    </div>
   </div>
 </article>

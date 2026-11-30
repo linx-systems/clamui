@@ -7,6 +7,16 @@
   --sl-color-accent-high: #e0ede3;
 }
 
+/* Dark grays in the slate of the marketing site (#0f1721) instead of
+   Starlight's default blue-gray. */
+:root[data-theme="dark"] {
+  --sl-color-gray-3: hsl(213, 10%, 60%);
+  --sl-color-gray-4: hsl(213, 12%, 38%);
+  --sl-color-gray-5: hsl(213, 22%, 22%);
+  --sl-color-gray-6: hsl(213, 32%, 14%);
+  --sl-color-black: hsl(213, 38%, 9%);
+}
+
 :root[data-theme="light"] {
   --sl-color-accent-low: #e0ede3;
   --sl-color-accent: #3d7a4e;
@@ -33,4 +43,13 @@
   .site-title {
     font-size: var(--sl-text-base);
   }
+}
+
+/* Notes and tips carry no warning, so they use the brand green instead of
+   Starlight's indigo and purple. Caution and danger keep orange and red. */
+.starlight-aside--note,
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--sl-color-accent-high);
+  --sl-color-asides-border: var(--sl-color-accent);
+  background-color: var(--sl-color-accent-low);
 }

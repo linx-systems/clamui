@@ -6,14 +6,10 @@ import TerminalDemo from "./TerminalDemo.astro";
   <div class="absolute inset-0 grid-bg opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"></div>
   <div class="container-tight relative pt-16 pb-20 sm:pt-24 sm:pb-28 grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-12 lg:gap-16 items-center">
     <div class="animate-fade-up">
-      <span class="eyebrow">
-        <span class="h-1.5 w-1.5 rounded-full bg-clam-sage animate-pulse"></span>
-        Open source · MIT · Rust / Tauri
-      </span>
-      <h1 class="mt-5 text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-white leading-[1.05]">
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-white leading-[1.05]">
         Antivirus,
         <span class="relative inline-block">
-          <span class="hero-gradient-text bg-gradient-to-r from-clam-sage via-white to-clam-sky bg-clip-text text-transparent">native</span>
+          <span class="text-clam-sage">native</span>
           <svg
             class="absolute -bottom-1 left-0 w-full"
             viewBox="0 0 200 8"
@@ -32,9 +28,9 @@ import TerminalDemo from "./TerminalDemo.astro";
         to your Linux desktop.
       </h1>
       <p class="mt-6 lede max-w-xl">
-        ClamUI is a modern graphical front-end for ClamAV. Real scan profiles,
-        a hash-verified quarantine, and a system security audit - packaged as a
-        native Rust/Tauri desktop app using system GTK 3 and WebKitGTK 4.1.
+        ClamUI puts a desktop app on top of the ClamAV already on your system:
+        saved scan profiles, a hash-verified quarantine, and a security audit
+        of the machine itself. Open source, MIT-licensed.
       </p>
 
       <div class="mt-8 flex flex-wrap items-center gap-3">
@@ -56,34 +52,33 @@ import TerminalDemo from "./TerminalDemo.astro";
           </svg>
           Star on GitHub
         </a>
-        <div class="text-xs text-white/45 font-mono ml-1">
+        <div class="text-xs text-white/60 font-mono ml-1">
           Flathub · Flatpak · .deb · AppImage · Source
         </div>
       </div>
 
       <dl class="mt-10 grid grid-cols-3 gap-4 max-w-lg">
         <div>
-          <dt class="text-[11px] uppercase tracking-wider text-white/40 font-mono">Engine</dt>
+          <dt class="text-sm text-white/60">Engine</dt>
           <dd class="text-lg font-semibold text-white mt-1">Host ClamAV</dd>
         </div>
         <div>
-          <dt class="text-[11px] uppercase tracking-wider text-white/40 font-mono">Runtime</dt>
+          <dt class="text-sm text-white/60">Runtime</dt>
           <dd class="text-lg font-semibold text-white mt-1">GTK 3 + WebKitGTK 4.1</dd>
         </div>
         <div>
-          <dt class="text-[11px] uppercase tracking-wider text-white/40 font-mono">License</dt>
+          <dt class="text-sm text-white/60">License</dt>
           <dd class="text-lg font-semibold text-white mt-1">MIT</dd>
         </div>
       </dl>
     </div>
 
     <div class="relative animate-fade-up [animation-delay:120ms]">
-      <div class="absolute -inset-8 bg-clam-forest/10 blur-3xl rounded-full -z-10"></div>
       <div class="relative">
-        <div class="relative z-10">
+        <div class="relative z-10 mr-8 sm:mr-14 lg:-ml-6">
           <TerminalDemo />
         </div>
-        <div class="relative -mt-6 ml-10 sm:ml-16 z-20">
+        <div class="relative -mt-10 ml-8 sm:ml-14 lg:-mr-10 z-20">
           <img
             src="/screenshots/main_view_with_scan_result.png"
             alt="ClamUI showing a completed scan with one detected threat"

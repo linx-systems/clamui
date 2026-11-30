@@ -73,7 +73,7 @@
    The .btn-primary / .btn-ghost rules below @apply btn, so btn must be a
    real utility, not a @layer components class. */
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-all duration-150 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clam-sage/60;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors duration-150 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clam-sage/60;
 }
 
 @layer base {
@@ -96,7 +96,6 @@
     @apply bg-clam-slate-ink text-clam-sage-pale font-sans;
     background-image:
       radial-gradient(900px 500px at 10% -10%, rgba(61, 122, 78, 0.18), transparent 60%),
-      radial-gradient(700px 500px at 95% 10%, rgba(52, 152, 219, 0.12), transparent 60%),
       linear-gradient(to bottom, #0f1721 0%, #0c1219 100%);
     background-attachment: fixed;
   }
@@ -231,7 +230,6 @@ html.light body {
   background-color: #fbfcfa;
   background-image:
     radial-gradient(800px 400px at 10% -10%, rgba(61, 122, 78, 0.12), transparent 60%),
-    radial-gradient(700px 400px at 95% 10%, rgba(52, 152, 219, 0.10), transparent 60%),
     linear-gradient(to bottom, #fbfcfa 0%, #eef2ed 100%);
 }
 
