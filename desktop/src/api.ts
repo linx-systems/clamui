@@ -137,6 +137,9 @@ export function requestRestart(): Promise<boolean> {
 export const RESTART_BLOCKED_BY_SCAN = "scan_active";
 export const RESTART_BLOCKED_BY_UPDATE = "update_active";
 export const RESTART_BLOCKED_BY_HELPER_INSTALL = "helper_install_active";
+export const RESTART_BLOCKED_BY_JOBS = "restart_jobs_active";
+export const RESTART_UNCONFIRMED = "start_unconfirmed";
+export const RESTART_FLATPAK_TARGET_UNKNOWN = "flatpak_target_unknown";
 
 /** Start a fresh instance and exit this one. Refused while a scan, update or helper installation runs. */
 export async function restartApplication(): Promise<void> {

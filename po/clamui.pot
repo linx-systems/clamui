@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 16:06+0100\n"
+"POT-Creation-Date: 2026-11-30 16:20+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2114,59 +2114,59 @@ msgstr ""
 msgid "Security Audit Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:260
+#: desktop/src-tauri/src/runtime.rs:283
 msgid "Quick Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:261
+#: desktop/src-tauri/src/runtime.rs:284
 msgid "Full Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:262
+#: desktop/src-tauri/src/runtime.rs:285
 msgid "Home Folder"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:263
+#: desktop/src-tauri/src/runtime.rs:286
 msgid "Update Database"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:264
+#: desktop/src-tauri/src/runtime.rs:287
 msgid "Scan Profile"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:265
+#: desktop/src-tauri/src/runtime.rs:288
 msgid "Quit"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:558
+#: desktop/src-tauri/src/runtime.rs:677
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:560
+#: desktop/src-tauri/src/runtime.rs:679
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:604
+#: desktop/src-tauri/src/runtime.rs:723
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:836
+#: desktop/src-tauri/src/runtime.rs:959
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:837
+#: desktop/src-tauri/src/runtime.rs:960
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:838
+#: desktop/src-tauri/src/runtime.rs:961
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:839
+#: desktop/src-tauri/src/runtime.rs:962
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:852
+#: desktop/src-tauri/src/runtime.rs:975
 msgid "Open"
 msgstr ""
 
@@ -2633,15 +2633,15 @@ msgstr ""
 msgid "The contributor credits response was invalid."
 msgstr ""
 
-#: desktop/src/api.ts:214
+#: desktop/src/api.ts:217
 msgid "Enter a valid HTTP(S) address"
 msgstr ""
 
-#: desktop/src/api.ts:217
+#: desktop/src/api.ts:220
 msgid "Only HTTP(S) addresses may be opened externally"
 msgstr ""
 
-#: desktop/src/api.ts:226
+#: desktop/src/api.ts:229
 msgid "Choose a file or folder first"
 msgstr ""
 
@@ -6035,21 +6035,37 @@ msgstr ""
 msgid "Scan of the user's home directory and personal files"
 msgstr ""
 
-#: desktop/src/restart.ts:14
+#: desktop/src/restart.ts:26
 msgid "A scan is running. Restart ClamUI after it has finished."
 msgstr ""
 
-#: desktop/src/restart.ts:17
+#: desktop/src/restart.ts:29
 msgid ""
 "A virus definition update is running. Restart ClamUI after it has finished."
 msgstr ""
 
-#: desktop/src/restart.ts:20
+#: desktop/src/restart.ts:32
 msgid ""
 "The privileged helper is being installed. Restart ClamUI after the "
 "installation has finished."
 msgstr ""
 
-#: desktop/src/restart.ts:22
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr ""
+
+#: desktop/src/restart.ts:38
+msgid ""
+"The new ClamUI window did not report that it started, so this window stays "
+"open. Try again, or close and reopen ClamUI."
+msgstr ""
+
+#: desktop/src/restart.ts:41
+msgid ""
+"ClamUI could not tell which Flatpak installation it runs from, so it did not "
+"restart. Close and reopen ClamUI to apply the change."
+msgstr ""
+
+#: desktop/src/restart.ts:43
 msgid "Could not restart ClamUI: {error}"
 msgstr ""

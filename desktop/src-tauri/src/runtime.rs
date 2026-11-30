@@ -14,6 +14,7 @@ use clamui_core::{
     dispatch,
     i18n::translate,
 };
+use gtk::prelude::*;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -21,7 +22,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        Arc, Condvar, Mutex,
+        mpsc, Arc, Condvar, Mutex,
     },
     time::{Duration, Instant},
 };
@@ -34,6 +35,9 @@ use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_notification::{Action, ActionType, NotificationExt};
 
 const CANONICAL_LINUX_APPLICATION_ID: &str = "io.github.linx_systems.ClamUI";
+const RESTART_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+
+struct RestartStartup(mpsc::SyncSender<Result<(), ()>>);
 
 pub struct AppState {
     ctx: Context,
@@ -79,8 +83,8 @@ impl RunningJobs {
         Ok(OperationGuard { jobs: self, token })
     }
 
-    /// A restart ends every running job. Jobs the shutdown cannot end cleanly
-    /// refuse it: a scan (the user's work), a manual definition update (its
+    /// A restart waits for outstanding jobs to finish. Some jobs refuse it
+    /// immediately: a scan (the user's work), a manual definition update (its
     /// cancellation does not reach freshclam's process group under Flatpak),
     /// and a helper installation (the package installer can outlast the
     /// shutdown wait). The check and closing the door to new jobs happen under
@@ -124,6 +128,19 @@ impl RunningJobs {
 
     fn freeze(&self) {
         self.accepting.store(false, Ordering::Release);
+    }
+
+    fn wait_until_restart_idle(&self, limit: Duration) -> Result<(), String> {
+        let entries = self.entries.lock().expect("job state poisoned");
+        let (entries, _) = self
+            .idle
+            .wait_timeout_while(entries, limit, |entries| !entries.is_empty())
+            .expect("job state poisoned");
+        if entries.is_empty() {
+            Ok(())
+        } else {
+            Err(restart::JOBS_ACTIVE.into())
+        }
     }
 
     fn wait_until_idle(&self) {
@@ -183,9 +200,8 @@ impl AppState {
 }
 
 pub fn run(arguments: Vec<String>) -> Result<(), String> {
-    // Before anything else: the previous instance of an in-app restart must be
-    // gone before this one touches the single-instance D-Bus name.
-    let restarted = restart::await_previous_instance();
+    let replacement = restart::Replacement::from_environment()?;
+    let restarted = replacement.is_some();
     let trace = StartupTrace::new();
     trace.mark("native runtime started");
     let targets = parse_startup_targets(
@@ -195,6 +211,13 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
 
     let mut tauri_context = tauri::generate_context!();
     tauri_context.config_mut().identifier = CANONICAL_LINUX_APPLICATION_ID.into();
+    if restarted {
+        // GTK's application registration would forward activation to the old
+        // process before Tauri reaches setup. Keep the window's desktop ID
+        // and defer owning its public activation name until after handover.
+        tauri_context.config_mut().app.enable_gtk_app_id = false;
+        gtk::glib::set_prgname(Some(CANONICAL_LINUX_APPLICATION_ID));
+    }
     let app_slot: Arc<Mutex<Option<AppHandle>>> = Arc::new(Mutex::new(None));
     let slot_for_events = app_slot.clone();
     let ctx = Context::new()?.with_emitter(move |event: Event| {
@@ -300,23 +323,29 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         active_system_titlebar: AtomicBool::new(false),
     };
 
-    let builder = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(move |app, args, cwd| {
-            let args = forwarded_instance_args(args);
-            let cwd = PathBuf::from(cwd);
-            if let Ok(targets) = parse_startup_targets(&args, &cwd) {
-                if !targets.paths.is_empty() {
-                    let _ = app.emit(
+    let single_instance = tauri_plugin_single_instance::init(move |app, args, cwd| {
+        let args = forwarded_instance_args(args);
+        let cwd = PathBuf::from(cwd);
+        if let Ok(targets) = parse_startup_targets(&args, &cwd) {
+            if !targets.paths.is_empty() {
+                let _ = app.emit(
                         "clamui-event",
                         json!({
                             "event": "open-targets",
                             "data": { "paths": targets.paths, "virustotal": targets.virustotal, "start": true }
                         }),
                     );
-                    let _ = show_window(app);
-                }
+                let _ = show_window(app);
             }
-        }))
+        }
+    });
+    let builder = tauri::Builder::default();
+    let (builder, deferred_single_instance) = if restarted {
+        (builder, Some(single_instance))
+    } else {
+        (builder.plugin(single_instance), None)
+    };
+    let builder = builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .manage(state)
@@ -363,83 +392,70 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         .setup({
             let trace = trace.clone();
             move |app| {
-            trace.mark("setup entered");
-            let system_titlebar = current_system_titlebar(&app.state::<AppState>());
-            app.state::<AppState>()
-                .active_system_titlebar
-                .store(system_titlebar, Ordering::SeqCst);
-            let main_window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+                trace.mark("setup entered");
+                if restarted {
+                    gtk::gdk::set_program_class(CANONICAL_LINUX_APPLICATION_ID);
+                }
+                let system_titlebar = current_system_titlebar(&app.state::<AppState>());
+                app.state::<AppState>()
+                    .active_system_titlebar
+                    .store(system_titlebar, Ordering::SeqCst);
+                let main_window = WebviewWindowBuilder::new(
+                    app,
+                    "main",
+                    WebviewUrl::App("index.html".into()),
+                )
                 .title("ClamUI")
                 .inner_size(900.0, 700.0)
                 .min_inner_size(window_chrome::MIN_CSS_SIZE.0, window_chrome::MIN_CSS_SIZE.1)
                 .resizable(true)
                 .decorations(system_titlebar)
+                .visible(!restarted)
                 .on_navigation(allow_navigation)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
                 .map_err(|error| error.to_string())?;
-            #[cfg(target_os = "linux")]
-            window_chrome::follow_font_dpi(&main_window);
-            #[cfg(target_os = "linux")]
-            if !system_titlebar {
-                window_chrome::track_presses(&main_window);
-            }
-            #[cfg(not(target_os = "linux"))]
-            let _ = main_window;
-            trace.mark("main window created");
-            *app_slot.lock().expect("app handle poisoned") = Some(app.handle().clone());
-            let state = app.state::<AppState>();
-            crate::accent_color::init(app.handle().clone(), state.ctx.clone());
-            trace.mark("accent color initialised");
-            let _ = clamui_core::logs::write_debug(
-                &state.ctx,
-                "INFO",
-                "native-runtime",
-                "native runtime startup completed",
-            );
-            install_notification_actions(app.handle(), &state.ctx);
-            trace.mark("notification actions registered");
-            match clamui_core::platform::start_monitor(state.ctx.clone()) {
-                Ok(handle) => *state.monitor.lock().expect("monitor state poisoned") = Some(handle),
-                Err(error) => {
-                    let _ = app.emit(
-                        "clamui-event",
-                        json!({
-                            "event": "runtime-error",
-                            "data": { "component": "device-monitor", "message": error }
-                        }),
-                    );
-                    let _ = clamui_core::logs::write_debug(
-                        &state.ctx,
-                        "WARNING",
-                        "native-runtime",
-                        "device monitor startup failed",
-                    );
+                #[cfg(target_os = "linux")]
+                window_chrome::follow_font_dpi(&main_window);
+                #[cfg(target_os = "linux")]
+                if !system_titlebar {
+                    window_chrome::track_presses(&main_window);
                 }
-            }
-            trace.mark("device monitor started");
-            sync_profiles(&state.ctx, &state.tray);
-            trace.mark("profiles synced");
-            let startup = state
-                .initial
-                .lock()
-                .expect("startup state poisoned")
-                .clone();
-            let start_minimized = state
-                .ctx
-                .settings()
-                .ok()
-                .and_then(|value| value.get("start_minimized").and_then(Value::as_bool))
-                .unwrap_or(false);
-            state.start_minimized_pending.store(
-                // After a restart the user is looking at the window that asked
-                // for it; do not hide it in the tray.
-                start_minimized && startup.paths.is_empty() && !restarted,
-                Ordering::Release,
-            );
-            apply_start_minimize(app.handle());
-            trace.setup_finished();
-            Ok(())
+                #[cfg(not(target_os = "linux"))]
+                let _ = main_window;
+                trace.mark("main window created");
+                if let Some(replacement) = replacement {
+                    let (sender, receiver) = mpsc::sync_channel(1);
+                    app.manage(RestartStartup(sender));
+                    let handle = app.handle().clone();
+                    let trace = trace.clone();
+                    tauri::async_runtime::spawn_blocking(move || {
+                        if let Err(error) = replacement.handover(receiver) {
+                            trace.mark(format!("restart handover failed: {error}"));
+                            handle.exit(1);
+                            return;
+                        }
+                        let main_thread = handle.clone();
+                        let queued = handle.run_on_main_thread(move || {
+                            if let Err(error) =
+                                activate_replacement(&main_thread, deferred_single_instance)
+                            {
+                                trace.mark(format!("restart activation failed: {error}"));
+                                main_thread.exit(1);
+                                return;
+                            }
+                            initialize_runtime(&main_thread, &app_slot, &trace, true);
+                            trace.mark("restart handover complete");
+                        });
+                        if queued.is_err() {
+                            handle.exit(1);
+                        }
+                    });
+                } else {
+                    initialize_runtime(app.handle(), &app_slot, &trace, false);
+                }
+                trace.setup_finished();
+                Ok(())
             }
         });
 
@@ -456,10 +472,107 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
     Ok(())
 }
 
+fn activate_replacement(
+    app: &AppHandle,
+    single_instance: Option<tauri::plugin::TauriPlugin<tauri::Wry>>,
+) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or("missing replacement window")?;
+    if let Some(plugin) = single_instance {
+        app.plugin(plugin).map_err(|error| error.to_string())?;
+    }
+    // GTK registers a fixed profiler object on the shared bus
+    // connection. Use GApplication for the deferred public name
+    // so the existing GtkApplication can keep driving the window.
+    let activation = gtk::gio::Application::new(
+        Some(CANONICAL_LINUX_APPLICATION_ID),
+        gtk::gio::ApplicationFlags::empty(),
+    );
+    let gtk_window = window.gtk_window().map_err(|error| error.to_string())?;
+    let window_for_activation = gtk_window.downgrade();
+    activation.connect_activate(move |_| {
+        if let Some(window) = window_for_activation.upgrade() {
+            window.present();
+        }
+    });
+    activation
+        .register(gtk::gio::Cancellable::NONE)
+        .map_err(|error| error.to_string())?;
+    if activation.is_remote() {
+        return Err("the GTK activation name is already owned".into());
+    }
+    gtk_window.connect_destroy(move |_| activation.quit());
+    window.show().map_err(|error| error.to_string())
+}
+
+fn initialize_runtime(
+    app: &AppHandle,
+    app_slot: &Mutex<Option<AppHandle>>,
+    trace: &StartupTrace,
+    restarted: bool,
+) {
+    *app_slot.lock().expect("app handle poisoned") = Some(app.clone());
+    let state = app.state::<AppState>();
+    crate::accent_color::init(app.clone(), state.ctx.clone());
+    trace.mark("accent color initialised");
+    let _ = clamui_core::logs::write_debug(
+        &state.ctx,
+        "INFO",
+        "native-runtime",
+        "native runtime startup completed",
+    );
+    install_notification_actions(app, &state.ctx);
+    trace.mark("notification actions registered");
+    match clamui_core::platform::start_monitor(state.ctx.clone()) {
+        Ok(handle) => *state.monitor.lock().expect("monitor state poisoned") = Some(handle),
+        Err(error) => {
+            let _ = app.emit(
+                "clamui-event",
+                json!({
+                    "event": "runtime-error",
+                    "data": { "component": "device-monitor", "message": error }
+                }),
+            );
+            let _ = clamui_core::logs::write_debug(
+                &state.ctx,
+                "WARNING",
+                "native-runtime",
+                "device monitor startup failed",
+            );
+        }
+    }
+    trace.mark("device monitor started");
+    sync_profiles(&state.ctx, &state.tray);
+    trace.mark("profiles synced");
+    let startup = state
+        .initial
+        .lock()
+        .expect("startup state poisoned")
+        .clone();
+    let start_minimized = state
+        .ctx
+        .settings()
+        .ok()
+        .and_then(|value| value.get("start_minimized").and_then(Value::as_bool))
+        .unwrap_or(false);
+    state.start_minimized_pending.store(
+        // After a restart the user is looking at the window that asked
+        // for it; do not hide it in the tray.
+        start_minimized && startup.paths.is_empty() && !restarted,
+        Ordering::Release,
+    );
+    apply_start_minimize(app);
+}
+
 /// The frontend calls this once React has committed its first render.
 #[tauri::command]
-fn frontend_ready(trace: State<'_, Arc<StartupTrace>>) {
-    trace.frontend_ready();
+fn frontend_ready(app: AppHandle, trace: State<'_, Arc<StartupTrace>>) {
+    if trace.frontend_ready() {
+        if let Some(startup) = app.try_state::<RestartStartup>() {
+            let _ = startup.0.try_send(Ok(()));
+        }
+    }
 }
 
 /// Lets the frontend leave a diagnostic line in the debug log when it fails to
@@ -467,12 +580,18 @@ fn frontend_ready(trace: State<'_, Arc<StartupTrace>>) {
 /// stripped and truncated, and the number of reports per run is capped.
 #[tauri::command]
 async fn frontend_report(
+    app: AppHandle,
     state: State<'_, AppState>,
     trace: State<'_, Arc<StartupTrace>>,
     kind: String,
     message: String,
 ) -> Result<(), String> {
     let (kind, message) = startup_trace::sanitize_report(&kind, &message)?;
+    if matches!(kind.as_str(), "catalog" | "render") {
+        if let Some(startup) = app.try_state::<RestartStartup>() {
+            let _ = startup.0.try_send(Err(()));
+        }
+    }
     if !trace.take_report_slot() {
         return Ok(());
     }
@@ -767,14 +886,18 @@ fn request_close(
 }
 
 /// Starts a fresh instance and exits through the normal shutdown path once the
-/// new instance has confirmed its start. The new process waits for this one to
-/// finish before it claims the single-instance name, so the restart cannot be
-/// mistaken for a second launch. If the start fails, this process keeps
-/// running and accepts jobs again.
+/// replacement frontend has mounted and this instance accepts it. The
+/// replacement waits for this process to exit before claiming the
+/// single-instance name. If the startup fails, this process accepts jobs again.
 #[tauri::command]
 async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     state.active_jobs.begin_restart()?;
-    let started = tauri::async_runtime::spawn_blocking(|| {
+    let app_for_work = app.clone();
+    let started = tauri::async_runtime::spawn_blocking(move || {
+        app_for_work
+            .state::<AppState>()
+            .active_jobs
+            .wait_until_restart_idle(RESTART_DRAIN_TIMEOUT)?;
         let launch = restart::Install::detect()?.launch(&restart::new_ready_token());
         restart::start(&launch)
     })
@@ -1103,11 +1226,32 @@ mod tests {
     }
 
     #[test]
-    fn other_jobs_do_not_block_a_restart() {
+    fn a_restart_waits_until_other_jobs_finish() {
         let jobs = jobs();
-        let _status = jobs.register("updater.status".into()).unwrap();
-        let _status = jobs.register("privileged.status".into()).unwrap();
-        assert_eq!(jobs.begin_restart(), Ok(()));
+        let status = jobs.register("updater.status".into()).unwrap();
+        let lookup = jobs.register("virustotal.scan".into()).unwrap();
+        jobs.begin_restart().unwrap();
+        drop(status);
+        std::thread::scope(|scope| {
+            scope.spawn(move || drop(lookup));
+            assert_eq!(jobs.wait_until_restart_idle(Duration::from_secs(2)), Ok(()));
+        });
+    }
+
+    #[test]
+    fn a_slow_job_expires_the_drain_without_leaving_the_app_frozen() {
+        let jobs = jobs();
+        let lookup = jobs.register("virustotal.scan".into()).unwrap();
+        jobs.begin_restart().unwrap();
+        assert_eq!(
+            jobs.wait_until_restart_idle(Duration::from_millis(10)),
+            Err(restart::JOBS_ACTIVE.into())
+        );
+        jobs.cancel_restart();
+        drop(jobs.register("settings.get".into()).unwrap());
+        drop(lookup);
+        jobs.begin_restart().unwrap();
+        assert_eq!(jobs.wait_until_restart_idle(Duration::ZERO), Ok(()));
     }
 
     #[test]

@@ -6324,6 +6324,18 @@ msgstr "Đang cập nhật cơ sở dữ liệu virus. Hãy khởi động lại
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Đang cài đặt trình trợ giúp đặc quyền. Hãy khởi động lại ClamUI sau khi cài đặt xong."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI vẫn đang xử lý. Hãy thử khởi động lại sau giây lát."
+
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "Cửa sổ ClamUI mới không báo rằng nó đã khởi động, nên cửa sổ này vẫn mở. Hãy thử lại, hoặc đóng rồi mở lại ClamUI."
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI không xác định được nó đang chạy từ bản cài đặt Flatpak nào, nên đã không khởi động lại. Hãy đóng rồi mở lại ClamUI để áp dụng thay đổi."
+
 #: crates/clamui-core/src/updater.rs:289
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "

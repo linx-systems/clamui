@@ -3,6 +3,13 @@ import { describe, expect, test } from "bun:test";
 import { isRestartRefusal, restartFailureMessage } from "../src/restart";
 
 describe("restartFailureMessage", () => {
+  test("explains a refused restart when outstanding operations take too long", () => {
+    expect(restartFailureMessage("restart_jobs_active")).toBe(
+      "ClamUI is still working. Try restarting again in a moment.",
+    );
+    expect(isRestartRefusal("restart_jobs_active")).toBe(true);
+  });
+
   test("explains a refused restart while a scan is running", () => {
     expect(restartFailureMessage("scan_active")).toBe("A scan is running. Restart ClamUI after it has finished.");
     expect(restartFailureMessage(new Error("scan_active"))).toBe("A scan is running. Restart ClamUI after it has finished.");
@@ -14,6 +21,15 @@ describe("restartFailureMessage", () => {
     );
     expect(restartFailureMessage("helper_install_active")).toBe(
       "The privileged helper is being installed. Restart ClamUI after the installation has finished.",
+    );
+  });
+
+  test("explains an unconfirmed start and an unclear Flatpak installation", () => {
+    expect(restartFailureMessage("start_unconfirmed")).toBe(
+      "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI.",
+    );
+    expect(restartFailureMessage(new Error("flatpak_target_unknown"))).toBe(
+      "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change.",
     );
   });
 
@@ -31,5 +47,7 @@ describe("isRestartRefusal", () => {
       expect(isRestartRefusal(new Error(reason))).toBe(true);
     }
     expect(isRestartRefusal("the new ClamUI process exited before it started (exit status: 1)")).toBe(false);
+    expect(isRestartRefusal("start_unconfirmed")).toBe(false);
+    expect(isRestartRefusal("flatpak_target_unknown")).toBe(false);
   });
 });

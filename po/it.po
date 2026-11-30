@@ -6468,6 +6468,18 @@ msgstr "È in corso un aggiornamento delle definizioni antivirus. Riavvia ClamUI
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "È in corso l'installazione dell'helper con privilegi. Riavvia ClamUI al termine dell'installazione."
 
+#: desktop/src/restart.ts:35
+msgid "ClamUI is still working. Try restarting again in a moment."
+msgstr "ClamUI sta ancora lavorando. Riprova a riavviarlo tra un momento."
+
+#: desktop/src/restart.ts:29
+msgid "The new ClamUI window did not report that it started, so this window stays open. Try again, or close and reopen ClamUI."
+msgstr "La nuova finestra di ClamUI non ha segnalato il proprio avvio, quindi questa finestra resta aperta. Riprova, oppure chiudi e riapri ClamUI."
+
+#: desktop/src/restart.ts:32
+msgid "ClamUI could not tell which Flatpak installation it runs from, so it did not restart. Close and reopen ClamUI to apply the change."
+msgstr "ClamUI non è riuscito a stabilire da quale installazione Flatpak viene eseguito, quindi non è stato riavviato. Chiudi e riapri ClamUI per applicare la modifica."
+
 #: crates/clamui-core/src/updater.rs:289
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
