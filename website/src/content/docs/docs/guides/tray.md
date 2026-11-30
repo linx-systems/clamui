@@ -19,7 +19,7 @@ In **Preferences → Behavior**:
 - **When closing window:** choose minimize to tray, quit, or ask. Without a tray, closing quits.
 - **Start in System Tray:** hides ordinary launches after the native SNI item is accepted. Launches with a scan target stay visible.
 
-For direct JSON edits, see [`close_behavior` and `start_minimized`](/docs/reference/configuration/#application-settings).
+For direct JSON edits, see [`close_behavior` and `start_minimized`](/docs/reference/configuration/#general).
 
 Verify that your desktop actually shows the icon before relying on background startup. A tray failure does not prevent normal GUI use.
 
