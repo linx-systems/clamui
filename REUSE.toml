@@ -1,0 +1,20 @@
+# REUSE metadata (https://reuse.software/spec-3.3/). Copyright and license for
+# every file are declared here instead of in per-file headers. Files that carry
+# their own SPDX or copyright lines keep them; the entries below are added.
+version = 1
+SPDX-PackageName = "ClamUI"
+SPDX-PackageDownloadLocation = "https://github.com/linx-systems/clamui"
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 ClamUI Contributors"
+SPDX-License-Identifier = "MIT"
+
+# AppStream metadata must be under a permissive metadata license; the file
+# declares <metadata_license>CC0-1.0</metadata_license>.
+[[annotations]]
+path = "data/io.github.linx_systems.ClamUI.metainfo.xml"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 ClamUI Contributors"
+SPDX-License-Identifier = "CC0-1.0"
