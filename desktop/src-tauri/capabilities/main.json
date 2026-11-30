@@ -27,6 +27,7 @@
     "allow-app-restart",
     "allow-startup-state",
     "allow-frontend-ready",
-    "allow-frontend-report"
+    "allow-frontend-report",
+    "allow-show-window-menu"
   ]
 }

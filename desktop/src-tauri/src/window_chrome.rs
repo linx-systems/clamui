@@ -111,26 +111,81 @@ mod window_menu {
         GESTURE.with(|slot| *slot.borrow_mut() = Some(gesture));
     }
 
+    /// Labels for the fallback menu, already translated by the caller.
+    pub(crate) struct MenuLabels {
+        pub(crate) minimize: String,
+        pub(crate) maximize: String,
+        pub(crate) restore: String,
+        pub(crate) close: String,
+    }
+
     /// Opens the window menu for the secondary click that just happened.
-    pub(crate) fn show_window_menu(window: &tauri::WebviewWindow) {
+    ///
+    /// The frontend asks right after its `contextmenu` event, which the webview
+    /// delivers after GTK saw the press, so the newest tracked click is the one
+    /// that asked. Taking it keeps a later request from reusing it.
+    pub(crate) fn show_window_menu(window: &tauri::WebviewWindow, labels: MenuLabels) {
         let Some((mut event, at)) = LAST_CLICK.with(|click| click.borrow_mut().take()) else {
             return;
         };
         if at.elapsed() > CLICK_LIFETIME {
             return;
         }
-        if let Some(gdk_window) = window
-            .gtk_window()
-            .ok()
-            .and_then(|gtk_window| gtk_window.window())
-        {
-            gdk_window.show_window_menu(&mut event);
+        let Ok(gtk_window) = window.gtk_window() else {
+            return;
+        };
+        let shown = gtk_window
+            .window()
+            .is_some_and(|gdk_window| gdk_window.show_window_menu(&mut event));
+        if !shown {
+            // X11 window managers without _GTK_SHOW_WINDOW_MENU (Openbox, for
+            // example) have no menu to show; offer the basic actions instead.
+            show_fallback_menu(&gtk_window, &event, labels);
         }
+    }
+
+    fn show_fallback_menu(
+        gtk_window: &gtk::ApplicationWindow,
+        event: &gtk::gdk::Event,
+        labels: MenuLabels,
+    ) {
+        let menu = gtk::Menu::new();
+        let minimize = gtk::MenuItem::with_label(&labels.minimize);
+        let window = gtk_window.clone();
+        minimize.connect_activate(move |_| window.iconify());
+        menu.append(&minimize);
+
+        let maximized = gtk_window.is_maximized();
+        let maximize = gtk::MenuItem::with_label(if maximized {
+            &labels.restore
+        } else {
+            &labels.maximize
+        });
+        let window = gtk_window.clone();
+        maximize.connect_activate(move |_| {
+            if maximized {
+                window.unmaximize();
+            } else {
+                window.maximize();
+            }
+        });
+        menu.append(&maximize);
+
+        menu.append(&gtk::SeparatorMenuItem::new());
+        let close = gtk::MenuItem::with_label(&labels.close);
+        let window = gtk_window.clone();
+        // Goes through delete-event, so ClamUI's close handling still applies.
+        close.connect_activate(move |_| window.close());
+        menu.append(&close);
+
+        menu.set_attach_widget(Some(gtk_window));
+        menu.show_all();
+        menu.popup_at_pointer(Some(event));
     }
 }
 
 #[cfg(target_os = "linux")]
-pub(crate) use window_menu::{show_window_menu, track_secondary_clicks};
+pub(crate) use window_menu::{show_window_menu, track_secondary_clicks, MenuLabels};
 
 #[cfg(test)]
 mod tests {

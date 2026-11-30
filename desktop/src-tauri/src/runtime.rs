@@ -828,9 +828,16 @@ fn show_window_menu(app: AppHandle) -> Result<(), String> {
         let Some(window) = app.get_webview_window("main") else {
             return Ok(());
         };
+        let ctx = &app.state::<AppState>().ctx;
+        let labels = window_chrome::MenuLabels {
+            minimize: translate(ctx, "Minimize"),
+            maximize: translate(ctx, "Maximize"),
+            restore: translate(ctx, "Restore"),
+            close: translate(ctx, "Close"),
+        };
         let target = window.clone();
         window
-            .run_on_main_thread(move || window_chrome::show_window_menu(&target))
+            .run_on_main_thread(move || window_chrome::show_window_menu(&target, labels))
             .map_err(|error| error.to_string())?;
     }
     #[cfg(not(target_os = "linux"))]
@@ -971,6 +978,37 @@ fn toggle_window(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every invoke handler needs an entry in the app manifest and an allow
+    /// permission for the main window, or Tauri rejects the call at runtime.
+    #[test]
+    fn every_command_is_in_the_manifest_and_the_main_capability() {
+        let source = include_str!("runtime.rs");
+        let start = source.find("generate_handler![").unwrap() + "generate_handler![".len();
+        let end = start + source[start..].find(']').unwrap();
+        let handlers: Vec<&str> = source[start..end]
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .collect();
+        assert!(handlers.contains(&"show_window_menu"));
+
+        let manifest = include_str!("../build.rs");
+        let capability: Value =
+            serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
+        let permissions = capability["permissions"].as_array().unwrap();
+        for handler in handlers {
+            assert!(
+                manifest.contains(&format!("\"{handler}\"")),
+                "{handler} missing from build.rs"
+            );
+            let permission = format!("allow-{}", handler.replace('_', "-"));
+            assert!(
+                permissions.iter().any(|entry| entry == permission.as_str()),
+                "{permission} missing from capabilities/main.json"
+            );
+        }
+    }
 
     #[test]
     fn startup_arguments_keep_every_clamav_target() {
