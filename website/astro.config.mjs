@@ -83,6 +83,10 @@ export default defineConfig({
         processedDirs: [".."],
       },
       customCss: ["./src/styles/starlight.css"],
+      head: [
+        // Keyboard access to horizontally scrolling code blocks and tables.
+        { tag: "script", attrs: { src: "/scrollable-regions.js", defer: true } },
+      ],
       components: {
         SocialIcons: "./src/components/StarlightSocialIcons.astro",
       },
