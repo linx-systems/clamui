@@ -1,5 +1,47 @@
 [
     {
+        "type": "archive",
+        "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-headless-shell-linux64.zip",
+        "strip-components": 0,
+        "sha256": "77a6442fd3c8acd3bef9e1067fc26f5ef464277d22f0e8cb58dc3e4077a3e458",
+        "dest": "flatpak-node/cache/ms-playwright/chromium-headless-shell-1255"
+    },
+    {
+        "type": "archive",
+        "url": "https://cdn.playwright.dev/builds/cft/159.0.8154.6/linux64/chrome-linux64.zip",
+        "strip-components": 0,
+        "sha256": "370601106c1b5619aae5f06f7a3fdc60836486135934779461e2a208d777f596",
+        "dest": "flatpak-node/cache/ms-playwright/chromium-1255"
+    },
+    {
+        "type": "archive",
+        "url": "https://cdn.playwright.dev/builds/ffmpeg/1013/ffmpeg-linux.zip",
+        "strip-components": 0,
+        "sha256": "ee986434d158f74fb5d9c5ff1092026ceedb63f324fe90b5be89460926b7b679",
+        "dest": "flatpak-node/cache/ms-playwright/ffmpeg-1013"
+    },
+    {
+        "type": "archive",
+        "url": "https://cdn.playwright.dev/builds/firefox/1572/firefox-ubuntu-22.04.zip",
+        "strip-components": 0,
+        "sha256": "9cd951e188273ea7f0478a31116499ec600372e822b19464ba2d8a2d976a3318",
+        "dest": "flatpak-node/cache/ms-playwright/firefox-1572"
+    },
+    {
+        "type": "archive",
+        "url": "https://cdn.playwright.dev/builds/webkit/2388/webkit-ubuntu-24.04.zip",
+        "strip-components": 0,
+        "sha256": "4375ca56620d92f4bc8710b6f0cddc8afd2f50c4cca616a50355d63d715c7803",
+        "dest": "flatpak-node/cache/ms-playwright/webkit-2388"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@axe-core/playwright/-/playwright-4.14.1.tgz",
+        "sha512": "7123758a3ad62e794ea1fdb6b0f37846d5864a83e9b7b1b3395c8e2a89b28673eccb57cf36845d0622405338ae091b3c2a82b9d242ae7e231416dee2b40bb03a",
+        "dest-filename": "@axe-core-playwright-4.14.1.tgz",
+        "dest": "flatpak-node/yarn-mirror"
+    },
+    {
         "type": "file",
         "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.3.tgz",
         "sha512": "e474ee444b608f4c48737e39cd4e20b43dbedef20f919a49c3bc14632b6dfe6cc14d0376996a46af59f1622a1c61ad84f2c5a081192b4a0fe4ec12b9d6903122",
@@ -407,6 +449,13 @@
     },
     {
         "type": "file",
+        "url": "https://registry.npmjs.org/axe-core/-/axe-core-4.14.1.tgz",
+        "sha512": "1477dafa598d8d065f273d6af302aa203c02e83131707b7fa648cd41bd3d6b734f8c22a0dab86ee6a6f64b8afbe804b214d36db85a2826965edfb3a0b9d546b5",
+        "dest-filename": "axe-core-4.14.1.tgz",
+        "dest": "flatpak-node/yarn-mirror"
+    },
+    {
+        "type": "file",
         "url": "https://registry.npmjs.org/csstype/-/csstype-3.2.3.tgz",
         "sha512": "cf51c629c632db103c00641fc2b9f43c0cbe3c1ed7fc64a3dd45495bda8aca7e37c566be825e675e6538aaa2cc4735952c50bc2aeb145fc4ffd240a2398a4021",
         "dest-filename": "csstype-3.2.3.tgz",
@@ -547,6 +596,20 @@
     },
     {
         "type": "file",
+        "url": "https://registry.npmjs.org/playwright-core/-/playwright-core-1.65.1.tgz",
+        "sha512": "86a3e9cfb6e548c3f1595768784d728814b35ec2a254e77693e9230af994cb00f618f3b60ddf477dc5a7abd34dd061db3590c5819f497c116bf97e7f04ba34ab",
+        "dest-filename": "playwright-core-1.65.1.tgz",
+        "dest": "flatpak-node/yarn-mirror"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/playwright/-/playwright-1.65.1.tgz",
+        "sha512": "bc9d45ba83ab37038a1d421512f4adde34f52fec238c3a7087022cb4ab5fbd387c5c81b8146e1b205baf35d3318bcd4b19f02152051995e54568e2d8e1121453",
+        "dest-filename": "playwright-1.65.1.tgz",
+        "dest": "flatpak-node/yarn-mirror"
+    },
+    {
+        "type": "file",
         "url": "https://registry.npmjs.org/postcss/-/postcss-8.5.34.tgz",
         "sha512": "3f54338f45d766331d6bbe02eea8959c11bdd1428d6f235400e7904415bc5fadd1b08315e7b81ebd1aa39e410b770b59fd2dbfb90164b09866c2e37cc5284b3f",
         "dest-filename": "postcss-8.5.34.tgz",
@@ -607,6 +670,36 @@
         "sha512": "5f69d4260fbd72eb65cf7873ab23baa7e593c24f47db9ec38f00047fd11061416b41b0c8b667ad69d8bd81899bfa5ed50f2e2bdd55cb52798b4f0b8f9b37a30f",
         "dest-filename": "vite-8.4.0.tgz",
         "dest": "flatpak-node/yarn-mirror"
+    },
+    {
+        "type": "inline",
+        "contents": "flatpak-node-cache",
+        "dest-filename": "INSTALLATION_COMPLETE",
+        "dest": "flatpak-node/cache/ms-playwright/chromium-1255"
+    },
+    {
+        "type": "inline",
+        "contents": "flatpak-node-cache",
+        "dest-filename": "INSTALLATION_COMPLETE",
+        "dest": "flatpak-node/cache/ms-playwright/chromium-headless-shell-1255"
+    },
+    {
+        "type": "inline",
+        "contents": "flatpak-node-cache",
+        "dest-filename": "INSTALLATION_COMPLETE",
+        "dest": "flatpak-node/cache/ms-playwright/ffmpeg-1013"
+    },
+    {
+        "type": "inline",
+        "contents": "flatpak-node-cache",
+        "dest-filename": "INSTALLATION_COMPLETE",
+        "dest": "flatpak-node/cache/ms-playwright/firefox-1572"
+    },
+    {
+        "type": "inline",
+        "contents": "flatpak-node-cache",
+        "dest-filename": "INSTALLATION_COMPLETE",
+        "dest": "flatpak-node/cache/ms-playwright/webkit-2388"
     },
     {
         "type": "script",
