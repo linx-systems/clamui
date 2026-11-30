@@ -1,21 +1,31 @@
-import { describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
-let response: unknown;
-mock.module("../src/api", () => ({ request: async () => response }));
+import { loadCatalog, ngettext } from "../src/i18n";
 
-// The mock must be registered before loading the module under test.
-const { loadCatalog, ngettext } = await import("../src/i18n");
-const documentElement = { lang: "" };
-Object.assign(globalThis, { document: { documentElement } });
+// loadCatalog sets document.documentElement.lang. Stub it only for this file and restore it
+// afterwards, because bun runs all test files in one process.
+const hadDocument = "document" in globalThis;
+const previousDocument = (globalThis as { document?: unknown }).document;
+
+beforeAll(() => {
+  Object.assign(globalThis, { document: { documentElement: { lang: "" } } });
+});
+
+afterAll(() => {
+  if (hadDocument) {
+    Object.assign(globalThis, { document: previousDocument });
+  } else {
+    delete (globalThis as { document?: unknown }).document;
+  }
+});
 
 async function loadPluralCatalog(plural_rule: string, forms: string[]): Promise<void> {
-  response = {
+  await loadCatalog(async () => ({
     language: "test",
     languages: [],
     messages: { "file\u0000files": forms },
     plural_rule,
-  };
-  await loadCatalog();
+  }));
 }
 
 describe("ngettext", () => {
