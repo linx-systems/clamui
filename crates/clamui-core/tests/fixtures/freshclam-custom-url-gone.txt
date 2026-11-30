@@ -1,0 +1,2 @@
+Update failed for custom database URL: https://urlhaus.abuse.ch/downloads/urlhaus.ndb
+fc_download_url_databases: fc_download_url_database failed: HTTP GET failed (11)

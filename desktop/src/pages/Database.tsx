@@ -41,10 +41,12 @@ type UpdateResult = {
   updated_databases: string[];
   up_to_date_databases: string[];
   rate_limited_databases: Record<string, string | null>;
+  failed_custom_source?: { origin: string; fingerprint: string; http_status?: number };
 };
 
 type DatabaseProps = {
   startRequest?: number;
+  onOpenCustomSources: (fingerprint: string) => void;
 };
 
 
@@ -105,13 +107,14 @@ function formatFreshclamOutput(result: UpdateResult): string {
   return lines.join("\n");
 }
 
-export default function Database({ startRequest }: DatabaseProps): JSX.Element {
+export default function Database({ startRequest, onOpenCustomSources }: DatabaseProps): JSX.Element {
   const [status, setStatus] = useState<UpdaterStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [runningId, setRunningId] = useState<string | null>(null);
   const [progress, setProgress] = useState<string[]>([]);
   const [result, setResult] = useState<UpdateResult | null>(null);
+  const failedSource = result?.failed_custom_source;
   const [actionError, setActionError] = useState<string | null>(null);
   const [eventsReady, setEventsReady] = useState(false);
   const [forceConfirmation, setForceConfirmation] = useState(false);
@@ -327,6 +330,12 @@ export default function Database({ startRequest }: DatabaseProps): JSX.Element {
             {progress.length > 0 && <pre className={`monospace database-update-text${result ? "" : " database-update-terminal"}`}>{progress.join("\n")}</pre>}
             {result ? <>
               <pre className="monospace database-update-text">{formatResultSummary(result)}</pre>
+              {failedSource && typeof failedSource.fingerprint === "string" && <div className="notice warning">
+                <p>{failedSource.http_status === 404 || failedSource.http_status === 410
+                  ? _("Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes.")
+                  : _("Check the source in database settings and try the update again.")}</p>
+                <button className="button" type="button" onClick={() => onOpenCustomSources(failedSource.fingerprint)}>{_("Open database settings")}</button>
+              </div>}
               {(result.stdout || result.stderr) && <pre className="monospace database-update-text database-update-terminal">{formatFreshclamOutput(result)}</pre>}
             </> : !runningId && progress.length === 0 && <p className="muted">{_("No update has been requested in this session.")}</p>}
           </div>

@@ -20,6 +20,62 @@ fn interprets_mixed_update_rate_limit_by_database() {
 }
 
 #[test]
+fn rate_limit_uses_the_official_database_from_the_url_and_a_validated_cooldown() {
+    let stdout = "main.cvd database is up-to-date (version: 1)";
+    let stderr = "ERROR: downloadFile: Unexpected response (429) from https://mirror.example/private.cvd/daily.cvd?token=secret.cvd";
+    for (value, expected) in [
+        ("Fri Mar  6 10:15:00 2026", Some("Fri Mar  6 10:15:00 2026")),
+        ("2026-03-06 10:15:00 extra-secret", None),
+    ] {
+        let result = interpret_result(
+            stdout.to_owned(),
+            format!("{stderr}\nWARNING: You are on cool-down until after: {value}"),
+            1,
+        );
+        assert_eq!(result.rate_limited_databases.len(), 1);
+        assert_eq!(
+            result.rate_limited_databases["daily.cvd"].as_deref(),
+            expected
+        );
+        let serialized = serde_json::to_string(&result).unwrap();
+        assert!(!serialized.contains("private.cvd"));
+        assert!(!serialized.contains("secret.cvd"));
+        assert!(!serialized.contains("extra-secret"));
+    }
+}
+
+#[test]
+fn rate_limit_follows_an_explicit_official_download_attempt() {
+    let result = interpret_result(
+        "main.cvd database is up-to-date (version: 1)".to_owned(),
+        "Trying to retrieve CVD header from https://mirror.example/daily.cvd\nWARNING: FreshClam received error code 429 from the ClamAV CDN.".to_owned(),
+        1,
+    );
+    assert_eq!(result.up_to_date_databases, vec!["main.cvd"]);
+    assert_eq!(
+        result.rate_limited_databases.keys().collect::<Vec<_>>(),
+        vec!["daily.cvd"]
+    );
+}
+
+#[test]
+fn a_custom_429_does_not_mark_the_previous_official_database_rate_limited() {
+    let stderr = include_str!("fixtures/freshclam-1.5.4-custom-429.stderr");
+    for stderr in [
+        stderr.to_owned(),
+        stderr.replace("test-filename.ndb?token=test-query-token", "daily.cvd"),
+    ] {
+        let result = interpret_result(
+            "daily.cvd database is up-to-date (version: 1)\n".to_owned(),
+            stderr,
+            0,
+        );
+        assert_eq!(result.up_to_date_databases, vec!["daily.cvd"]);
+        assert!(result.rate_limited_databases.is_empty());
+    }
+}
+
+#[test]
 fn successful_exit_without_a_download_is_up_to_date() {
     let result = interpret_result(
         "main.cvd database is up-to-date".to_owned(),

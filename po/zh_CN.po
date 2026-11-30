@@ -6112,3 +6112,21 @@ msgstr "病毒定义正在更新。请在更新完成后重启 ClamUI。"
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "正在安装特权辅助程序。请在安装完成后重启 ClamUI。"
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam 无法从 {origin} 更新自定义签名数据库，已跳过其余自定义来源。"
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "请在数据库设置中检查该来源。如果它已永久不可用，可以移除该来源并保存更改。"
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "请在数据库设置中检查该来源，然后重试更新。"
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "打开数据库设置"

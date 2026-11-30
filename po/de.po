@@ -6469,3 +6469,21 @@ msgstr "Eine Aktualisierung der Virendefinitionen läuft. Starten Sie ClamUI neu
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "Der privilegierte Helfer wird installiert. Starten Sie ClamUI neu, sobald die Installation abgeschlossen ist."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam konnte eine benutzerdefinierte Signaturdatenbank von {origin} nicht aktualisieren. Die übrigen benutzerdefinierten Quellen wurden übersprungen."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Prüfen Sie die Quelle in den Datenbankeinstellungen. Ist sie dauerhaft nicht verfügbar, können Sie sie entfernen und Ihre Änderungen speichern."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Prüfen Sie die Quelle in den Datenbankeinstellungen und versuchen Sie die Aktualisierung erneut."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Datenbankeinstellungen öffnen"

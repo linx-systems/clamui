@@ -6297,3 +6297,21 @@ msgstr "A virus definition update is running. Restart ClamUI after it has finish
 #: desktop/src/restart.ts:20
 msgid "The privileged helper is being installed. Restart ClamUI after the installation has finished."
 msgstr "The privileged helper is being installed. Restart ClamUI after the installation has finished."
+
+#: crates/clamui-core/src/updater.rs:289
+msgid ""
+"FreshClam could not update a custom signature database from {origin}. It "
+"skipped the remaining custom sources."
+msgstr "FreshClam could not update a custom signature database from {origin}. It skipped the remaining custom sources."
+
+#: desktop/src/pages/Database.tsx:335
+msgid "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+msgstr "Check the source in database settings. If it is permanently unavailable, you can remove it and save your changes."
+
+#: desktop/src/pages/Database.tsx:336
+msgid "Check the source in database settings and try the update again."
+msgstr "Check the source in database settings and try the update again."
+
+#: desktop/src/pages/Database.tsx:337
+msgid "Open database settings"
+msgstr "Open database settings"

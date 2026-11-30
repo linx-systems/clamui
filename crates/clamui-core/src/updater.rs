@@ -4,18 +4,29 @@ use crate::host::{
     freshclam_database_dir, host_binary, resolve_freshclam_conf_path, run_host,
 };
 use crate::AppResult;
+use regex::Regex;
 use serde::Serialize;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::io::Read;
 use std::process::{Command, Stdio};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{mpsc, Arc, LazyLock, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
 const TERMINATE_GRACE: Duration = Duration::from_secs(5);
 const KILL_WAIT: Duration = Duration::from_secs(2);
 const OUTPUT_DRAIN_GRACE: Duration = Duration::from_secs(2);
+const CUSTOM_URL_FAILURE_PREFIXES: [&str; 2] = [
+    "Update failed for custom database URL: ",
+    "Unexpected error when attempting to update from custom database URL: ",
+];
+const PROMOTED_COUNT_PREFIX: &str = "ClamUI: promoted database files: ";
+const CUSTOM_URL_ABORT: &str = "fc_download_url_databases: fc_download_url_database failed:";
+static OUTPUT_URL: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?i)(?:https?|ftps?|file)://\S+").expect("valid URL pattern"));
+
 const SERVICE_NAMES: [&str; 2] = ["clamav-freshclam.service", "freshclam.service"];
 
 fn trn(ctx: &Context, singular: &str, plural: &str, count: u64) -> String {
@@ -73,6 +84,16 @@ pub struct UpdateResult {
     pub updated_databases: Vec<String>,
     pub up_to_date_databases: Vec<String>,
     pub rate_limited_databases: BTreeMap<String, Option<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    failed_custom_source: Option<FailedCustomSource>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct FailedCustomSource {
+    origin: String,
+    fingerprint: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    http_status: Option<u16>,
 }
 
 impl UpdateResult {
@@ -89,14 +110,15 @@ impl UpdateResult {
             updated_databases: Vec::new(),
             up_to_date_databases: Vec::new(),
             rate_limited_databases: BTreeMap::new(),
+            failed_custom_source: None,
         }
     }
 
     fn cancelled(stdout: String, stderr: String, exit_code: i32) -> Self {
         Self {
             status: UpdateStatus::Cancelled,
-            stdout,
-            stderr,
+            stdout: safe_output(&stdout),
+            stderr: safe_output(&stderr),
             exit_code,
             databases_updated: 0,
             error_message: Some("Update cancelled by user".to_owned()),
@@ -104,14 +126,15 @@ impl UpdateResult {
             updated_databases: Vec::new(),
             up_to_date_databases: Vec::new(),
             rate_limited_databases: BTreeMap::new(),
+            failed_custom_source: None,
         }
     }
 
     fn output_incomplete(stdout: String, stderr: String, exit_code: i32) -> Self {
         Self {
             status: UpdateStatus::Error,
-            stdout,
-            stderr,
+            stdout: safe_output(&stdout),
+            stderr: safe_output(&stderr),
             exit_code,
             databases_updated: 0,
             error_message: Some(
@@ -122,11 +145,202 @@ impl UpdateResult {
             updated_databases: Vec::new(),
             up_to_date_databases: Vec::new(),
             rate_limited_databases: BTreeMap::new(),
+            failed_custom_source: None,
         }
     }
 }
 
+fn url_origin(url: &str) -> Option<String> {
+    let url = url::Url::parse(url).ok()?;
+    match url.scheme() {
+        "http" | "https" | "ftp" => Some(url.origin().ascii_serialization()),
+        "ftps" => {
+            let host = url.host()?;
+            let port = url
+                .port()
+                .map(|port| format!(":{port}"))
+                .unwrap_or_default();
+            Some(format!("ftps://{host}{port}"))
+        }
+        "file" => Some("file://".to_owned()),
+        _ => None,
+    }
+}
+
+#[derive(Default)]
+struct CurlTrace {
+    request_headers: bool,
+}
+
+impl CurlTrace {
+    fn contains(&mut self, line: &str) -> bool {
+        let line = line.trim_start();
+        if line.starts_with("> ") {
+            self.request_headers = true;
+            return true;
+        }
+        if line.starts_with("* ") || line.starts_with("< ") {
+            self.request_headers = false;
+            return true;
+        }
+        if self.request_headers && !line.trim().is_empty() {
+            return true;
+        }
+        self.request_headers = false;
+        false
+    }
+}
+
+fn diagnostic_message(line: &str) -> &str {
+    let line = line.trim_start();
+    line.strip_prefix("ERROR: ")
+        .or_else(|| line.strip_prefix("WARNING: "))
+        .unwrap_or(line)
+}
+
+fn mask_output_line(line: &str) -> String {
+    // Match message prefixes, so a path cannot be mistaken for a diagnostic.
+    if let Some((prefix, value)) = cooldown_parts(line) {
+        return format!(
+            "{prefix} {}",
+            validated_cooldown(value).as_deref().unwrap_or("[cooldown]")
+        );
+    }
+    let message = diagnostic_message(line);
+    let prefix = &line[..line.len() - message.len()];
+    for marker in CUSTOM_URL_FAILURE_PREFIXES
+        .into_iter()
+        .chain(["Retrieving ", "downloadFile: Download source:      "])
+    {
+        if let Some(source) = message.strip_prefix(marker) {
+            return format!("{prefix}{marker}{}", masked_source(source));
+        }
+    }
+    for marker in ["Can't download ", "downloadPatchAndApply: Can't download "] {
+        if let Some((_, source)) = message
+            .strip_prefix(marker)
+            .and_then(|download| download.rsplit_once(" from "))
+        {
+            return format!("{prefix}{marker}[filename] from {}", masked_source(source));
+        }
+    }
+    for marker in [
+        "downloadFile: Download destination: ",
+        "DatabaseCustomURL: file ",
+        "DatabaseCustomURL: Can't copy file ",
+        "Custom database update failed: Can't rename ",
+        "Custom database update failed. Can't delete the old database ",
+        "updatecustomdb: Can't rename ",
+        "updatecustomdb: Can't parse new database ",
+        "fc_download_url_database: ",
+        "download_complete_callback: Download complete for database : ",
+        "Testing database: ",
+        "Loading signatures from ",
+        "Stderr output from database load : ",
+    ] {
+        if message.starts_with(marker) {
+            return format!("{prefix}{marker}[path]");
+        }
+    }
+    if let Some((count, _)) = message
+        .strip_prefix("Properly loaded ")
+        .and_then(|loaded| loaded.split_once(" signatures from "))
+    {
+        if let Ok(count) = count.parse::<u64>() {
+            return format!("{prefix}Properly loaded {count} signatures from [path]");
+        }
+    }
+    if message.starts_with("Downloading ") && message.ends_with(" [100%]") {
+        return format!("{prefix}Downloading [filename] [100%]");
+    }
+    if let Some((description, status)) = message.rsplit_once(" (version: custom database") {
+        let action = if description.ends_with(" updated") {
+            "updated"
+        } else {
+            "is up-to-date"
+        };
+        return format!(
+            "[filename] {action} (version: custom database{}",
+            mask_urls(status)
+        );
+    }
+    mask_urls(line)
+}
+
+fn masked_source(source: &str) -> String {
+    url_origin(source).map_or_else(|| "[URL]".to_owned(), |origin| format!("{origin} [URL]"))
+}
+
+fn mask_urls(line: &str) -> String {
+    OUTPUT_URL
+        .replace_all(line, |captures: &regex::Captures<'_>| {
+            let matched = &captures[0];
+            let url = matched.trim_end_matches(['.', ',', ';', '!', ')']);
+            let origin = url_origin(url).map_or_else(String::new, |origin| format!("{origin} "));
+            format!("{origin}[URL]{}", &matched[url.len()..])
+        })
+        .into_owned()
+}
+
+fn safe_output(output: &str) -> String {
+    let output = sanitize_text(output);
+    let mut trace = CurlTrace::default();
+    let mut redacted = String::new();
+    for line in output.split_inclusive('\n') {
+        let text = line.strip_suffix('\n').unwrap_or(line);
+        if !trace.contains(text) {
+            redacted.push_str(&mask_output_line(text));
+            if line.ends_with('\n') {
+                redacted.push('\n');
+            }
+        }
+    }
+    redacted
+}
+
+fn failed_custom_source(stdout: &str, stderr: &str) -> Option<FailedCustomSource> {
+    let lines = || diagnostic_lines(stdout).chain(diagnostic_lines(stderr));
+    // FreshClam can write the URL and the enclosing loop error to different streams.
+    if !lines().any(|line| line.contains(CUSTOM_URL_ABORT)) {
+        return None;
+    }
+    lines().find_map(|line| {
+        let url = CUSTOM_URL_FAILURE_PREFIXES
+            .iter()
+            .find_map(|prefix| line.split_once(prefix).map(|(_, url)| url))?;
+        Some(FailedCustomSource {
+            origin: url_origin(url)?,
+            fingerprint: hex::encode(Sha256::digest(url.as_bytes())),
+            http_status: lines().find_map(|line| {
+                let (status, source) = download_http_error(&line)?;
+                let suffix = source.strip_prefix(url)?;
+                (suffix.is_empty() || suffix.starts_with(" (Proxy: ")).then_some(status)
+            }),
+        })
+    })
+}
+
+fn download_http_error(line: &str) -> Option<(u16, &str)> {
+    if let Some((_, source)) = line.split_once("downloadFile: file not found: ") {
+        return Some((404, source));
+    }
+    let (_, response) = line.split_once("downloadFile: Unexpected response (")?;
+    let (status, source) = response.split_once(") from ")?;
+    let code = status.parse().ok()?;
+    (100..=599).contains(&code).then_some((code, source))
+}
+
 fn localize_result(ctx: &Context, result: &mut UpdateResult) {
+    if let Some(source) = &result.failed_custom_source {
+        result.error_message = Some(
+            crate::i18n::translate(
+                ctx,
+                "FreshClam could not update a custom signature database from {origin}. It skipped the remaining custom sources.",
+            )
+            .replace("{origin}", &source.origin),
+        );
+        return;
+    }
     if result.status == UpdateStatus::Cancelled {
         result.error_message = Some(crate::i18n::translate(ctx, "Update cancelled by user"));
     }
@@ -163,6 +377,7 @@ fn localize_result(ctx: &Context, result: &mut UpdateResult) {
 #[derive(Default)]
 struct ParsedFreshclamOutput {
     updated: Vec<String>,
+    custom_updates: usize,
     up_to_date: Vec<String>,
     rate_limited: BTreeMap<String, Option<String>>,
 }
@@ -176,116 +391,144 @@ fn append_unique(items: &mut Vec<String>, item: Option<String>) {
 }
 
 fn database_in(line: &str) -> Option<String> {
-    line.split(|character: char| {
-        !(character.is_ascii_alphanumeric() || matches!(character, '.' | '_' | '-'))
+    line.split_ascii_whitespace().find_map(|word| {
+        let name = word.trim_matches(['(', ')', '[', ']', ':', ',', '.']);
+        let lower = name.to_ascii_lowercase();
+        (name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'-'))
+            && (lower.ends_with(".cvd") || lower.ends_with(".cld") || lower.ends_with(".cud")))
+        .then(|| name.to_owned())
     })
-    .find(|word| {
-        let lower = word.to_ascii_lowercase();
-        lower.ends_with(".cvd") || lower.ends_with(".cld") || lower.ends_with(".cud")
+}
+
+fn official_database_name(name: &str) -> bool {
+    // Custom feeds can put credentials in any path segment, including the filename.
+    matches!(
+        name,
+        "daily.cvd" | "daily.cld" | "main.cvd" | "main.cld" | "bytecode.cvd" | "bytecode.cld"
+    )
+}
+
+fn official_database_in_url(line: &str) -> Option<String> {
+    OUTPUT_URL.find_iter(line).find_map(|url| {
+        let url = url::Url::parse(url.as_str().trim_end_matches(['.', ',', ';', '!', ')'])).ok()?;
+        let name = url.path_segments()?.next_back()?;
+        official_database_name(name).then(|| name.to_owned())
     })
-    .map(str::to_owned)
+}
+
+fn cooldown_parts(line: &str) -> Option<(&str, &str)> {
+    let message = diagnostic_message(line);
+    let lower = message.to_ascii_lowercase();
+    let phrase = lower
+        .strip_prefix("you are still on ")
+        .or_else(|| lower.strip_prefix("you are on "))
+        .unwrap_or(&lower);
+    let value = ["cool-down until after:", "cooldown until after:"]
+        .into_iter()
+        .find_map(|term| phrase.strip_prefix(term))?;
+    let (prefix, value) = line.split_at(line.len() - value.len());
+    Some((prefix, value.trim()))
+}
+
+fn validated_cooldown(value: &str) -> Option<String> {
+    ["%F %T", "%a %b %e %T %Y"].iter().find_map(|format| {
+        let time = chrono::NaiveDateTime::parse_from_str(value, format).ok()?;
+        // Keep the established FreshClam display formats and only serialize parsed data.
+        Some(time.format(format).to_string())
+    })
+}
+
+fn diagnostic_lines(output: &str) -> impl Iterator<Item = String> + '_ {
+    let mut trace = CurlTrace::default();
+    output
+        .lines()
+        .map(sanitize_line)
+        .filter(move |line| !trace.contains(line) && !line.trim().is_empty())
 }
 
 pub fn parse_output(
     stdout: &str,
     stderr: &str,
 ) -> (Vec<String>, Vec<String>, BTreeMap<String, Option<String>>) {
+    let parsed = parse_freshclam_output(stdout, stderr);
+    (parsed.updated, parsed.up_to_date, parsed.rate_limited)
+}
+
+fn parse_freshclam_output(stdout: &str, stderr: &str) -> ParsedFreshclamOutput {
     let mut parsed = ParsedFreshclamOutput::default();
-    let mut current_database = None;
-    let mut pending_rate_limit = false;
-    let mut pending_cooldown = None;
-    let mut pending_database = None;
-    for raw_line in stdout.lines().chain(stderr.lines()) {
-        let line = raw_line.trim();
-        if line.is_empty() {
-            continue;
-        }
+    let mut official_download = None;
+    let mut rate_limited_database = None;
+    for raw_line in diagnostic_lines(stdout).chain(diagnostic_lines(stderr)) {
+        let raw_line = raw_line.trim();
+        let masked = mask_output_line(raw_line);
+        let line = OUTPUT_URL.replace_all(&masked, "");
         let lower = line.to_ascii_lowercase();
-        let database = database_in(line);
-        if database.is_some() {
-            current_database = database.clone();
+        if raw_line.contains(" updated (version: custom database, sigs: ") {
+            parsed.custom_updates += 1;
         }
-        if lower.contains("updated (version:") && database.is_some() {
-            append_unique(&mut parsed.updated, database.clone());
-            if let Some(database) = database {
-                parsed.rate_limited.remove(&database);
-            }
-            pending_rate_limit = false;
-            pending_cooldown = None;
-            pending_database = None;
+        if lower.contains("custom database") || raw_line.starts_with("Current working dir is ") {
+            official_download = None;
+            rate_limited_database = None;
             continue;
         }
-        if (lower.contains("is up-to-date") || lower.contains("is up to date"))
-            && database.is_some()
-        {
-            append_unique(&mut parsed.up_to_date, database.clone());
-            if let Some(database) = database {
-                parsed.rate_limited.remove(&database);
-            }
-            pending_rate_limit = false;
-            pending_cooldown = None;
-            pending_database = None;
-            continue;
-        }
-        if let Some(cooldown) = lower
-            .find("cool-down until after:")
-            .or_else(|| lower.find("cooldown until after:"))
-        {
-            let value = line[cooldown..]
-                .split_once(':')
-                .map(|(_, value)| value.trim().to_owned())
-                .filter(|value| !value.is_empty());
-            pending_rate_limit = true;
-            pending_cooldown = value;
-            if let Some(database) = pending_database
-                .clone()
-                .or_else(|| current_database.clone())
+        let database = database_in(&line);
+        if let Some(database) = database.as_ref() {
+            if lower.contains("updated (version:") {
+                append_unique(&mut parsed.updated, Some(database.clone()));
+            } else if lower.contains("is up-to-date") || lower.contains("is up to date") {
+                append_unique(&mut parsed.up_to_date, Some(database.clone()));
+            } else if lower.contains("database available for download")
+                && official_database_name(database)
             {
-                parsed
-                    .rate_limited
-                    .insert(database.clone(), pending_cooldown.clone());
-                pending_database = Some(database);
+                official_download = Some(database.clone());
+                rate_limited_database = None;
+                continue;
+            } else {
+                // A filename in another kind of diagnostic does not establish download context.
+                continue;
             }
+            parsed.rate_limited.remove(database);
+            official_download = None;
+            rate_limited_database = None;
             continue;
         }
-        let rate_limited = [
-            "rate limit",
-            "rate-limit",
-            "rate limited",
-            "429",
-            "too many requests",
-            "temporarily blocked",
-            "blocked temporarily",
-            "cloudfront",
-            "cloudflare",
-        ]
-        .iter()
-        .any(|needle| lower.contains(needle));
-        if rate_limited {
-            pending_rate_limit = true;
-            if let Some(database) = database.or_else(|| current_database.clone()) {
-                parsed
-                    .rate_limited
-                    .entry(database.clone())
-                    .or_insert_with(|| pending_cooldown.clone());
-                pending_database = Some(database);
-            }
+        if raw_line.contains("Trying to retrieve CVD header from ") {
+            official_download = official_database_in_url(raw_line);
+            rate_limited_database = None;
             continue;
         }
-        if pending_rate_limit
-            && (lower.contains("can't download")
-                || lower.contains("cannot download")
-                || lower.contains("failed to update"))
+        // The official and custom loops print the same CDN warning. Only an
+        // active official attempt or an HTTP error naming its database can scope it.
+        if let Some((_, download)) = raw_line.split_once("Can't download ") {
+            let filename = download
+                .split_once(" from ")
+                .map_or(download, |(name, _)| name);
+            if official_download.as_deref() != Some(filename) {
+                official_download = None;
+            }
+        }
+        if download_http_error(raw_line).is_some_and(|(code, _)| code == 429) {
+            rate_limited_database = official_database_in_url(raw_line);
+        } else if lower.contains("freshclam received error code 429")
+            || lower.contains("freshclam received error code 403")
         {
-            if let Some(database) = database {
+            rate_limited_database = official_download.clone();
+        } else if let Some((_, value)) = cooldown_parts(raw_line) {
+            if let Some(database) = rate_limited_database.as_ref() {
                 parsed
                     .rate_limited
-                    .insert(database.clone(), pending_cooldown.clone());
-                pending_database = Some(database);
+                    .insert(database.clone(), validated_cooldown(value));
             }
+        } else {
+            continue;
+        }
+        if let Some(database) = rate_limited_database.as_ref() {
+            parsed.rate_limited.entry(database.clone()).or_insert(None);
         }
     }
-    (parsed.updated, parsed.up_to_date, parsed.rate_limited)
+    parsed
 }
 
 fn error_message(
@@ -385,10 +628,49 @@ fn error_message(
 }
 
 pub fn interpret_result(stdout: String, stderr: String, exit_code: i32) -> UpdateResult {
-    let (updated_databases, up_to_date_databases, rate_limited_databases) =
-        parse_output(&stdout, &stderr);
+    interpret_update_result(stdout, stderr, exit_code, false)
+}
+
+fn interpret_update_result(
+    stdout: String,
+    stderr: String,
+    exit_code: i32,
+    staged: bool,
+) -> UpdateResult {
+    let failed_custom_source = if exit_code == 0 {
+        None
+    } else {
+        failed_custom_source(&stdout, &stderr)
+    };
+    let ParsedFreshclamOutput {
+        updated: mut updated_databases,
+        up_to_date: mut up_to_date_databases,
+        rate_limited: rate_limited_databases,
+        custom_updates,
+    } = parse_freshclam_output(&stdout, &stderr);
+    let databases_updated = if staged {
+        if exit_code == 0 {
+            stdout
+                .lines()
+                .next_back()
+                .and_then(|line| line.strip_prefix(PROMOTED_COUNT_PREFIX))
+                .and_then(|count| count.parse::<usize>().ok())
+                .unwrap_or(0)
+        } else {
+            0
+        }
+    } else {
+        updated_databases.len() + custom_updates
+    };
+    let stdout = safe_output(&stdout);
+    let stderr = safe_output(&stderr);
+    if staged && exit_code != 0 {
+        // The force-update wrapper exits nonzero if FreshClam or promotion fails.
+        updated_databases.clear();
+        up_to_date_databases.clear();
+    }
     let status = if exit_code == 0 {
-        if updated_databases.is_empty() {
+        if databases_updated == 0 {
             UpdateStatus::UpToDate
         } else {
             UpdateStatus::Success
@@ -411,12 +693,13 @@ pub fn interpret_result(stdout: String, stderr: String, exit_code: i32) -> Updat
         stdout,
         stderr,
         exit_code,
-        databases_updated: updated_databases.len(),
+        databases_updated,
         error_message,
         update_method: UpdateMethod::Manual,
         updated_databases,
         up_to_date_databases,
         rate_limited_databases,
+        failed_custom_source,
     }
 }
 
@@ -574,10 +857,16 @@ mkdir "$backup"
 for f in "$d"/*.cvd "$d"/*.cld "$d"/*.cud; do [ -f "$f" ] || continue; name=${f##*/}; cp -p -- "$f" "$backup/$name"; printf '%s\n' "$name" >> "$original_manifest"; done
 for f in "$staging"/*.cvd "$staging"/*.cld "$staging"/*.cud; do [ -f "$f" ] || continue; printf '%s\n' "${f##*/}" >> "$staged_manifest"; done
 promoting=1
-for f in "$staging"/*.cvd "$staging"/*.cld "$staging"/*.cud; do [ -f "$f" ] || continue; mv -f -- "$f" "$d/${f##*/}"; done
+promoted=0
+for f in "$staging"/*.cvd "$staging"/*.cld "$staging"/*.cud; do
+  [ -f "$f" ] || continue
+  mv -f -- "$f" "$d/${f##*/}"
+  promoted=$((promoted + 1))
+done
 for f in "$d"/*.cvd "$d"/*.cld "$d"/*.cud; do [ -f "$f" ] || continue; grep -Fxq "${f##*/}" "$staged_manifest" || rm -f -- "$f"; done
 promoting=0
 command -v clamdscan >/dev/null 2>&1 && clamdscan --reload >/dev/null 2>&1 || :
+printf 'ClamUI: promoted database files: %s\n' "$promoted"
 "#
 }
 
@@ -684,6 +973,8 @@ struct UpdateOutputBuffer {
     stdout: String,
     stderr: String,
     stdout_pending: Vec<u8>,
+    stdout_trace: CurlTrace,
+    stderr_trace: CurlTrace,
     stderr_pending: Vec<u8>,
 }
 
@@ -693,10 +984,18 @@ impl UpdateOutputBuffer {
             UpdateOutput::Bytes(is_stderr, bytes) => (is_stderr, bytes, false),
             UpdateOutput::End(is_stderr) => (is_stderr, Vec::new(), true),
         };
-        let pending = if is_stderr {
-            &mut self.stderr_pending
+        let (pending, trace, target) = if is_stderr {
+            (
+                &mut self.stderr_pending,
+                &mut self.stderr_trace,
+                &mut self.stderr,
+            )
         } else {
-            &mut self.stdout_pending
+            (
+                &mut self.stdout_pending,
+                &mut self.stdout_trace,
+                &mut self.stdout,
+            )
         };
         let search_from = pending.len();
         pending.extend_from_slice(&bytes);
@@ -710,9 +1009,9 @@ impl UpdateOutputBuffer {
                 append_update_line(
                     ctx,
                     id,
-                    &mut self.stdout,
-                    &mut self.stderr,
-                    (is_stderr, String::from_utf8_lossy(line).as_ref()),
+                    target,
+                    trace,
+                    String::from_utf8_lossy(line).as_ref(),
                 );
                 start = index + 1;
             }
@@ -722,13 +1021,7 @@ impl UpdateOutputBuffer {
         }
         if finished && !pending.is_empty() {
             let line = String::from_utf8_lossy(pending);
-            append_update_line(
-                ctx,
-                id,
-                &mut self.stdout,
-                &mut self.stderr,
-                (is_stderr, line.as_ref()),
-            );
+            append_update_line(ctx, id, target, trace, line.as_ref());
             pending.clear();
         }
     }
@@ -742,15 +1035,17 @@ impl UpdateOutputBuffer {
 fn append_update_line(
     ctx: &Context,
     id: &str,
-    stdout: &mut String,
-    stderr: &mut String,
-    (is_stderr, line): (bool, &str),
+    target: &mut String,
+    trace: &mut CurlTrace,
+    line: &str,
 ) {
-    ctx.emit(
-        "update-progress",
-        json!({"id": id, "line": sanitize_line(line)}),
-    );
-    let target = if is_stderr { stderr } else { stdout };
+    let sanitized = sanitize_line(line);
+    if !trace.contains(&sanitized) {
+        ctx.emit(
+            "update-progress",
+            json!({"id": id, "line": mask_output_line(&sanitized)}),
+        );
+    }
     target.push_str(line);
     target.push('\n');
 }
@@ -809,6 +1104,7 @@ fn run_manual(
         id,
         command,
         cancelled,
+        force,
         Duration::from_secs(minutes * 60),
         minutes,
     )
@@ -828,8 +1124,8 @@ fn timeout_result(
         &[("{minutes}", &minutes.to_string())],
     );
     let mut result = UpdateResult::error(message);
-    result.stdout = sanitize_text(&output.stdout);
-    result.stderr = sanitize_text(&output.stderr);
+    result.stdout = safe_output(&output.stdout);
+    result.stderr = safe_output(&output.stderr);
     result.exit_code = exit_code;
     result
 }
@@ -839,6 +1135,7 @@ fn run_update_command(
     id: &str,
     mut command: Command,
     cancelled: &std::sync::atomic::AtomicBool,
+    staged: bool,
     inactivity_timeout: Duration,
     timeout_minutes: u64,
 ) -> UpdateResult {
@@ -925,7 +1222,7 @@ fn run_update_command(
                 if !output_complete {
                     return UpdateResult::output_incomplete(output.stdout, output.stderr, code);
                 }
-                return interpret_result(output.stdout, output.stderr, code);
+                return interpret_update_result(output.stdout, output.stderr, code, staged);
             }
             Ok(None) if terminated.is_some_and(|at| at.elapsed() >= TERMINATE_GRACE) && !killed => {
                 terminate_group(child.id(), "KILL");
@@ -1076,7 +1373,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                         })
                         .and_then(|service_pid| signal_service(ctx, service_pid))
                     {
-                        Ok(message) => UpdateResult { status: UpdateStatus::Success, stdout: message, stderr: String::new(), exit_code: 0, databases_updated: 0, error_message: None, update_method: UpdateMethod::ServiceSignal, updated_databases: Vec::new(), up_to_date_databases: Vec::new(), rate_limited_databases: BTreeMap::new() },
+                        Ok(message) => UpdateResult { status: UpdateStatus::Success, stdout: message, stderr: String::new(), exit_code: 0, databases_updated: 0, error_message: None, update_method: UpdateMethod::ServiceSignal, updated_databases: Vec::new(), up_to_date_databases: Vec::new(), rate_limited_databases: BTreeMap::new(), failed_custom_source: None },
                         Err(error) => UpdateResult::error(
                             crate::i18n::translate(
                                 ctx,
@@ -1108,8 +1405,13 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 
 #[cfg(test)]
 mod tests {
-    use super::{pipe_output, run_update_command, UpdateOutputBuffer, UpdateStatus};
+    use super::{
+        interpret_result, localize_result, pipe_output, run_update_command, UpdateOutputBuffer,
+        UpdateStatus,
+    };
     use crate::{Context, Paths};
+    use serde_json::json;
+    use sha2::{Digest, Sha256};
     use std::io::Cursor;
     use std::process::Command;
     use std::sync::atomic::AtomicBool;
@@ -1123,6 +1425,329 @@ mod tests {
             data_dir: root.join("data"),
         })
         .unwrap()
+    }
+
+    const CUSTOM_URL_GONE: &str = include_str!("../tests/fixtures/freshclam-custom-url-gone.txt");
+
+    #[test]
+    fn custom_url_abort_identifies_source_across_streams_and_localizes_it() {
+        let (url_line, abort_line) = CUSTOM_URL_GONE.split_once('\n').unwrap();
+        let mut result = interpret_result(url_line.to_owned(), abort_line.to_owned(), 11);
+        assert_eq!(result.status, UpdateStatus::Error);
+        let source = result.failed_custom_source.as_ref().unwrap();
+        assert_eq!(
+            source.fingerprint,
+            hex::encode(Sha256::digest(
+                b"https://urlhaus.abuse.ch/downloads/urlhaus.ndb"
+            ))
+        );
+
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        for (language, expected) in [
+            ("en", "FreshClam could not update a custom signature database from https://urlhaus.abuse.ch. It skipped the remaining custom sources."),
+            ("de", "FreshClam konnte eine benutzerdefinierte Signaturdatenbank von https://urlhaus.abuse.ch nicht aktualisieren. Die übrigen benutzerdefinierten Quellen wurden übersprungen."),
+        ] {
+            ctx.update_settings(json!({"language": language})).unwrap();
+            localize_result(&ctx, &mut result);
+            assert_eq!(result.error_message.as_deref(), Some(expected));
+        }
+    }
+
+    #[test]
+    fn custom_url_diagnostic_requires_the_loop_abort_and_failed_exit() {
+        let (url_line, abort_line) = CUSTOM_URL_GONE.split_once('\n').unwrap();
+        for (stdout, stderr, code) in [
+            (url_line, "", 11),
+            ("", abort_line, 11),
+            (url_line, abort_line, 0),
+        ] {
+            let result = interpret_result(stdout.to_owned(), stderr.to_owned(), code);
+            assert!(result.failed_custom_source.is_none());
+        }
+    }
+
+    #[test]
+    fn custom_url_credentials_stay_out_of_progress_and_results() {
+        let root = tempfile::tempdir().unwrap();
+        let progress = Arc::new(Mutex::new(Vec::new()));
+        let events = Arc::clone(&progress);
+        let ctx =
+            context(root.path()).with_emitter(move |event| events.lock().unwrap().push(event));
+        let url = "https://user:secret@example.test/private-key/custom.ndb?token=query-secret";
+        let output = CUSTOM_URL_GONE.replace("https://urlhaus.abuse.ch/downloads/urlhaus.ndb", url);
+        let mut command = Command::new("sh");
+        command.args(["-c", "printf '%s' \"$1\" >&2; exit 11", "sh", &output]);
+        let mut result = run_update_command(
+            &ctx,
+            "custom",
+            command,
+            &AtomicBool::new(false),
+            false,
+            Duration::from_secs(10),
+            1,
+        );
+        localize_result(&ctx, &mut result);
+        let serialized = serde_json::to_string(&result).unwrap();
+        let events = progress.lock().unwrap();
+        let progress = serde_json::to_string(&*events).unwrap();
+        for text in [&serialized, &progress] {
+            assert!(text.contains("https://example.test"));
+            for secret in ["user:secret", "private-key", "query-secret"] {
+                assert!(!text.contains(secret), "unexpected credential in {text}");
+            }
+        }
+    }
+
+    // Extracted from FreshClam 1.5.4 --verbose against a loopback HTTP 410 server.
+    const CUSTOM_410_STDOUT: &str =
+        include_str!("../tests/fixtures/freshclam-1.5.4-custom-410.stdout");
+    const CUSTOM_410_STDERR: &str =
+        include_str!("../tests/fixtures/freshclam-1.5.4-custom-410.stderr");
+
+    #[test]
+    fn verbose_custom_failure_redacts_both_streams_for_all_completion_paths() {
+        let root = tempfile::tempdir().unwrap();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let captured_events = Arc::clone(&events);
+        let ctx = context(root.path())
+            .with_emitter(move |event| captured_events.lock().unwrap().push(event));
+        let mut command = Command::new("sh");
+        command.args([
+            "-c",
+            "printf '%s' \"$1\"; printf '%s' \"$2\" >&2; exit 11",
+            "sh",
+            CUSTOM_410_STDOUT,
+            CUSTOM_410_STDERR,
+        ]);
+        let result = run_update_command(
+            &ctx,
+            "custom-410",
+            command,
+            &AtomicBool::new(false),
+            false,
+            Duration::from_secs(10),
+            1,
+        );
+        assert_eq!(
+            result.failed_custom_source.as_ref().unwrap().http_status,
+            Some(410)
+        );
+        assert!(result.stderr.contains("Unexpected response (410)"));
+        let unrelated_404 = CUSTOM_410_STDERR.replace(
+            "Unexpected response (410) from http://127.0.0.1:44177/test-path-key/test-filename.ndb?token=test-query-token",
+            "Unexpected response (404) from http://127.0.0.1:44177/other.ndb",
+        );
+        assert_eq!(
+            interpret_result(CUSTOM_410_STDOUT.to_owned(), unrelated_404, 11)
+                .failed_custom_source
+                .unwrap()
+                .http_status,
+            None
+        );
+
+        super::save_log(&ctx, &result, Duration::ZERO);
+        let history = crate::logs::dispatch(&ctx, "list", json!({})).unwrap();
+        let entry = &history[0];
+        let detail = crate::logs::dispatch(&ctx, "get", json!({"id": entry["id"]})).unwrap();
+        assert!(detail["details"]
+            .as_str()
+            .unwrap()
+            .contains("Unexpected response (410)"));
+
+        let cancelled = super::UpdateResult::cancelled(
+            CUSTOM_410_STDOUT.to_owned(),
+            CUSTOM_410_STDERR.to_owned(),
+            130,
+        );
+        let incomplete = super::UpdateResult::output_incomplete(
+            CUSTOM_410_STDOUT.to_owned(),
+            CUSTOM_410_STDERR.to_owned(),
+            11,
+        );
+        let timed_out = super::timeout_result(
+            &ctx,
+            UpdateOutputBuffer {
+                stdout: CUSTOM_410_STDOUT.to_owned(),
+                stderr: CUSTOM_410_STDERR.to_owned(),
+                ..Default::default()
+            },
+            -1,
+            1,
+        );
+        for text in [
+            serde_json::to_string(&*events.lock().unwrap()).unwrap(),
+            serde_json::to_string(&[result, cancelled, timed_out, incomplete]).unwrap(),
+            serde_json::to_string(&detail).unwrap(),
+        ] {
+            for private in [
+                "test-path-key",
+                "test-filename",
+                "test-query-token",
+                "GET /",
+                "User-Agent:",
+            ] {
+                assert!(
+                    !text.contains(private),
+                    "unexpected trace or URL data in {text}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn missing_local_source_and_rename_paths_stay_out_of_progress_and_history() {
+        let root = tempfile::tempdir().unwrap();
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let captured_events = Arc::clone(&events);
+        let ctx = context(root.path())
+            .with_emitter(move |event| captured_events.lock().unwrap().push(event));
+        let output = concat!(
+            "DatabaseCustomURL: file /tmp/private folder/local-token.ndb missing\n",
+            "Unexpected error when attempting to update from custom database URL: file:///tmp/private folder/local-token.ndb\n",
+            "DatabaseCustomURL: Can't copy file /tmp/private folder/local-token.ndb into database directory\n",
+            "ERROR: updatecustomdb: Can't rename /tmp/temporary-file to rename-secret.ndb Retrieving marker: Permission denied\n",
+            "ERROR: Custom database update failed: Can't rename /tmp/temporary-file to /tmp/temporary-file-rename-secret.ndb cool-down until after: File name too long\n",
+            "Properly loaded 12 signatures from /tmp/temporary-file-rename-secret.ndb\n",
+            "WARNING: Stderr output from database load : /tmp/temporary-file-rename-secret.ndb: malformed database\n",
+            "WARNING: fc_download_url_databases: fc_download_url_database failed: Failed to update database (14)\n",
+        );
+        let mut command = Command::new("sh");
+        command.args(["-c", "printf '%s' \"$1\" >&2; exit 14", "sh", output]);
+        let result = run_update_command(
+            &ctx,
+            "custom-file",
+            command,
+            &AtomicBool::new(false),
+            false,
+            Duration::from_secs(10),
+            1,
+        );
+        assert_eq!(
+            result.failed_custom_source.as_ref().unwrap().origin,
+            "file://"
+        );
+        super::save_log(&ctx, &result, Duration::ZERO);
+        let history = crate::logs::dispatch(&ctx, "list", json!({})).unwrap();
+        let detail = crate::logs::dispatch(&ctx, "get", json!({"id": history[0]["id"]})).unwrap();
+        for text in [
+            serde_json::to_string(&*events.lock().unwrap()).unwrap(),
+            serde_json::to_string(&result).unwrap(),
+            serde_json::to_string(&detail).unwrap(),
+        ] {
+            assert!(text.contains("DatabaseCustomURL"));
+            for private in [
+                "private folder",
+                "local-token.ndb",
+                "temporary-file",
+                "rename-secret.ndb",
+            ] {
+                assert!(
+                    !text.contains(private),
+                    "unexpected custom database path in {text}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn custom_404_uses_the_status_for_the_reported_source_only() {
+        // FreshClam 1.5.4 --verbose with a loopback HTTP 404 response.
+        let stdout = include_str!("../tests/fixtures/freshclam-1.5.4-custom-404.stdout");
+        let stderr = include_str!("../tests/fixtures/freshclam-1.5.4-custom-404.stderr");
+        for (stderr, expected) in [
+            (stderr.to_owned(), Some(404)),
+            (
+                stderr.replace(
+                    "downloadFile: file not found:",
+                    "remote_cvdhead: file not found:",
+                ),
+                None,
+            ),
+            (stderr.replace("test-path-key", "another-directory"), None),
+            (
+                stderr.replacen(
+                    "?token=test-query-token\n",
+                    "?token=test-query-token (Proxy: 127.0.0.1:3128)\n",
+                    1,
+                ),
+                Some(404),
+            ),
+        ] {
+            let result = interpret_result(stdout.to_owned(), stderr, 11);
+            assert_eq!(result.failed_custom_source.unwrap().http_status, expected);
+        }
+    }
+
+    #[test]
+    fn url_masking_keeps_diagnostic_punctuation() {
+        assert_eq!(
+            super::safe_output("See cvdupdate (https://example.test/private)."),
+            "See cvdupdate (https://example.test [URL])."
+        );
+    }
+
+    #[test]
+    fn staged_updates_count_only_after_successful_promotion() {
+        let stdout = "daily.cvd updated (version: 1)\nsecret.cvd updated (version: custom database, sigs: 4)\nsecret.cvd updated (version: custom database, sigs: 5)\nsecret.ndb updated (version: custom database, sigs: 1)\nClamUI: promoted database files: 2\n";
+        let stderr = "WARNING: Can't download main.cvd: rate limited";
+        for (staged, code, count, names) in [
+            (false, 11, 4, vec!["daily.cvd"]),
+            (true, 11, 0, vec![]),
+            (true, 0, 2, vec!["daily.cvd"]),
+        ] {
+            let result =
+                super::interpret_update_result(stdout.to_owned(), stderr.to_owned(), code, staged);
+            assert_eq!(result.databases_updated, count);
+            assert_eq!(result.updated_databases, names);
+            assert!(!result.stdout.contains("secret.cvd"));
+            if staged && code != 0 {
+                assert!(!result.error_message.unwrap().contains("Updated:"));
+            }
+        }
+    }
+
+    #[test]
+    fn force_update_counts_promoted_files_when_custom_sources_share_a_destination() {
+        let root = tempfile::tempdir().unwrap();
+        let freshclam = root.path().join("freshclam");
+        std::fs::write(
+            &freshclam,
+            concat!(
+                "#!/bin/sh\n",
+                "dir=${1#--datadir=}\n",
+                "printf first > \"$dir/shared.cud\"\n",
+                "printf '%s\\n' 'shared.cud updated (version: custom database, sigs: 1)'\n",
+                "printf second > \"$dir/shared.cud\"\n",
+                "printf '%s\\n' 'shared.cud updated (version: custom database, sigs: 2)'\n",
+                "printf unpromoted > \"$dir/other.ndb\"\n",
+                "printf '%s\\n' 'other.ndb updated (version: custom database, sigs: 1)'\n",
+            ),
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&freshclam, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut command = Command::new("sh");
+        command
+            .args(["-c", super::force_update_script(), "clamui-force-update"])
+            .arg(root.path())
+            .arg(&freshclam);
+        let result = run_update_command(
+            &context(root.path()),
+            "force-update",
+            command,
+            &AtomicBool::new(false),
+            true,
+            Duration::from_secs(10),
+            1,
+        );
+        assert_eq!(result.status, UpdateStatus::Success, "{}", result.stderr);
+        assert_eq!(result.databases_updated, 1);
+        assert_eq!(
+            std::fs::read(root.path().join("shared.cud")).unwrap(),
+            b"second"
+        );
+        assert!(!root.path().join("other.ndb").exists());
     }
 
     #[test]
@@ -1166,6 +1791,7 @@ mod tests {
                 "active",
                 command,
                 &AtomicBool::new(false),
+                false,
                 Duration::from_secs(1),
                 1,
             );
@@ -1195,6 +1821,7 @@ mod tests {
             "idle",
             command,
             &AtomicBool::new(false),
+            false,
             Duration::from_millis(300),
             2,
         );
@@ -1229,6 +1856,7 @@ mod tests {
             "cancelled",
             command,
             &job.cancelled,
+            false,
             Duration::from_secs(20),
             1,
         );

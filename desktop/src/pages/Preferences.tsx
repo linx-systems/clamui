@@ -28,11 +28,12 @@ export type PreferencesProps = {
   /** True while the Preferences page is the one the user is looking at. A
    * true -> false transition means the user left/closed Preferences. */
   active: boolean;
+  customSourceRequest?: { fingerprint: string };
   onSaveStatusChange?: (status: { dirty: boolean; busy: boolean }) => void;
 };
 
 /** The nine-page preferences host. Config pages stay mounted to retain unsaved drafts. */
-const Preferences = forwardRef<PreferencesHandle, PreferencesProps>(function Preferences({ active, onSaveStatusChange }, ref) {
+const Preferences = forwardRef<PreferencesHandle, PreferencesProps>(function Preferences({ active, customSourceRequest, onSaveStatusChange }, ref) {
   const { open: openConfigurationRecovery } = useConfigurationRecovery();
   const [settings, setSettings] = useState<Settings | null>(null);
   const settingsRef = useRef<Settings>({});
@@ -50,6 +51,13 @@ const Preferences = forwardRef<PreferencesHandle, PreferencesProps>(function Pre
   const [manualConfigurations, setManualConfigurations] = useState<readonly ManualConfiguration[]>([]);
   const configRef = useRef<ConfigPreferencesHandle>(null);
   const wasActive = useRef(active);
+
+  useEffect(() => {
+    if (customSourceRequest) {
+      setSelected("database");
+      setConfigSection("database");
+    }
+  }, [customSourceRequest]);
 
   useEffect(() => {
     let active = true;
@@ -207,6 +215,7 @@ const Preferences = forwardRef<PreferencesHandle, PreferencesProps>(function Pre
             <ConfigPreferences
               ref={configRef}
               section={configSection}
+              failedSourceFingerprint={customSourceRequest?.fingerprint}
               onDirtyChange={setConfigDirty}
               onBusyChange={setConfigBusy}
               onReportChange={(nextReport, nextManualConfigurations) => {

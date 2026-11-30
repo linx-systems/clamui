@@ -1,0 +1,5 @@
+ERROR: downloadFile: Unexpected response (410) from http://127.0.0.1:44177/test-path-key/test-filename.ndb?token=test-query-token
+ERROR: Can't download test-filename.ndb?token=test-query-token from http://127.0.0.1:44177/test-path-key/test-filename.ndb?token=test-query-token
+WARNING: fc_download_url_databases: fc_download_url_database failed: HTTP GET failed (11)
+ERROR: Database update process failed: HTTP GET failed
+ERROR: Update failed.
