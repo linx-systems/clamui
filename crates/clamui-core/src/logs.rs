@@ -6,7 +6,7 @@ use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
 use jiff::{
     civil::Date,
     tz::{Disambiguation, TimeZone},
-    SignedDuration, Span, Timestamp, ToSpan, Zoned,
+    SignedDuration, Span, Timestamp, ToSpan, ZonedDateTime,
 };
 use regex::Regex;
 use serde::{Deserialize, Serialize};
@@ -234,7 +234,7 @@ pub fn write_debug(ctx: &Context, level: &str, target: &str, message: &str) -> A
     migrate_debug(&dir)?;
     let line = format!(
         "{} - {} - {} - {}\n",
-        Zoned::now().strftime("%Y-%m-%d %H:%M:%S"),
+        ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S"),
         level,
         private_line(target),
         private_text(message).replace(['\n', '\r'], " ")
@@ -363,14 +363,14 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         .get("timeframe")
         .and_then(Value::as_str)
         .unwrap_or("all");
-    let reference = Zoned::now();
+    let reference = ZonedDateTime::now();
     let (timeframe, period) = timeframe(requested, &reference)?;
     let all_scans = load_entries(ctx, &logs_dir(ctx))?
         .into_iter()
         .filter(|entry| entry["type"] == "scan")
         .take(MAX_HISTORY)
         .collect::<Vec<_>>();
-    let now = Zoned::now();
+    let now = ZonedDateTime::now();
     let today = now.date();
     let mut trends = BTreeMap::<Date, (u64, u64)>::new();
     let mut earliest_trend_date: Option<Date> = None;
@@ -615,7 +615,7 @@ fn debug_export(ctx: &Context) -> AppResult<Value> {
         .map_err(|error| error.to_string())?
         .into_inner();
     Ok(
-        json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", Zoned::now().strftime("%Y-%m-%d-%H%M%S"))}),
+        json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", ZonedDateTime::now().strftime("%Y-%m-%d-%H%M%S"))}),
     )
 }
 
@@ -1204,7 +1204,7 @@ fn csv_field(field: &str) -> String {
     }
 }
 
-fn timeframe(value: &str, now: &Zoned) -> AppResult<(&'static str, Option<Zoned>)> {
+fn timeframe(value: &str, now: &ZonedDateTime) -> AppResult<(&'static str, Option<ZonedDateTime>)> {
     // The statistics cutoff is elapsed time. A local day can be 23 or 25 hours.
     let (name, hours) = match value {
         "day" | "daily" => ("day", 24),
@@ -1264,7 +1264,7 @@ fn protection_status(
     last: Option<&Value>,
     last_scan_time: Option<Timestamp>,
     definition: Option<&str>,
-    now: &Zoned,
+    now: &ZonedDateTime,
 ) -> Value {
     let last_scan_timestamp = last.and_then(|entry| entry["timestamp"].as_str());
     let last_scan_age_hours =
@@ -1792,7 +1792,7 @@ fn required_debug_name(args: &Value) -> AppResult<&str> {
         Err("invalid debug log name".to_owned())
     }
 }
-fn parse_time(value: &str, zone: &TimeZone) -> Option<Zoned> {
+fn parse_time(value: &str, zone: &TimeZone) -> Option<ZonedDateTime> {
     if let Some(value) = parse_rfc3339(value) {
         return Some(value.with_time_zone(zone.clone()));
     }
@@ -1801,13 +1801,13 @@ fn parse_time(value: &str, zone: &TimeZone) -> Option<Zoned> {
             .ok()
             .map(|date| date.at(0, 0, 0, 0))
     })?;
-    zone.to_ambiguous_zoned(local)
+    zone.to_ambiguous_zoned_datetime(local)
         .disambiguate(Disambiguation::Reject)
         .ok()
 }
 
 fn now_iso() -> String {
-    format_rfc3339(&Timestamp::now().to_zoned(TimeZone::UTC))
+    format_rfc3339(&Timestamp::now().to_zoned_datetime(TimeZone::UTC))
 }
 
 fn round2(value: f64) -> f64 {

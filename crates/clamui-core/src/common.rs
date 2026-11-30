@@ -2,7 +2,7 @@ use crate::{settings, AppResult};
 use jiff::{
     civil::{Date, DateTime, Time},
     tz::Offset,
-    Timestamp, Zoned,
+    Timestamp, ZonedDateTime,
 };
 use regex::Regex;
 use serde::Serialize;
@@ -587,7 +587,7 @@ pub fn now_iso() -> String {
         .to_string()
 }
 
-pub(crate) fn format_rfc3339(value: &Zoned) -> String {
+pub(crate) fn format_rfc3339(value: &ZonedDateTime) -> String {
     // Keep the persisted fractional precision in groups of three digits.
     let nanos = value.subsec_nanosecond();
     let format = if nanos == 0 {
@@ -612,7 +612,7 @@ pub(crate) fn format_rfc3339(value: &Zoned) -> String {
     )
 }
 
-pub(crate) fn parse_rfc3339(value: &str) -> Option<Zoned> {
+pub(crate) fn parse_rfc3339(value: &str) -> Option<ZonedDateTime> {
     // The temporal parser also accepts annotations and abbreviated ISO forms.
     // Keep the history format's complete date, clock and minute-precision offset.
     static RFC3339: LazyLock<Regex> = LazyLock::new(|| {
@@ -630,7 +630,9 @@ pub(crate) fn parse_rfc3339(value: &str) -> Option<Zoned> {
         Some(sign) => parse_minute_offset(sign.as_str(), &parts[4], &parts[5])?,
         None => Offset::UTC,
     };
-    date.to_datetime(time).to_zoned(offset.to_time_zone()).ok()
+    date.to_datetime(time)
+        .to_zoned_datetime(offset.to_time_zone())
+        .ok()
 }
 
 pub(crate) fn parse_minute_offset(sign: &str, hours: &str, minutes: &str) -> Option<Offset> {
@@ -689,7 +691,7 @@ mod tests {
     #[test]
     fn rfc3339_rounds_subminute_offsets_without_changing_the_local_clock() {
         let offset = Offset::from_seconds(-9 * 60 - 30).unwrap();
-        let zoned = Timestamp::UNIX_EPOCH.to_zoned(offset.to_time_zone());
+        let zoned = Timestamp::UNIX_EPOCH.to_zoned_datetime(offset.to_time_zone());
         assert_eq!(format_rfc3339(&zoned), "1969-12-31T23:50:30-00:10");
     }
 

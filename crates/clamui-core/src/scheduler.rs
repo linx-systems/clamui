@@ -1,6 +1,6 @@
 use crate::common::{host_app_command, host_command, is_flatpak, Context};
 use crate::{host, i18n, logs, quarantine, scanner, AppResult};
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::env;
@@ -1283,7 +1283,10 @@ impl ScheduledOptions {
     }
 }
 fn scheduled_log(message: &str, _verbose_only: bool) {
-    eprintln!("[{}] {message}", Zoned::now().strftime("%Y-%m-%d %H:%M:%S"));
+    eprintln!(
+        "[{}] {message}",
+        ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S")
+    );
 }
 
 /// notify-send converts its arguments from the locale's codeset, so it needs

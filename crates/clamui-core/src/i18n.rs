@@ -3,7 +3,7 @@
 //! Catalogs are generated from the repository's existing PO files by `build.rs`.
 //! This keeps the Rust application independent of Python and gettext at runtime.
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use std::collections::BTreeMap;
 
 use serde_json::{json, Value};
@@ -60,7 +60,7 @@ pub fn translate_plural(ctx: &Context, singular: &str, plural: &str, count: u64)
 /// Core messages retain the original offset instead of converting it to local
 /// time, so diagnostic timestamps describe the instant reported by their
 /// source while avoiding raw English date strings in localized UI and CLI text.
-pub(crate) fn format_local_date_time(ctx: &Context, timestamp: &Zoned) -> String {
+pub(crate) fn format_local_date_time(ctx: &Context, timestamp: &ZonedDateTime) -> String {
     timestamp
         .strftime(date_time_format(active_catalog(ctx).code))
         .to_string()

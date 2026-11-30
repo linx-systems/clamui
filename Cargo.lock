@@ -695,7 +695,7 @@ dependencies = [
  "hex",
  "icu_casemap",
  "icu_locale_core",
- "jiff 0.2.46",
+ "jiff 1.0.3",
  "libc",
  "log",
  "percent-encoding",

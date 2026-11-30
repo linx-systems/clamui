@@ -648,7 +648,7 @@ fn statistics_preserves_historical_localized_counts() {
 #[test]
 fn statistics_respects_timeframe_boundaries_and_reports_real_trends() {
     let (_temp, context) = context();
-    let now = jiff::Zoned::now();
+    let now = jiff::ZonedDateTime::now();
     let manual_time = &now - jiff::SignedDuration::from_hours(11);
     let scheduled_time = &now - jiff::SignedDuration::from_hours(5);
     let old_time = &now - jiff::SignedDuration::from_hours(8 * 24);
