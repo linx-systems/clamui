@@ -8,7 +8,6 @@ on:
       - .github/workflows/build-sbom.yml
       - Cargo.lock
       - desktop/bun.lock
-      - desktop/yarn.lock
   workflow_dispatch:
   workflow_call:
 
@@ -25,15 +24,17 @@ jobs:
         with:
           persist-credentials: false
 
-      # Only the manifests that ship in the release are scanned, so the website,
-      # the fuzz harness and the workflow files stay out of the SBOM.
+      # Workspace SBOM from the lockfiles. Only the manifests the release builds
+      # from are scanned: Cargo.lock and desktop/bun.lock (the packages build with
+      # bun; yarn.lock is generated from it and would list every npm package
+      # twice). The website, the fuzz harness and the workflow files stay out.
       - name: Stage release dependency manifests
         env:
           STAGE_DIR: ${{ runner.temp }}/clamui
         run: |
           mkdir -p "$STAGE_DIR/desktop"
           cp Cargo.toml Cargo.lock "$STAGE_DIR/"
-          cp desktop/package.json desktop/bun.lock desktop/yarn.lock "$STAGE_DIR/desktop/"
+          cp desktop/package.json desktop/bun.lock "$STAGE_DIR/desktop/"
 
       - name: Generate CycloneDX SBOM
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4

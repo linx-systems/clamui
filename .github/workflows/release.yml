@@ -35,6 +35,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download Debian package artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -50,6 +52,8 @@ jobs:
           merge-multiple: true
           path: rpms
 
+      # Workspace SBOM generated from the lockfiles. It is published as a release
+      # asset only and is not attested against individual packages.
       - name: Download SBOM artifact
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -78,20 +82,6 @@ jobs:
             debs/clamui-privileged-helper_*_arm64.deb
             rpms/clamui-privileged-helper-*.rpm
             rpms/clamui-privileged-helper-*.rpm.asc
-
-      # The CycloneDX SBOM is attested against every package, so
-      #   gh attestation verify <file> --repo linx-systems/clamui --predicate-type https://cyclonedx.org/bom
-      # shows which dependencies the package was built from.
-      - name: Attest SBOM
-        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
-        with:
-          sbom-path: sbom/clamui.cdx.json
-          subject-path: |
-            debs/clamui_*_amd64.deb
-            debs/clamui-privileged-helper_*_amd64.deb
-            debs/clamui_*_arm64.deb
-            debs/clamui-privileged-helper_*_arm64.deb
-            rpms/clamui-privileged-helper-*.rpm
 
       - name: Create draft release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
