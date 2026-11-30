@@ -34,7 +34,7 @@ jobs:
       - name: Install reuse
         run: |
           python3 -m venv "$RUNNER_TEMP/reuse"
-          "$RUNNER_TEMP/reuse/bin/pip" install --quiet --require-hashes --no-deps \
+          "$RUNNER_TEMP/reuse/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
             -r .github/reuse/requirements.txt
 
       - name: Check REUSE compliance

@@ -18,3 +18,11 @@ path = "data/io.github.linx_systems.ClamUI.metainfo.xml"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 ClamUI Contributors"
 SPDX-License-Identifier = "CC0-1.0"
+
+# Adapted from the Contributor Covenant 2.1, which is licensed under CC-BY-4.0
+# (https://github.com/EthicalSource/contributor_covenant/blob/2.1/LICENSE.md).
+[[annotations]]
+path = "website/src/content/docs/docs/contributing/code-of-conduct.md"
+precedence = "override"
+SPDX-FileCopyrightText = ["Contributor Covenant contributors", "2026 ClamUI Contributors"]
+SPDX-License-Identifier = "CC-BY-4.0"
