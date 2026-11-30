@@ -63,14 +63,30 @@ pub(crate) fn trusted_timeout_path(cancelled: Option<&AtomicBool>) -> Option<&'s
         };
         trusted_host_executable(path, cancelled)
             && reports_supported_timeout(&probe(&["--version"]))
-            // BusyBox and older builds reject --kill-after, which the
-            // privileged call relies on to stop a stuck root process.
-            && probe(&["--kill-after=1", "1", path, "--version"]).code == Some(0)
+            && escalates_to_kill(&probe(&KILL_ESCALATION_PROBE))
     })
 }
 
-/// GNU coreutils, and uutils coreutils (the default from Ubuntu 25.10), both
-/// support `--kill-after`; `trusted_timeout_path` also confirms it on the host.
+/// A child that ignores SIGTERM and would sleep past the probe limit, so only
+/// a working `--kill-after` escalation ends it in time.
+const KILL_ESCALATION_PROBE: [&str; 5] = [
+    "--kill-after=0.2",
+    "0.1",
+    "/bin/sh",
+    "-c",
+    "trap '' TERM; exec sleep 3",
+];
+
+/// The privileged call relies on SIGKILL to stop a root process that ignores
+/// SIGTERM. BusyBox rejects `--kill-after`, and uutils before 0.8 (Ubuntu
+/// 25.10) accepts it but never sends SIGKILL, so check the behaviour itself.
+/// GNU timeout is killed along with its child; uutils reports 137.
+fn escalates_to_kill(output: &LimitedCommandOutput) -> bool {
+    !output.timed_out && !output.cancelled && matches!(output.code, None | Some(137))
+}
+
+/// GNU coreutils and uutils coreutils (the default from Ubuntu 25.10) report
+/// themselves this way; `escalates_to_kill` then checks the escalation.
 fn reports_supported_timeout(output: &LimitedCommandOutput) -> bool {
     output.code == Some(0)
         && !output.invalid_utf8
@@ -82,8 +98,8 @@ fn reports_supported_timeout(output: &LimitedCommandOutput) -> bool {
 pub(crate) fn timeout_unavailable(ctx: &Context) -> String {
     translate(
         ctx,
-        // Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
-        "Administrator access requires timeout from GNU coreutils or uutils coreutils with --kill-after support at a trusted system path.",
+        // Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
+        "Administrator access requires timeout from GNU coreutils or uutils coreutils 0.8 or later at a trusted system path.",
     )
 }
 
@@ -658,6 +674,53 @@ mod tests {
         );
         assert!(reaped, "controlled child was not reaped");
         assert!(returned_promptly, "cleanup blocked on a running child");
+    }
+
+    #[test]
+    fn accepts_only_a_timeout_that_escalated_to_kill() {
+        let output = |code, timed_out, cancelled| LimitedCommandOutput {
+            code,
+            stdout: String::new(),
+            timed_out,
+            cancelled,
+            truncated: false,
+            invalid_utf8: false,
+        };
+        assert!(escalates_to_kill(&output(None, false, false)));
+        assert!(escalates_to_kill(&output(Some(137), false, false)));
+        assert!(!escalates_to_kill(&output(None, true, false)));
+        assert!(!escalates_to_kill(&output(None, false, true)));
+        assert!(!escalates_to_kill(&output(Some(1), false, false)));
+        assert!(!escalates_to_kill(&output(Some(124), false, false)));
+    }
+
+    #[test]
+    fn escalation_probe_rejects_a_timeout_that_never_sends_kill() {
+        let probe = |program: &str| {
+            escalates_to_kill(&run_host_probe(
+                program,
+                &KILL_ESCALATION_PROBE,
+                TRUST_PROBE_TIMEOUT,
+                TRUST_PROBE_OUTPUT_LIMIT,
+                None,
+            ))
+        };
+        // Stands in for uutils 0.2.2: accepts the options, then only waits.
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let fake = temp.path().join("timeout");
+        std::fs::write(&fake, "#!/bin/sh\nshift 2\nexec \"$@\"\n").expect("fake timeout");
+        std::fs::set_permissions(&fake, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .expect("executable");
+        assert!(!probe(fake.to_str().unwrap()));
+        assert!(!probe("/bin/false"));
+
+        let gnu = std::process::Command::new("/usr/bin/timeout")
+            .arg("--version")
+            .output()
+            .is_ok_and(|output| output.stdout.starts_with(b"timeout (GNU coreutils) "));
+        if gnu {
+            assert!(probe("/usr/bin/timeout"));
+        }
     }
 
     #[test]

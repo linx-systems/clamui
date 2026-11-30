@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 19:12+0100\n"
+"POT-Creation-Date: 2026-11-30 19:23+0100\n"
 "PO-Revision-Date: 2026-07-22 21:29+0800\n"
 "Last-Translator: Markson Hosben <marksonhosben@proton.me>\n"
 "Language-Team: Chinese <>\n"
@@ -1414,24 +1414,24 @@ msgid ""
 "distribution."
 msgstr "未安装 {binary}。请为您使用的发行版安装所需的 ClamAV 软件包。"
 
-#. Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
-#: crates/clamui-core/src/host_probe.rs:83
+#. Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
+#: crates/clamui-core/src/host_probe.rs:99
 msgid ""
 "Administrator access requires timeout from GNU coreutils or uutils coreutils "
-"with --kill-after support at a trusted system path."
+"0.8 or later at a trusted system path."
 msgstr ""
-"管理员访问要求来自 GNU coreutils 或 uutils coreutils 且支持 --kill-after 的 "
+"管理员访问要求来自 GNU coreutils 或 uutils coreutils 0.8 及更高版本的 "
 "timeout 位于可信的系统路径中。"
 
-#: crates/clamui-core/src/host_probe.rs:124
+#: crates/clamui-core/src/host_probe.rs:140
 msgid "The administrator command timed out."
 msgstr "以管理员权限运行的命令已超时。"
 
-#: crates/clamui-core/src/host_probe.rs:127
+#: crates/clamui-core/src/host_probe.rs:143
 msgid "The administrator command failed or was stopped."
 msgstr "以管理员权限运行的命令失败或已停止。"
 
-#: crates/clamui-core/src/host_probe.rs:134
+#: crates/clamui-core/src/host_probe.rs:150
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 19:12+0100\n"
+"POT-Creation-Date: 2026-11-30 19:23+0100\n"
 "PO-Revision-Date: 2026-04-03 19:20+0200\n"
 "Last-Translator: Albano Battistella\n"
 "Language-Team: Italian\n"
@@ -1501,28 +1501,28 @@ msgstr ""
 "{binary} non è installato. Installa il pacchetto ClamAV richiesto per la tua "
 "distribuzione."
 
-#. Translators: Keep timeout, --kill-after, GNU coreutils and uutils coreutils unchanged.
-#: crates/clamui-core/src/host_probe.rs:83
+#. Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
+#: crates/clamui-core/src/host_probe.rs:99
 msgid ""
 "Administrator access requires timeout from GNU coreutils or uutils coreutils "
-"with --kill-after support at a trusted system path."
+"0.8 or later at a trusted system path."
 msgstr ""
-"L’accesso come amministratore richiede che timeout di GNU coreutils o uutils "
-"coreutils, con supporto per --kill-after, si trovi in un percorso di sistema "
+"L’accesso come amministratore richiede che timeout di GNU coreutils o di "
+"uutils coreutils 0.8 o successivo si trovi in un percorso di sistema "
 "attendibile."
 
-#: crates/clamui-core/src/host_probe.rs:124
+#: crates/clamui-core/src/host_probe.rs:140
 msgid "The administrator command timed out."
 msgstr ""
 "Il comando con privilegi di amministratore ha superato il tempo limite."
 
-#: crates/clamui-core/src/host_probe.rs:127
+#: crates/clamui-core/src/host_probe.rs:143
 msgid "The administrator command failed or was stopped."
 msgstr ""
 "Il comando con privilegi di amministratore non è riuscito o è stato "
 "interrotto."
 
-#: crates/clamui-core/src/host_probe.rs:134
+#: crates/clamui-core/src/host_probe.rs:150
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."
