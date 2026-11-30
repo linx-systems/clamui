@@ -14,6 +14,7 @@ use clamui_core::{
     dispatch,
     i18n::translate,
 };
+use gtk::prelude::*;
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
@@ -183,9 +184,8 @@ impl AppState {
 }
 
 pub fn run(arguments: Vec<String>) -> Result<(), String> {
-    // Before anything else: the previous instance of an in-app restart must be
-    // gone before this one touches the single-instance D-Bus name.
-    let restarted = restart::await_previous_instance();
+    let replacement = restart::Replacement::from_environment()?;
+    let restarted = replacement.is_some();
     let trace = StartupTrace::new();
     trace.mark("native runtime started");
     let targets = parse_startup_targets(
@@ -195,6 +195,13 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
 
     let mut tauri_context = tauri::generate_context!();
     tauri_context.config_mut().identifier = CANONICAL_LINUX_APPLICATION_ID.into();
+    if restarted {
+        // GTK's application registration would forward activation to the old
+        // process before Tauri reaches setup. Keep the window's desktop ID
+        // and defer owning its public activation name until after handover.
+        tauri_context.config_mut().app.enable_gtk_app_id = false;
+        gtk::glib::set_prgname(Some(CANONICAL_LINUX_APPLICATION_ID));
+    }
     let app_slot: Arc<Mutex<Option<AppHandle>>> = Arc::new(Mutex::new(None));
     let slot_for_events = app_slot.clone();
     let ctx = Context::new()?.with_emitter(move |event: Event| {
@@ -300,23 +307,29 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         active_system_titlebar: AtomicBool::new(false),
     };
 
-    let builder = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(move |app, args, cwd| {
-            let args = forwarded_instance_args(args);
-            let cwd = PathBuf::from(cwd);
-            if let Ok(targets) = parse_startup_targets(&args, &cwd) {
-                if !targets.paths.is_empty() {
-                    let _ = app.emit(
+    let single_instance = tauri_plugin_single_instance::init(move |app, args, cwd| {
+        let args = forwarded_instance_args(args);
+        let cwd = PathBuf::from(cwd);
+        if let Ok(targets) = parse_startup_targets(&args, &cwd) {
+            if !targets.paths.is_empty() {
+                let _ = app.emit(
                         "clamui-event",
                         json!({
                             "event": "open-targets",
                             "data": { "paths": targets.paths, "virustotal": targets.virustotal, "start": true }
                         }),
                     );
-                    let _ = show_window(app);
-                }
+                let _ = show_window(app);
             }
-        }))
+        }
+    });
+    let builder = tauri::Builder::default();
+    let (builder, deferred_single_instance) = if restarted {
+        (builder, Some(single_instance))
+    } else {
+        (builder.plugin(single_instance), None)
+    };
+    let builder = builder
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_notification::init())
         .manage(state)
@@ -364,6 +377,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             let trace = trace.clone();
             move |app| {
             trace.mark("setup entered");
+            if restarted {
+                gtk::gdk::set_program_class(CANONICAL_LINUX_APPLICATION_ID);
+            }
             let system_titlebar = current_system_titlebar(&app.state::<AppState>());
             app.state::<AppState>()
                 .active_system_titlebar
@@ -374,6 +390,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .min_inner_size(window_chrome::MIN_CSS_SIZE.0, window_chrome::MIN_CSS_SIZE.1)
                 .resizable(true)
                 .decorations(system_titlebar)
+                .visible(!restarted)
                 .on_navigation(allow_navigation)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
@@ -387,6 +404,37 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             #[cfg(not(target_os = "linux"))]
             let _ = main_window;
             trace.mark("main window created");
+            if let Some(replacement) = replacement {
+                if replacement.handover().is_err() {
+                    // Leave the old instance running if it never accepted this window.
+                    app.handle().exit(1);
+                    return Ok(());
+                }
+                if let Some(plugin) = deferred_single_instance {
+                    app.handle().plugin(plugin)?;
+                }
+                // GTK registers a fixed profiler object on the shared bus
+                // connection. Use GApplication for the deferred public name
+                // so the existing GtkApplication can keep driving the window.
+                let activation = gtk::gio::Application::new(
+                    Some(CANONICAL_LINUX_APPLICATION_ID),
+                    gtk::gio::ApplicationFlags::empty(),
+                );
+                let gtk_window = main_window.gtk_window()?;
+                let window_for_activation = gtk_window.downgrade();
+                activation.connect_activate(move |_| {
+                    if let Some(window) = window_for_activation.upgrade() {
+                        window.present();
+                    }
+                });
+                activation.register(gtk::gio::Cancellable::NONE)?;
+                if activation.is_remote() {
+                    app.handle().exit(1);
+                    return Ok(());
+                }
+                gtk_window.connect_destroy(move |_| activation.quit());
+                main_window.show()?;
+            }
             *app_slot.lock().expect("app handle poisoned") = Some(app.handle().clone());
             let state = app.state::<AppState>();
             crate::accent_color::init(app.handle().clone(), state.ctx.clone());
@@ -767,10 +815,9 @@ fn request_close(
 }
 
 /// Starts a fresh instance and exits through the normal shutdown path once the
-/// new instance has confirmed its start. The new process waits for this one to
-/// finish before it claims the single-instance name, so the restart cannot be
-/// mistaken for a second launch. If the start fails, this process keeps
-/// running and accepts jobs again.
+/// new instance has initialized its window and this instance accepts it. The
+/// replacement waits for this process to exit before claiming the
+/// single-instance name. If the startup fails, this process accepts jobs again.
 #[tauri::command]
 async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     state.active_jobs.begin_restart()?;
