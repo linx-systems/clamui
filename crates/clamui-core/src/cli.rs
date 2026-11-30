@@ -2,7 +2,7 @@ use serde_json::{json, Value};
 use std::{ffi::OsStr, fs, path::Path, time::Instant};
 
 use crate::{
-    common::{atomic_write, expand_path, sanitize_line},
+    common::{atomic_write, expand_path, parse_naive_timestamp, parse_rfc3339, sanitize_line},
     dispatch,
     headless::HeadlessContext,
     i18n, Context,
@@ -1790,13 +1790,11 @@ fn format_timestamp(timestamp: Option<&str>) -> String {
     let Some(timestamp) = timestamp else {
         return "N/A".to_owned();
     };
-    chrono::DateTime::parse_from_rfc3339(timestamp)
-        .map(|parsed| parsed.format("%Y-%m-%d %H:%M").to_string())
-        .or_else(|_| {
-            chrono::NaiveDateTime::parse_from_str(timestamp, "%Y-%m-%dT%H:%M:%S%.f")
-                .map(|parsed| parsed.format("%Y-%m-%d %H:%M").to_string())
-        })
-        .unwrap_or_else(|_| timestamp.to_owned())
+    parse_rfc3339(timestamp)
+        .map(|parsed| parsed.datetime())
+        .or_else(|| parse_naive_timestamp(timestamp))
+        .map(|parsed| parsed.strftime("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_else(|| timestamp.to_owned())
 }
 
 fn print_table(headers: &[String], rows: &[Vec<String>]) {

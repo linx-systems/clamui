@@ -673,8 +673,9 @@ pub fn database_status(config_path: Option<&str>) -> Value {
                 .map(|duration| duration.as_secs() as i64)
                 .unwrap_or(timestamp);
             let age_days = ((now - timestamp).max(0) as f64 / 86_400.0).floor() as u64;
-            let updated_at = chrono::DateTime::<chrono::Utc>::from_timestamp(timestamp, 0)
-                .map(|time| time.to_rfc3339());
+            let updated_at = jiff::Timestamp::new(timestamp, 0)
+                .ok()
+                .map(|time| crate::common::format_rfc3339(&time.to_zoned(jiff::tz::TimeZone::UTC)));
             json!({"available": true, "detail": probe.detail, "path": path, "age_days": age_days, "updated_at": updated_at})
         }
         None => {

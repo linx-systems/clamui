@@ -1,6 +1,13 @@
-use crate::{AppResult, Context};
+use crate::{
+    common::{format_rfc3339, parse_naive_timestamp, parse_rfc3339},
+    AppResult, Context,
+};
 use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
-use chrono::{DateTime, Duration, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use jiff::{
+    civil::Date,
+    tz::{Disambiguation, TimeZone},
+    SignedDuration, Span, Timestamp, ToSpan, Zoned,
+};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
@@ -153,7 +160,7 @@ pub fn save(ctx: &Context, entry: Value) -> AppResult<Value> {
     let timestamp = raw
         .get("timestamp")
         .and_then(Value::as_str)
-        .filter(|value| parse_time(value).is_some())
+        .filter(|value| parse_time(value, &TimeZone::system()).is_some())
         .map(ToOwned::to_owned)
         .unwrap_or_else(now_iso);
 
@@ -227,7 +234,7 @@ pub fn write_debug(ctx: &Context, level: &str, target: &str, message: &str) -> A
     migrate_debug(&dir)?;
     let line = format!(
         "{} - {} - {} - {}\n",
-        Local::now().format("%Y-%m-%d %H:%M:%S"),
+        Zoned::now().strftime("%Y-%m-%d %H:%M:%S"),
         level,
         private_line(target),
         private_text(message).replace(['\n', '\r'], " ")
@@ -356,16 +363,17 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         .get("timeframe")
         .and_then(Value::as_str)
         .unwrap_or("all");
-    let (timeframe, period) = timeframe(requested)?;
+    let reference = Zoned::now();
+    let (timeframe, period) = timeframe(requested, &reference)?;
     let all_scans = load_entries(ctx, &logs_dir(ctx))?
         .into_iter()
         .filter(|entry| entry["type"] == "scan")
         .take(MAX_HISTORY)
         .collect::<Vec<_>>();
-    let now = Local::now();
-    let today = now.date_naive();
-    let mut trends = BTreeMap::<NaiveDate, (u64, u64)>::new();
-    let mut earliest_trend_date: Option<NaiveDate> = None;
+    let now = Zoned::now();
+    let today = now.date();
+    let mut trends = BTreeMap::<Date, (u64, u64)>::new();
+    let mut earliest_trend_date: Option<Date> = None;
     let mut total = 0_u64;
     let mut files_scanned = 0_u64;
     let mut threats_detected = 0_u64;
@@ -377,15 +385,18 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
     let mut first_scan_time = None;
 
     for (position, entry) in all_scans.iter().enumerate() {
-        let Some(time) = parse_time(entry["timestamp"].as_str().unwrap_or_default()) else {
+        let Some(time) = parse_time(
+            entry["timestamp"].as_str().unwrap_or_default(),
+            now.time_zone(),
+        ) else {
             continue;
         };
         if position == 0 {
-            first_scan_time = Some(time);
+            first_scan_time = Some(time.timestamp());
         }
 
         let threat_count = threats(entry);
-        let date = time.date_naive();
+        let date = time.date();
         if date <= today {
             let bucket = trends.entry(date).or_default();
             bucket.0 += 1;
@@ -393,7 +404,10 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
             earliest_trend_date =
                 Some(earliest_trend_date.map_or(date, |earliest| earliest.min(date)));
         }
-        if !period.is_none_or(|start| time >= start && time <= now) {
+        if !period
+            .as_ref()
+            .is_none_or(|start| &time >= start && time <= now)
+        {
             continue;
         }
         total += 1;
@@ -413,7 +427,7 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
 
     let definition = args.get("last_definition_update").and_then(Value::as_str);
     let last_scan = all_scans.first().cloned().unwrap_or(Value::Null);
-    let protection = protection_status(all_scans.first(), first_scan_time, definition, now);
+    let protection = protection_status(all_scans.first(), first_scan_time, definition, &now);
     Ok(json!({
         "timeframe": timeframe,
         "total_scans": total,
@@ -426,9 +440,9 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         "total_duration": round2(total_duration),
         "scheduled_scans": scheduled_scans,
         "manual_scans": total - scheduled_scans,
-        "start_date": period.map(|start| start.to_rfc3339()),
-        "end_date": now.to_rfc3339(),
-        "trends": trend_data(&trends, earliest_trend_date, timeframe, now),
+        "start_date": period.as_ref().map(format_rfc3339),
+        "end_date": format_rfc3339(&now),
+        "trends": trend_data(&trends, earliest_trend_date, timeframe, today),
         "protection_status": protection,
         "last_scan": last_scan,
     }))
@@ -601,7 +615,7 @@ fn debug_export(ctx: &Context) -> AppResult<Value> {
         .map_err(|error| error.to_string())?
         .into_inner();
     Ok(
-        json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", Local::now().format("%Y-%m-%d-%H%M%S"))}),
+        json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", Zoned::now().strftime("%Y-%m-%d-%H%M%S"))}),
     )
 }
 
@@ -684,7 +698,7 @@ fn read_entry_with_timestamp_source(path: &Path) -> AppResult<(Value, bool)> {
     let timestamp = object
         .get("timestamp")
         .and_then(Value::as_str)
-        .filter(|value| parse_time(value).is_some());
+        .filter(|value| parse_time(value, &TimeZone::system()).is_some());
     let generated_timestamp = timestamp.is_none();
     let log_type = private_line(string_field(object, "type", "unknown"));
     let scanned_files = (log_type == "scan")
@@ -908,7 +922,7 @@ fn indexed_entry_is_structurally_valid(entry: &IndexedLogEntry) -> bool {
         (None, None, None) => true,
         (Some(id), Some(timestamp), Some(log_type)) => {
             valid_id(id)
-                && parse_time(timestamp).is_some()
+                && parse_time(timestamp, &TimeZone::system()).is_some()
                 && private_line(log_type) == log_type.as_str()
         }
         _ => false,
@@ -1190,64 +1204,75 @@ fn csv_field(field: &str) -> String {
     }
 }
 
-fn timeframe(value: &str) -> AppResult<(&'static str, Option<DateTime<Local>>)> {
-    let now = Local::now();
-    match value {
-        "day" | "daily" => Ok(("day", Some(now - Duration::days(1)))),
-        "week" | "weekly" => Ok(("week", Some(now - Duration::weeks(1)))),
-        "month" | "monthly" => Ok(("month", Some(now - Duration::days(30)))),
-        "all" => Ok(("all", None)),
-        _ => Err("timeframe must be day, week, month, or all".to_owned()),
-    }
+fn timeframe(value: &str, now: &Zoned) -> AppResult<(&'static str, Option<Zoned>)> {
+    // The statistics cutoff is elapsed time. A local day can be 23 or 25 hours.
+    let (name, hours) = match value {
+        "day" | "daily" => ("day", 24),
+        "week" | "weekly" => ("week", 7 * 24),
+        "month" | "monthly" => ("month", 30 * 24),
+        "all" => return Ok(("all", None)),
+        _ => return Err("timeframe must be day, week, month, or all".to_owned()),
+    };
+    Ok((
+        name,
+        Some(now.saturating_sub(SignedDuration::from_hours(hours))),
+    ))
 }
 
 fn trend_data(
-    scans: &BTreeMap<NaiveDate, (u64, u64)>,
-    earliest: Option<NaiveDate>,
+    scans: &BTreeMap<Date, (u64, u64)>,
+    earliest: Option<Date>,
     timeframe: &str,
-    now: DateTime<Local>,
+    today: Date,
 ) -> Vec<Value> {
-    let today = now.date_naive();
     let (start, days_per_bucket) = match timeframe {
-        "day" => (today - Duration::days(1), 1),
-        "week" => (today - Duration::days(6), 1),
-        "month" => (today - Duration::days(29), 3),
+        "day" => (today.saturating_sub(1.day()), 1),
+        "week" => (today.saturating_sub(6.days()), 1),
+        "month" => (today.saturating_sub(29.days()), 3),
         _ => {
             let earliest = earliest.unwrap_or(today);
-            let inclusive_days = (today - earliest).num_days() + 1;
+            let inclusive_days = today.duration_since(earliest).as_hours() / 24 + 1;
             (earliest, (inclusive_days + 11) / 12)
         }
     };
     let mut bucket = start;
     let mut trends = Vec::new();
     while bucket <= today {
-        let end = (bucket + Duration::days(days_per_bucket)).min(today + Duration::days(1));
+        let end = bucket
+            .saturating_add(Span::new().days(days_per_bucket - 1))
+            .min(today);
         let mut scan_count = 0_u64;
         let mut threat_count = 0_u64;
-        for (_, (count, threats)) in scans.range(bucket..end) {
+        for (_, (count, threats)) in scans.range(bucket..=end) {
             scan_count += *count;
             threat_count += *threats;
         }
         trends.push(json!({
-            "date": bucket.format("%Y-%m-%d").to_string(),
+            "date": bucket.strftime("%Y-%m-%d").to_string(),
             "scans": scan_count,
             "threats": threat_count,
         }));
-        bucket = end;
+        if end == today {
+            break;
+        }
+        bucket = end.saturating_add(1.day());
     }
     trends
 }
+
 fn protection_status(
     last: Option<&Value>,
-    last_scan_time: Option<DateTime<Local>>,
+    last_scan_time: Option<Timestamp>,
     definition: Option<&str>,
-    now: DateTime<Local>,
+    now: &Zoned,
 ) -> Value {
     let last_scan_timestamp = last.and_then(|entry| entry["timestamp"].as_str());
-    let last_scan_age_hours = last_scan_time.map(|time| (now - time).num_seconds() as f64 / 3600.0);
+    let last_scan_age_hours =
+        last_scan_time.map(|time| now.timestamp().duration_since(time).as_secs() as f64 / 3600.0);
     let definition_age_hours = definition
-        .and_then(parse_time)
-        .map(|time| (now - time).num_seconds() as f64 / 3600.0);
+        .and_then(|date| parse_time(date, now.time_zone()))
+        .map(|time| time.timestamp())
+        .map(|time| now.timestamp().duration_since(time).as_secs() as f64 / 3600.0);
     let (level, message, is_protected) = match last_scan_age_hours {
         None => ("unprotected", "No scans performed yet", false),
         Some(hours) if hours > 24.0 * 30.0 => {
@@ -1767,28 +1792,24 @@ fn required_debug_name(args: &Value) -> AppResult<&str> {
         Err("invalid debug log name".to_owned())
     }
 }
-fn parse_time(value: &str) -> Option<DateTime<Local>> {
-    DateTime::parse_from_rfc3339(value)
+fn parse_time(value: &str, zone: &TimeZone) -> Option<Zoned> {
+    if let Some(value) = parse_rfc3339(value) {
+        return Some(value.with_time_zone(zone.clone()));
+    }
+    let local = parse_naive_timestamp(value).or_else(|| {
+        Date::strptime("%Y-%m-%d", value)
+            .ok()
+            .map(|date| date.at(0, 0, 0, 0))
+    })?;
+    zone.to_ambiguous_zoned(local)
+        .disambiguate(Disambiguation::Reject)
         .ok()
-        .map(|value| value.with_timezone(&Local))
-        .or_else(|| {
-            NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S%.f")
-                .ok()
-                .and_then(|value| Local.from_local_datetime(&value).single())
-        })
-        .or_else(|| {
-            NaiveDate::parse_from_str(value, "%Y-%m-%d")
-                .ok()
-                .and_then(|date| {
-                    Local
-                        .from_local_datetime(&date.and_hms_opt(0, 0, 0)?)
-                        .single()
-                })
-        })
 }
+
 fn now_iso() -> String {
-    Utc::now().to_rfc3339()
+    format_rfc3339(&Timestamp::now().to_zoned(TimeZone::UTC))
 }
+
 fn round2(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
 }
@@ -1818,4 +1839,88 @@ fn restrict_file(path: &Path) -> AppResult<()> {
             .map_err(|error| error.to_string())?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use jiff::civil::date;
+
+    #[test]
+    fn parse_time_interprets_offset_and_historical_local_formats() {
+        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        for (input, expected) in [
+            ("2026-03-29T00:30:00-04:00", "2026-03-29T04:30:00Z"),
+            (
+                "2026-03-29T03:30:00.12345678912",
+                "2026-03-29T01:30:00.123456789Z",
+            ),
+            ("2026-03-29", "2026-03-28T23:00:00Z"),
+            ("2026-10-25T02:30:00+02:00", "2026-10-25T00:30:00Z"),
+            ("2026-10-25T02:30:00+01:00", "2026-10-25T01:30:00Z"),
+        ] {
+            let local = parse_time(input, &berlin).unwrap();
+            assert_eq!(local.time_zone(), &berlin);
+            assert_eq!(local.timestamp(), expected.parse::<Timestamp>().unwrap());
+        }
+    }
+
+    #[test]
+    fn parse_time_rejects_dst_gaps_and_ambiguous_local_times() {
+        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        assert!(parse_time("2026-03-29T02:30:00", &berlin).is_none());
+        assert!(parse_time("2026-10-25T02:30:00", &berlin).is_none());
+    }
+
+    #[test]
+    fn statistics_cutoff_uses_elapsed_hours_across_dst() {
+        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        for (now, expected) in [
+            ("2026-03-29T12:30:00", "2026-03-28T11:30:00+01:00"),
+            ("2026-10-25T12:30:00", "2026-10-24T13:30:00+02:00"),
+        ] {
+            let now = parse_time(now, &berlin).unwrap();
+            let (_, start) = timeframe("day", &now).unwrap();
+            assert_eq!(format_rfc3339(&start.unwrap()), expected);
+        }
+    }
+
+    #[test]
+    fn monthly_trend_buckets_follow_local_dates_across_dst_and_month_boundaries() {
+        let berlin = TimeZone::get("Europe/Berlin").unwrap();
+        let today = parse_time("2026-04-02T08:00:00", &berlin).unwrap().date();
+        let mut scans = BTreeMap::<Date, (u64, u64)>::new();
+        for (input, threats) in [
+            ("2026-03-27T22:59:59Z", 64), // March 27 locally, prior bucket.
+            ("2026-03-27T23:00:00Z", 1),  // March 28 locally, bucket start.
+            ("2026-03-29T01:00:00Z", 2),  // First instant after the DST gap.
+            ("2026-03-30T21:59:59Z", 4),  // March 30 locally, bucket end.
+            ("2026-03-30T22:00:00Z", 8),  // March 31 locally, next bucket.
+            ("2026-03-31T22:00:00Z", 16), // April 1 locally, same bucket.
+            ("2026-04-02T22:00:00Z", 32), // April 3 locally, outside the range.
+        ] {
+            let date = parse_time(input, &berlin).unwrap().date();
+            let bucket = scans.entry(date).or_default();
+            bucket.0 += 1;
+            bucket.1 += threats;
+        }
+        let trends = trend_data(&scans, Some(date(2026, 3, 27)), "month", today);
+        assert_eq!(trends.len(), 10);
+        assert_eq!(
+            trends[0],
+            json!({"date": "2026-03-04", "scans": 0, "threats": 0})
+        );
+        assert_eq!(
+            trends[7],
+            json!({"date": "2026-03-25", "scans": 1, "threats": 64})
+        );
+        assert_eq!(
+            trends[8],
+            json!({"date": "2026-03-28", "scans": 3, "threats": 7})
+        );
+        assert_eq!(
+            trends[9],
+            json!({"date": "2026-03-31", "scans": 2, "threats": 24})
+        );
+    }
 }

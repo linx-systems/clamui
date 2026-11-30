@@ -1,5 +1,10 @@
 use crate::{settings, AppResult};
-use chrono::Utc;
+use jiff::{
+    civil::{Date, DateTime, Time},
+    tz::Offset,
+    Timestamp, Zoned,
+};
+use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -16,7 +21,7 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, LazyLock, Mutex,
     },
 };
 use uuid::Uuid;
@@ -577,14 +582,129 @@ pub fn sanitize_text(input: &str) -> String {
 }
 
 pub fn now_iso() -> String {
-    Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string()
+}
+
+pub(crate) fn format_rfc3339(value: &Zoned) -> String {
+    // Keep the persisted fractional precision in groups of three digits.
+    let nanos = value.subsec_nanosecond();
+    let format = if nanos == 0 {
+        "%Y-%m-%dT%H:%M:%S"
+    } else if nanos % 1_000_000 == 0 {
+        "%Y-%m-%dT%H:%M:%S%.3f"
+    } else if nanos % 1_000 == 0 {
+        "%Y-%m-%dT%H:%M:%S%.6f"
+    } else {
+        "%Y-%m-%dT%H:%M:%S%.9f"
+    };
+    // RFC 3339 uses minute offsets. Keep the local clock and round the offset
+    // independently, including for time zones with offsets specified in seconds.
+    let offset = value.offset().seconds();
+    let minutes = (offset.unsigned_abs() + 30) / 60;
+    let sign = if offset < 0 { '-' } else { '+' };
+    format!(
+        "{}{sign}{:02}:{:02}",
+        value.datetime().strftime(format),
+        minutes / 60,
+        minutes % 60,
+    )
+}
+
+pub(crate) fn parse_rfc3339(value: &str) -> Option<Zoned> {
+    // The temporal parser also accepts annotations and abbreviated ISO forms.
+    // Keep the history format's complete date, clock and minute-precision offset.
+    static RFC3339: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"\A([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ]",
+            r"([0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?)",
+            r"(?:[Zz]|([+−-])([0-9]{2}):([0-9]{2}))\z",
+        ))
+        .expect("static timestamp pattern")
+    });
+    let parts = RFC3339.captures(value)?;
+    let date = Date::strptime("%Y-%m-%d", &parts[1]).ok()?;
+    let time = Time::strptime("%H:%M:%S%.f", trim_extra_fraction(&parts[2])).ok()?;
+    let offset = match parts.get(3) {
+        Some(sign) => parse_minute_offset(sign.as_str(), &parts[4], &parts[5])?,
+        None => Offset::UTC,
+    };
+    date.to_datetime(time).to_zoned(offset.to_time_zone()).ok()
+}
+
+pub(crate) fn parse_minute_offset(sign: &str, hours: &str, minutes: &str) -> Option<Offset> {
+    let hours = hours.parse::<u8>().ok()?;
+    let minutes = minutes.parse::<u8>().ok()?;
+    if hours >= 24 || minutes >= 60 {
+        return None;
+    }
+    let seconds = i32::from(hours) * 3600 + i32::from(minutes) * 60;
+    Offset::from_seconds(if sign == "+" { seconds } else { -seconds }).ok()
+}
+
+pub(crate) fn parse_naive_timestamp(value: &str) -> Option<DateTime> {
+    DateTime::strptime("%Y-%m-%dT%H:%M:%S%.f", trim_extra_fraction(value)).ok()
+}
+
+fn trim_extra_fraction(value: &str) -> &str {
+    // Historical entries may have more fractional digits than we can store.
+    match value.rsplit_once('.') {
+        Some((_, fraction))
+            if fraction.len() > 9 && fraction.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            &value[..value.len() - fraction.len() + 9]
+        }
+        _ => value,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::ffi::OsStr;
-    use std::sync::atomic::Ordering;
+    use std::{ffi::OsStr, sync::atomic::Ordering};
+
+    #[test]
+    fn rfc3339_matches_persisted_offset_and_fraction_widths() {
+        for (input, expected) in [
+            ("2026-03-29T00:30:00Z", "2026-03-29T00:30:00+00:00"),
+            ("2026-03-29T00:30:00−03:30", "2026-03-29T00:30:00-03:30"),
+            (
+                "2026-03-29T00:30:00.1+05:30",
+                "2026-03-29T00:30:00.100+05:30",
+            ),
+            (
+                "2026-03-29 00:30:00.1234-03:30",
+                "2026-03-29T00:30:00.123400-03:30",
+            ),
+            (
+                "2026-03-29t00:30:00.1234567891z",
+                "2026-03-29T00:30:00.123456789+00:00",
+            ),
+        ] {
+            assert_eq!(format_rfc3339(&parse_rfc3339(input).unwrap()), expected);
+        }
+    }
+
+    #[test]
+    fn rfc3339_rounds_subminute_offsets_without_changing_the_local_clock() {
+        let offset = Offset::from_seconds(-9 * 60 - 30).unwrap();
+        let zoned = Timestamp::UNIX_EPOCH.to_zoned(offset.to_time_zone());
+        assert_eq!(format_rfc3339(&zoned), "1969-12-31T23:50:30-00:10");
+    }
+
+    #[test]
+    fn rfc3339_rejects_abbreviated_and_annotated_timestamps() {
+        for input in [
+            "2026-03-29T00:30Z",
+            "2026-03-29T00:30:001Z",
+            "2026-03-29T00:30:00+0200",
+            "2026-03-29T00:30:00+24:00",
+            "2026-03-29T00:30:00+02:00[Europe/Berlin]",
+        ] {
+            assert!(parse_rfc3339(input).is_none(), "{input}");
+        }
+    }
 
     #[test]
     fn host_command_clears_bundled_runtime_environment() {

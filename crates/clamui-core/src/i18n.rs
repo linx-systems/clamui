@@ -3,7 +3,7 @@
 //! Catalogs are generated from the repository's existing PO files by `build.rs`.
 //! This keeps the Rust application independent of Python and gettext at runtime.
 
-use chrono::{DateTime, FixedOffset};
+use jiff::Zoned;
 use std::collections::BTreeMap;
 
 use serde_json::{json, Value};
@@ -60,9 +60,9 @@ pub fn translate_plural(ctx: &Context, singular: &str, plural: &str, count: u64)
 /// Core messages retain the original offset instead of converting it to local
 /// time, so diagnostic timestamps describe the instant reported by their
 /// source while avoiding raw English date strings in localized UI and CLI text.
-pub(crate) fn format_local_date_time(ctx: &Context, timestamp: DateTime<FixedOffset>) -> String {
+pub(crate) fn format_local_date_time(ctx: &Context, timestamp: &Zoned) -> String {
     timestamp
-        .format(date_time_format(active_catalog(ctx).code))
+        .strftime(date_time_format(active_catalog(ctx).code))
         .to_string()
 }
 
@@ -331,11 +331,12 @@ fn resolve_catalog_code(locale: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::{
-        catalog, catalog_for_locale, date_time_format, localized_plural_form, plural_form_index,
-        resolve_catalog_code, translate_plural_from_catalog, CatalogDefinition, CatalogEntry,
+        catalog, catalog_for_locale, format_local_date_time, localized_plural_form,
+        plural_form_index, resolve_catalog_code, translate_plural_from_catalog, CatalogDefinition,
+        CatalogEntry,
     };
+    use crate::common::parse_rfc3339;
     use crate::{common::Paths, Context};
-    use chrono::DateTime;
     use serde_json::json;
     use tempfile::TempDir;
 
@@ -392,8 +393,15 @@ mod tests {
 
     #[test]
     fn shipped_locales_use_numeric_date_formats_without_english_month_names() {
-        let timestamp = DateTime::parse_from_rfc3339("2026-10-20T13:04:00+02:00")
-            .expect("fixed test timestamp");
+        let temp = TempDir::new().expect("temporary catalog root");
+        let root = temp.path();
+        let context = Context::with_paths(Paths {
+            home: root.join("home"),
+            config_dir: root.join("config/clamui"),
+            data_dir: root.join("data/clamui"),
+        })
+        .expect("catalog context");
+        let timestamp = parse_rfc3339("2026-10-20T13:04:00+02:00").expect("fixed test timestamp");
         for (locale, expected) in [
             ("de", "20.10.2026, 13:04 +02:00"),
             ("en", "2026-10-20, 13:04 +02:00"),
@@ -406,9 +414,13 @@ mod tests {
             ("vi", "20/10/2026, 13:04 +02:00"),
             ("zh_CN", "2026/10/20 13:04 +02:00"),
         ] {
+            context
+                .update_settings(json!({"language": locale}))
+                .expect("persist selected language");
             assert_eq!(
-                timestamp.format(date_time_format(locale)).to_string(),
-                expected
+                format_local_date_time(&context, &timestamp),
+                expected,
+                "{locale}"
             );
         }
     }
