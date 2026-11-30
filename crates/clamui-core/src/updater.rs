@@ -4,6 +4,10 @@ use crate::host::{
     freshclam_database_dir, host_binary, resolve_freshclam_conf_path, run_host,
 };
 use crate::AppResult;
+use jiff::{
+    civil::{Date, Time},
+    fmt::strtime::BrokenDownTime,
+};
 use regex::Regex;
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -494,11 +498,75 @@ fn cooldown_parts(line: &str) -> Option<(&str, &str)> {
 }
 
 fn validated_cooldown(value: &str) -> Option<String> {
-    ["%F %T", "%a %b %e %T %Y"].iter().find_map(|format| {
-        let time = chrono::NaiveDateTime::parse_from_str(value, format).ok()?;
-        // Keep the established FreshClam display formats and only serialize parsed data.
-        Some(time.format(format).to_string())
-    })
+    // Keep the previous parser's field widths and whitespace rules. The output
+    // is still a civil time, with no time-zone conversion or raw log text.
+    const YEAR: &str = r"(?P<year>[+-][0-9]+|[0-9]{1,4})";
+    const DAY: &str = r"(?P<day>[0-9]{1,2})";
+    const CLOCK: &str = r"(?P<hour>[0-9]{1,2}):\s*(?P<minute>[0-9]{1,2}):\s*(?P<second>[0-9]{1,2})";
+    static NUMERIC: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(
+            r"\A\s*{YEAR}-\s*(?P<month>[0-9]{{1,2}})-\s*{DAY}(?P<gap>\s*){CLOCK}\z"
+        ))
+        .expect("valid numeric cooldown pattern")
+    });
+    static NAMED: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(&format!(r"\A(?P<weekday>[A-Za-z]{{3}})\s*(?P<month>[A-Za-z]{{3}})\s*{DAY}(?P<gap>\s*){CLOCK}(?P<year_gap>\s*){YEAR}\z"))
+            .expect("valid named cooldown pattern")
+    });
+    let fields = NUMERIC.captures(value).or_else(|| NAMED.captures(value))?;
+    // A numeric field consumed its full width before an adjacent digit field.
+    if (fields["gap"].is_empty() && fields["day"].len() < 2)
+        || (fields.name("year_gap").is_some_and(|gap| gap.is_empty())
+            && fields["second"].len() < 2
+            && fields["year"].as_bytes()[0].is_ascii_digit())
+    {
+        return None;
+    }
+    let year: i32 = fields["year"].parse().ok()?;
+    if !(-262_143..=262_142).contains(&year) {
+        return None;
+    }
+    let weekday = fields.name("weekday");
+    let month = if weekday.is_some() {
+        BrokenDownTime::parse("%b", &fields["month"])
+            .ok()?
+            .month()?
+    } else {
+        fields["month"].parse().ok()?
+    };
+    // Gregorian dates and weekdays repeat every 400 years. This lets Jiff
+    // validate the full range accepted by the old parser.
+    let date = Date::new(
+        year.rem_euclid(400) as i16,
+        month,
+        fields["day"].parse().ok()?,
+    )
+    .ok()?;
+    let second: i8 = fields["second"].parse().ok()?;
+    let time = Time::new(
+        fields["hour"].parse().ok()?,
+        fields["minute"].parse().ok()?,
+        if second == 60 { 59 } else { second },
+        0,
+    )
+    .ok()?;
+    let year = if (0..10_000).contains(&year) {
+        format!("{year:04}")
+    } else {
+        format!("{year:+05}")
+    };
+    let clock = format!("{:02}:{:02}:{second:02}", time.hour(), time.minute());
+    if let Some(weekday) = weekday {
+        let parsed = BrokenDownTime::parse("%a", weekday.as_str())
+            .ok()?
+            .weekday()?;
+        if parsed != date.weekday() {
+            return None;
+        }
+        Some(format!("{} {clock} {year}", date.strftime("%a %b %e")))
+    } else {
+        Some(format!("{year}-{} {clock}", date.strftime("%m-%d")))
+    }
 }
 
 fn diagnostic_lines(output: &str) -> impl Iterator<Item = String> + '_ {
@@ -1540,8 +1608,8 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 #[cfg(test)]
 mod tests {
     use super::{
-        interpret_result, localize_result, pipe_output, run_update_command, UpdateOutputBuffer,
-        UpdateStatus,
+        interpret_result, localize_result, pipe_output, run_update_command, validated_cooldown,
+        UpdateOutputBuffer, UpdateStatus,
     };
     use crate::{Context, Paths};
     use serde_json::json;
@@ -1551,6 +1619,31 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::{mpsc, Arc, Mutex};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn validated_cooldowns_preserve_freshclam_display_formats() {
+        for (input, expected) in [
+            ("2026-11-30 17:53:31", "2026-11-30 17:53:31"),
+            ("2026- 3- 9\u{2003}1: 2: 3", "2026-03-09 01:02:03"),
+            ("mon mar  9 1:02:03 2026", "Mon Mar  9 01:02:03 2026"),
+            ("2016-12-31 23:59:60", "2016-12-31 23:59:60"),
+            ("Sat Dec 31 23:59:60 2016", "Sat Dec 31 23:59:60 2016"),
+            ("+12000-02-29 00:00:00", "+12000-02-29 00:00:00"),
+            ("-1-1-1 0:0:0", "-0001-01-01 00:00:00"),
+        ] {
+            assert_eq!(validated_cooldown(input).as_deref(), Some(expected));
+        }
+        for input in [
+            "Sun Mar  9 01:02:03 2026",
+            "2026-02-29 01:02:03",
+            "2026-03-09 01:02:61",
+            "2026-03-09 01:02:03 UTC",
+            "2026-03-12:00:00",
+            "+262143-01-01 00:00:00",
+        ] {
+            assert_eq!(validated_cooldown(input), None, "{input:?}");
+        }
+    }
 
     fn context(root: &std::path::Path) -> Context {
         Context::with_paths(Paths {

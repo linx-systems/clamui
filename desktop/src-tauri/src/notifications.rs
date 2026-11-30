@@ -151,6 +151,10 @@ fn notification_for(
                     tr("Database Up to Date"),
                     tr("Virus definitions are already current"),
                 ),
+                ("warning", _, _) => (
+                    tr("Database Updated"),
+                    tr("Database update completed with rate limit warnings"),
+                ),
                 ("cancelled", _, _) => (
                     tr("Database Update Cancelled"),
                     result
