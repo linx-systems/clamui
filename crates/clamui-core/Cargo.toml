@@ -15,7 +15,6 @@ fuzzing = []
 
 [dependencies]
 base64.workspace = true
-chrono.workspace = true
 clap.workspace = true
 signal-hook.workspace = true
 csv.workspace = true
@@ -26,6 +25,7 @@ globset.workspace = true
 hex.workspace = true
 icu_casemap.workspace = true
 icu_locale_core.workspace = true
+jiff.workspace = true
 libc.workspace = true
 log.workspace = true
 percent-encoding.workspace = true

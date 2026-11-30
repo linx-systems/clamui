@@ -1,14 +1,17 @@
-use chrono::{DateTime, Utc};
+use jiff::{civil::DateTime, fmt::strtime::BrokenDownTime, tz::TimeZone, Timestamp, ZonedDateTime};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::Read;
 use std::process::{Command, Stdio};
+use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use crate::common::{
-    host_app_command, host_command, is_flatpak, sanitize_line, sanitize_text, Context,
+    host_app_command, host_command, is_flatpak, parse_minute_offset, sanitize_line, sanitize_text,
+    Context,
 };
 use crate::network::{self, NetworkSnapshot, NetworkSnapshotStatus};
 use crate::portmaster::{self, PortmasterStatus};
@@ -599,18 +602,31 @@ fn parse_cvd_header(bytes: &[u8]) -> Option<(SystemTime, String)> {
     Some((timestamp, fields[1].trim().to_owned()))
 }
 
-fn format_database_build_date(ctx: &Context, timestamp: SystemTime, header_date: &str) -> String {
-    DateTime::parse_from_str(header_date, "%d %b %Y %H-%M %z")
+fn parse_cvd_build_date(value: &str) -> Option<ZonedDateTime> {
+    // CVD headers use a minute offset and accept a colon or spaces before minutes.
+    static OFFSET: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\A([+−-])([0-9]{2})[:\s]*([0-9]{2})\z").expect("static CVD offset pattern")
+    });
+    let (time, end) = BrokenDownTime::parse_prefix("%d %b %Y %H-%M", value).ok()?;
+    let parts = OFFSET.captures(value.get(end..)?.trim_start())?;
+    let offset = parse_minute_offset(&parts[1], &parts[2], &parts[3])?;
+    time.to_datetime()
+        .ok()?
+        .to_zoned_datetime(offset.to_time_zone())
         .ok()
+}
+
+fn format_database_build_date(ctx: &Context, timestamp: SystemTime, header_date: &str) -> String {
+    parse_cvd_build_date(header_date)
         .or_else(|| {
             timestamp
                 .duration_since(UNIX_EPOCH)
                 .ok()
                 .and_then(|duration| i64::try_from(duration.as_secs()).ok())
-                .and_then(|seconds| DateTime::<Utc>::from_timestamp(seconds, 0))
-                .map(|date| date.fixed_offset())
+                .and_then(|seconds| Timestamp::new(seconds, 0).ok())
+                .map(|date| date.to_zoned_datetime(TimeZone::UTC))
         })
-        .map(|date| crate::i18n::format_local_date_time(ctx, date))
+        .map(|date| crate::i18n::format_local_date_time(ctx, &date))
         .unwrap_or_else(|| header_date.to_owned())
 }
 
@@ -714,12 +730,16 @@ fn database_age(ctx: &Context) -> Option<(i64, String)> {
     }
     let output = run_command("clamdscan", &["--version"], COMMAND_TIMEOUT);
     let date = output.stdout.split('/').nth(2)?.trim();
-    let parsed = chrono::NaiveDateTime::parse_from_str(date, "%a %b %e %H:%M:%S %Y").ok()?;
-    let timestamp = DateTime::<Utc>::from_naive_utc_and_offset(parsed, Utc);
-    let seconds = Utc::now().signed_duration_since(timestamp).num_seconds();
+    clamdscan_database_date(ctx, date, Timestamp::now())
+}
+
+fn clamdscan_database_date(ctx: &Context, date: &str, now: Timestamp) -> Option<(i64, String)> {
+    let parsed = DateTime::strptime("%a %b %e %H:%M:%S %Y", date).ok()?;
+    let timestamp = parsed.to_zoned_datetime(TimeZone::UTC).ok()?;
+    let seconds = now.duration_since(timestamp.timestamp()).as_secs();
     Some((
         seconds / 86_400,
-        crate::i18n::format_local_date_time(ctx, timestamp.fixed_offset()),
+        crate::i18n::format_local_date_time(ctx, &timestamp),
     ))
 }
 fn check_firewall(ctx: &Context) -> AuditSection {

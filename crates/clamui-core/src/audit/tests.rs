@@ -3,6 +3,58 @@ use crate::common::Paths;
 use std::os::unix::fs::PermissionsExt;
 
 #[test]
+fn cvd_build_date_preserves_header_offset_and_falls_back_to_epoch_field() {
+    let temp = tempfile::tempdir().unwrap();
+    let ctx = Context::with_paths(Paths {
+        home: temp.path().join("home"),
+        config_dir: temp.path().join("config"),
+        data_dir: temp.path().join("data"),
+    })
+    .unwrap();
+    ctx.update_settings(json!({"language": "de"})).unwrap();
+
+    for header in [
+        "09 Oct 2026 13-04 -0330",
+        "09 Oct 2026 13-04 -03:30",
+        "09 Oct 2026 13-04 −03 30",
+    ] {
+        assert_eq!(
+            format_database_build_date(&ctx, UNIX_EPOCH, header),
+            "09.10.2026, 13:04 -03:30"
+        );
+    }
+    for header in [
+        "invalid",
+        "09 Oct 2026 13-04 -033015",
+        "09 Oct 2026 13-04 -24:00",
+    ] {
+        assert_eq!(
+            format_database_build_date(&ctx, UNIX_EPOCH, header),
+            "01.01.1970, 00:00 +00:00"
+        );
+    }
+}
+
+#[test]
+fn clamdscan_version_date_accepts_space_padded_day_and_checks_weekday() {
+    let temp = tempfile::tempdir().unwrap();
+    let ctx = Context::with_paths(Paths {
+        home: temp.path().join("home"),
+        config_dir: temp.path().join("config"),
+        data_dir: temp.path().join("data"),
+    })
+    .unwrap();
+    ctx.update_settings(json!({"language": "de"})).unwrap();
+    let now = "2026-10-10T13:04:00Z".parse::<Timestamp>().unwrap();
+
+    assert_eq!(
+        clamdscan_database_date(&ctx, "Fri Oct  9 13:04:00 2026", now),
+        Some((1, "09.10.2026, 13:04 +00:00".to_owned()))
+    );
+    assert!(clamdscan_database_date(&ctx, "Thu Oct  9 13:04:00 2026", now).is_none());
+}
+
+#[test]
 fn noninteractive_audit_preserves_output_and_failure_status() {
     let output = run_command(
         "/bin/sh",

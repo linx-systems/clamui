@@ -1,5 +1,10 @@
 use crate::{settings, AppResult};
-use chrono::Utc;
+use jiff::{
+    civil::{Date, DateTime, Time, Weekday},
+    tz::{Offset, TimeZone},
+    SignedDuration, Timestamp, ZonedDateTime,
+};
+use regex::Regex;
 use serde::Serialize;
 use serde_json::Value;
 use std::{
@@ -7,7 +12,7 @@ use std::{
     collections::HashMap,
     env,
     fs::{self, File, OpenOptions},
-    io::Write,
+    io::{Read, Write},
     os::unix::{
         ffi::{OsStrExt, OsStringExt},
         fs::{OpenOptionsExt, PermissionsExt},
@@ -16,7 +21,7 @@ use std::{
     process::Command,
     sync::{
         atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        Arc, LazyLock, Mutex,
     },
 };
 use uuid::Uuid;
@@ -577,14 +582,668 @@ pub fn sanitize_text(input: &str) -> String {
 }
 
 pub fn now_iso() -> String {
-    Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S%.3fZ")
+        .to_string()
+}
+
+#[derive(Clone)]
+pub(crate) struct LocalTimeZone {
+    pub(crate) zone: TimeZone,
+    rules: ZoneRules,
+}
+
+#[derive(Clone)]
+enum ZoneRules {
+    System,
+    Resolved(Arc<TransitionRules>),
+}
+
+#[derive(Default)]
+pub(crate) struct TransitionRules {
+    explicit: Option<TimeZone>,
+    recurring: Option<RecurringRule>,
+    last_transition: Option<i64>,
+    leaps: Vec<LeapSecond>,
+    has_footer: bool,
+}
+
+impl LocalTimeZone {
+    pub(crate) fn transition_rules(&self) -> Option<Arc<TransitionRules>> {
+        match &self.rules {
+            ZoneRules::Resolved(rules) => Some(Arc::clone(rules)),
+            ZoneRules::System => {
+                type Cache = Option<(TimeZone, Option<Arc<TransitionRules>>)>;
+                static CACHE: Mutex<Cache> = Mutex::new(None);
+                let mut cache = CACHE.lock().ok()?;
+                if let Some((_, rules)) = cache.as_ref().filter(|(zone, _)| zone == &self.zone) {
+                    return rules.clone();
+                }
+                // Read the explicit transitions once per system zone rather
+                // than reopening /etc/localtime for each legacy log entry.
+                let rules = read_time_zone(Path::new("/etc/localtime"))
+                    .and_then(|local| local.transition_rules());
+                *cache = Some((self.zone.clone(), rules.clone()));
+                rules
+            }
+        }
+    }
+}
+
+impl TransitionRules {
+    pub(crate) fn has_explicit_transition(&self, boundary: Timestamp) -> bool {
+        let Ok(before) = boundary.checked_sub(SignedDuration::from_secs(1)) else {
+            return false;
+        };
+        self.explicit.as_ref().is_some_and(|zone| {
+            zone.following(before)
+                .next()
+                .is_some_and(|transition| transition.timestamp() == boundary)
+        })
+    }
+
+    /// The outer option selects the recurring rule. The inner option is
+    /// absent when that rule maps the clock reading to a gap or fold.
+    pub(crate) fn recurring_local_offset(&self, local: DateTime) -> Option<Option<Offset>> {
+        let rule = self.recurring.as_ref()?;
+        if let Some(last) = self.last_transition {
+            let zone = self.explicit.as_ref()?;
+            let transition = Timestamp::from_second(last).ok()?;
+            let prior = Timestamp::from_second(last.checked_sub(1)?).ok()?;
+            let offset = zone.to_offset(prior).max(zone.to_offset(transition));
+            if Offset::UTC.to_timestamp(local).ok()?.as_second()
+                <= last + i64::from(offset.seconds())
+            {
+                return None;
+            }
+        }
+        Some(rule.local_offset(local))
+    }
+
+    pub(crate) fn explicit_utc_offset(&self, instant: Timestamp) -> Option<Offset> {
+        if self.leaps.is_empty() {
+            return None;
+        }
+        let unix = instant.as_second();
+        let mut leap_time = unix;
+        for &LeapSecond {
+            transition,
+            correction,
+        } in &self.leaps
+        {
+            if leap_time < transition {
+                break;
+            }
+            leap_time = unix + i64::from(correction);
+        }
+        if leap_time == unix
+            || (self.has_footer && self.last_transition.is_some_and(|last| leap_time >= last))
+        {
+            return None;
+        }
+        Some(
+            self.explicit
+                .as_ref()?
+                .to_offset(Timestamp::from_second(leap_time).ok()?),
+        )
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RecurringRule {
+    standard: Offset,
+    daylight: Offset,
+    start: RuleTransition,
+    end: RuleTransition,
+}
+
+impl RecurringRule {
+    fn parse(rule: &str) -> Option<Self> {
+        // Jiff validates the enclosing POSIX rule before we read its fields.
+        static OFFSETS: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(concat!(
+                r"^(?:[a-zA-Z]+|<[^>]+>)([+-]?\d+(?::\d+){0,2})",
+                r"(?:[a-zA-Z]+|<[^>]+>)([+-]?\d+(?::\d+){0,2})?$",
+            ))
+            .expect("POSIX offset pattern")
+        });
+        let (header, transitions) = rule.split_once(',')?;
+        let (start, end) = transitions.split_once(',')?;
+        let offsets = OFFSETS.captures(header)?;
+        let standard = -clock_seconds(offsets.get(1)?.as_str())?;
+        let daylight = match offsets.get(2) {
+            Some(offset) => -clock_seconds(offset.as_str())?,
+            None => standard + 3600,
+        };
+        Some(Self {
+            standard: Offset::from_seconds(standard).ok()?,
+            daylight: Offset::from_seconds(daylight).ok()?,
+            start: RuleTransition::parse(start)?,
+            end: RuleTransition::parse(end)?,
+        })
+    }
+
+    fn local_offset(self, local: DateTime) -> Option<Offset> {
+        if self.standard == self.daylight {
+            return Some(self.standard);
+        }
+        let (start_month, start) = self.start.in_year(local.year())?;
+        let (end_month, end) = self.end.in_year(local.year())?;
+        let time = Offset::UTC.to_timestamp(local).ok()?.as_second();
+        let (gap, fold, before, after, gap_first) = if self.standard < self.daylight {
+            (
+                start,
+                end,
+                self.standard,
+                self.daylight,
+                start_month < end_month,
+            )
+        } else {
+            (
+                end,
+                start,
+                self.daylight,
+                self.standard,
+                end_month <= start_month,
+            )
+        };
+        let change = i64::from(after.seconds() - before.seconds());
+        // Chrono chooses the season order from the nominal months of the
+        // local year, even for same-month or out-of-day transitions.
+        if gap_first {
+            if time <= gap {
+                Some(before)
+            } else if time < gap + change {
+                None
+            } else if time < fold - change {
+                Some(after)
+            } else if time <= fold {
+                None
+            } else {
+                Some(before)
+            }
+        } else if time < fold - change {
+            Some(after)
+        } else if time <= fold {
+            None
+        } else if time < gap {
+            Some(before)
+        } else if time < gap + change {
+            None
+        } else {
+            Some(after)
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct RuleTransition {
+    day: RuleDay,
+    seconds: i32,
+}
+
+#[derive(Clone, Copy)]
+enum RuleDay {
+    MonthWeekday {
+        month: i8,
+        week: i8,
+        weekday: Weekday,
+    },
+    JulianWithoutLeap(i16),
+    JulianWithLeap(i16),
+}
+
+impl RuleTransition {
+    fn parse(rule: &str) -> Option<Self> {
+        let (day, time) = rule.split_once('/').unwrap_or((rule, "2"));
+        let day = if let Some(day) = day.strip_prefix('M') {
+            let (month, rest) = day.split_once('.')?;
+            let (week, weekday) = rest.split_once('.')?;
+            let week = week.parse().ok()?;
+            RuleDay::MonthWeekday {
+                month: month.parse().ok()?,
+                week: if week == 5 { -1 } else { week },
+                weekday: Weekday::from_sunday_zero_offset(weekday.parse().ok()?).ok()?,
+            }
+        } else if let Some(day) = day.strip_prefix('J') {
+            RuleDay::JulianWithoutLeap(day.parse().ok()?)
+        } else {
+            RuleDay::JulianWithLeap(day.parse().ok()?)
+        };
+        Some(Self {
+            day,
+            seconds: clock_seconds(time)?,
+        })
+    }
+
+    fn in_year(self, year: i16) -> Option<(i8, i64)> {
+        let january = Date::new(year, 1, 1).ok()?;
+        let (day, extra_day) = match self.day {
+            RuleDay::MonthWeekday {
+                month,
+                week,
+                weekday,
+            } => (
+                Date::new(year, month, 1)
+                    .ok()?
+                    .nth_weekday_of_month(week, weekday)
+                    .ok()?,
+                0,
+            ),
+            RuleDay::JulianWithoutLeap(ordinal) => {
+                let ordinal = ordinal + i16::from(january.in_leap_year() && ordinal >= 60);
+                (january.with().day_of_year(ordinal).build().ok()?, 0)
+            }
+            RuleDay::JulianWithLeap(day) => {
+                let ordinal = day + 1;
+                let clamped = ordinal.min(january.days_in_year());
+                (
+                    january.with().day_of_year(clamped).build().ok()?,
+                    ordinal - clamped,
+                )
+            }
+        };
+        let midnight = Offset::UTC
+            .to_timestamp(day.at(0, 0, 0, 0))
+            .ok()?
+            .as_second();
+        Some((
+            day.month(),
+            midnight + i64::from(extra_day) * 86_400 + i64::from(self.seconds),
+        ))
+    }
+}
+
+fn clock_seconds(value: &str) -> Option<i32> {
+    let value_without_sign = value.trim_start_matches(['+', '-']);
+    let mut parts = value_without_sign.split(':');
+    let hours: i32 = parts.next()?.parse().ok()?;
+    let minutes: i32 = parts.next().unwrap_or("0").parse().ok()?;
+    let seconds: i32 = parts.next().unwrap_or("0").parse().ok()?;
+    let sign = if value.starts_with('-') { -1 } else { 1 };
+    Some(sign * (hours * 3600 + minutes * 60 + seconds))
+}
+
+pub(crate) fn local_now() -> ZonedDateTime {
+    Timestamp::now().to_zoned_datetime(local_time_zone().zone)
+}
+
+pub(crate) fn local_time_zone() -> LocalTimeZone {
+    // TZ is inherited at startup. Cache explicit overrides so reading history
+    // does not reopen the same zoneinfo file for every entry.
+    static OVERRIDE: LazyLock<Option<LocalTimeZone>> = LazyLock::new(|| {
+        let setting = env::var("TZ").ok()?;
+        Some(resolve_time_zone(&setting).unwrap_or_else(|| {
+            read_time_zone(Path::new("/etc/localtime")).unwrap_or(LocalTimeZone {
+                zone: TimeZone::UTC,
+                rules: ZoneRules::Resolved(Arc::default()),
+            })
+        }))
+    });
+    OVERRIDE.clone().unwrap_or_else(|| LocalTimeZone {
+        zone: TimeZone::system(),
+        rules: ZoneRules::System,
+    })
+}
+
+pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
+    match setting {
+        "" => {
+            return Some(LocalTimeZone {
+                zone: TimeZone::UTC,
+                rules: ZoneRules::Resolved(Arc::default()),
+            })
+        }
+        "localtime" => return read_time_zone(Path::new("/etc/localtime")),
+        _ => {}
+    }
+
+    // Chrono tried these files before POSIX rules. Jiff's zone database
+    // skips some of them (notably right/ and posix/).
+    let path = Path::new(setting.strip_prefix(':').unwrap_or(setting));
+    if path.is_absolute() {
+        return read_time_zone(path);
+    }
+    for dir in [
+        "/usr/share/zoneinfo",
+        "/share/zoneinfo",
+        "/etc/zoneinfo",
+        "/usr/share/lib/zoneinfo",
+    ] {
+        if let Some(zone) = read_time_zone(&Path::new(dir).join(path)) {
+            return Some(zone);
+        }
+    }
+    if setting.starts_with(':') {
+        return None;
+    }
+    let setting = setting.trim_ascii();
+    Some(LocalTimeZone {
+        zone: TimeZone::posix(setting).ok()?,
+        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+            recurring: RecurringRule::parse(setting),
+            ..TransitionRules::default()
+        })),
+    })
+}
+
+fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
+    // TZ can name an arbitrary path. Avoid blocking on pipes or reading
+    // an unbounded amount of data from a non-TZif file.
+    const MAX_TZIF_BYTES: u64 = 1024 * 1024;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NONBLOCK)
+        .open(path)
+        .ok()?;
+    if !file.metadata().ok()?.is_file() {
+        return None;
+    }
+    let mut data = Vec::new();
+    file.take(MAX_TZIF_BYTES + 1).read_to_end(&mut data).ok()?;
+    if data.len() as u64 > MAX_TZIF_BYTES {
+        return None;
+    }
+    let name = path.to_str()?;
+    let zone = TimeZone::tzif(name, &data).ok()?;
+
+    // TZif v2 and later end with a POSIX rule enclosed in newlines. Let Jiff
+    // read the same explicit transitions with an empty rule for boundary checks.
+    let mut explicit = Some(zone.clone());
+    let mut recurring = None;
+    let (last_transition, leaps) = tzif_transition_metadata(&data)?;
+    let mut has_footer = false;
+    let footer = data
+        .strip_suffix(b"\n")
+        .and_then(|body| body.iter().rposition(|&b| b == b'\n'));
+    if let Some(footer) =
+        footer.filter(|&start| matches!(data[4], b'2'..=b'4') && start + 2 < data.len())
+    {
+        has_footer = true;
+        recurring = std::str::from_utf8(&data[footer + 1..data.len() - 1])
+            .ok()
+            .and_then(RecurringRule::parse);
+        data.truncate(footer + 1);
+        data.push(b'\n');
+        explicit = TimeZone::tzif(name, &data).ok();
+    }
+    Some(LocalTimeZone {
+        zone,
+        rules: ZoneRules::Resolved(Arc::new(TransitionRules {
+            explicit,
+            recurring,
+            last_transition,
+            leaps,
+            has_footer,
+        })),
+    })
+}
+
+#[derive(Clone, Copy)]
+struct LeapSecond {
+    transition: i64,
+    correction: i32,
+}
+
+// The validated TZif block stores transitions, indices, local time types,
+// abbreviations, then leap records. Version 2+ repeats it with 64-bit times.
+fn tzif_transition_metadata(data: &[u8]) -> Option<(Option<i64>, Vec<LeapSecond>)> {
+    fn counts(header: &[u8]) -> Option<[usize; 6]> {
+        let mut counts = [0; 6];
+        let (fields, _) = header.get(20..44)?.as_chunks::<4>();
+        for (count, bytes) in counts.iter_mut().zip(fields) {
+            *count = u32::from_be_bytes(*bytes) as usize;
+        }
+        Some(counts)
+    }
+
+    let mut header = data;
+    let mut width = 4;
+    if matches!(*data.get(4)?, b'2'..=b'4') {
+        let [ut, std, leaps, transitions, types, names] = counts(header)?;
+        let first_block = ut + std + leaps * 8 + transitions * 5 + types * 6 + names;
+        header = data.get(44 + first_block..)?;
+        width = 8;
+    }
+    let [_, _, leap_count, transitions, types, names] = counts(header)?;
+    let time = |bytes: &[u8]| match width {
+        4 => Some(i64::from(i32::from_be_bytes(bytes.try_into().ok()?))),
+        _ => Some(i64::from_be_bytes(bytes.try_into().ok()?)),
+    };
+    let transition_end = 44 + transitions * width;
+    let last = if transitions == 0 {
+        None
+    } else {
+        Some(time(header.get(transition_end - width..transition_end)?)?)
+    };
+    let leap_start = transition_end + transitions + types * 6 + names;
+    let leaps = header
+        .get(leap_start..leap_start + leap_count * (width + 4))?
+        .chunks_exact(width + 4)
+        .map(|record| {
+            let (when, correction) = record.split_at(width);
+            Some(LeapSecond {
+                transition: time(when)?,
+                correction: i32::from_be_bytes(correction.try_into().ok()?),
+            })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    Some((last, leaps))
+}
+
+pub(crate) fn format_rfc3339(value: &ZonedDateTime) -> String {
+    // Keep the persisted fractional precision in groups of three digits.
+    let nanos = value.subsec_nanosecond();
+    let format = if nanos == 0 {
+        "%Y-%m-%dT%H:%M:%S"
+    } else if nanos % 1_000_000 == 0 {
+        "%Y-%m-%dT%H:%M:%S%.3f"
+    } else if nanos % 1_000 == 0 {
+        "%Y-%m-%dT%H:%M:%S%.6f"
+    } else {
+        "%Y-%m-%dT%H:%M:%S%.9f"
+    };
+    // RFC 3339 uses minute offsets. Keep the local clock and round the offset
+    // independently, including for time zones with offsets specified in seconds.
+    let offset = value.offset().seconds();
+    let minutes = (offset.unsigned_abs() + 30) / 60;
+    let sign = if offset < 0 { '-' } else { '+' };
+    format!(
+        "{}{sign}{:02}:{:02}",
+        value.datetime().strftime(format),
+        minutes / 60,
+        minutes % 60,
+    )
+}
+
+pub(crate) fn parse_rfc3339(value: &str) -> Option<ZonedDateTime> {
+    let (datetime, offset) = parse_rfc3339_parts(value)?;
+    datetime.to_zoned_datetime(offset.to_time_zone()).ok()
+}
+
+pub(crate) fn parse_rfc3339_parts(value: &str) -> Option<(DateTime, Offset)> {
+    // The temporal parser also accepts annotations and abbreviated ISO forms.
+    // Keep the history format's complete date, clock and minute-precision offset.
+    static RFC3339: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"\A([0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ]",
+            r"([0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?)",
+            r"(?:[Zz]|([+−-])([0-9]{2}):([0-9]{2}))\z",
+        ))
+        .expect("static timestamp pattern")
+    });
+    let parts = RFC3339.captures(value)?;
+    let date = Date::strptime("%Y-%m-%d", &parts[1]).ok()?;
+    let time = Time::strptime("%H:%M:%S%.f", trim_extra_fraction(&parts[2])).ok()?;
+    let offset = match parts.get(3) {
+        Some(sign) => parse_minute_offset(sign.as_str(), &parts[4], &parts[5])?,
+        None => Offset::UTC,
+    };
+    Some((date.to_datetime(time), offset))
+}
+
+pub(crate) fn parse_minute_offset(sign: &str, hours: &str, minutes: &str) -> Option<Offset> {
+    let hours = hours.parse::<u8>().ok()?;
+    let minutes = minutes.parse::<u8>().ok()?;
+    if hours >= 24 || minutes >= 60 {
+        return None;
+    }
+    let seconds = i32::from(hours) * 3600 + i32::from(minutes) * 60;
+    Offset::from_seconds(if sign == "+" { seconds } else { -seconds }).ok()
+}
+
+pub(crate) fn parse_naive_timestamp(value: &str) -> Option<DateTime> {
+    let (date, rest) = parse_legacy_date_prefix(value)?;
+    Some(date.to_datetime(parse_legacy_clock(rest)?))
+}
+
+fn parse_legacy_clock(value: &str) -> Option<Time> {
+    static CLOCK: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\AT\s*([0-9]{1,2}):\s*([0-9]{1,2}):\s*([0-9]{1,2})(?:\.([0-9]+))?\z")
+            .expect("static legacy clock pattern")
+    });
+    let parts = CLOCK.captures(value)?;
+    let hour = parts[1].parse().ok()?;
+    let minute = parts[2].parse().ok()?;
+    // Jiff represents a leap second as second 59, as in its RFC 3339 parser.
+    let second = match parts[3].parse::<i8>().ok()? {
+        60 => 59,
+        second => second,
+    };
+    let nanos = parts.get(4).map_or(Some(0), |fraction| {
+        let digits = fraction.as_str();
+        let digits = &digits[..digits.len().min(9)];
+        Some(digits.parse::<i32>().ok()? * 10_i32.pow(9 - digits.len() as u32))
+    })?;
+    Time::new(hour, minute, second, nanos).ok()
+}
+
+pub(crate) fn parse_naive_date(value: &str) -> Option<Date> {
+    let (date, rest) = parse_legacy_date_prefix(value)?;
+    rest.is_empty().then_some(date)
+}
+
+pub(crate) fn is_legacy_civil_timestamp(value: &str) -> bool {
+    let Some((year, month, day, rest)) = legacy_date_fields(value) else {
+        return false;
+    };
+    // Validate Chrono's wider year range without converting it to a Jiff
+    // timestamp. The Gregorian leap-year pattern repeats every 400 years.
+    (-262_143..=262_142).contains(&year)
+        && Date::new(year.rem_euclid(400) as i16, month, day).is_ok()
+        && (rest.is_empty() || parse_legacy_clock(rest).is_some())
+}
+
+fn parse_legacy_date_prefix(value: &str) -> Option<(Date, &str)> {
+    let (year, month, day, rest) = legacy_date_fields(value)?;
+    Some((Date::new(i16::try_from(year).ok()?, month, day).ok()?, rest))
+}
+
+fn legacy_date_fields(value: &str) -> Option<(i32, i8, i8, &str)> {
+    // Chrono skipped Unicode whitespace before numeric fields and allowed
+    // shorter fields. Only a signed year could exceed the usual field width.
+    static DATE: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"\A\s*([+-][0-9]+|[0-9]{1,4})-\s*([0-9]{1,2})-\s*([0-9]{1,2})")
+            .expect("static legacy date pattern")
+    });
+    let parts = DATE.captures(value)?;
+    Some((
+        parts[1].parse().ok()?,
+        parts[2].parse().ok()?,
+        parts[3].parse().ok()?,
+        &value[parts.get(0)?.end()..],
+    ))
+}
+
+fn trim_extra_fraction(value: &str) -> &str {
+    // Historical entries may have more fractional digits than we can store.
+    match value.rsplit_once('.') {
+        Some((_, fraction))
+            if fraction.len() > 9 && fraction.bytes().all(|b| b.is_ascii_digit()) =>
+        {
+            &value[..value.len() - fraction.len() + 9]
+        }
+        _ => value,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::ffi::OsStr;
-    use std::sync::atomic::Ordering;
+    use std::{ffi::OsStr, sync::atomic::Ordering};
+
+    #[test]
+    fn legacy_timestamp_allows_whitespace_only_before_numeric_fields() {
+        assert_eq!(
+            parse_naive_timestamp("\u{2003}+00002026- 3-29T\t1:\u{a0}2: 3.12345678942"),
+            Some(Date::new(2026, 3, 29).unwrap().at(1, 2, 3, 123_456_789))
+        );
+        for input in [
+            "2026 -03-29T01:02:03",
+            "2026-03 -29T01:02:03",
+            "2026-03-29 T01:02:03",
+            "2026-03-29T01 :02:03",
+            "2026-03-29T01:02:03 .1",
+            "2026-03-29T01:02:03. 1",
+            "2026-03-29T01:02:03.",
+            "2026-03-29T01:02:03 ",
+            "2026-03-29T01:02:003",
+            "02026-03-29T01:02:03",
+            "2026-02-29T01:02:03",
+        ] {
+            assert!(parse_naive_timestamp(input).is_none(), "{input:?}");
+        }
+        assert_eq!(
+            parse_naive_date(" 2026-\t3- 29"),
+            Date::new(2026, 3, 29).ok()
+        );
+        assert!(parse_naive_date("2026-3-29 ").is_none());
+        assert!(parse_naive_date("2026-3-290").is_none());
+    }
+
+    #[test]
+    fn rfc3339_matches_persisted_offset_and_fraction_widths() {
+        for (input, expected) in [
+            ("2026-03-29T00:30:00Z", "2026-03-29T00:30:00+00:00"),
+            ("2026-03-29T00:30:00−03:30", "2026-03-29T00:30:00-03:30"),
+            (
+                "2026-03-29T00:30:00.1+05:30",
+                "2026-03-29T00:30:00.100+05:30",
+            ),
+            (
+                "2026-03-29 00:30:00.1234-03:30",
+                "2026-03-29T00:30:00.123400-03:30",
+            ),
+            (
+                "2026-03-29t00:30:00.1234567891z",
+                "2026-03-29T00:30:00.123456789+00:00",
+            ),
+        ] {
+            assert_eq!(format_rfc3339(&parse_rfc3339(input).unwrap()), expected);
+        }
+    }
+
+    #[test]
+    fn rfc3339_rounds_subminute_offsets_without_changing_the_local_clock() {
+        let offset = Offset::from_seconds(-9 * 60 - 30).unwrap();
+        let zoned = Timestamp::UNIX_EPOCH.to_zoned_datetime(offset.to_time_zone());
+        assert_eq!(format_rfc3339(&zoned), "1969-12-31T23:50:30-00:10");
+    }
+
+    #[test]
+    fn rfc3339_rejects_abbreviated_and_annotated_timestamps() {
+        for input in [
+            "2026-03-29T00:30Z",
+            "2026-3-29T1:2:3Z",
+            "2026-03-29T00:\u{a0}30:00Z",
+            "2026-03-29T00:30:001Z",
+            "2026-03-29T00:30:00+0200",
+            "2026-03-29T00:30:00+24:00",
+            "2026-03-29T00:30:00+02:00[Europe/Berlin]",
+        ] {
+            assert!(parse_rfc3339(input).is_none(), "{input}");
+        }
+    }
 
     #[test]
     fn host_command_clears_bundled_runtime_environment() {

@@ -7,13 +7,11 @@
 # pulls it in moves on. `cargo audit` in CI keeps reporting all of them as
 # warnings, so they stay visible.
 
-# chrono: the crate is flagged "unmaintained" and no patched version exists.
-# It is used directly by clamui-core for timestamps and calendar maths. No
-# vulnerability is known. Moving to `jiff` or `time` is a separate code
-# migration, tracked in https://github.com/linx-systems/clamui/issues/415.
+# chrono remains in Cargo.lock as an optional dependency of serde_with,
+# which tauri-utils pulls in. The workspace does not enable that feature.
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
-reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Used by clamui-core for timestamps and calendar arithmetic. Migration to jiff or time is tracked in linx-systems/clamui#415."
+reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Present in Cargo.lock through serde_with via tauri-utils. The optional chrono feature is disabled in the workspace build."
 
 # proc-macro-error: build-time proc-macro dependency of glib-macros 0.18, which
 # is part of the GTK 3 / WebKitGTK 4.1 Rust bindings that Tauri 2 requires on
