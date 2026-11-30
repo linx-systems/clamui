@@ -9,6 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::{
     any::{Any, TypeId},
+    borrow::Cow,
     collections::HashMap,
     env,
     fs::{self, File, OpenOptions},
@@ -931,7 +932,8 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     if setting.starts_with(':') {
         return None;
     }
-    let setting = setting.trim_ascii();
+    let setting = normalize_posix_time_fields(setting.trim_ascii());
+    let setting = setting.as_ref();
     let zone = TimeZone::posix(setting).ok()?;
     // Jiff validates the rule, including minutes and seconds. Chrono reserves
     // signed transition times and hours above 24 for TZif v3 footers.
@@ -953,6 +955,17 @@ pub(crate) fn resolve_time_zone(setting: &str) -> Option<LocalTimeZone> {
     })
 }
 
+/// Chrono reads minutes and seconds in POSIX rules as integers of any width,
+/// Jiff only as two digits. Rewrite the fields Chrono accepts (0 to 59) so both
+/// read the same rule. Colons only occur in times, never in zone names.
+fn normalize_posix_time_fields(rule: &str) -> Cow<'_, str> {
+    static FIELD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r":(\d+)").unwrap());
+    FIELD.replace_all(rule, |caps: &regex::Captures| match caps[1].parse::<u8>() {
+        Ok(value @ 0..=59) => format!(":{value:02}"),
+        _ => caps[0].to_owned(),
+    })
+}
+
 fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     // TZ can name an arbitrary path. Avoid blocking on pipes or reading
     // an unbounded amount of data from a non-TZif file.
@@ -971,6 +984,21 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
         return None;
     }
     let name = path.to_str()?;
+    let footer_start = |data: &[u8]| {
+        data.strip_suffix(b"\n")
+            .and_then(|body| body.iter().rposition(|&b| b == b'\n'))
+            .filter(|&start| matches!(data.get(4), Some(b'2'..=b'4')) && start + 2 < data.len())
+    };
+    if let Some(start) = footer_start(&data) {
+        let normalized = std::str::from_utf8(&data[start + 1..data.len() - 1])
+            .ok()
+            .map(|footer| normalize_posix_time_fields(footer).into_owned());
+        if let Some(footer) = normalized {
+            data.truncate(start + 1);
+            data.extend_from_slice(footer.as_bytes());
+            data.push(b'\n');
+        }
+    }
     let zone = TimeZone::tzif(name, &data).ok()?;
 
     // TZif v2 and later end with a POSIX rule enclosed in newlines. Let Jiff
@@ -979,12 +1007,7 @@ fn read_time_zone(path: &Path) -> Option<LocalTimeZone> {
     let mut recurring = None;
     let (last_transition, leaps) = tzif_transition_metadata(&data)?;
     let mut has_footer = false;
-    let footer = data
-        .strip_suffix(b"\n")
-        .and_then(|body| body.iter().rposition(|&b| b == b'\n'));
-    if let Some(footer) =
-        footer.filter(|&start| matches!(data[4], b'2'..=b'4') && start + 2 < data.len())
-    {
+    if let Some(footer) = footer_start(&data) {
         has_footer = true;
         recurring = std::str::from_utf8(&data[footer + 1..data.len() - 1])
             .ok()
@@ -1197,6 +1220,56 @@ fn trim_extra_fraction(value: &str) -> &str {
 mod tests {
     use super::*;
     use std::{ffi::OsStr, sync::atomic::Ordering};
+
+    fn assert_transition_at(zone: &TimeZone, utc: &str) {
+        let at = utc.parse::<Timestamp>().unwrap();
+        let before = at.checked_sub(SignedDuration::from_secs(1)).unwrap();
+        assert_eq!(zone.to_offset(before), Offset::UTC, "before {utc}");
+        assert_eq!(zone.to_offset(at), Offset::constant(1), "at {utc}");
+    }
+
+    #[test]
+    fn direct_tz_rules_follow_chrono_grammar() {
+        // Chrono reserves signed and extended transition hours for TZif footers.
+        for time in ["-1", "25", "+2"] {
+            let rule = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
+            assert!(resolve_time_zone(&rule).is_none(), "{rule}");
+        }
+        // Chrono reads minutes and seconds of any width.
+        for time in ["2:3:4", "2:03:4", "2:3:04", "2:003:4"] {
+            let rule = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
+            let zone = resolve_time_zone(&rule).unwrap_or_else(|| panic!("{rule}"));
+            assert_transition_at(&zone.zone, "2024-03-10T02:03:04Z");
+        }
+        for rule in [
+            "STD0DST,M3.2.0/2:60,M11.1.0/2",
+            "STD0DST,M3.2.0/2:,M11.1.0/2",
+        ] {
+            assert!(resolve_time_zone(rule).is_none(), "{rule}");
+        }
+    }
+
+    #[test]
+    fn tzif_footers_accept_short_time_fields() {
+        let mut block = b"TZif3".to_vec();
+        block.extend_from_slice(&[0; 15]);
+        for count in [0_u32, 0, 0, 0, 2, 8] {
+            block.extend_from_slice(&count.to_be_bytes());
+        }
+        block.extend_from_slice(&0_i32.to_be_bytes());
+        block.extend_from_slice(&[0, 0]);
+        block.extend_from_slice(&3600_i32.to_be_bytes());
+        block.extend_from_slice(&[1, 4]);
+        block.extend_from_slice(b"STD\0DST\0");
+        let mut tzif = block.repeat(2);
+        tzif.extend_from_slice(b"\nSTD0DST,M3.2.0/2:3:4,M11.1.0/2\n");
+        let temp = tempfile::TempDir::new().unwrap();
+        let path = temp.path().join("short-fields");
+        fs::write(&path, &tzif).unwrap();
+
+        let zone = resolve_time_zone(path.to_str().unwrap()).expect("TZif with short fields");
+        assert_transition_at(&zone.zone, "2024-03-10T02:03:04Z");
+    }
 
     #[test]
     fn legacy_timestamp_allows_whitespace_only_before_numeric_fields() {

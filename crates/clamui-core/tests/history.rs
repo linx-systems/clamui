@@ -362,14 +362,21 @@ fn history_migrates_dst_boundaries_like_chrono() {
 }
 
 #[test]
-fn history_accepts_extended_transition_times_only_in_tzif_footers() {
+fn history_applies_tzif_footer_extensions_and_short_time_fields() {
     const CHILD: &str = "CLAMUI_TZ_TRANSITION_GRAMMAR_TEST";
-    const TEST: &str = "history_accepts_extended_transition_times_only_in_tzif_footers";
-    const RULES: [(&str, &str); 3] = [
+    const TEST: &str = "history_applies_tzif_footer_extensions_and_short_time_fields";
+    // Each timestamp falls into the DST gap of its rule.
+    const FOOTER_RULES: [(&str, &str); 4] = [
         ("-1", "2024-03-09T23:30:00"),
         ("25", "2024-03-11T01:30:00"),
         ("+2", "2024-03-10T02:30:00"),
+        ("2:3:4", "2024-03-10T02:30:00"),
     ];
+    // Direct TZ values with signed or extended hours fall back to the system
+    // zone, so only rules that stay valid are checked here. The fallback is
+    // covered by the parser tests in common.rs.
+    const DIRECT_RULES: [&str; 2] = ["2:3:4", "2:03:4"];
+    const DIRECT_TIMESTAMP: &str = "2024-03-10T02:30:00";
 
     if std::env::var_os(CHILD).is_none() {
         let temp = TempDir::new().unwrap();
@@ -387,31 +394,30 @@ fn history_accepts_extended_transition_times_only_in_tzif_footers() {
         let mut tzif = block.repeat(2);
         let footer_start = tzif.len();
 
-        for (time, _) in RULES {
-            let rule = format!("STD0DST,M3.2.0/{time},M11.1.0/2");
-            run_history_test_in_zone(TEST, CHILD, &rule);
+        for (time, _) in FOOTER_RULES {
             tzif.truncate(footer_start);
-            tzif.extend_from_slice(format!("\n{rule}\n").as_bytes());
+            tzif.extend_from_slice(format!("\nSTD0DST,M3.2.0/{time},M11.1.0/2\n").as_bytes());
             let path = temp.path().join(time);
             fs::write(&path, &tzif).unwrap();
             run_history_test_in_zone(TEST, CHILD, path.to_str().unwrap());
+        }
+        for time in DIRECT_RULES {
+            run_history_test_in_zone(TEST, CHILD, &format!("STD0DST,M3.2.0/{time},M11.1.0/2"));
         }
         return;
     }
 
     let setting = std::env::var("TZ").unwrap();
-    let is_footer = Path::new(&setting).is_absolute();
-    let (_, timestamp) = RULES
-        .iter()
-        .find(|(time, _)| {
-            if is_footer {
-                Path::new(&setting).ends_with(time)
-            } else {
-                setting.contains(&format!("/{time},"))
-            }
-        })
-        .expect("test rule");
-    assert_history_timestamps(&[(timestamp, !is_footer)]);
+    let timestamp = if Path::new(&setting).is_absolute() {
+        FOOTER_RULES
+            .iter()
+            .find(|(time, _)| Path::new(&setting).ends_with(time))
+            .expect("test rule")
+            .1
+    } else {
+        DIRECT_TIMESTAMP
+    };
+    assert_history_timestamps(&[(timestamp, false)]);
 }
 
 fn assert_history_timestamps(cases: &[(&str, bool)]) {
