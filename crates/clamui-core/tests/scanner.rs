@@ -398,6 +398,80 @@ fn scanner_status_aggregates_configured_database_directories_without_host_assump
 }
 
 #[test]
+fn standalone_scan_accepts_success_with_an_unreadable_daily_database_and_no_alternate() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let mut environment = install_daemon_fixture(&temp);
+
+    let database = temp.path().join("host virus databases");
+    fs::create_dir(&database).expect("database directory");
+    fs::write(database.join("main.cvd"), b"main").expect("main database");
+    let daily = database.join("daily.cld");
+    fs::write(&daily, b"daily").expect("daily database");
+    fs::set_permissions(&daily, fs::Permissions::from_mode(0o000))
+        .expect("restrict daily database");
+    environment.set("CLAMUI_FIXTURE_DATABASE", database);
+
+    // Keep clamconf available to catch a reintroduced database preflight.
+    let clamconf = temp.path().join("bin/clamconf");
+    fs::write(
+        &clamconf,
+        r#"#!/bin/sh
+touch "$CLAMUI_FIXTURE_CLAMCONF_CALLED"
+printf 'Database information\n--------------------\nDatabase directory: %s\n' "$CLAMUI_FIXTURE_DATABASE"
+"#,
+    )
+    .expect("clamconf fixture");
+    fs::set_permissions(&clamconf, fs::Permissions::from_mode(0o700)).expect("clamconf mode");
+    let clamconf_called = temp.path().join("clamconf-called");
+    environment.set("CLAMUI_FIXTURE_CLAMCONF_CALLED", clamconf_called.clone());
+
+    // ClamAV 1.4 and 1.5 skip an unreadable daily.cld in a database directory.
+    install_clamscan_progress_fixture(&temp);
+    let target = temp.path().join("scan");
+    fs::create_dir(&target).expect("scan directory");
+    fs::write(target.join("clean.txt"), b"clean").expect("clean target file");
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"paths": [target], "backend_override": "clamscan"}),
+    )
+    .expect("standalone scan");
+    assert_eq!(result["status"], "clean");
+    assert_eq!(result["scanned_files"], 1);
+    assert!(!clamconf_called.exists());
+}
+
+#[test]
+fn standalone_database_open_failure_takes_precedence_over_an_empty_summary() {
+    let summary = "----------- SCAN SUMMARY -----------\nKnown viruses: 0\nScanned directories: 0\nScanned files: 0\nInfected files: 0\n";
+    for diagnostic in [
+        "cli_load(): Can't open file /var/lib/clamav/main.cvd",
+        "cli_loaddbdir: Can't open directory /var/lib/clamav",
+        "cli_loaddbdir: No supported database files found in /var/lib/clamav",
+        "cl_load: No such file or directory: /var/lib/clamav",
+        "cl_load: Access denied for path: /var/lib/clamav",
+        "cl_load: Access denied for path: /var/lib/Invalid offset arguments/daily.cld",
+        "cl_load(): No such file or directory: /var/lib/clamav",
+        "cl_load(): Access denied for path: /var/lib/clamav",
+    ] {
+        let stderr = format!("LibClamAV Error: {diagnostic}\n");
+        let result = clamui_core::scan_parser::interpret_clamscan("/scan", summary, &stderr, 2, 0);
+        assert_eq!(result.status, scanner::ScanStatus::Error);
+        assert_eq!(result.scanned_files, 0);
+        assert!(result.skipped_files.is_empty());
+        assert_eq!(result.stderr, stderr);
+        assert!(
+            result.error_message.as_deref().is_some_and(
+                |message| message.starts_with("ClamAV could not read its virus database.")
+            ),
+            "{diagnostic}: {:?}",
+            result.error_message
+        );
+    }
+}
+
+#[test]
 fn infection_wins_over_exit_two_and_preserves_warning_evidence() {
     let result = clamui_core::scan_parser::interpret_clamscan(
         "/scan",

@@ -1876,6 +1876,14 @@ msgstr ""
 msgid "Scan cancelled by user"
 msgstr "Analyse interrompue par l'utilisateur"
 
+#. Translators: Keep the Linux group name 'clamav' unchanged.
+#: crates/clamui-core/src/scanner.rs:2303
+msgid ""
+"ClamAV could not read its virus database. Check that the database files "
+"exist and that you have read access (for example, through the 'clamav' "
+"group), or use the ClamAV daemon backend."
+msgstr "ClamAV n’a pas pu lire sa base de données de signatures. Vérifiez que les fichiers de la base existent et que vous avez le droit de les lire (par exemple, en faisant partie du groupe « clamav »), ou utilisez le démon ClamAV pour l’analyse."
+
 #: crates/clamui-core/src/scanner.rs:2292
 msgid "No files could be scanned"
 msgstr "Aucun fichier n’a pu être analysé"

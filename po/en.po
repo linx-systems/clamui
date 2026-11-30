@@ -1809,6 +1809,14 @@ msgstr "No ClamAV database files were found in standard host locations"
 msgid "Scan cancelled by user"
 msgstr "Scan cancelled by user"
 
+#. Translators: Keep the Linux group name 'clamav' unchanged.
+#: crates/clamui-core/src/scanner.rs:2303
+msgid ""
+"ClamAV could not read its virus database. Check that the database files "
+"exist and that you have read access (for example, through the 'clamav' "
+"group), or use the ClamAV daemon backend."
+msgstr "ClamAV could not read its virus database. Check that the database files exist and that you have read access (for example, through the 'clamav' group), or use the ClamAV daemon backend."
+
 #: crates/clamui-core/src/scanner.rs:2292
 msgid "No files could be scanned"
 msgstr "No files could be scanned"

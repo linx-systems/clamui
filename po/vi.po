@@ -1839,6 +1839,14 @@ msgstr ""
 msgid "Scan cancelled by user"
 msgstr "Người dùng đã hủy quá trình quét"
 
+#. Translators: Keep the Linux group name 'clamav' unchanged.
+#: crates/clamui-core/src/scanner.rs:2303
+msgid ""
+"ClamAV could not read its virus database. Check that the database files "
+"exist and that you have read access (for example, through the 'clamav' "
+"group), or use the ClamAV daemon backend."
+msgstr "ClamAV không đọc được cơ sở dữ liệu vi-rút. Hãy kiểm tra xem các tệp cơ sở dữ liệu có tồn tại và bạn có quyền đọc hay không (chẳng hạn như qua nhóm «clamav»), hoặc dùng trình nền ClamAV để quét."
+
 #: crates/clamui-core/src/scanner.rs:2292
 msgid "No files could be scanned"
 msgstr "Không thể quét tệp nào"
