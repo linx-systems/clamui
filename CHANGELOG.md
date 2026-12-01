@@ -9,6 +9,7 @@
 ### Fixed
 
 - Existing files and folders named like CLI subcommands now open in the graphical scan view. Use `clamui --open` or `clamui --` to pass paths explicitly. (#379)
+- Flatpak daemon scans no longer fail with "Not a regular file" for files whose names contain line breaks or whose paths are very long on systems where AppArmor confines clamd (Debian, Ubuntu). Exclusion rules copied from a `file://` path that ClamUI shows for names that are not valid UTF-8 now exclude that file or folder. (#451)
 
 ### Changed
 

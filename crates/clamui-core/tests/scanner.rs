@@ -1759,3 +1759,45 @@ fn daemon_stdin_errors_without_a_path_are_attributed_to_the_scanned_file() {
         .unwrap_or_default()
         .contains("fd[10]"));
 }
+
+#[test]
+fn daemon_scan_honors_exclusions_copied_from_non_utf8_result_paths() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let clean = target.join("clean.txt");
+    // The file from #451: control and non-UTF-8 bytes take the stdin route.
+    let raw_file = target.join(std::ffi::OsStr::from_bytes(b"P-\x04\r\xa1U"));
+    let raw_dir = target.join(std::ffi::OsStr::from_bytes(b"dir-\xff"));
+    fs::create_dir_all(&raw_dir).expect("non-UTF-8 directory");
+    fs::write(&clean, b"clean").expect("clean target");
+    fs::write(&raw_file, b"INFECTED").expect("non-UTF-8 file");
+    fs::write(raw_dir.join("inner.txt"), b"INFECTED").expect("file below non-UTF-8 directory");
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let _path = install_daemon_fixture(&temp);
+
+    // ClamUI displays these paths as `file:` URIs; rules copied from there
+    // must exclude the raw path, both as a file and as a directory rule.
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({
+            "paths": [target],
+            "exclusions": [
+                {"type": "pattern", "pattern": clamui_core::common::path_to_wire(&raw_file), "enabled": true},
+                {"type": "directory", "pattern": clamui_core::common::path_to_wire(&raw_dir), "enabled": true},
+            ],
+        }),
+    )
+    .expect("daemon scan result");
+
+    assert_eq!(result["status"], "clean", "{result}");
+    assert_eq!(result["scanned_files"], 1);
+    assert_eq!(result["infected_count"], 0);
+}

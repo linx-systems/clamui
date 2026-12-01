@@ -863,10 +863,19 @@ fn scan_daemon_target(
         accumulator.add(phase);
     }
 
+    let fd_stdin_arguments = daemon_stdin_arguments(
+        &base_arguments,
+        &stream_arguments,
+        crate::common::is_flatpak(),
+    );
     let stdin_targets = fd_stdin
         .iter()
-        .map(|path| (*path, &base_arguments))
-        .chain(stream_stdin.iter().map(|path| (*path, &stream_arguments)));
+        .map(|path| (*path, fd_stdin_arguments))
+        .chain(
+            stream_stdin
+                .iter()
+                .map(|path| (*path, stream_arguments.as_slice())),
+        );
     for (path, base) in stdin_targets {
         if stopped_for_cancellation || job.cancelled.load(Ordering::Acquire) {
             stopped_for_cancellation = true;
@@ -883,7 +892,7 @@ fn scan_daemon_target(
                 continue;
             }
         };
-        let mut arguments = base.clone();
+        let mut arguments = base.to_vec();
         arguments.push("-".into());
         let phase = run_daemon_phase(
             reporter,
@@ -920,6 +929,23 @@ fn scan_daemon_target(
 /// that must be sent through stdin one by one.
 fn split_daemon_stdin_paths(paths: &[PathBuf]) -> (Vec<&PathBuf>, Vec<&PathBuf>) {
     paths.iter().partition(|path| !requires_daemon_stdin(path))
+}
+
+/// Arguments for a file clamdscan reads from stdin. Inside Flatpak ClamUI opens
+/// that file in the sandbox's mount namespace, and an AppArmor-confined clamd
+/// (Debian, Ubuntu) cannot `fstat` such a descriptor ("Failed name lookup -
+/// disconnected path"), so it answers "Not a regular file ERROR". The host
+/// `clamdscan` can still read it, so the file is streamed instead (#451).
+fn daemon_stdin_arguments<'a>(
+    base: &'a [String],
+    stream: &'a [String],
+    sandboxed: bool,
+) -> &'a [String] {
+    if sandboxed {
+        stream
+    } else {
+        base
+    }
 }
 
 /// clamd cannot `fstat` a descriptor from a FUSE mount that its user may not
@@ -1766,6 +1792,15 @@ fn is_excluded(path: &Path, name: &str, exclusions: &[String]) -> bool {
     let full = path.to_string_lossy();
     exclusions.iter().any(|pattern| {
         let expanded = expand_home(pattern);
+        // ClamUI shows non-UTF-8 paths as byte-preserving `file://` URIs, so a
+        // rule copied from a result names that raw path, not a glob.
+        if let Some(excluded) = expanded
+            .starts_with("file://")
+            .then(|| crate::common::path_from_wire(&expanded).ok())
+            .flatten()
+        {
+            return path.starts_with(excluded);
+        }
         if expanded.starts_with('/') {
             full == expanded || full.starts_with(&(expanded.trim_end_matches('/').to_owned() + "/"))
         } else {
@@ -2594,6 +2629,40 @@ mod tests {
         assert_eq!(count.files, 2);
         assert!(count.file_paths.is_empty() && count.stream_paths.is_empty());
         assert!(count.fuse.devices.is_empty());
+    }
+
+    #[test]
+    fn sandboxed_stdin_files_are_streamed_instead_of_passed_as_descriptors() {
+        let base = vec!["-v".to_owned(), "--fdpass".to_owned()];
+        let stream = stream_transport_arguments(&base);
+
+        // An AppArmor-confined clamd cannot fstat a descriptor opened inside
+        // the Flatpak sandbox (#451).
+        assert_eq!(daemon_stdin_arguments(&base, &stream, true), stream);
+        assert_eq!(daemon_stdin_arguments(&base, &stream, false), base);
+    }
+
+    #[test]
+    fn wire_form_exclusions_match_raw_paths_and_leave_other_file_text_as_globs() {
+        let raw = PathBuf::from(OsStr::from_bytes(b"/home/user/P-\x04\r\xa1U"));
+        let child = raw.join("inner.txt");
+        let wire = path_to_wire(&raw);
+        assert_eq!(wire, "file:///home/user/P-%04%0D%A1U");
+
+        assert!(is_excluded(&raw, "", std::slice::from_ref(&wire)));
+        assert!(is_excluded(
+            &child,
+            "inner.txt",
+            std::slice::from_ref(&wire)
+        ));
+        let sibling = PathBuf::from(OsStr::from_bytes(b"/home/user/P-\x04\r\xa1Ux"));
+        assert!(!is_excluded(&sibling, "", std::slice::from_ref(&wire)));
+        for pattern in ["file:", "file:P-%04", "file:///tmp/%G1", "file://host/home"] {
+            assert!(!is_excluded(&raw, "", &[pattern.to_owned()]), "{pattern}");
+        }
+        // Other `file:` text stays an ordinary glob.
+        let colon = Path::new("/home/user/file:notes.txt");
+        assert!(is_excluded(colon, "file:notes.txt", &["file:*".to_owned()]));
     }
 
     #[test]
