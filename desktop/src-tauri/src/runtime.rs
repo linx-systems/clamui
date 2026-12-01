@@ -187,7 +187,7 @@ impl AppState {
         if let Some(monitor) = self.monitor.lock().expect("monitor state poisoned").take() {
             monitor.stop();
         }
-        self.ctx.cancel_all();
+        self.ctx.shutdown_jobs();
         self.active_jobs.wait_until_idle();
         self.tray.shutdown();
         let _ = clamui_core::logs::write_debug(

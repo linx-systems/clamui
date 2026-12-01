@@ -1,15 +1,21 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashSet;
 use std::net::IpAddr;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use crate::common::{now_iso, sanitize_line, Context};
-use crate::host_probe::{run_limited_command, LimitedCommandOutput};
+use crate::common::{new_operation_id, now_iso, sanitize_line, Context};
+use crate::host_probe::{
+    privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
+    trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
+};
 use crate::AppResult;
 
 mod public_ip;
 
 const SOCKET_TIMEOUT: Duration = Duration::from_secs(3);
+const TRUSTED_SS_PATHS: [&str; 4] = ["/usr/bin/ss", "/usr/sbin/ss", "/bin/ss", "/sbin/ss"];
 const SOCKET_OUTPUT_LIMIT: usize = 2 * 1024 * 1024;
 const MAX_SOCKETS: usize = 4096;
 const SS_ARGUMENTS: [&str; 7] = [
@@ -43,6 +49,8 @@ pub enum NetworkSnapshotStatus {
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct NetworkEndpoint {
     pub address: String,
+    pub ip: String,
+    pub scope: Option<String>,
     pub port: Option<u16>,
     pub virustotal_url: Option<String>,
 }
@@ -68,10 +76,23 @@ pub enum NetworkSocketKind {
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum NetworkReachability {
+    Network,
+    Local,
+    Connection,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct NetworkSocket {
     pub protocol: NetworkProtocol,
     pub state: String,
     pub kind: NetworkSocketKind,
+    pub reachability: NetworkReachability,
+    pub service: Option<String>,
+    /// Port that identifies the socket: the local port of a listener, and for
+    /// a connection the port that `service` names, otherwise the peer's port.
+    pub port: Option<u16>,
     pub local: NetworkEndpoint,
     pub remote: Option<NetworkEndpoint>,
     pub processes: Vec<NetworkProcess>,
@@ -85,6 +106,9 @@ pub struct NetworkSnapshot {
     pub unparsed_lines: usize,
     pub limited: bool,
     pub message: Option<String>,
+    pub privileged: bool,
+    pub privileged_available: bool,
+    pub privileged_unavailable_reason: Option<String>,
 }
 
 fn tr(ctx: &Context, message: &str) -> String {
@@ -92,7 +116,7 @@ fn tr(ctx: &Context, message: &str) -> String {
 }
 
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
-    if action != "snapshot" {
+    if !matches!(action, "snapshot" | "snapshot_privileged") {
         let message = tr(ctx, "Network action is not supported.");
         return Err(message);
     }
@@ -101,12 +125,117 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
         return Err(message);
     }
 
+    if action == "snapshot_privileged" {
+        return snapshot_privileged(ctx);
+    }
     serde_json::to_value(snapshot(ctx)).map_err(|error| error.to_string())
 }
 
+#[derive(Clone, Copy, Debug)]
+enum PrivilegeUnavailable {
+    Pkexec,
+    SocketTool,
+    Timeout,
+}
+
+impl PrivilegeUnavailable {
+    fn message(self, ctx: &Context) -> String {
+        match self {
+            Self::Pkexec => tr(
+                ctx,
+                // Translators: Keep the executable name pkexec unchanged.
+                "Administrator access requires pkexec at a trusted system path.",
+            ),
+            Self::SocketTool => tr(
+                ctx,
+                // Translators: Keep the executable name ss unchanged.
+                "Administrator access requires ss at a trusted system path.",
+            ),
+            Self::Timeout => timeout_unavailable(ctx),
+        }
+    }
+}
+
+static PRIVILEGE_AVAILABLE: AtomicBool = AtomicBool::new(false);
+
 fn snapshot(ctx: &Context) -> NetworkSnapshot {
     let output = run_limited_command("ss", &SS_ARGUMENTS, SOCKET_TIMEOUT, SOCKET_OUTPUT_LIMIT);
-    snapshot_from_output(ctx, &output)
+    let mut snapshot = snapshot_from_output(ctx, &output);
+    set_privileged_availability(ctx, &mut snapshot, &PRIVILEGE_AVAILABLE, || {
+        privileged_tools(None).map(|_| ())
+    });
+    snapshot
+}
+
+fn set_privileged_availability(
+    ctx: &Context,
+    snapshot: &mut NetworkSnapshot,
+    available: &AtomicBool,
+    probe: impl FnOnce() -> Result<(), PrivilegeUnavailable>,
+) {
+    if !available.load(Ordering::Acquire) {
+        // Failures can be temporary, so try again on the next refresh.
+        if let Err(reason) = probe() {
+            snapshot.privileged_unavailable_reason = Some(reason.message(ctx));
+            return;
+        }
+        available.store(true, Ordering::Release);
+    }
+    snapshot.privileged_available = true;
+}
+
+fn privileged_tools(
+    cancelled: Option<&AtomicBool>,
+) -> Result<(&'static str, &'static str), PrivilegeUnavailable> {
+    if !trusted_host_executable(PKEXEC_PATH, cancelled) {
+        return Err(PrivilegeUnavailable::Pkexec);
+    }
+    let socket_tool = TRUSTED_SS_PATHS
+        .into_iter()
+        .find(|path| trusted_host_executable(path, cancelled))
+        .ok_or(PrivilegeUnavailable::SocketTool)?;
+    let timeout = trusted_timeout_path(cancelled).ok_or(PrivilegeUnavailable::Timeout)?;
+    Ok((socket_tool, timeout))
+}
+
+fn snapshot_privileged(ctx: &Context) -> AppResult<Value> {
+    let job = ctx.job(&new_operation_id(None))?;
+    let tools = privileged_tools(Some(&job.cancelled));
+    if job.cancelled.load(Ordering::Acquire) {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    let (socket_tool, timeout) = tools.map_err(|reason| reason.message(ctx))?;
+    let output = run_privileged_probe(
+        timeout,
+        socket_tool,
+        &SS_ARGUMENTS,
+        SOCKET_OUTPUT_LIMIT,
+        &job.cancelled,
+    );
+    finish_privileged_snapshot(ctx, &output)
+}
+
+fn finish_privileged_snapshot(ctx: &Context, output: &LimitedCommandOutput) -> AppResult<Value> {
+    if output.cancelled {
+        return Ok(serde_json::json!({"cancelled": true}));
+    }
+    if let Some(message) = privileged_probe_error(ctx, output) {
+        return Err(message);
+    }
+    if !output.timed_out && !output.truncated && !output.invalid_utf8 && output.code == Some(127) {
+        return Err(tr(
+            ctx,
+            "Administrator authorization for the network socket listing was denied or unavailable.",
+        ));
+    }
+
+    if let Some(message) = unavailable_message(ctx, output) {
+        return Err(message);
+    }
+    let mut snapshot = snapshot_from_output(ctx, output);
+    snapshot.privileged = true;
+    snapshot.privileged_available = true;
+    Ok(serde_json::json!({"cancelled": false, "snapshot": snapshot}))
 }
 
 pub(crate) fn listener_snapshot(ctx: &Context) -> NetworkSnapshot {
@@ -190,6 +319,9 @@ fn snapshot_from_output(ctx: &Context, output: &LimitedCommandOutput) -> Network
             unparsed_lines: 0,
             limited: false,
             message: Some(message),
+            privileged: false,
+            privileged_available: false,
+            privileged_unavailable_reason: None,
         };
     }
 
@@ -208,6 +340,9 @@ fn snapshot_from_output(ctx: &Context, output: &LimitedCommandOutput) -> Network
         unparsed_lines: parsed.unparsed_lines,
         limited: parsed.limited,
         message,
+        privileged: false,
+        privileged_available: false,
+        privileged_unavailable_reason: None,
     }
 }
 
@@ -310,13 +445,72 @@ fn parse_socket_line(line: &str) -> Option<NetworkSocket> {
         _ => return None,
     };
 
+    let reachability = match kind {
+        NetworkSocketKind::Connection => NetworkReachability::Connection,
+        NetworkSocketKind::Listener if local.is_loopback => NetworkReachability::Local,
+        NetworkSocketKind::Listener => NetworkReachability::Network,
+    };
+    let local_port = local.endpoint.port;
+    let remote_port = remote.as_ref().and_then(|endpoint| endpoint.port);
+    let named =
+        |port: Option<u16>| port.and_then(|port| Some((port, service_name(protocol, port)?)));
+    // A connection's ephemeral port says nothing about the service, so show
+    // the side whose port is well known, preferring the peer.
+    let (port, service) = match kind {
+        NetworkSocketKind::Listener => (local_port, named(local_port).map(|(_, name)| name)),
+        NetworkSocketKind::Connection => match named(remote_port).or_else(|| named(local_port)) {
+            Some((port, name)) => (Some(port), Some(name)),
+            None => (remote_port.or(local_port), None),
+        },
+    };
+    let service = service.map(str::to_owned);
+
     Some(NetworkSocket {
         protocol,
         state: state.to_owned(),
         kind,
+        reachability,
+        service,
+        port,
         local: local.endpoint,
         remote,
         processes: parse_processes(remainder),
+    })
+}
+
+fn service_name(protocol: NetworkProtocol, port: u16) -> Option<&'static str> {
+    use NetworkProtocol::{Tcp, Udp};
+
+    Some(match (protocol, port) {
+        (Tcp, 21) => "FTP",
+        (Tcp, 22) => "SSH",
+        (Tcp, 23) => "Telnet",
+        (Tcp, 25 | 465 | 587) => "SMTP",
+        (_, 53) => "DNS",
+        (Udp, 67 | 68) => "DHCP",
+        (Tcp, 80) => "HTTP",
+        (Tcp, 110) => "POP3",
+        (Udp, 123) => "NTP",
+        (Udp, 137 | 138) | (Tcp, 139) => "NetBIOS",
+        (Tcp, 143) => "IMAP",
+        (Udp, 161 | 162) => "SNMP",
+        (_, 389) => "LDAP",
+        (_, 443) => "HTTPS",
+        (Tcp, 445) => "SMB",
+        (Udp, 546 | 547) => "DHCPv6",
+        (Tcp, 631) => "IPP",
+        (Tcp, 636) => "LDAPS",
+        (Tcp, 993) => "IMAPS",
+        (Tcp, 995) => "POP3S",
+        (_, 1194) => "OpenVPN",
+        (Udp, 1900) => "SSDP",
+        (_, 3389) => "RDP",
+        (Udp, 5353) => "mDNS",
+        (_, 5355) => "LLMNR",
+        (Tcp, 5900) => "VNC",
+        (Tcp, 8080) => "HTTP-Alt",
+        (Udp, 51820) => "WireGuard",
+        _ => return None,
     })
 }
 
@@ -364,22 +558,12 @@ struct EndpointParts<'a> {
 struct ParsedEndpoint {
     endpoint: NetworkEndpoint,
     is_wildcard: bool,
+    is_loopback: bool,
 }
 
 fn parse_endpoint(value: &str) -> Option<ParsedEndpoint> {
     let parts = split_endpoint(value)?;
     let port = parse_port(parts.port)?;
-    if parts.address == "*" && parts.scope.is_none() {
-        return Some(ParsedEndpoint {
-            endpoint: NetworkEndpoint {
-                address: "*".to_owned(),
-                port,
-                virustotal_url: None,
-            },
-            is_wildcard: true,
-        });
-    }
-
     let (raw_ip, legacy_scope) = match parts.address.split_once('%') {
         Some((ip, scope)) if !scope.is_empty() && !scope.contains('%') => (ip, Some(scope)),
         Some(_) => return None,
@@ -389,27 +573,34 @@ fn parse_endpoint(value: &str) -> Option<ParsedEndpoint> {
         return None;
     }
     let scope = parts.scope.or(legacy_scope);
-    let ip = raw_ip.parse::<IpAddr>().ok()?;
     if !scope.is_none_or(valid_scope) {
         return None;
     }
 
-    let mut canonical = ip.to_string();
-    if let Some(scope) = scope {
-        canonical.push('%');
-        canonical.push_str(scope);
-    }
-    let is_wildcard = ip.is_unspecified();
-    let virustotal_url = (!is_wildcard && scope.is_none())
-        .then(|| public_ip::virustotal_url(ip))
-        .flatten();
+    let ip = if raw_ip == "*" {
+        None
+    } else {
+        Some(raw_ip.parse::<IpAddr>().ok()?)
+    };
+    let numeric_ip = ip.map_or_else(|| "*".to_owned(), |ip| ip.to_string());
+    let address = match scope {
+        Some(scope) => format!("{numeric_ip}%{scope}"),
+        None => numeric_ip.clone(),
+    };
+    let is_wildcard = ip.is_none_or(|ip| ip.is_unspecified());
+    let virustotal_url = ip
+        .filter(|_| !is_wildcard && scope.is_none())
+        .and_then(public_ip::virustotal_url);
     Some(ParsedEndpoint {
         endpoint: NetworkEndpoint {
-            address: canonical,
+            address,
+            ip: numeric_ip,
+            scope: scope.map(str::to_owned),
             port,
             virustotal_url,
         },
         is_wildcard,
+        is_loopback: scope == Some("lo") || ip.is_some_and(|ip| ip.to_canonical().is_loopback()),
     })
 }
 
@@ -465,6 +656,7 @@ fn parse_processes(suffix: &str) -> Vec<NetworkProcess> {
     let bytes = rest.as_bytes();
     let mut position = 0;
     let mut processes = Vec::new();
+    let mut seen_pids = HashSet::new();
 
     loop {
         if bytes.get(position) != Some(&b'(') || bytes.get(position + 1) != Some(&b'\"') {
@@ -525,7 +717,9 @@ fn parse_processes(suffix: &str) -> Vec<NetworkProcess> {
         if name.is_empty() {
             return Vec::new();
         }
-        processes.push(NetworkProcess { name, pid });
+        if seen_pids.insert(pid) {
+            processes.push(NetworkProcess { name, pid });
+        }
 
         match bytes.get(position) {
             Some(b',') => position += 1,
@@ -632,6 +826,275 @@ mod tests {
     }
 
     #[test]
+    fn reports_reachability_and_services_for_scoped_and_unscoped_sockets() {
+        use NetworkReachability::{Connection, Local, Network};
+
+        let cases = [
+            (
+                "udp UNCONN 0 0 192.168.122.1:53 0.0.0.0:*",
+                Network,
+                Some("DNS"),
+            ),
+            (
+                "udp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*",
+                Local,
+                Some("DNS"),
+            ),
+            (
+                "udp UNCONN 0 0 0.0.0.0%virbr0:67 0.0.0.0:*",
+                Network,
+                Some("DHCP"),
+            ),
+            (
+                "udp ESTAB 0 0 192.168.1.35%enp191s0:68 192.168.1.1:67",
+                Connection,
+                Some("DHCP"),
+            ),
+            (
+                "tcp LISTEN 0 1 0.0.0.0:2021 0.0.0.0:* users:((\"bambustu_main\",pid=12,fd=3))",
+                Network,
+                None,
+            ),
+            (
+                "udp UNCONN 0 0 0.0.0.0:5353 0.0.0.0:* users:((\"openmausbot\",pid=13,fd=4))",
+                Network,
+                Some("mDNS"),
+            ),
+            ("tcp LISTEN 0 1 [::1]:631 [::]:*", Local, Some("IPP")),
+            (
+                "tcp LISTEN 0 1 [::ffff:127.0.0.2]:53 [::]:*",
+                Local,
+                Some("DNS"),
+            ),
+            (
+                "tcp LISTEN 0 1 [fe80::1]%eth0:80 [::]:*",
+                Network,
+                Some("HTTP"),
+            ),
+            ("udp UNCONN 0 0 *:* *:*", Network, None),
+            ("tcp LISTEN 0 1 [::]:67 [::]:*", Network, None),
+            (
+                "tcp ESTAB 0 0 192.0.2.1:80 192.0.2.2:443",
+                Connection,
+                Some("HTTPS"),
+            ),
+            (
+                "tcp ESTAB 0 0 192.0.2.1:80 192.0.2.2:49152",
+                Connection,
+                Some("HTTP"),
+            ),
+        ];
+        for (row, reachability, service) in cases {
+            let socket = parse(row);
+            assert_eq!(socket.reachability, reachability, "{row}");
+            assert_eq!(socket.service.as_deref(), service, "{row}");
+        }
+    }
+
+    #[test]
+    fn shows_the_service_port_of_connections_and_the_local_port_of_listeners() {
+        for (row, port, service) in [
+            (
+                "tcp ESTAB 0 0 192.168.1.35:51234 140.82.121.4:443 users:((\"firefox\",pid=9,fd=7))",
+                Some(443),
+                Some("HTTPS"),
+            ),
+            (
+                "tcp ESTAB 0 0 192.168.1.35:22 192.168.1.20:51234",
+                Some(22),
+                Some("SSH"),
+            ),
+            (
+                "tcp ESTAB 0 0 192.168.1.35:51234 192.0.2.7:40000",
+                Some(40000),
+                None,
+            ),
+            ("tcp LISTEN 0 1 0.0.0.0:443 0.0.0.0:*", Some(443), Some("HTTPS")),
+            ("tcp LISTEN 0 1 0.0.0.0:2021 0.0.0.0:*", Some(2021), None),
+            ("udp UNCONN 0 0 *:* *:*", None, None),
+        ] {
+            let socket = parse(row);
+            assert_eq!(socket.port, port, "{row}");
+            assert_eq!(socket.service.as_deref(), service, "{row}");
+        }
+        let wire =
+            serde_json::to_value(parse("tcp ESTAB 0 0 10.0.0.2:51234 192.0.2.9:443")).unwrap();
+        assert_eq!(wire["port"], 443);
+        assert_eq!(wire["local"]["port"], 51234);
+    }
+
+    #[test]
+    fn classifies_interface_bound_wildcards_and_preserves_the_scope() {
+        use NetworkReachability::{Local, Network};
+
+        for (endpoint, ip, scope, reachability) in [
+            ("0.0.0.0%lo:53", "0.0.0.0", "lo", Local),
+            ("*%lo:53", "*", "lo", Local),
+            ("[::]%lo:53", "::", "lo", Local),
+            ("0.0.0.0%virbr0:67", "0.0.0.0", "virbr0", Network),
+            ("*%lo0:53", "*", "lo0", Network),
+        ] {
+            let row = parse(&format!("udp UNCONN 0 0 {endpoint} *:*"));
+            assert_eq!(row.reachability, reachability, "{endpoint}");
+            assert_eq!(row.local.ip, ip);
+            assert_eq!(row.local.scope.as_deref(), Some(scope));
+            assert_eq!(row.local.address, format!("{ip}%{scope}"));
+            assert!(row.local.virustotal_url.is_none());
+        }
+        assert!(parse_socket_line("udp UNCONN 0 0 *%bad/scope:53 *:*").is_none());
+    }
+
+    #[test]
+    fn reports_privilege_availability_for_every_snapshot_and_caches_the_probe() {
+        let ctx = test_context();
+        let cache = AtomicBool::new(false);
+        let mut empty = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+        set_privileged_availability(&ctx, &mut empty, &cache, || Ok(()));
+        assert!(empty.privileged_available);
+        assert!(empty.privileged_unavailable_reason.is_none());
+
+        let mut owned = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+        owned.sockets.push(parse(
+            r#"tcp LISTEN 0 128 127.0.0.1:80 *:* users:(("worker",pid=41,fd=3))"#,
+        ));
+        set_privileged_availability(&ctx, &mut owned, &cache, || panic!("already probed"));
+        assert!(owned.privileged_available);
+        assert!(owned.privileged_unavailable_reason.is_none());
+    }
+
+    #[test]
+    fn retries_availability_on_the_next_snapshot_after_a_failed_probe() {
+        let ctx = test_context();
+        let cache = AtomicBool::new(false);
+        let mut first = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+        let mut next = snapshot_from_output(&ctx, &output(Some(0), false, false, false));
+
+        set_privileged_availability(&ctx, &mut first, &cache, || {
+            Err(PrivilegeUnavailable::Timeout)
+        });
+        assert!(!first.privileged_available);
+        assert_eq!(
+            first.privileged_unavailable_reason,
+            Some(timeout_unavailable(&ctx))
+        );
+
+        set_privileged_availability(&ctx, &mut next, &cache, || Ok(()));
+        assert!(next.privileged_available);
+        assert!(next.privileged_unavailable_reason.is_none());
+    }
+
+    #[test]
+    fn socket_processes_keep_one_entry_per_pid_in_first_seen_order() {
+        let socket = parse(
+            r#"tcp LISTEN 0 128 127.0.0.1:80 *:* users:(("first",pid=42,fd=3),("second",pid=41,fd=4),("duplicate",pid=42,fd=5))"#,
+        );
+        assert_eq!(
+            socket.processes,
+            vec![
+                NetworkProcess {
+                    name: "first".into(),
+                    pid: 42
+                },
+                NetworkProcess {
+                    name: "second".into(),
+                    pid: 41
+                },
+            ],
+        );
+    }
+
+    #[test]
+    fn queued_admin_snapshot_returns_cancelled_after_shutdown() {
+        let ctx = test_context();
+        ctx.shutdown_jobs();
+        assert_eq!(
+            dispatch(&ctx, "snapshot_privileged", serde_json::json!({})).unwrap(),
+            serde_json::json!({"cancelled": true}),
+        );
+    }
+
+    #[test]
+    fn serializes_endpoint_scope_and_reachability_additively() {
+        let socket = parse("udp UNCONN 0 0 127.0.0.53%lo:53 0.0.0.0:*");
+        let wire = serde_json::to_value(socket).unwrap();
+        assert_eq!(
+            wire["local"],
+            serde_json::json!({
+                "address": "127.0.0.53%lo",
+                "ip": "127.0.0.53",
+                "scope": "lo",
+                "port": 53,
+                "virustotal_url": null,
+            })
+        );
+        assert_eq!(wire["reachability"], "local");
+        assert_eq!(wire["service"], "DNS");
+
+        let socket = parse("udp UNCONN 0 0 *:* *:*");
+        let wire = serde_json::to_value(socket).unwrap();
+        assert_eq!(wire["local"]["ip"], "*");
+        assert!(wire["local"]["scope"].is_null());
+        assert!(wire["service"].is_null());
+    }
+
+    #[test]
+    fn privileged_snapshot_reports_cancellation_and_success() {
+        let ctx = test_context();
+        let mut interrupted = output(None, false, false, false);
+        interrupted.cancelled = true;
+        assert_eq!(
+            finish_privileged_snapshot(&ctx, &interrupted).unwrap(),
+            serde_json::json!({"cancelled": true}),
+        );
+
+        let response =
+            finish_privileged_snapshot(&ctx, &output(Some(0), false, false, false)).unwrap();
+        assert_eq!(response["cancelled"], false);
+        assert_eq!(response["snapshot"]["status"], "available");
+        assert_eq!(response["snapshot"]["privileged"], true);
+        assert_eq!(response["snapshot"]["privileged_available"], true);
+        assert!(response["snapshot"]["privileged_unavailable_reason"].is_null());
+    }
+
+    #[test]
+    fn privileged_snapshot_distinguishes_timeout_and_ambiguous_exit_codes() {
+        let ctx = test_context();
+        for (code, expected) in [
+            (124, "The administrator command timed out."),
+            (125, "The administrator command failed or was stopped."),
+            (126, "Administrator authorization was cancelled or the system command could not start."),
+            (127, "Administrator authorization for the network socket listing was denied or unavailable."),
+            (137, "The administrator command failed or was stopped."),
+        ] {
+            let actual = finish_privileged_snapshot(&ctx, &output(Some(code), false, false, false));
+            assert_eq!(actual.unwrap_err(), expected, "exit {code}");
+        }
+    }
+
+    #[test]
+    fn privileged_snapshot_reports_signal_without_an_exit_code_as_stopped() {
+        let ctx = test_context();
+        let stopped = output(None, false, false, false);
+        assert_eq!(
+            finish_privileged_snapshot(&ctx, &stopped).unwrap_err(),
+            "The administrator command failed or was stopped.",
+        );
+    }
+
+    #[test]
+    fn privileged_snapshot_rejects_failed_or_incomplete_command_output() {
+        let ctx = test_context();
+        for failure in [
+            output(Some(1), false, false, false),
+            output(None, true, false, false),
+            output(None, false, true, false),
+            output(Some(0), false, false, true),
+        ] {
+            assert!(finish_privileged_snapshot(&ctx, &failure).is_err());
+        }
+    }
+
+    #[test]
     fn preserves_only_complete_unambiguous_process_owners() {
         let missing = parse("tcp LISTEN 0 128 127.0.0.1:80 0.0.0.0:*");
         assert!(missing.processes.is_empty());
@@ -657,6 +1120,7 @@ mod tests {
         assert!(empty.sockets.is_empty());
         assert_eq!(empty.unparsed_lines, 0);
         assert!(empty.message.is_none());
+        assert!(!empty.privileged);
 
         let malformed = snapshot_from_output(
             &ctx,
@@ -664,8 +1128,10 @@ mod tests {
                 code: Some(0),
                 stdout: "not an ss row\n".to_owned(),
                 timed_out: false,
+                cancelled: false,
                 truncated: false,
                 invalid_utf8: false,
+                signal: None,
             },
         );
         assert_eq!(malformed.status, NetworkSnapshotStatus::Partial);
@@ -680,8 +1146,10 @@ mod tests {
                 code: Some(0),
                 stdout: capped_input,
                 timed_out: false,
+                cancelled: false,
                 truncated: false,
                 invalid_utf8: false,
+                signal: None,
             },
         );
         assert_eq!(capped.status, NetworkSnapshotStatus::Partial);
@@ -713,8 +1181,10 @@ mod tests {
     fn snapshot_wire_rejects_unknown_actions_and_nonempty_arguments() {
         let ctx = test_context();
         assert!(dispatch(&ctx, "other", serde_json::json!({})).is_err());
-        assert!(dispatch(&ctx, "snapshot", serde_json::Value::Null).is_err());
-        assert!(dispatch(&ctx, "snapshot", serde_json::json!({"ignored": true})).is_err());
+        for action in ["snapshot", "snapshot_privileged"] {
+            assert!(dispatch(&ctx, action, serde_json::Value::Null).is_err());
+            assert!(dispatch(&ctx, action, serde_json::json!({"ignored": true})).is_err());
+        }
     }
 
     fn test_context() -> Context {
@@ -736,8 +1206,10 @@ mod tests {
             code,
             stdout: String::new(),
             timed_out,
+            cancelled: false,
             truncated,
             invalid_utf8,
+            signal: None,
         }
     }
 }
