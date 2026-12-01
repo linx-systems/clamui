@@ -1,19 +1,28 @@
 use clamui_core::common::{expand_path, is_flatpak, path_to_wire};
 use ksni::{
     menu::{StandardItem, SubMenu},
-    MenuItem, Status, Tray, TrayMethods,
+    MenuItem, Status, ToolTip, Tray, TrayMethods,
 };
 use serde_json::{json, Value};
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Sender},
+        mpsc::{self, RecvTimeoutError, Sender},
         Arc, Mutex,
     },
     thread,
+    time::{Duration, Instant},
 };
 
+mod busy_icon;
+
 pub type TrayEvent = Arc<dyn Fn(&str, Value) + Send + Sync>;
+
+/// Time between busy animation frames and tooltip refreshes. Every step is a
+/// D-Bus signal the tray host has to redraw, so keep it slow.
+const FRAME_INTERVAL: Duration = Duration::from_millis(250);
+/// Longest update output line shown in the tooltip, in characters.
+const UPDATE_LINE_LIMIT: usize = 96;
 
 #[derive(Clone)]
 pub struct TrayLabels {
@@ -24,13 +33,21 @@ pub struct TrayLabels {
     pub update_database: String,
     pub scan_profile: String,
     pub quit: String,
+    pub scanning: String,
+    pub updating: String,
+    /// Localized "{count} files scanned" with the count filled in.
+    pub files_scanned: Arc<dyn Fn(u64) -> String + Send + Sync>,
 }
 
 pub struct TrayController {
     available: Arc<AtomicBool>,
     worker: Mutex<Option<TrayWorker>>,
     profiles: Mutex<Vec<Value>>,
-    status: Mutex<TrayStatus>,
+    activity: Arc<Mutex<Activity>>,
+    /// Progress changed without a status change; the worker picks it up on
+    /// its next frame instead of on every scanner event.
+    progress_dirty: Arc<AtomicBool>,
+    animations: AtomicBool,
 }
 
 struct TrayWorker {
@@ -41,7 +58,8 @@ struct TrayWorker {
 enum TrayUpdate {
     Start(ksni::Handle<NativeTray>),
     Profiles(Vec<Value>),
-    Status(TrayStatus),
+    Activity,
+    Animations(bool),
     Shutdown,
 }
 
@@ -53,20 +71,27 @@ impl TrayController {
         protected_icon: &tauri::image::Image<'_>,
     ) -> Arc<Self> {
         let available = Arc::new(AtomicBool::new(false));
+        let activity = Arc::new(Mutex::new(Activity::default()));
+        let progress_dirty = Arc::new(AtomicBool::new(false));
         let tray = NativeTray {
             emit,
             available: available.clone(),
             labels,
-            status: TrayStatus::Protected,
+            activity: Activity::default(),
+            animations: true,
+            frame: 0,
             profiles: Vec::new(),
             quick_scan_fallback,
             protected_icon: sni_icon(protected_icon),
+            busy_frames: busy_frames(protected_icon),
         };
         let controller = Arc::new(Self {
             available,
             worker: Mutex::new(None),
             profiles: Mutex::new(Vec::new()),
-            status: Mutex::new(TrayStatus::Protected),
+            activity: activity.clone(),
+            progress_dirty: progress_dirty.clone(),
+            animations: AtomicBool::new(true),
         });
         let (sender, receiver) = mpsc::channel();
         let Ok(join) = thread::Builder::new()
@@ -75,9 +100,26 @@ impl TrayController {
                 let Ok(TrayUpdate::Start(handle)) = receiver.recv() else {
                     return;
                 };
-                while let Ok(update) = receiver.recv() {
-                    match update {
-                        TrayUpdate::Profiles(profiles) => {
+                let mut animations = true;
+                let mut frame = 0;
+                let mut busy = false;
+                let mut next_frame = Instant::now();
+                loop {
+                    let update = if busy {
+                        let wait = next_frame.saturating_duration_since(Instant::now());
+                        match receiver.recv_timeout(wait) {
+                            Ok(update) => Some(update),
+                            Err(RecvTimeoutError::Timeout) => None,
+                            Err(RecvTimeoutError::Disconnected) => break,
+                        }
+                    } else {
+                        match receiver.recv() {
+                            Ok(update) => Some(update),
+                            Err(_) => break,
+                        }
+                    };
+                    let refresh = match update {
+                        Some(TrayUpdate::Profiles(profiles)) => {
                             if tauri::async_runtime::block_on(
                                 handle.update(move |tray| tray.profiles = profiles),
                             )
@@ -85,18 +127,44 @@ impl TrayController {
                             {
                                 break;
                             }
+                            false
                         }
-                        TrayUpdate::Status(status) => {
-                            if tauri::async_runtime::block_on(
-                                handle.update(move |tray| tray.status = status),
-                            )
-                            .is_none()
-                            {
-                                break;
+                        Some(TrayUpdate::Activity) => true,
+                        Some(TrayUpdate::Animations(enabled)) => {
+                            animations = enabled;
+                            true
+                        }
+                        Some(TrayUpdate::Shutdown) => break,
+                        Some(TrayUpdate::Start(_)) => false,
+                        None => {
+                            next_frame = Instant::now() + FRAME_INTERVAL;
+                            if animations {
+                                frame = (frame + 1) % busy_icon::FRAME_COUNT;
                             }
+                            animations || progress_dirty.load(Ordering::Acquire)
                         }
-                        TrayUpdate::Shutdown => break,
-                        TrayUpdate::Start(_) => {}
+                    };
+                    if !refresh {
+                        continue;
+                    }
+                    progress_dirty.store(false, Ordering::Release);
+                    let snapshot = activity.lock().expect("tray activity poisoned").clone();
+                    let now_busy = snapshot.status().is_busy();
+                    if now_busy && !busy {
+                        next_frame = Instant::now() + FRAME_INTERVAL;
+                    }
+                    busy = now_busy;
+                    if !busy {
+                        frame = 0;
+                    }
+                    if tauri::async_runtime::block_on(handle.update(move |tray| {
+                        tray.activity = snapshot;
+                        tray.animations = animations;
+                        tray.frame = frame;
+                    }))
+                    .is_none()
+                    {
+                        break;
                     }
                 }
                 tauri::async_runtime::block_on(handle.shutdown());
@@ -148,42 +216,42 @@ impl TrayController {
     }
 
     pub fn apply_event(&self, event: &str, data: &Value) {
-        let status = match event {
-            "scan-progress" => Some(TrayStatus::Scanning),
-            "scan-complete" => match data
-                .get("result")
-                .and_then(|result| result.get("status"))
-                .and_then(Value::as_str)
-            {
-                Some("infected") => Some(TrayStatus::Threat),
-                Some("clean") => Some(TrayStatus::Protected),
-                Some("cancelled") | Some("error") | None => Some(TrayStatus::Warning),
-                Some(_) => Some(TrayStatus::Warning),
-            },
-            "update-complete" => {
-                let result = data.get("result").unwrap_or(data);
-                match (
-                    result.get("status").and_then(Value::as_str),
-                    result.get("update_method").and_then(Value::as_str),
-                ) {
-                    (Some("success") | Some("up_to_date"), Some("service_signal")) => {
-                        Some(TrayStatus::Warning)
-                    }
-                    (Some("success") | Some("up_to_date"), _) => Some(TrayStatus::Protected),
-                    (Some("error") | Some("cancelled") | None, _) => Some(TrayStatus::Warning),
-                    _ => Some(TrayStatus::Warning),
-                }
-            }
-            _ => None,
-        };
-        if let Some(status) = status {
-            let mut current = self.status.lock().expect("tray status poisoned");
-            if *current == status {
-                return;
-            }
-            *current = status;
-            drop(current);
-            self.send(TrayUpdate::Status(status));
+        let mut activity = self.activity.lock().expect("tray activity poisoned");
+        let before = activity.status();
+        if !activity.apply(event, data) {
+            return;
+        }
+        let after = activity.status();
+        drop(activity);
+        self.activity_changed(before, after);
+    }
+
+    /// Drops a scan or update the core never reported as complete, for
+    /// example when the request failed before its completion event. A request
+    /// that completed normally has already left the activity.
+    pub fn operation_finished(&self, action: &str, args: &Value) {
+        let mut activity = self.activity.lock().expect("tray activity poisoned");
+        let before = activity.status();
+        if !activity.abandon(action, args) {
+            return;
+        }
+        let after = activity.status();
+        drop(activity);
+        self.activity_changed(before, after);
+    }
+
+    /// Follows the desktop's animation setting; off keeps a static busy icon.
+    pub fn set_animations(&self, enabled: bool) {
+        if self.animations.swap(enabled, Ordering::AcqRel) != enabled {
+            self.send(TrayUpdate::Animations(enabled));
+        }
+    }
+
+    fn activity_changed(&self, before: TrayStatus, after: TrayStatus) {
+        if before == after && after.is_busy() {
+            self.progress_dirty.store(true, Ordering::Release);
+        } else {
+            self.send(TrayUpdate::Activity);
         }
     }
 
@@ -208,22 +276,274 @@ impl TrayController {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 enum TrayStatus {
+    #[default]
     Protected,
     Warning,
     Scanning,
+    Updating,
     Threat,
+}
+
+impl TrayStatus {
+    fn is_busy(self) -> bool {
+        matches!(self, Self::Scanning | Self::Updating)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ScanActivity {
+    id: String,
+    target: String,
+    target_index: u64,
+    target_count: u64,
+    files_scanned: u64,
+    /// Whole percent, so the tooltip changes at most once per percent.
+    percent: Option<u8>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct UpdateActivity {
+    id: String,
+    line: Option<String>,
+}
+
+/// What the tray shows: running scans and updates, and the outcome of the
+/// last one that finished. Running work wins over the outcome.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Activity {
+    outcome: TrayStatus,
+    /// Most recently reported scan last.
+    scans: Vec<ScanActivity>,
+    updates: Vec<UpdateActivity>,
+}
+
+impl Activity {
+    fn status(&self) -> TrayStatus {
+        if !self.scans.is_empty() {
+            TrayStatus::Scanning
+        } else if !self.updates.is_empty() {
+            TrayStatus::Updating
+        } else {
+            self.outcome
+        }
+    }
+
+    /// Applies a core event; returns whether anything the tray shows changed.
+    fn apply(&mut self, event: &str, data: &Value) -> bool {
+        let before = self.clone();
+        let id = data.get("id").and_then(Value::as_str).unwrap_or_default();
+        match event {
+            "device-scan-start" => {
+                if !self.scans.iter().any(|scan| scan.id == id) {
+                    self.scans.push(ScanActivity {
+                        id: id.to_owned(),
+                        target: string_field(data, "mount_point"),
+                        target_index: 1,
+                        target_count: 1,
+                        ..ScanActivity::default()
+                    });
+                }
+            }
+            "scan-progress" => {
+                let scan = ScanActivity {
+                    id: id.to_owned(),
+                    target: string_field(data, "path"),
+                    target_index: data
+                        .get("target_index")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(1),
+                    target_count: data
+                        .get("target_count")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(1),
+                    files_scanned: data
+                        .get("files_scanned")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(0),
+                    percent: data
+                        .get("percentage")
+                        .and_then(Value::as_f64)
+                        .filter(|percent| percent.is_finite())
+                        .map(|percent| percent.clamp(0.0, 100.0).floor() as u8),
+                };
+                self.scans.retain(|existing| existing.id != scan.id);
+                self.scans.push(scan);
+            }
+            "scan-complete" => {
+                self.finish_scan(data.get("id").and_then(Value::as_str));
+                self.outcome = scan_outcome(data);
+            }
+            // A device scan that failed before the scanner reported completion.
+            "device-scan-complete" => {
+                if self.scans.iter().any(|scan| scan.id == id) {
+                    self.finish_scan(Some(id));
+                    self.outcome = TrayStatus::Warning;
+                }
+            }
+            "update-progress" => {
+                let line = data
+                    .get("line")
+                    .and_then(Value::as_str)
+                    .map(str::trim)
+                    .filter(|line| !line.is_empty())
+                    .map(|line| truncate(line, UPDATE_LINE_LIMIT));
+                match self.updates.iter_mut().find(|update| update.id == id) {
+                    Some(update) => {
+                        if line.is_some() {
+                            update.line = line;
+                        }
+                    }
+                    None => self.updates.push(UpdateActivity {
+                        id: id.to_owned(),
+                        line,
+                    }),
+                }
+            }
+            "update-complete" => {
+                match data.get("id").and_then(Value::as_str) {
+                    Some(id) => self.updates.retain(|update| update.id != id),
+                    None => self.updates.clear(),
+                }
+                self.outcome = update_outcome(data);
+            }
+            _ => return false,
+        }
+        *self != before
+    }
+
+    fn abandon(&mut self, action: &str, args: &Value) -> bool {
+        let id = args.get("id").and_then(Value::as_str);
+        let removed = match action {
+            "scanner.scan" => {
+                let Some(id) = id else {
+                    return false;
+                };
+                let count = self.scans.len();
+                self.scans.retain(|scan| scan.id != id);
+                count != self.scans.len()
+            }
+            "updater.update" => {
+                let id = id.unwrap_or("update");
+                let count = self.updates.len();
+                self.updates.retain(|update| update.id != id);
+                count != self.updates.len()
+            }
+            _ => false,
+        };
+        if removed {
+            self.outcome = TrayStatus::Warning;
+        }
+        removed
+    }
+
+    fn finish_scan(&mut self, id: Option<&str>) {
+        match id {
+            Some(id) => self.scans.retain(|scan| scan.id != id),
+            None => self.scans.clear(),
+        }
+    }
+
+    /// Tooltip body: SNI descriptions may contain markup, so text is escaped.
+    fn description(&self, labels: &TrayLabels) -> String {
+        let mut lines = Vec::new();
+        if let Some(scan) = self.scans.last() {
+            lines.push(labels.scanning.clone());
+            if !scan.target.is_empty() {
+                if scan.target_count > 1 {
+                    lines.push(format!(
+                        "{} ({}/{})",
+                        scan.target, scan.target_index, scan.target_count
+                    ));
+                } else {
+                    lines.push(scan.target.clone());
+                }
+            }
+            let files = (labels.files_scanned)(scan.files_scanned);
+            lines.push(match scan.percent {
+                Some(percent) => format!("{files} ({percent}%)"),
+                None => files,
+            });
+        }
+        if let Some(update) = self.updates.last() {
+            lines.push(labels.updating.clone());
+            if let Some(line) = &update.line {
+                lines.push(line.clone());
+            }
+        }
+        lines
+            .iter()
+            .map(|line| escape_markup(line))
+            .collect::<Vec<_>>()
+            .join("\n")
+    }
+}
+
+fn string_field(data: &Value, key: &str) -> String {
+    data.get(key)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned()
+}
+
+fn scan_outcome(data: &Value) -> TrayStatus {
+    match data
+        .get("result")
+        .and_then(|result| result.get("status"))
+        .and_then(Value::as_str)
+    {
+        Some("infected") => TrayStatus::Threat,
+        Some("clean") => TrayStatus::Protected,
+        Some("cancelled") | Some("error") | None => TrayStatus::Warning,
+        Some(_) => TrayStatus::Warning,
+    }
+}
+
+fn update_outcome(data: &Value) -> TrayStatus {
+    let result = data.get("result").unwrap_or(data);
+    match (
+        result.get("status").and_then(Value::as_str),
+        result.get("update_method").and_then(Value::as_str),
+    ) {
+        (Some("success") | Some("up_to_date"), Some("service_signal")) => TrayStatus::Warning,
+        (Some("success") | Some("up_to_date"), _) => TrayStatus::Protected,
+        (Some("error") | Some("cancelled") | None, _) => TrayStatus::Warning,
+        _ => TrayStatus::Warning,
+    }
+}
+
+fn truncate(text: &str, limit: usize) -> String {
+    match text.char_indices().nth(limit) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text.to_owned(),
+    }
+}
+
+fn escape_markup(text: &str) -> String {
+    let mut escaped = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '&' => escaped.push_str("&amp;"),
+            '<' => escaped.push_str("&lt;"),
+            '>' => escaped.push_str("&gt;"),
+            _ => escaped.push(character),
+        }
+    }
+    escaped
 }
 
 struct NativeTray {
     emit: TrayEvent,
     available: Arc<AtomicBool>,
     labels: TrayLabels,
-    status: TrayStatus,
+    activity: Activity,
+    animations: bool,
+    frame: usize,
     profiles: Vec<Value>,
     quick_scan_fallback: String,
     protected_icon: ksni::Icon,
+    busy_frames: Vec<ksni::Icon>,
 }
 
 impl NativeTray {
@@ -273,7 +593,14 @@ impl NativeTray {
 }
 
 fn sni_icon(image: &tauri::image::Image<'_>) -> ksni::Icon {
-    let rgba = image.rgba();
+    sni_icon_from_rgba(
+        image.rgba(),
+        i32::try_from(image.width()).expect("bundled tray icon width exceeds SNI limits"),
+        i32::try_from(image.height()).expect("bundled tray icon height exceeds SNI limits"),
+    )
+}
+
+fn sni_icon_from_rgba(rgba: &[u8], width: i32, height: i32) -> ksni::Icon {
     let (pixels, remainder) = rgba.as_chunks::<4>();
     debug_assert!(remainder.is_empty());
     let mut data = Vec::with_capacity(rgba.len());
@@ -281,10 +608,18 @@ fn sni_icon(image: &tauri::image::Image<'_>) -> ksni::Icon {
         data.extend_from_slice(&[alpha, red, green, blue]);
     }
     ksni::Icon {
-        width: i32::try_from(image.width()).expect("bundled tray icon width exceeds SNI limits"),
-        height: i32::try_from(image.height()).expect("bundled tray icon height exceeds SNI limits"),
+        width,
+        height,
         data,
     }
+}
+
+fn busy_frames(image: &tauri::image::Image<'_>) -> Vec<ksni::Icon> {
+    let size = busy_icon::FRAME_SIZE as i32;
+    busy_icon::frames(image.rgba(), image.width(), image.height())
+        .iter()
+        .map(|frame| sni_icon_from_rgba(frame, size, size))
+        .collect()
 }
 
 impl Tray for NativeTray {
@@ -297,25 +632,46 @@ impl Tray for NativeTray {
     }
 
     fn status(&self) -> Status {
-        match self.status {
-            TrayStatus::Protected | TrayStatus::Scanning => Status::Active,
+        match self.activity.status() {
+            TrayStatus::Protected | TrayStatus::Scanning | TrayStatus::Updating => Status::Active,
             TrayStatus::Warning | TrayStatus::Threat => Status::NeedsAttention,
         }
     }
 
     fn icon_name(&self) -> String {
-        match self.status {
-            TrayStatus::Protected => String::new(),
+        match self.activity.status() {
+            // Pixmap only: hosts such as KDE prefer a themed name over the
+            // pixmap, which would hide the busy animation, and GNOME's
+            // AppIndicator extension may not resolve names at all (#205).
+            TrayStatus::Protected | TrayStatus::Scanning | TrayStatus::Updating => String::new(),
             TrayStatus::Warning => "dialog-warning".into(),
-            TrayStatus::Scanning => "view-refresh".into(),
             TrayStatus::Threat => "dialog-error".into(),
         }
     }
 
     fn icon_pixmap(&self) -> Vec<ksni::Icon> {
-        match self.status {
+        match self.activity.status() {
             TrayStatus::Protected => vec![self.protected_icon.clone()],
-            TrayStatus::Warning | TrayStatus::Scanning | TrayStatus::Threat => Vec::new(),
+            TrayStatus::Scanning | TrayStatus::Updating => {
+                // Without animations the first frame stays as a static badge.
+                let frame = if self.animations { self.frame } else { 0 };
+                self.busy_frames
+                    .get(frame)
+                    .or_else(|| self.busy_frames.first())
+                    .map_or_else(
+                        || vec![self.protected_icon.clone()],
+                        |icon| vec![icon.clone()],
+                    )
+            }
+            TrayStatus::Warning | TrayStatus::Threat => Vec::new(),
+        }
+    }
+
+    fn tool_tip(&self) -> ToolTip {
+        ToolTip {
+            title: "ClamUI".into(),
+            description: self.activity.description(&self.labels),
+            ..Default::default()
         }
     }
 
@@ -355,7 +711,29 @@ impl Tray for NativeTray {
             }
         }
         let quick_scan = self.quick_scan_event();
-        let mut menu = vec![
+        let mut menu = Vec::new();
+        if !self.activity.scans.is_empty() {
+            menu.push(Self::item(
+                &self.labels.scanning,
+                "view-refresh",
+                self.emit.clone(),
+                "show-scan",
+                json!({}),
+            ));
+        }
+        if !self.activity.updates.is_empty() {
+            menu.push(Self::item(
+                &self.labels.updating,
+                "view-refresh",
+                self.emit.clone(),
+                "show-update",
+                json!({}),
+            ));
+        }
+        if !menu.is_empty() {
+            menu.push(MenuItem::Separator);
+        }
+        menu.extend([
             Self::item(
                 &self.labels.show,
                 "security-high",
@@ -384,7 +762,7 @@ impl Tray for NativeTray {
                 "start-update",
                 json!({}),
             ),
-        ];
+        ]);
         if !profile_items.is_empty() {
             menu.push(
                 SubMenu {
@@ -420,7 +798,248 @@ impl Tray for NativeTray {
 
 #[cfg(test)]
 mod tests {
-    use super::sni_icon;
+    use super::{sni_icon, Activity, TrayLabels, TrayStatus};
+    use serde_json::json;
+    use std::sync::Arc;
+
+    fn labels() -> TrayLabels {
+        TrayLabels {
+            show: "ClamUI".into(),
+            quick_scan: "Quick Scan".into(),
+            full_scan: "Full Scan".into(),
+            home_folder: "Home Folder".into(),
+            update_database: "Update Database".into(),
+            scan_profile: "Scan Profile".into(),
+            quit: "Quit".into(),
+            scanning: "Scanning…".into(),
+            updating: "Updating…".into(),
+            files_scanned: Arc::new(|count| format!("{count} files scanned")),
+        }
+    }
+
+    fn progress(id: &str, path: &str, files: u64, percentage: Option<f64>) -> serde_json::Value {
+        json!({
+            "id": id,
+            "path": path,
+            "files_scanned": files,
+            "percentage": percentage,
+            "target_index": 1,
+            "target_count": 1,
+        })
+    }
+
+    #[test]
+    fn scan_progress_is_busy_until_its_completion() {
+        let mut activity = Activity::default();
+        assert!(activity.apply("scan-progress", &progress("a", "/home", 10, None)));
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+        assert!(activity.status().is_busy());
+
+        assert!(activity.apply(
+            "scan-complete",
+            &json!({ "id": "a", "result": { "status": "infected" } })
+        ));
+        assert_eq!(activity.status(), TrayStatus::Threat);
+        assert!(!activity.status().is_busy());
+    }
+
+    #[test]
+    fn update_progress_maps_to_updating() {
+        let mut activity = Activity::default();
+        assert!(activity.apply(
+            "update-progress",
+            &json!({ "id": "u", "line": "Connecting" })
+        ));
+        assert_eq!(activity.status(), TrayStatus::Updating);
+
+        assert!(activity.apply(
+            "update-complete",
+            &json!({ "id": "u", "result": { "status": "success" } })
+        ));
+        assert_eq!(activity.status(), TrayStatus::Protected);
+    }
+
+    #[test]
+    fn update_outcome_keeps_existing_mapping() {
+        let mut activity = Activity::default();
+        activity.apply(
+            "update-complete",
+            &json!({ "result": { "status": "up_to_date", "update_method": "service_signal" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Warning);
+        activity.apply(
+            "update-complete",
+            &json!({ "result": { "status": "error" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Warning);
+        activity.apply("update-complete", &json!({ "status": "success" }));
+        assert_eq!(activity.status(), TrayStatus::Protected);
+    }
+
+    #[test]
+    fn a_running_scan_outranks_an_update_finishing() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/home", 1, None));
+        activity.apply("update-progress", &json!({ "id": "u", "line": "x" }));
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+
+        activity.apply(
+            "update-complete",
+            &json!({ "id": "u", "result": { "status": "error" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+
+        activity.apply(
+            "scan-complete",
+            &json!({ "id": "a", "result": { "status": "clean" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Protected);
+    }
+
+    #[test]
+    fn concurrent_scans_stay_busy_until_the_last_completes() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/home", 1, None));
+        activity.apply(
+            "device-scan-start",
+            &json!({ "id": "b", "mount_point": "/media/usb" }),
+        );
+        activity.apply(
+            "scan-complete",
+            &json!({ "id": "a", "result": { "status": "clean" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+        assert_eq!(activity.scans[0].target, "/media/usb");
+
+        activity.apply(
+            "scan-complete",
+            &json!({ "id": "b", "result": { "status": "clean" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Protected);
+    }
+
+    #[test]
+    fn device_scan_start_shows_busy_before_the_first_progress() {
+        let mut activity = Activity::default();
+        assert!(activity.apply(
+            "device-scan-start",
+            &json!({ "id": "d", "mount_point": "/media/usb" })
+        ));
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+        // A repeated start does not reset progress already reported.
+        activity.apply("scan-progress", &progress("d", "/media/usb", 5, None));
+        assert!(!activity.apply(
+            "device-scan-start",
+            &json!({ "id": "d", "mount_point": "/media/usb" })
+        ));
+        assert_eq!(activity.scans[0].files_scanned, 5);
+    }
+
+    #[test]
+    fn failed_device_scan_without_completion_clears_busy() {
+        let mut activity = Activity::default();
+        activity.apply(
+            "device-scan-start",
+            &json!({ "id": "d", "mount_point": "/media/usb" }),
+        );
+        assert!(activity.apply(
+            "device-scan-complete",
+            &json!({ "id": "d", "error": "boom" })
+        ));
+        assert_eq!(activity.status(), TrayStatus::Warning);
+
+        // After a normal completion the device event changes nothing.
+        activity.apply("scan-progress", &progress("e", "/media/usb", 1, None));
+        activity.apply(
+            "scan-complete",
+            &json!({ "id": "e", "result": { "status": "clean" } }),
+        );
+        assert!(!activity.apply("device-scan-complete", &json!({ "id": "e", "result": {} })));
+        assert_eq!(activity.status(), TrayStatus::Protected);
+    }
+
+    #[test]
+    fn abandoned_requests_leave_busy_with_a_warning() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/home", 1, None));
+        activity.apply("update-progress", &json!({ "id": "update", "line": "x" }));
+        assert!(!activity.abandon("scanner.scan", &json!({ "id": "other" })));
+        assert!(!activity.abandon("scanner.scan", &json!({})));
+        assert!(activity.abandon("scanner.scan", &json!({ "id": "a" })));
+        assert_eq!(activity.status(), TrayStatus::Updating);
+        // The updater defaults a missing id to "update".
+        assert!(activity.abandon("updater.update", &json!({})));
+        assert_eq!(activity.status(), TrayStatus::Warning);
+        // A request that completed normally is already gone.
+        assert!(!activity.abandon("updater.update", &json!({ "id": "update" })));
+    }
+
+    #[test]
+    fn progress_noise_below_one_percent_is_not_a_change() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/home", 10, Some(41.2)));
+        assert!(!activity.apply("scan-progress", &progress("a", "/home", 10, Some(41.9))));
+        assert!(activity.apply("scan-progress", &progress("a", "/home", 10, Some(42.0))));
+        assert!(!activity.apply("unrelated", &json!({})));
+    }
+
+    #[test]
+    fn invalid_percentages_are_dropped_or_clamped() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/", 1, Some(140.0)));
+        assert_eq!(activity.scans[0].percent, Some(100));
+        activity.apply("scan-progress", &progress("a", "/", 1, Some(-3.0)));
+        assert_eq!(activity.scans[0].percent, Some(0));
+        activity.apply("scan-progress", &json!({ "id": "a", "percentage": "x" }));
+        assert_eq!(activity.scans[0].percent, None);
+    }
+
+    #[test]
+    fn tooltip_describes_scan_target_and_progress() {
+        let mut activity = Activity::default();
+        assert_eq!(activity.description(&labels()), "");
+        activity.apply(
+            "scan-progress",
+            &progress("a", "/home/<me> & co", 1234, Some(42.7)),
+        );
+        assert_eq!(
+            activity.description(&labels()),
+            "Scanning…\n/home/&lt;me&gt; &amp; co\n1234 files scanned (42%)"
+        );
+    }
+
+    #[test]
+    fn tooltip_shows_target_position_for_multi_target_scans() {
+        let mut activity = Activity::default();
+        activity.apply(
+            "scan-progress",
+            &json!({ "id": "a", "path": "/srv", "files_scanned": 3, "target_index": 2, "target_count": 3 }),
+        );
+        assert_eq!(
+            activity.description(&labels()),
+            "Scanning…\n/srv (2/3)\n3 files scanned"
+        );
+    }
+
+    #[test]
+    fn tooltip_shows_the_latest_update_line_truncated() {
+        let mut activity = Activity::default();
+        activity.apply(
+            "update-progress",
+            &json!({ "id": "u", "line": "daily.cvd updated" }),
+        );
+        activity.apply("update-progress", &json!({ "id": "u", "line": "   " }));
+        assert_eq!(
+            activity.description(&labels()),
+            "Updating…\ndaily.cvd updated"
+        );
+        let long = "ä".repeat(200);
+        activity.apply("update-progress", &json!({ "id": "u", "line": long }));
+        let description = activity.description(&labels());
+        let line = description.lines().nth(1).unwrap();
+        assert_eq!(line.chars().count(), super::UPDATE_LINE_LIMIT + 1);
+        assert!(line.ends_with('…'));
+    }
 
     #[test]
     fn sni_icon_encodes_rgba_as_network_order_argb() {
