@@ -646,14 +646,14 @@ async fn request(
     };
     let ctx = state.ctx.clone();
     let action_for_work = action.clone();
-    let tray_args =
-        matches!(action.as_str(), "scanner.scan" | "updater.update").then(|| args.clone());
     let result =
         tauri::async_runtime::spawn_blocking(move || dispatch(&ctx, &action_for_work, args))
             .await
             .map_err(|error| format!("operation task failed: {error}"));
-    if let Some(tray_args) = tray_args {
-        state.tray.operation_finished(&action, &tray_args);
+    if action.starts_with("scanner.") || action.starts_with("updater.") {
+        // A rejected duplicate leaves the running job alone; only work whose
+        // core job is gone without a completion event leaves the tray.
+        state.tray.reconcile(|id| state.ctx.job_running(id));
     }
     app.state::<Arc<StartupTrace>>()
         .note_response(&action, matches!(&result, Ok(Ok(_))));

@@ -1,4 +1,4 @@
-use clamui_core::common::{expand_path, is_flatpak, path_to_wire};
+use clamui_core::common::{expand_path, is_flatpak, path_to_wire, sanitize_line};
 use ksni::{
     menu::{StandardItem, SubMenu},
     MenuItem, Status, ToolTip, Tray, TrayMethods,
@@ -226,13 +226,13 @@ impl TrayController {
         self.activity_changed(before, after);
     }
 
-    /// Drops a scan or update the core never reported as complete, for
-    /// example when the request failed before its completion event. A request
-    /// that completed normally has already left the activity.
-    pub fn operation_finished(&self, action: &str, args: &Value) {
+    /// Drops scans and updates whose core job has ended without a completion
+    /// event, for example when saving the scan log failed. Call it after a
+    /// request returns; `job_running` asks the core job registry.
+    pub fn reconcile(&self, job_running: impl Fn(&str) -> bool) {
         let mut activity = self.activity.lock().expect("tray activity poisoned");
         let before = activity.status();
-        if !activity.abandon(action, args) {
+        if !activity.reconcile(job_running) {
             return;
         }
         let after = activity.status();
@@ -295,6 +295,9 @@ impl TrayStatus {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct ScanActivity {
     id: String,
+    /// Started by the device monitor, which always reports the end itself
+    /// and may announce the scan before its core job exists.
+    device: bool,
     target: String,
     target_index: u64,
     target_count: u64,
@@ -332,6 +335,17 @@ impl Activity {
 
     /// Applies a core event; returns whether anything the tray shows changed.
     fn apply(&mut self, event: &str, data: &Value) -> bool {
+        if !matches!(
+            event,
+            "device-scan-start"
+                | "scan-progress"
+                | "scan-complete"
+                | "device-scan-complete"
+                | "update-progress"
+                | "update-complete"
+        ) {
+            return false;
+        }
         let before = self.clone();
         let id = data.get("id").and_then(Value::as_str).unwrap_or_default();
         match event {
@@ -339,6 +353,7 @@ impl Activity {
                 if !self.scans.iter().any(|scan| scan.id == id) {
                     self.scans.push(ScanActivity {
                         id: id.to_owned(),
+                        device: true,
                         target: string_field(data, "mount_point"),
                         target_index: 1,
                         target_count: 1,
@@ -347,8 +362,10 @@ impl Activity {
                 }
             }
             "scan-progress" => {
+                let device = self.scans.iter().any(|scan| scan.id == id && scan.device);
                 let scan = ScanActivity {
                     id: id.to_owned(),
+                    device,
                     target: string_field(data, "path"),
                     target_index: data
                         .get("target_index")
@@ -386,9 +403,10 @@ impl Activity {
                 let line = data
                     .get("line")
                     .and_then(Value::as_str)
-                    .map(str::trim)
+                    .map(sanitize_line)
+                    .map(|line| line.trim().to_owned())
                     .filter(|line| !line.is_empty())
-                    .map(|line| truncate(line, UPDATE_LINE_LIMIT));
+                    .map(|line| truncate(&line, UPDATE_LINE_LIMIT));
                 match self.updates.iter_mut().find(|update| update.id == id) {
                     Some(update) => {
                         if line.is_some() {
@@ -413,25 +431,14 @@ impl Activity {
         *self != before
     }
 
-    fn abandon(&mut self, action: &str, args: &Value) -> bool {
-        let id = args.get("id").and_then(Value::as_str);
-        let removed = match action {
-            "scanner.scan" => {
-                let Some(id) = id else {
-                    return false;
-                };
-                let count = self.scans.len();
-                self.scans.retain(|scan| scan.id != id);
-                count != self.scans.len()
-            }
-            "updater.update" => {
-                let id = id.unwrap_or("update");
-                let count = self.updates.len();
-                self.updates.retain(|update| update.id != id);
-                count != self.updates.len()
-            }
-            _ => false,
-        };
+    /// Removes entries whose core job is gone; device scans end through
+    /// their own completion event instead.
+    fn reconcile(&mut self, job_running: impl Fn(&str) -> bool) -> bool {
+        let count = self.scans.len() + self.updates.len();
+        self.scans
+            .retain(|scan| scan.device || job_running(&scan.id));
+        self.updates.retain(|update| job_running(&update.id));
+        let removed = count != self.scans.len() + self.updates.len();
         if removed {
             self.outcome = TrayStatus::Warning;
         }
@@ -480,11 +487,13 @@ impl Activity {
     }
 }
 
+/// Paths come from the file system, so line breaks and bidi controls in
+/// them must not reshape the tooltip.
 fn string_field(data: &Value, key: &str) -> String {
     data.get(key)
         .and_then(Value::as_str)
+        .map(sanitize_line)
         .unwrap_or_default()
-        .to_owned()
 }
 
 fn scan_outcome(data: &Value) -> TrayStatus {
@@ -959,19 +968,58 @@ mod tests {
     }
 
     #[test]
-    fn abandoned_requests_leave_busy_with_a_warning() {
+    fn reconcile_drops_entries_whose_job_ended_without_completion() {
         let mut activity = Activity::default();
         activity.apply("scan-progress", &progress("a", "/home", 1, None));
         activity.apply("update-progress", &json!({ "id": "update", "line": "x" }));
-        assert!(!activity.abandon("scanner.scan", &json!({ "id": "other" })));
-        assert!(!activity.abandon("scanner.scan", &json!({})));
-        assert!(activity.abandon("scanner.scan", &json!({ "id": "a" })));
+        // Both jobs still run, for example after a rejected duplicate request.
+        assert!(!activity.reconcile(|_| true));
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+        assert!(activity.reconcile(|id| id == "update"));
         assert_eq!(activity.status(), TrayStatus::Updating);
-        // The updater defaults a missing id to "update".
-        assert!(activity.abandon("updater.update", &json!({})));
+        assert!(activity.reconcile(|_| false));
         assert_eq!(activity.status(), TrayStatus::Warning);
-        // A request that completed normally is already gone.
-        assert!(!activity.abandon("updater.update", &json!({ "id": "update" })));
+        // Nothing left to drop.
+        assert!(!activity.reconcile(|_| false));
+    }
+
+    #[test]
+    fn reconcile_leaves_device_scans_to_their_own_completion() {
+        let mut activity = Activity::default();
+        activity.apply(
+            "device-scan-start",
+            &json!({ "id": "d", "mount_point": "/media/usb" }),
+        );
+        // The core job does not exist yet right after the device announcement.
+        assert!(!activity.reconcile(|_| false));
+        activity.apply("scan-progress", &progress("d", "/media/usb", 3, None));
+        assert!(!activity.reconcile(|_| false));
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+        assert!(activity.apply(
+            "device-scan-complete",
+            &json!({ "id": "d", "error": "boom" })
+        ));
+        assert_eq!(activity.status(), TrayStatus::Warning);
+    }
+
+    #[test]
+    fn unrelated_events_change_nothing() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/home", 1, None));
+        assert!(!activity.apply("quarantine-changed", &json!({ "id": "a" })));
+    }
+
+    #[test]
+    fn tooltip_paths_keep_to_one_line() {
+        let labels = labels();
+        let mut activity = Activity::default();
+        activity.apply(
+            "scan-progress",
+            &progress("a", "/tmp/evil\n100% done\u{202e}txt", 1, None),
+        );
+        let description = activity.description(&labels);
+        assert_eq!(description.lines().count(), 3);
+        assert!(!description.contains('\u{202e}'));
     }
 
     #[test]
