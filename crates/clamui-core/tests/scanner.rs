@@ -145,11 +145,20 @@ else
     if [ -n "${CLAMUI_FIXTURE_BLOCK:-}" ]; then
         while :; do sleep 1; done
     fi
+    if [ -n "${CLAMUI_FIXTURE_STDIN_LOG:-}" ]; then
+        if [ "$stream" -eq 1 ]; then mode=stream; else mode=fdpass; fi
+        printf '%s\n' "$mode" >> "$CLAMUI_FIXTURE_STDIN_LOG"
+    fi
     if [ "$stream" -ne 1 ] && [ -n "${CLAMUI_FIXTURE_FUSE_STDIN:-}" ]; then
         # The stdin route names the descriptor, not the file, and exits 0.
         printf 'fd[10]: Not a regular file ERROR\n'
         printf 'Scanned files: 1\nInfected files: 0\n'
         exit 0
+    fi
+    if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_STREAM_ERROR:-}" ]; then
+        printf 'stream: %s ERROR\n' "$CLAMUI_FIXTURE_STREAM_ERROR"
+        printf 'Scanned files: 1\nInfected files: 0\n'
+        exit 2
     fi
     if grep -q INFECTED; then
         if [ "$stream" -eq 1 ]; then label=stream; else label=fd[0]; fi
@@ -1745,6 +1754,10 @@ fn daemon_stdin_errors_without_a_path_are_attributed_to_the_scanned_file() {
         .expect("settings");
     let mut environment = install_daemon_fixture(&temp);
     environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
+    environment.set(
+        "CLAMUI_FIXTURE_STREAM_ERROR",
+        "INSTREAM size limit exceeded.",
+    );
     let long = file_with_path_length(&temp.path().join("scan"), 1100, false);
     fs::write(&long, b"clean").expect("long file");
 
@@ -1752,12 +1765,99 @@ fn daemon_stdin_errors_without_a_path_are_attributed_to_the_scanned_file() {
         .expect("scan result");
 
     assert_eq!(result["status"], "error", "{result}");
-    let expected = format!("{}: Not a regular file ERROR", long.display());
+    let expected = format!("{}: INSTREAM size limit exceeded. ERROR", long.display());
     assert_eq!(result["error_message"], expected.as_str());
+    let stdout = result["stdout"].as_str().unwrap_or_default();
+    assert!(
+        !stdout.contains("fd[10]") && !stdout.contains("stream:"),
+        "{result}"
+    );
+}
+
+/// Writes a file whose name forces the stdin route, like the one from #451.
+fn stdin_route_file(directory: &Path, name: &[u8], contents: &[u8]) -> std::path::PathBuf {
+    let path = directory.join(std::ffi::OsStr::from_bytes(name));
+    fs::write(&path, contents).expect("stdin-route file");
+    path
+}
+
+#[test]
+fn daemon_stdin_files_clamd_cannot_fstat_are_retried_as_streams() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let clean = stdin_route_file(&target, b"clean-\r", b"clean");
+    let infected = stdin_route_file(&target, b"P-\x04\r\xa1U", b"INFECTED");
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let mut environment = install_daemon_fixture(&temp);
+    // An AppArmor-confined clamd cannot fstat descriptors from the Flatpak
+    // sandbox and answers "Not a regular file" for every passed file.
+    environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
+    let log = temp.path().join("stdin.log");
+    environment.set("CLAMUI_FIXTURE_STDIN_LOG", log.to_str().expect("log path"));
+
+    let result =
+        scanner::dispatch(&context, "scan", json!({"paths": [target]})).expect("scan result");
+
+    assert_eq!(result["status"], "infected", "{result}");
+    assert_eq!(result["scanned_files"], 2, "{result}");
+    assert_eq!(
+        result["infected_files"],
+        json!([clamui_core::common::path_to_wire(&infected)])
+    );
+    assert!(result["error_message"].is_null(), "{result}");
     assert!(!result["stdout"]
         .as_str()
         .unwrap_or_default()
-        .contains("fd[10]"));
+        .contains("Not a regular file"));
+    assert_eq!(
+        fs::read_to_string(&log).expect("stdin log"),
+        "fdpass\nstream\nfdpass\nstream\n"
+    );
+    assert!(clean.exists());
+}
+
+#[test]
+fn daemon_stdin_retry_skips_files_larger_than_stream_max_length() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    // clamdscan would silently stream only the first 1 KiB and report clean.
+    let mut contents = vec![b'x'; 2048];
+    contents.extend_from_slice(b"INFECTED");
+    let large = stdin_route_file(&target, b"large-\r", &contents);
+    let clamd_config = temp.path().join("clamd.conf");
+    fs::write(&clamd_config, "StreamMaxLength 1K\n").expect("clamd config");
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "clamd_conf_path": clamd_config,
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
+    let log = temp.path().join("stdin.log");
+    environment.set("CLAMUI_FIXTURE_STDIN_LOG", log.to_str().expect("log path"));
+
+    let result =
+        scanner::dispatch(&context, "scan", json!({"paths": [target]})).expect("scan result");
+
+    let wire = clamui_core::common::path_to_wire(&large);
+    assert_eq!(result["skipped_files"], json!([wire]), "{result}");
+    assert_eq!(result["scanned_files"], 0, "{result}");
+    assert!(result["warning_message"]
+        .as_str()
+        .is_some_and(|warning| warning.contains("too large")));
+    assert_ne!(result["status"], "error", "{result}");
+    assert_eq!(fs::read_to_string(&log).expect("stdin log"), "fdpass\n");
 }
 
 #[test]

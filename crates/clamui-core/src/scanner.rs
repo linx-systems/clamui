@@ -863,49 +863,52 @@ fn scan_daemon_target(
         accumulator.add(phase);
     }
 
-    let fd_stdin_arguments = daemon_stdin_arguments(
-        &base_arguments,
-        &stream_arguments,
-        crate::common::is_flatpak(),
-    );
+    let mut stream_limit = None;
     let stdin_targets = fd_stdin
         .iter()
-        .map(|path| (*path, fd_stdin_arguments))
-        .chain(
-            stream_stdin
-                .iter()
-                .map(|path| (*path, stream_arguments.as_slice())),
-        );
-    for (path, base) in stdin_targets {
+        .map(|path| (*path, false))
+        .chain(stream_stdin.iter().map(|path| (*path, true)));
+    for (path, streamed) in stdin_targets {
         if stopped_for_cancellation || job.cancelled.load(Ordering::Acquire) {
             stopped_for_cancellation = true;
             break;
         }
         let wire_path = path_to_wire(path);
-        let file = match open_daemon_stdin_file(path) {
-            Ok(file) => file,
-            Err(error) => {
-                let mut result = ScanResult::error(raw_path, error, "daemon");
-                result.skipped_files.push(wire_path);
-                result.skipped_count = 1;
-                accumulator.add(result);
-                continue;
-            }
+        let arguments = if streamed {
+            &stream_arguments
+        } else {
+            &base_arguments
         };
-        let mut arguments = base.to_vec();
-        arguments.push("-".into());
-        let phase = run_daemon_phase(
+        let mut phase = run_daemon_stdin_file(
             reporter,
-            DaemonPhase {
-                arguments: &arguments,
-                stdin: Some(file),
-                files: 1,
+            DaemonStdinFile {
+                path,
+                wire_path: &wire_path,
+                arguments,
                 directories,
-                stdin_path: Some(&wire_path),
+                stream_limit: None,
             },
             count.files,
             &mut progress,
         );
+        if !streamed && daemon_rejected_descriptor(&phase) && !job.cancelled.load(Ordering::Acquire)
+        {
+            let limit = *stream_limit.get_or_insert_with(|| {
+                stream_max_length(clamd_limit(ctx, "StreamMaxLength").as_deref())
+            });
+            phase = run_daemon_stdin_file(
+                reporter,
+                DaemonStdinFile {
+                    path,
+                    wire_path: &wire_path,
+                    arguments: &stream_arguments,
+                    directories,
+                    stream_limit: Some(limit),
+                },
+                count.files,
+                &mut progress,
+            );
+        }
         if phase.status != ScanStatus::Cancelled && phase.exit_code != -1 {
             directories = 0;
         }
@@ -931,20 +934,108 @@ fn split_daemon_stdin_paths(paths: &[PathBuf]) -> (Vec<&PathBuf>, Vec<&PathBuf>)
     paths.iter().partition(|path| !requires_daemon_stdin(path))
 }
 
-/// Arguments for a file clamdscan reads from stdin. Inside Flatpak ClamUI opens
-/// that file in the sandbox's mount namespace, and an AppArmor-confined clamd
-/// (Debian, Ubuntu) cannot `fstat` such a descriptor ("Failed name lookup -
-/// disconnected path"), so it answers "Not a regular file ERROR". The host
-/// `clamdscan` can still read it, so the file is streamed instead (#451).
-fn daemon_stdin_arguments<'a>(
-    base: &'a [String],
-    stream: &'a [String],
-    sandboxed: bool,
-) -> &'a [String] {
-    if sandboxed {
-        stream
-    } else {
-        base
+struct DaemonStdinFile<'a> {
+    path: &'a Path,
+    wire_path: &'a str,
+    arguments: &'a [String],
+    directories: u64,
+    /// Set when retrying as a stream: larger files are skipped, not truncated.
+    stream_limit: Option<u64>,
+}
+
+fn run_daemon_stdin_file(
+    reporter: &mut ProgressReporter<'_>,
+    target: DaemonStdinFile<'_>,
+    total: u64,
+    progress: &mut ProgressState,
+) -> ScanResult {
+    let file = match open_daemon_stdin_file(target.path) {
+        Ok(file) => file,
+        Err(error) => {
+            let mut result = ScanResult::error(reporter.path, error, "daemon");
+            result.skipped_files.push(target.wire_path.into());
+            result.skipped_count = 1;
+            return result;
+        }
+    };
+    if let Some(limit) = target.stream_limit {
+        if file.metadata().is_ok_and(|metadata| metadata.len() > limit) {
+            return oversized_stream_result(reporter.path, target.wire_path, limit);
+        }
+    }
+    let mut arguments = target.arguments.to_vec();
+    arguments.push("-".into());
+    run_daemon_phase(
+        reporter,
+        DaemonPhase {
+            arguments: &arguments,
+            stdin: Some(file),
+            files: 1,
+            directories: target.directories,
+            stdin_path: Some(target.wire_path),
+        },
+        total,
+        progress,
+    )
+}
+
+/// clamd answers "Not a regular file ERROR" when it cannot `fstat` a passed
+/// descriptor. An AppArmor-confined clamd (Debian, Ubuntu) fails that way for
+/// any file ClamUI opens inside the Flatpak sandbox ("Failed name lookup -
+/// disconnected path"), while the host `clamdscan` can still stream it (#451).
+fn daemon_rejected_descriptor(result: &ScanResult) -> bool {
+    result.status == ScanStatus::Error
+        && result.threat_details.is_empty()
+        && result
+            .stdout
+            .lines()
+            .any(|line| line.trim_end().ends_with(": Not a regular file ERROR"))
+}
+
+/// ClamAV's default `StreamMaxLength`.
+const DEFAULT_STREAM_MAX_LENGTH: u64 = 100 * 1024 * 1024;
+
+/// The byte limit `clamdscan --stream` applies. Without
+/// `--reject-over-limit`, clamdscan silently sends only that many bytes, so a
+/// larger file would be reported clean after a partial scan.
+fn stream_max_length(value: Option<&str>) -> u64 {
+    value
+        .and_then(parse_clamd_size)
+        .unwrap_or(DEFAULT_STREAM_MAX_LENGTH)
+}
+
+fn parse_clamd_size(value: &str) -> Option<u64> {
+    let value = value.trim();
+    let (digits, factor) = match value.as_bytes().last()? {
+        b'k' | b'K' => (&value[..value.len() - 1], 1 << 10),
+        b'm' | b'M' => (&value[..value.len() - 1], 1 << 20),
+        b'g' | b'G' => (&value[..value.len() - 1], 1 << 30),
+        _ => (value, 1),
+    };
+    digits.parse::<u64>().ok()?.checked_mul(factor)
+}
+
+fn oversized_stream_result(raw_path: &str, wire_path: &str, limit: u64) -> ScanResult {
+    let message = format!(
+        "{wire_path}: Not scanned because clamd cannot read it directly and it exceeds StreamMaxLength ({limit} bytes)"
+    );
+    ScanResult {
+        status: ScanStatus::Clean,
+        path: raw_path.into(),
+        stdout: String::new(),
+        stderr: String::new(),
+        exit_code: 2,
+        infected_files: Vec::new(),
+        scanned_files: 0,
+        scanned_dirs: 0,
+        infected_count: 0,
+        error_message: None,
+        threat_details: Vec::new(),
+        skipped_files: vec![wire_path.into()],
+        skipped_count: 1,
+        warning_message: Some("1 file was too large to stream to clamd and was not scanned".into()),
+        nonfatal_warnings: vec![message],
+        backend: "daemon".into(),
     }
 }
 
@@ -2632,14 +2723,14 @@ mod tests {
     }
 
     #[test]
-    fn sandboxed_stdin_files_are_streamed_instead_of_passed_as_descriptors() {
-        let base = vec!["-v".to_owned(), "--fdpass".to_owned()];
-        let stream = stream_transport_arguments(&base);
-
-        // An AppArmor-confined clamd cannot fstat a descriptor opened inside
-        // the Flatpak sandbox (#451).
-        assert_eq!(daemon_stdin_arguments(&base, &stream, true), stream);
-        assert_eq!(daemon_stdin_arguments(&base, &stream, false), base);
+    fn stream_max_length_follows_clamd_size_syntax() {
+        assert_eq!(stream_max_length(None), DEFAULT_STREAM_MAX_LENGTH);
+        assert_eq!(stream_max_length(Some("25M")), 25 << 20);
+        assert_eq!(stream_max_length(Some(" 512k ")), 512 << 10);
+        assert_eq!(stream_max_length(Some("2G")), 2 << 30);
+        assert_eq!(stream_max_length(Some("4096")), 4096);
+        assert_eq!(stream_max_length(Some("lots")), DEFAULT_STREAM_MAX_LENGTH);
+        assert_eq!(stream_max_length(Some("M")), DEFAULT_STREAM_MAX_LENGTH);
     }
 
     #[test]
