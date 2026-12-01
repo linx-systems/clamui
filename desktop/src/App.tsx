@@ -654,6 +654,14 @@ export default function App(): ReactNode {
         startUpdate();
         return;
       }
+      if (event.event === "show-scan") {
+        selectPage("scan");
+        return;
+      }
+      if (event.event === "show-update") {
+        selectPage("database");
+        return;
+      }
       if (
         event.event === "notification-activated" &&
         typeof event.data === "object" &&

@@ -12,7 +12,7 @@ use base64::{engine::general_purpose::STANDARD, Engine};
 use clamui_core::{
     common::{path_from_wire, path_to_wire, Context, Event},
     dispatch,
-    i18n::translate,
+    i18n::{translate, translate_plural},
 };
 use gtk::prelude::*;
 use serde_json::{json, Value};
@@ -286,6 +286,15 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             update_database: translate(&ctx, "Update Database"),
             scan_profile: translate(&ctx, "Scan Profile"),
             quit: translate(&ctx, "Quit"),
+            scanning: translate(&ctx, "Scanning…"),
+            updating: translate(&ctx, "Updating…"),
+            files_scanned: Arc::new({
+                let ctx = ctx.clone();
+                move |count| {
+                    translate_plural(&ctx, "{count} file scanned", "{count} files scanned", count)
+                        .replace("{count}", &count.to_string())
+                }
+            }),
         },
         path_to_wire(&ctx.paths.home),
         tauri_context
@@ -417,6 +426,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .map_err(|error| error.to_string())?;
                 #[cfg(target_os = "linux")]
                 window_chrome::follow_font_dpi(&main_window);
+                #[cfg(target_os = "linux")]
+                follow_animation_setting(app.state::<AppState>().tray.clone());
                 #[cfg(target_os = "linux")]
                 if !system_titlebar {
                     window_chrome::track_presses(&main_window);
@@ -639,6 +650,11 @@ async fn request(
         tauri::async_runtime::spawn_blocking(move || dispatch(&ctx, &action_for_work, args))
             .await
             .map_err(|error| format!("operation task failed: {error}"));
+    if action.starts_with("scanner.") || action.starts_with("updater.") {
+        // A rejected duplicate leaves the running job alone; only work whose
+        // core job is gone without a completion event leaves the tray.
+        state.tray.reconcile(|id| state.ctx.job_running(id));
+    }
     app.state::<Arc<StartupTrace>>()
         .note_response(&action, matches!(&result, Ok(Ok(_))));
     if let Some((operation_id, registration)) = progress_registration {
@@ -1053,6 +1069,18 @@ fn allow_navigation(url: &url::Url) -> bool {
         && url.host_str() == Some("127.0.0.1")
         && url.port() == Some(1420);
     production_origin || development_origin
+}
+
+/// Keeps the tray's busy icon static when the desktop turns animations off.
+#[cfg(target_os = "linux")]
+fn follow_animation_setting(tray: Arc<TrayController>) {
+    let Some(settings) = gtk::Settings::default() else {
+        return;
+    };
+    tray.set_animations(settings.is_gtk_enable_animations());
+    settings.connect_gtk_enable_animations_notify(move |settings| {
+        tray.set_animations(settings.is_gtk_enable_animations());
+    });
 }
 
 fn sync_profiles(ctx: &Context, tray: &TrayController) {
