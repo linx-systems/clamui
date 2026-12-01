@@ -6,7 +6,7 @@ import TerminalDemo from "./TerminalDemo.astro";
   <div class="absolute inset-0 grid-bg opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]"></div>
   <div class="container-tight relative pt-16 pb-20 sm:pt-24 sm:pb-28 grid lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] gap-12 lg:gap-16 items-center">
     <div class="animate-fade-up">
-      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-white leading-[1.05]">
+      <h1 class="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight text-balance text-white leading-[1.05]">
         Antivirus,
         <span class="relative inline-block">
           <span class="text-clam-sage">native</span>
@@ -64,7 +64,7 @@ import TerminalDemo from "./TerminalDemo.astro";
         </div>
       </div>
 
-      <dl class="mt-10 grid grid-cols-3 gap-4 max-w-lg">
+      <dl class="mt-10 grid grid-cols-1 sm:grid-cols-3 gap-x-4 gap-y-3 max-w-lg">
         <div>
           <dt class="text-sm text-white/60">Engine</dt>
           <dd class="text-lg font-semibold text-white mt-1">Host ClamAV</dd>
@@ -93,6 +93,7 @@ import TerminalDemo from "./TerminalDemo.astro";
             height="780"
             class="shot"
             loading="eager"
+            fetchpriority="high"
             decoding="async"
           />
         </div>
