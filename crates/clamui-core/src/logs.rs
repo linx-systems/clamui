@@ -367,7 +367,7 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         .and_then(Value::as_str)
         .unwrap_or("all");
     let reference = local_now();
-    let (timeframe, period) = timeframe(requested, &reference)?;
+    let (timeframe, period) = timeframe(requested, &reference, &local_time_zone())?;
     let all_scans = load_entries(ctx, &logs_dir(ctx))?
         .into_iter()
         .filter(|entry| entry["type"] == "scan")
@@ -1232,7 +1232,11 @@ fn csv_field(field: &str) -> String {
     }
 }
 
-fn timeframe(value: &str, now: &ZonedDateTime) -> AppResult<(&'static str, Option<ZonedDateTime>)> {
+fn timeframe(
+    value: &str,
+    now: &ZonedDateTime,
+    local_zone: &LocalTimeZone,
+) -> AppResult<(&'static str, Option<ZonedDateTime>)> {
     // The statistics cutoff is elapsed time. A local day can be 23 or 25 hours.
     let (name, hours) = match value {
         "day" | "daily" => ("day", 24),
@@ -1241,10 +1245,12 @@ fn timeframe(value: &str, now: &ZonedDateTime) -> AppResult<(&'static str, Optio
         "all" => return Ok(("all", None)),
         _ => return Err("timeframe must be day, week, month, or all".to_owned()),
     };
-    Ok((
-        name,
-        Some(now.saturating_sub(SignedDuration::from_hours(hours))),
-    ))
+    // Convert the start on its own. `now` may carry a fixed offset.
+    let start = now
+        .timestamp()
+        .saturating_sub(SignedDuration::from_hours(hours))
+        .map_err(|error| error.to_string())?;
+    Ok((name, Some(local_zone.to_zoned(start))))
 }
 
 fn trend_data(
@@ -1996,6 +2002,25 @@ mod tests {
     }
 
     #[test]
+    fn direct_tz_rule_rounds_fractional_seconds_down_before_1970() {
+        assert_chrono_offsets(
+            "STD0DST-1,100/0,365/0",
+            &[
+                ("1967-04-10T23:59:59.500Z", 0),
+                ("1967-04-11T00:00:00Z", 3600),
+            ],
+        );
+    }
+
+    #[test]
+    fn statistics_cutoff_uses_local_offset_of_the_start() {
+        let zone = resolve_time_zone("STD0DST-1,0/0,365/0").unwrap();
+        let now = parse_time("2025-12-31T23:00:00Z", &zone).unwrap();
+        let (_, start) = timeframe("day", &now, &zone).unwrap();
+        assert_eq!(format_rfc3339(&start.unwrap()), "2025-12-31T00:00:00+01:00");
+    }
+
+    #[test]
     fn parse_time_rejects_dst_gaps_and_ambiguous_local_times() {
         let berlin = resolve_time_zone("Europe/Berlin").unwrap();
         assert!(parse_time("2026-03-29T02:30:00", &berlin).is_none());
@@ -2010,7 +2035,7 @@ mod tests {
             ("2026-10-25T12:30:00", "2026-10-24T13:30:00+02:00"),
         ] {
             let now = parse_time(now, &berlin).unwrap();
-            let (_, start) = timeframe("day", &now).unwrap();
+            let (_, start) = timeframe("day", &now, &berlin).unwrap();
             assert_eq!(format_rfc3339(&start.unwrap()), expected);
         }
     }

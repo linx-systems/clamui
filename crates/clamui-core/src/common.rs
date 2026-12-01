@@ -748,7 +748,8 @@ impl RecurringRule {
         if self.standard == self.daylight {
             return Some(self.standard);
         }
-        let time = instant.as_second();
+        // Chrono took whole seconds rounded down, also before 1970.
+        let time = instant.as_second() - i64::from(instant.subsec_nanosecond() < 0);
         let year = Offset::UTC.to_datetime(instant).year();
         let start = |year: i16| {
             let (_, local) = self.start.in_year(year)?;
