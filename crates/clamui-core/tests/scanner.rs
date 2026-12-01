@@ -155,6 +155,9 @@ else
         printf 'Scanned files: 1\nInfected files: 0\n'
         exit 0
     fi
+    if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_GROW_STDIN:-}" ]; then
+        head -c 4096 /dev/zero >> "$CLAMUI_FIXTURE_GROW_STDIN"
+    fi
     if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_STREAM_ERROR:-}" ]; then
         printf 'stream: %s ERROR\n' "$CLAMUI_FIXTURE_STREAM_ERROR"
         printf 'Scanned files: 1\nInfected files: 0\n'
@@ -1823,18 +1826,17 @@ fn daemon_stdin_files_clamd_cannot_fstat_are_retried_as_streams() {
     assert!(clean.exists());
 }
 
-#[test]
-fn daemon_stdin_retry_skips_files_larger_than_stream_max_length() {
-    let _environment = environment_lock();
-    let (temp, context) = fixture_context();
-    let target = temp.path().join("scan");
-    fs::create_dir_all(&target).expect("scan directory");
-    // clamdscan would silently stream only the first 1 KiB and report clean.
-    let mut contents = vec![b'x'; 2048];
-    contents.extend_from_slice(b"INFECTED");
-    let large = stdin_route_file(&target, b"large-\r", &contents);
+/// Scans `target` with a quoted 1 KiB `StreamMaxLength` while clamd rejects
+/// every passed descriptor; returns the result and the clamdscan modes used.
+fn scan_with_rejected_descriptors(
+    temp: &TempDir,
+    context: &clamui_core::Context,
+    target: &Path,
+    grow: Option<&Path>,
+) -> (Value, String) {
     let clamd_config = temp.path().join("clamd.conf");
-    fs::write(&clamd_config, "StreamMaxLength 1K\n").expect("clamd config");
+    // ClamAV strips the quotes; clamdscan would stream only the first 1 KiB.
+    fs::write(&clamd_config, "StreamMaxLength \"1K\"\n").expect("clamd config");
     context
         .update_settings(json!({
             "scan_backend": "daemon",
@@ -1842,22 +1844,111 @@ fn daemon_stdin_retry_skips_files_larger_than_stream_max_length() {
             "exclusion_patterns": disabled_default_exclusions(),
         }))
         .expect("settings");
-    let mut environment = install_daemon_fixture(&temp);
+    let mut environment = install_daemon_fixture(temp);
     environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
+    if let Some(grow) = grow {
+        environment.set("CLAMUI_FIXTURE_GROW_STDIN", grow.as_os_str());
+    }
     let log = temp.path().join("stdin.log");
-    environment.set("CLAMUI_FIXTURE_STDIN_LOG", log.to_str().expect("log path"));
-
+    let _ = fs::remove_file(&log);
+    environment.set("CLAMUI_FIXTURE_STDIN_LOG", log.as_os_str());
     let result =
-        scanner::dispatch(&context, "scan", json!({"paths": [target]})).expect("scan result");
+        scanner::dispatch(context, "scan", json!({"paths": [target]})).expect("scan result");
+    (result, fs::read_to_string(&log).unwrap_or_default())
+}
+
+fn oversized_contents() -> Vec<u8> {
+    let mut contents = vec![b'x'; 2048];
+    contents.extend_from_slice(b"INFECTED");
+    contents
+}
+
+#[test]
+fn daemon_stdin_retry_skips_files_larger_than_stream_max_length() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let large = stdin_route_file(&target, b"large-\r", &oversized_contents());
+    fs::write(target.join("clean.txt"), b"clean").expect("clean file");
+
+    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None);
 
     let wire = clamui_core::common::path_to_wire(&large);
+    assert_eq!(result["status"], "clean", "{result}");
     assert_eq!(result["skipped_files"], json!([wire]), "{result}");
-    assert_eq!(result["scanned_files"], 0, "{result}");
+    assert_eq!(result["scanned_files"], 1, "{result}");
     assert!(result["warning_message"]
         .as_str()
         .is_some_and(|warning| warning.contains("too large")));
-    assert_ne!(result["status"], "error", "{result}");
-    assert_eq!(fs::read_to_string(&log).expect("stdin log"), "fdpass\n");
+    assert_eq!(log, "fdpass\n");
+}
+
+#[test]
+fn daemon_scan_of_only_an_oversized_stdin_file_is_an_error() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    stdin_route_file(&target, b"large-\r", &oversized_contents());
+
+    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None);
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(result["scanned_files"], 0, "{result}");
+    assert!(result["error_message"]
+        .as_str()
+        .is_some_and(|error| error.contains("too large")));
+    assert_eq!(log, "fdpass\n");
+}
+
+#[test]
+fn daemon_stdin_file_that_grows_past_the_limit_while_streamed_is_skipped() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let growing = stdin_route_file(&target, b"grow-\r", b"clean");
+    fs::write(target.join("clean.txt"), b"clean").expect("clean file");
+
+    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, Some(&growing));
+
+    assert_eq!(
+        result["skipped_files"],
+        json!([clamui_core::common::path_to_wire(&growing)]),
+        "{result}"
+    );
+    assert_eq!(result["scanned_files"], 1, "{result}");
+    assert_eq!(log, "fdpass\nstream\n");
+}
+
+#[test]
+fn daemon_stream_errors_are_not_retried() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    context
+        .update_settings(json!({
+            "scan_backend": "daemon",
+            "exclusion_patterns": disabled_default_exclusions(),
+        }))
+        .expect("settings");
+    let mut environment = install_daemon_fixture(&temp);
+    environment.set("CLAMUI_FIXTURE_STREAM_ERROR", "Not a regular file");
+    let log = temp.path().join("stdin.log");
+    environment.set("CLAMUI_FIXTURE_STDIN_LOG", log.as_os_str());
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    stdin_route_file(&target, b"file-\r", b"clean");
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"paths": [target], "force_stream": true}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(fs::read_to_string(&log).expect("stdin log"), "stream\n");
 }
 
 #[test]

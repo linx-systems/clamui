@@ -891,7 +891,11 @@ fn scan_daemon_target(
             count.files,
             &mut progress,
         );
-        if !streamed && daemon_rejected_descriptor(&phase) && !job.cancelled.load(Ordering::Acquire)
+        // A stream that clamd rejects is not retried as the same stream.
+        if !streamed
+            && arguments.iter().any(|argument| argument == "--fdpass")
+            && daemon_rejected_descriptor(&phase)
+            && !job.cancelled.load(Ordering::Acquire)
         {
             let limit = *stream_limit.get_or_insert_with(|| {
                 stream_max_length(clamd_limit(ctx, "StreamMaxLength").as_deref())
@@ -920,6 +924,18 @@ fn scan_daemon_target(
     }
 
     let mut result = accumulator.finish();
+    if result.status == ScanStatus::Clean && result.scanned_files == 0 && result.skipped_count > 0 {
+        result.status = ScanStatus::Error;
+        if result.exit_code == 0 {
+            result.exit_code = 2;
+        }
+        result.error_message = Some(
+            result
+                .warning_message
+                .take()
+                .unwrap_or_else(|| "No files could be scanned".into()),
+        );
+    }
     if stopped_for_cancellation && result.status != ScanStatus::Cancelled {
         result.status = ScanStatus::Cancelled;
         result.exit_code = -1;
@@ -958,14 +974,20 @@ fn run_daemon_stdin_file(
             return result;
         }
     };
+    let exceeds = |file: &File, limit: u64| file.metadata().is_ok_and(|meta| meta.len() > limit);
+    // A second handle on the same open file shows whether it grew while
+    // clamdscan read it, which would also truncate the stream.
+    let mut size_probe = None;
     if let Some(limit) = target.stream_limit {
-        if file.metadata().is_ok_and(|metadata| metadata.len() > limit) {
+        if exceeds(&file, limit) {
             return oversized_stream_result(reporter.path, target.wire_path, limit);
         }
+        size_probe = file.try_clone().ok().map(|probe| (probe, limit));
     }
     let mut arguments = target.arguments.to_vec();
     arguments.push("-".into());
-    run_daemon_phase(
+    let before = progress.files_scanned;
+    let phase = run_daemon_phase(
         reporter,
         DaemonPhase {
             arguments: &arguments,
@@ -976,7 +998,19 @@ fn run_daemon_stdin_file(
         },
         total,
         progress,
-    )
+    );
+    match size_probe {
+        Some((probe, limit))
+            if phase.threat_details.is_empty()
+                && phase.status != ScanStatus::Cancelled
+                && exceeds(&probe, limit) =>
+        {
+            progress.files_scanned = before;
+            progress.infected_paths.remove(target.wire_path);
+            oversized_stream_result(reporter.path, target.wire_path, limit)
+        }
+        _ => phase,
+    }
 }
 
 /// clamd answers "Not a regular file ERROR" when it cannot `fstat` a passed
@@ -1004,15 +1038,28 @@ fn stream_max_length(value: Option<&str>) -> u64 {
         .unwrap_or(DEFAULT_STREAM_MAX_LENGTH)
 }
 
+/// Mirrors ClamAV's option parser: an optional pair of double quotes, a
+/// `strtoll` base-0 number (a leading 0 means octal) and a K, M or G suffix.
 fn parse_clamd_size(value: &str) -> Option<u64> {
     let value = value.trim();
+    let value = match value.strip_prefix('"') {
+        Some(quoted) => &quoted[..quoted.rfind('"')?],
+        None => value,
+    };
     let (digits, factor) = match value.as_bytes().last()? {
         b'k' | b'K' => (&value[..value.len() - 1], 1 << 10),
         b'm' | b'M' => (&value[..value.len() - 1], 1 << 20),
         b'g' | b'G' => (&value[..value.len() - 1], 1 << 30),
         _ => (value, 1),
     };
-    digits.parse::<u64>().ok()?.checked_mul(factor)
+    if digits.is_empty() || !digits.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    let number = match digits.strip_prefix('0') {
+        Some(octal) if !octal.is_empty() => u64::from_str_radix(octal, 8).ok()?,
+        _ => digits.parse::<u64>().ok()?,
+    };
+    number.checked_mul(factor)
 }
 
 fn oversized_stream_result(raw_path: &str, wire_path: &str, limit: u64) -> ScanResult {
@@ -2731,6 +2778,12 @@ mod tests {
         assert_eq!(stream_max_length(Some("4096")), 4096);
         assert_eq!(stream_max_length(Some("lots")), DEFAULT_STREAM_MAX_LENGTH);
         assert_eq!(stream_max_length(Some("M")), DEFAULT_STREAM_MAX_LENGTH);
+        // clamd.conf values may be quoted.
+        assert_eq!(stream_max_length(Some("\"1K\"")), 1 << 10);
+        assert_eq!(stream_max_length(Some("\"1K")), DEFAULT_STREAM_MAX_LENGTH);
+        // ClamAV reads sizes with strtoll(..., 0).
+        assert_eq!(stream_max_length(Some("010K")), 8 << 10);
+        assert_eq!(stream_max_length(Some("0")), 0);
     }
 
     #[test]
