@@ -74,11 +74,15 @@ for argument in "$@"; do
 done
 
 file_list=
+config=
 stream=0
 previous=
 for argument; do
     if [ "$previous" = "--file-list" ]; then
         file_list=$argument
+    fi
+    if [ "$previous" = "--config-file" ]; then
+        config=$argument
     fi
     if [ "$argument" = "--stream" ]; then
         stream=1
@@ -171,7 +175,20 @@ else
         printf 'Scanned files: 1\nInfected files: 0\n'
         exit 2
     fi
-    if grep -q INFECTED; then
+    # Like clamdscan, a stream sends at most StreamMaxLength bytes.
+    limit=104857600
+    if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_LOWER_LIMIT_IN:-}" ]; then
+        printf 'StreamMaxLength 1K\n' > "$CLAMUI_FIXTURE_LOWER_LIMIT_IN"
+    fi
+    if [ "$stream" -eq 1 ] && [ -n "$config" ]; then
+        value=$(sed -n 's/^StreamMaxLength[[:space:]]\{1,\}"\{0,1\}\([0-9]\{1,\}[kKmM]\{0,1\}\)"\{0,1\}[[:space:]]*$/\1/p' "$config" | tail -n 1)
+        case "$value" in
+            *[kK]) limit=$(( ${value%?} * 1024 )) ;;
+            *[mM]) limit=$(( ${value%?} * 1048576 )) ;;
+            ?*) limit=$value ;;
+        esac
+    fi
+    if head -c "$limit" | grep -q INFECTED; then
         if [ "$stream" -eq 1 ]; then label=stream; else label=fd[0]; fi
         printf '%s: Fixture.Signature FOUND\n' "$label"
         infected=1
@@ -1800,9 +1817,12 @@ fn daemon_stdin_files_clamd_cannot_fstat_are_retried_as_streams() {
     fs::create_dir_all(&target).expect("scan directory");
     let clean = stdin_route_file(&target, b"clean-\r", b"clean");
     let infected = stdin_route_file(&target, b"P-\x04\r\xa1U", b"INFECTED");
+    let clamd_config = temp.path().join("clamd.conf");
+    fs::write(&clamd_config, "LocalSocket /run/clamd.sock\n").expect("clamd config");
     context
         .update_settings(json!({
             "scan_backend": "daemon",
+            "clamd_conf_path": clamd_config,
             "exclusion_patterns": disabled_default_exclusions(),
         }))
         .expect("settings");
@@ -1843,9 +1863,27 @@ fn scan_with_rejected_descriptors(
     grow: Option<&Path>,
     extra: &[(&str, &str)],
 ) -> (Value, String) {
-    let clamd_config = temp.path().join("clamd.conf");
     // ClamAV strips the quotes; clamdscan would stream only the first 1 KiB.
-    fs::write(&clamd_config, "StreamMaxLength \"1K\"\n").expect("clamd config");
+    scan_with_config(
+        temp,
+        context,
+        target,
+        "StreamMaxLength \"1K\"\n",
+        grow,
+        extra,
+    )
+}
+
+fn scan_with_config(
+    temp: &TempDir,
+    context: &clamui_core::Context,
+    target: &Path,
+    config: &str,
+    grow: Option<&Path>,
+    extra: &[(&str, &str)],
+) -> (Value, String) {
+    let clamd_config = temp.path().join("clamd.conf");
+    fs::write(&clamd_config, config).expect("clamd config");
     context
         .update_settings(json!({
             "scan_backend": "daemon",
@@ -1918,6 +1956,11 @@ fn daemon_scan_of_only_an_oversized_stdin_file_is_an_error() {
 fn daemon_stdin_file_that_grows_past_the_limit_while_streamed_is_skipped() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::<Event>::new()));
+    let captured_events = Arc::clone(&events);
+    let context = context.with_emitter(move |event| {
+        captured_events.lock().expect("event lock").push(event);
+    });
     let target = temp.path().join("scan");
     fs::create_dir_all(&target).expect("scan directory");
     let growing = stdin_route_file(&target, b"grow-\r", b"clean");
@@ -1933,6 +1976,82 @@ fn daemon_stdin_file_that_grows_past_the_limit_while_streamed_is_skipped() {
     );
     assert_eq!(result["scanned_files"], 1, "{result}");
     assert_eq!(log, "fdpass\nstream\n");
+    // The skipped file never shows up as scanned, not even for a moment.
+    let events = events.lock().expect("event lock");
+    let progress = events
+        .iter()
+        .filter(|event| event.event == "scan-progress")
+        .map(|event| &event.data)
+        .collect::<Vec<_>>();
+    assert!(
+        progress
+            .iter()
+            .all(|event| event["files_scanned"].as_u64() <= Some(1)),
+        "{progress:?}"
+    );
+    assert_eq!(
+        progress.last().expect("final progress")["files_scanned_total"],
+        1
+    );
+}
+
+#[test]
+fn daemon_stream_retry_uses_the_limit_it_checked_files_against() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let infected = stdin_route_file(&target, b"late-\r", &oversized_contents());
+
+    // The settings change while clamdscan starts the retry. Reading the
+    // changed file, it would stream only 1 KiB and miss the late signature.
+    let clamd_config = temp.path().join("clamd.conf");
+    let (result, log) = scan_with_config(
+        &temp,
+        &context,
+        &target,
+        "StreamMaxLength 4K\n",
+        None,
+        &[(
+            "CLAMUI_FIXTURE_LOWER_LIMIT_IN",
+            clamd_config.to_str().expect("config path"),
+        )],
+    );
+
+    assert_eq!(result["status"], "infected", "{result}");
+    assert_eq!(
+        result["infected_files"],
+        json!([clamui_core::common::path_to_wire(&infected)])
+    );
+    assert_eq!(log, "fdpass\nstream\n");
+}
+
+#[test]
+fn daemon_stream_retry_without_a_valid_limit_is_an_error() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let file = stdin_route_file(&target, b"file-\r", b"clean");
+
+    let (result, log) = scan_with_config(
+        &temp,
+        &context,
+        &target,
+        "StreamMaxLength lots\n",
+        None,
+        &[],
+    );
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(
+        result["skipped_files"],
+        json!([clamui_core::common::path_to_wire(&file)])
+    );
+    assert!(result["error_message"]
+        .as_str()
+        .is_some_and(|error| error.contains("StreamMaxLength")));
+    assert_eq!(log, "fdpass\n");
 }
 
 #[test]

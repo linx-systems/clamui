@@ -264,6 +264,8 @@ struct DaemonPhase<'a> {
     files: u64,
     directories: u64,
     stdin_path: Option<&'a str>,
+    /// Holds live progress back until the caller accepts the result.
+    defer_progress: bool,
 }
 
 struct DaemonPhaseEvidence<'a> {
@@ -808,9 +810,8 @@ fn scan_daemon_target(
     let ctx = reporter.ctx;
     let job = reporter.job;
     let raw_path = reporter.path;
-    // The stream limit must come from the file clamdscan is told to read.
-    let client_config = clamd_client_config(ctx);
-    let base_arguments = match daemon_arguments(ctx, force_stream, client_config.path) {
+    let config_path = clamd_config_path(ctx);
+    let base_arguments = match daemon_arguments(ctx, force_stream, config_path.clone()) {
         Ok(arguments) => arguments,
         Err(error) => return ScanResult::error(raw_path, error, "daemon"),
     };
@@ -836,6 +837,7 @@ fn scan_daemon_target(
 
     let mut accumulator = DaemonResultAccumulator::new(raw_path);
     let mut stopped_for_cancellation = false;
+    let mut retry_config: Option<AppResult<StreamRetryConfig>> = None;
     // The directory count is reported by exactly one phase.
     let mut directories = count.directories;
     for (arguments, paths) in [
@@ -893,18 +895,32 @@ fn scan_daemon_target(
             &mut progress,
         );
         if !streamed && rejected_descriptor && !job.cancelled.load(Ordering::Acquire) {
-            (phase, _) = run_daemon_stdin_file(
-                reporter,
-                DaemonStdinFile {
-                    path,
-                    wire_path: &wire_path,
-                    arguments: &stream_arguments,
-                    directories,
-                    stream_limit: Some(client_config.stream_max_length),
-                },
-                count.files,
-                &mut progress,
-            );
+            let retry = retry_config.get_or_insert_with(|| {
+                stream_retry_config(ctx, config_path.as_deref(), &stream_arguments)
+            });
+            phase = match retry {
+                Ok(retry) => {
+                    run_daemon_stdin_file(
+                        reporter,
+                        DaemonStdinFile {
+                            path,
+                            wire_path: &wire_path,
+                            arguments: &retry.arguments,
+                            directories,
+                            stream_limit: Some(retry.limit),
+                        },
+                        count.files,
+                        &mut progress,
+                    )
+                    .0
+                }
+                Err(error) => {
+                    let mut result = ScanResult::error(raw_path, error.clone(), "daemon");
+                    result.skipped_files.push(wire_path.clone());
+                    result.skipped_count = 1;
+                    result
+                }
+            };
         }
         if phase.status != ScanStatus::Cancelled && phase.exit_code != -1 {
             directories = 0;
@@ -985,7 +1001,7 @@ fn run_daemon_stdin_file(
     let mut arguments = target.arguments.to_vec();
     arguments.push("-".into());
     let before = progress.files_scanned;
-    let (phase, rejected_descriptor) = run_daemon_phase_with_reply(
+    let (phase, rejected_descriptor, held_progress) = run_daemon_phase_with_reply(
         reporter,
         DaemonPhase {
             arguments: &arguments,
@@ -993,6 +1009,7 @@ fn run_daemon_stdin_file(
             files: 1,
             directories: target.directories,
             stdin_path: Some(target.wire_path),
+            defer_progress: size_probe.is_some(),
         },
         total,
         progress,
@@ -1007,8 +1024,61 @@ fn run_daemon_stdin_file(
                 false,
             )
         }
-        _ => (phase, rejected_descriptor),
+        _ => {
+            if let Some(event) = held_progress {
+                reporter.emit(event);
+            }
+            (phase, rejected_descriptor)
+        }
     }
+}
+
+/// The settings for stream retries. clamdscan rereads its configuration on
+/// every run, so the retries use a private copy of the clamd.conf whose
+/// `StreamMaxLength` ClamUI checks file sizes against.
+struct StreamRetryConfig {
+    arguments: Vec<String>,
+    limit: u64,
+    copy: PathBuf,
+}
+
+impl Drop for StreamRetryConfig {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.copy);
+    }
+}
+
+fn stream_retry_config(
+    ctx: &Context,
+    config_path: Option<&str>,
+    stream_arguments: &[String],
+) -> AppResult<StreamRetryConfig> {
+    let path = config_path.ok_or_else(|| {
+        "Cannot stream this file to clamd: the clamd configuration with its StreamMaxLength was not found".to_owned()
+    })?;
+    let bytes = crate::config::read_config_bytes(ctx, Path::new(path))?;
+    let limit = stream_max_length(&bytes).ok_or_else(|| {
+        format!("Cannot stream this file to clamd: StreamMaxLength in {path} is not a valid size")
+    })?;
+    let copy = write_private_scan_file(ctx, "conf", |file| file.write_all(&bytes))
+        .map_err(|error| format!("Unable to copy the clamd configuration: {error}"))?;
+    let mut arguments = vec![
+        "--config-file".to_owned(),
+        copy.to_string_lossy().into_owned(),
+    ];
+    let mut rest = stream_arguments.iter();
+    if stream_arguments
+        .first()
+        .is_some_and(|argument| argument == "--config-file")
+    {
+        rest.nth(1);
+    }
+    arguments.extend(rest.cloned());
+    Ok(StreamRetryConfig {
+        arguments,
+        limit,
+        copy,
+    })
 }
 
 /// clamd answers `fd[N]: Not a regular file ERROR` when it cannot `fstat` a
@@ -1026,13 +1096,26 @@ fn rejected_descriptor_reply(stdout: &[u8]) -> bool {
 /// ClamAV's default `StreamMaxLength`.
 const DEFAULT_STREAM_MAX_LENGTH: u64 = 100 * 1024 * 1024;
 
-/// The byte limit `clamdscan --stream` applies. Without
-/// `--reject-over-limit`, clamdscan silently sends only that many bytes, so a
-/// larger file would be reported clean after a partial scan.
-fn stream_max_length(value: Option<&str>) -> u64 {
-    value
-        .and_then(parse_clamd_size)
-        .unwrap_or(DEFAULT_STREAM_MAX_LENGTH)
+/// The byte limit `clamdscan --stream` applies with this clamd.conf. Past it
+/// clamdscan silently stops sending, so a larger file would be reported clean
+/// after a partial scan. Like ClamAV's parser, the option name is case
+/// sensitive, the last line wins and any invalid value fails (`None`).
+fn stream_max_length(config: &[u8]) -> Option<u64> {
+    let mut limit = DEFAULT_STREAM_MAX_LENGTH;
+    for line in config.split(|byte| *byte == b'\n') {
+        let line = line.trim_ascii_start();
+        let Some(value) = line.strip_prefix(b"StreamMaxLength") else {
+            continue;
+        };
+        if !value
+            .first()
+            .is_some_and(|byte| matches!(byte, b' ' | b'\t'))
+        {
+            continue;
+        }
+        limit = parse_clamd_size(std::str::from_utf8(value).ok()?)?;
+    }
+    Some(limit)
 }
 
 /// Mirrors ClamAV's option parser: an optional pair of double quotes, a
@@ -1197,6 +1280,7 @@ fn run_daemon_file_lists(
                 files: paths.len() as u64,
                 directories,
                 stdin_path: None,
+                defer_progress: false,
             },
             total,
             progress,
@@ -1430,13 +1514,14 @@ fn run_daemon_phase(
     run_daemon_phase_with_reply(reporter, phase, total, progress).0
 }
 
-/// Runs one clamdscan phase and reports whether clamd rejected a descriptor.
+/// Runs one clamdscan phase and reports whether clamd rejected a descriptor,
+/// plus the progress held back by `defer_progress`.
 fn run_daemon_phase_with_reply(
     reporter: &mut ProgressReporter<'_>,
     phase: DaemonPhase<'_>,
     total: u64,
     progress: &mut ProgressState,
-) -> (ScanResult, bool) {
+) -> (ScanResult, bool, Option<ScanProgress>) {
     let job = reporter.job;
     let raw_path = reporter.path;
     let DaemonPhase {
@@ -1445,16 +1530,34 @@ fn run_daemon_phase_with_reply(
         files,
         directories,
         stdin_path,
+        defer_progress,
     } = phase;
     let before_files = progress.files_scanned;
+    let mut held: Option<ScanProgress> = None;
     let output = execute("clamdscan", arguments, stdin, &job.cancelled, |line| {
-        update_progress(line, "daemon", stdin_path, progress, Some(total), |event| {
-            reporter.emit(event)
-        });
+        update_progress(
+            line,
+            "daemon",
+            stdin_path,
+            progress,
+            Some(total),
+            |mut event| {
+                if !defer_progress {
+                    reporter.emit(event);
+                    return;
+                }
+                if let Some(previous) = held.take() {
+                    let mut threats = previous.new_threats;
+                    threats.append(&mut event.new_threats);
+                    event.new_threats = threats;
+                }
+                held = Some(event);
+            },
+        );
     });
     let output = match output {
         Ok(output) => output,
-        Err(error) => return (ScanResult::error(raw_path, error, "daemon"), false),
+        Err(error) => return (ScanResult::error(raw_path, error, "daemon"), false, None),
     };
     let rejected_descriptor = !output.cancelled && rejected_descriptor_reply(&output.stdout_bytes);
     let result = finalize_daemon_phase(
@@ -1467,7 +1570,7 @@ fn run_daemon_phase_with_reply(
             scanned_files: progress.files_scanned.saturating_sub(before_files),
         },
     );
-    (result, rejected_descriptor)
+    (result, rejected_descriptor, held)
 }
 
 fn finalize_daemon_phase(raw_path: &str, evidence: DaemonPhaseEvidence<'_>) -> ScanResult {
@@ -1612,34 +1715,6 @@ fn select_backend(ctx: &Context, configured: &str) -> String {
     }
 }
 
-struct ClamdClientConfig {
-    path: Option<String>,
-    stream_max_length: u64,
-}
-
-/// The clamd.conf path for `--config-file` and the `StreamMaxLength` read
-/// from that same load.
-fn clamd_client_config(ctx: &Context) -> ClamdClientConfig {
-    let loaded = crate::dispatch(ctx, "config.load", json!({"kind": "clamd"})).ok();
-    let path = loaded
-        .as_ref()
-        .and_then(|loaded| loaded.get("path")?.as_str())
-        .filter(|path| !path.is_empty())
-        .map(str::to_owned);
-    let limit = loaded.as_ref().and_then(|loaded| {
-        loaded
-            .get("values")?
-            .get("StreamMaxLength")?
-            .as_array()?
-            .first()?
-            .as_str()
-    });
-    ClamdClientConfig {
-        path,
-        stream_max_length: stream_max_length(limit),
-    }
-}
-
 fn clamd_config_path(ctx: &Context) -> Option<String> {
     crate::dispatch(ctx, "config.load", json!({"kind": "clamd"}))
         .ok()?
@@ -1744,6 +1819,32 @@ fn requires_daemon_stdin(path: &Path) -> bool {
     bytes.len() > CLAMDSCAN_FILE_LIST_MAX_PATH_BYTES
         || bytes.contains(&b'\n')
         || bytes.contains(&b'\r')
+}
+
+/// Creates a 0600 file for clamdscan in the data directory, which the host
+/// sees at the same path when ClamUI runs as a Flatpak.
+fn write_private_scan_file(
+    ctx: &Context,
+    extension: &str,
+    write: impl FnOnce(&mut File) -> std::io::Result<()>,
+) -> std::io::Result<PathBuf> {
+    fs::create_dir_all(&ctx.paths.data_dir)?;
+    let sequence = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let path = ctx.paths.data_dir.join(format!(
+        ".clamui-clamdscan-{}-{sequence}.{extension}",
+        std::process::id()
+    ));
+    let mut file = OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(&path)?;
+    let result = write(&mut file).and_then(|()| file.sync_all());
+    if let Err(error) = result {
+        let _ = fs::remove_file(&path);
+        return Err(error);
+    }
+    Ok(path)
 }
 
 fn write_private_file_list<'a>(
@@ -2821,21 +2922,40 @@ mod tests {
 
     #[test]
     fn stream_max_length_follows_clamd_size_syntax() {
-        assert_eq!(stream_max_length(None), DEFAULT_STREAM_MAX_LENGTH);
-        assert_eq!(stream_max_length(Some("25M")), 25 << 20);
-        assert_eq!(stream_max_length(Some(" 512k ")), 512 << 10);
-        assert_eq!(stream_max_length(Some("2G")), 2 << 30);
-        assert_eq!(stream_max_length(Some("4096")), 4096);
-        assert_eq!(stream_max_length(Some("lots")), DEFAULT_STREAM_MAX_LENGTH);
-        assert_eq!(stream_max_length(Some("M")), DEFAULT_STREAM_MAX_LENGTH);
+        assert_eq!(parse_clamd_size("25M"), Some(25 << 20));
+        assert_eq!(parse_clamd_size(" 512k "), Some(512 << 10));
+        assert_eq!(parse_clamd_size("2G"), Some(2 << 30));
+        assert_eq!(parse_clamd_size("4096"), Some(4096));
+        assert_eq!(parse_clamd_size("lots"), None);
+        assert_eq!(parse_clamd_size("M"), None);
         // clamd.conf values may be quoted.
-        assert_eq!(stream_max_length(Some("\"1K\"")), 1 << 10);
-        assert_eq!(stream_max_length(Some("\"1K")), DEFAULT_STREAM_MAX_LENGTH);
+        assert_eq!(parse_clamd_size("\"1K\""), Some(1 << 10));
+        assert_eq!(parse_clamd_size("\"1K"), None);
         // ClamAV reads sizes with strtoll(..., 0).
-        assert_eq!(stream_max_length(Some("010K")), 8 << 10);
-        assert_eq!(stream_max_length(Some("0")), CLAMD_SIZE_MAX);
-        assert_eq!(stream_max_length(Some("99999999999G")), CLAMD_SIZE_MAX);
-        assert_eq!(stream_max_length(Some("08")), DEFAULT_STREAM_MAX_LENGTH);
+        assert_eq!(parse_clamd_size("010K"), Some(8 << 10));
+        assert_eq!(parse_clamd_size("0"), Some(CLAMD_SIZE_MAX));
+        assert_eq!(parse_clamd_size("99999999999G"), Some(CLAMD_SIZE_MAX));
+        assert_eq!(parse_clamd_size("08"), None);
+    }
+
+    #[test]
+    fn stream_max_length_reads_the_option_like_clamav() {
+        assert_eq!(
+            stream_max_length(b"LocalSocket /run/clamd.sock\n"),
+            Some(DEFAULT_STREAM_MAX_LENGTH)
+        );
+        let config = b"# StreamMaxLength 1K\n  StreamMaxLength 2M\nStreamMaxLength\t\"4K\"\n";
+        assert_eq!(stream_max_length(config), Some(4 << 10));
+        // Other spellings are different options to ClamAV.
+        assert_eq!(
+            stream_max_length(b"streammaxlength 1K\nStreamMaxLengthX 1K\n"),
+            Some(DEFAULT_STREAM_MAX_LENGTH)
+        );
+        // clamdscan refuses to start with an invalid size.
+        assert_eq!(
+            stream_max_length(b"StreamMaxLength lots\nStreamMaxLength 1K\n"),
+            None
+        );
     }
 
     #[test]
