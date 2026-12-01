@@ -1774,9 +1774,13 @@ fn daemon_fuse_files_with_long_paths_use_the_stream_transport_on_stdin() {
 fn daemon_stdin_errors_without_a_path_are_attributed_to_the_scanned_file() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
+    // The stream retry reads its limit from this file, not from the host.
+    let clamd_config = temp.path().join("clamd.conf");
+    fs::write(&clamd_config, "LocalSocket /run/clamd.sock\n").expect("clamd config");
     context
         .update_settings(json!({
             "scan_backend": "daemon",
+            "clamd_conf_path": clamd_config,
             "exclusion_patterns": disabled_default_exclusions(),
         }))
         .expect("settings");
@@ -2070,6 +2074,38 @@ fn daemon_stream_retry_without_a_valid_limit_is_an_error() {
     );
 
     assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(
+        result["skipped_files"],
+        json!([clamui_core::common::path_to_wire(&file)])
+    );
+    assert!(result["error_message"]
+        .as_str()
+        .is_some_and(|error| error.contains("StreamMaxLength")));
+    assert_eq!(log, "fdpass\n");
+}
+
+#[test]
+fn daemon_stream_retry_without_a_valid_limit_still_scans_the_other_files() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let file = stdin_route_file(&target, b"file-\r", b"clean");
+    fs::write(target.join("clean.txt"), b"clean").expect("clean file");
+
+    // A missing or unreadable clamd.conf ends the same way: the file is not
+    // scanned, which keeps the scan an error for scripts using the CLI.
+    let (result, log) = scan_with_config(
+        &temp,
+        &context,
+        &target,
+        "StreamMaxLength lots\n",
+        None,
+        &[],
+    );
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(result["scanned_files"], 1, "{result}");
     assert_eq!(
         result["skipped_files"],
         json!([clamui_core::common::path_to_wire(&file)])
