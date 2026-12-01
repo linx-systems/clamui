@@ -335,34 +335,25 @@ impl Activity {
 
     /// Applies a core event; returns whether anything the tray shows changed.
     fn apply(&mut self, event: &str, data: &Value) -> bool {
-        if !matches!(
-            event,
-            "device-scan-start"
-                | "scan-progress"
-                | "scan-complete"
-                | "device-scan-complete"
-                | "update-progress"
-                | "update-complete"
-        ) {
-            return false;
-        }
-        let before = self.clone();
         let id = data.get("id").and_then(Value::as_str).unwrap_or_default();
         match event {
             "device-scan-start" => {
-                if !self.scans.iter().any(|scan| scan.id == id) {
-                    self.scans.push(ScanActivity {
-                        id: id.to_owned(),
-                        device: true,
-                        target: string_field(data, "mount_point"),
-                        target_index: 1,
-                        target_count: 1,
-                        ..ScanActivity::default()
-                    });
+                if self.scans.iter().any(|scan| scan.id == id) {
+                    return false;
                 }
+                self.scans.push(ScanActivity {
+                    id: id.to_owned(),
+                    device: true,
+                    target: string_field(data, "mount_point"),
+                    target_index: 1,
+                    target_count: 1,
+                    ..ScanActivity::default()
+                });
+                true
             }
             "scan-progress" => {
-                let device = self.scans.iter().any(|scan| scan.id == id && scan.device);
+                let existing = self.scans.iter().position(|scan| scan.id == id);
+                let device = existing.is_some_and(|index| self.scans[index].device);
                 let scan = ScanActivity {
                     id: id.to_owned(),
                     device,
@@ -385,19 +376,34 @@ impl Activity {
                         .filter(|percent| percent.is_finite())
                         .map(|percent| percent.clamp(0.0, 100.0).floor() as u8),
                 };
-                self.scans.retain(|existing| existing.id != scan.id);
+                // Unchanged progress of the newest scan is no change.
+                if existing
+                    .is_some_and(|index| index + 1 == self.scans.len() && self.scans[index] == scan)
+                {
+                    return false;
+                }
+                if let Some(index) = existing {
+                    self.scans.remove(index);
+                }
                 self.scans.push(scan);
+                true
             }
             "scan-complete" => {
+                let count = self.scans.len();
                 self.finish_scan(data.get("id").and_then(Value::as_str));
-                self.outcome = scan_outcome(data);
+                let outcome = scan_outcome(data);
+                let changed = count != self.scans.len() || self.outcome != outcome;
+                self.outcome = outcome;
+                changed
             }
             // A device scan that failed before the scanner reported completion.
             "device-scan-complete" => {
-                if self.scans.iter().any(|scan| scan.id == id) {
-                    self.finish_scan(Some(id));
-                    self.outcome = TrayStatus::Warning;
+                if !self.scans.iter().any(|scan| scan.id == id) {
+                    return false;
                 }
+                self.finish_scan(Some(id));
+                self.record_failure();
+                true
             }
             "update-progress" => {
                 let line = data
@@ -409,26 +415,31 @@ impl Activity {
                     .map(|line| truncate(&line, UPDATE_LINE_LIMIT));
                 match self.updates.iter_mut().find(|update| update.id == id) {
                     Some(update) => {
-                        if line.is_some() {
-                            update.line = line;
+                        if line.is_none() || update.line == line {
+                            return false;
                         }
+                        update.line = line;
                     }
                     None => self.updates.push(UpdateActivity {
                         id: id.to_owned(),
                         line,
                     }),
                 }
+                true
             }
             "update-complete" => {
+                let count = self.updates.len();
                 match data.get("id").and_then(Value::as_str) {
                     Some(id) => self.updates.retain(|update| update.id != id),
                     None => self.updates.clear(),
                 }
-                self.outcome = update_outcome(data);
+                let outcome = update_outcome(data);
+                let changed = count != self.updates.len() || self.outcome != outcome;
+                self.outcome = outcome;
+                changed
             }
-            _ => return false,
+            _ => false,
         }
-        *self != before
     }
 
     /// Removes entries whose core job is gone; device scans end through
@@ -440,9 +451,17 @@ impl Activity {
         self.updates.retain(|update| job_running(&update.id));
         let removed = count != self.scans.len() + self.updates.len();
         if removed {
-            self.outcome = TrayStatus::Warning;
+            self.record_failure();
         }
         removed
+    }
+
+    /// A failed run shows a warning, but never hides a threat another run
+    /// reported in the meantime.
+    fn record_failure(&mut self) {
+        if self.outcome != TrayStatus::Threat {
+            self.outcome = TrayStatus::Warning;
+        }
     }
 
     fn finish_scan(&mut self, id: Option<&str>) {
@@ -981,6 +1000,21 @@ mod tests {
         assert_eq!(activity.status(), TrayStatus::Warning);
         // Nothing left to drop.
         assert!(!activity.reconcile(|_| false));
+    }
+
+    #[test]
+    fn a_failed_scan_does_not_hide_a_threat_found_meanwhile() {
+        let mut activity = Activity::default();
+        activity.apply("scan-progress", &progress("a", "/home", 1, None));
+        activity.apply("scan-progress", &progress("b", "/srv", 1, None));
+        // B finds a threat after A's job ended without scan-complete.
+        activity.apply(
+            "scan-complete",
+            &json!({ "id": "b", "result": { "status": "infected" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Scanning);
+        assert!(activity.reconcile(|_| false));
+        assert_eq!(activity.status(), TrayStatus::Threat);
     }
 
     #[test]
