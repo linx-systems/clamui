@@ -181,7 +181,7 @@ else
         printf 'StreamMaxLength 1K\n' > "$CLAMUI_FIXTURE_LOWER_LIMIT_IN"
     fi
     if [ "$stream" -eq 1 ] && [ -n "$config" ]; then
-        value=$(sed -n 's/^StreamMaxLength[[:space:]]\{1,\}"\{0,1\}\([0-9]\{1,\}[kKmM]\{0,1\}\)"\{0,1\}[[:space:]]*$/\1/p' "$config" | tail -n 1)
+        value=$(sed -n 's/^StreamMaxLength[[:space:]]\{1,\}"\{0,1\}\([0-9]\{1,\}[kKmM]\{0,1\}\)"\{0,1\}[[:space:]]*$/\1/p' "$config" | head -n 1)
         case "$value" in
             *[kK]) limit=$(( ${value%?} * 1024 )) ;;
             *[mM]) limit=$(( ${value%?} * 1048576 )) ;;
@@ -2024,6 +2024,32 @@ fn daemon_stream_retry_uses_the_limit_it_checked_files_against() {
         json!([clamui_core::common::path_to_wire(&infected)])
     );
     assert_eq!(log, "fdpass\nstream\n");
+}
+
+#[test]
+fn daemon_stream_retry_uses_the_first_stream_max_length_like_clamav() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let large = stdin_route_file(&target, b"large-\r", &oversized_contents());
+
+    // clamdscan keeps the first value and would stream only 1 KiB.
+    let (result, log) = scan_with_config(
+        &temp,
+        &context,
+        &target,
+        "StreamMaxLength 1K\nStreamMaxLength 4K\n",
+        None,
+        &[],
+    );
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(
+        result["skipped_files"],
+        json!([clamui_core::common::path_to_wire(&large)])
+    );
+    assert_eq!(log, "fdpass\n");
 }
 
 #[test]

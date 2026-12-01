@@ -1099,9 +1099,9 @@ const DEFAULT_STREAM_MAX_LENGTH: u64 = 100 * 1024 * 1024;
 /// The byte limit `clamdscan --stream` applies with this clamd.conf. Past it
 /// clamdscan silently stops sending, so a larger file would be reported clean
 /// after a partial scan. Like ClamAV's parser, the option name is case
-/// sensitive, the last line wins and any invalid value fails (`None`).
+/// sensitive, the first line wins and any invalid value fails (`None`).
 fn stream_max_length(config: &[u8]) -> Option<u64> {
-    let mut limit = DEFAULT_STREAM_MAX_LENGTH;
+    let mut limit = None;
     for line in config.split(|byte| *byte == b'\n') {
         let line = line.trim_ascii_start();
         let Some(value) = line.strip_prefix(b"StreamMaxLength") else {
@@ -1113,9 +1113,10 @@ fn stream_max_length(config: &[u8]) -> Option<u64> {
         {
             continue;
         }
-        limit = parse_clamd_size(std::str::from_utf8(value).ok()?)?;
+        let size = parse_clamd_size(std::str::from_utf8(value).ok()?)?;
+        limit.get_or_insert(size);
     }
-    Some(limit)
+    Some(limit.unwrap_or(DEFAULT_STREAM_MAX_LENGTH))
 }
 
 /// Mirrors ClamAV's option parser: an optional pair of double quotes, a
@@ -2944,7 +2945,8 @@ mod tests {
             stream_max_length(b"LocalSocket /run/clamd.sock\n"),
             Some(DEFAULT_STREAM_MAX_LENGTH)
         );
-        let config = b"# StreamMaxLength 1K\n  StreamMaxLength 2M\nStreamMaxLength\t\"4K\"\n";
+        // A later line does not override an option ClamAV already set.
+        let config = b"# StreamMaxLength 1K\n  StreamMaxLength\t\"4K\"\nStreamMaxLength 2M\n";
         assert_eq!(stream_max_length(config), Some(4 << 10));
         // Other spellings are different options to ClamAV.
         assert_eq!(
@@ -2954,6 +2956,10 @@ mod tests {
         // clamdscan refuses to start with an invalid size.
         assert_eq!(
             stream_max_length(b"StreamMaxLength lots\nStreamMaxLength 1K\n"),
+            None
+        );
+        assert_eq!(
+            stream_max_length(b"StreamMaxLength 1K\nStreamMaxLength lots\n"),
             None
         );
     }
