@@ -85,6 +85,10 @@ for argument; do
     fi
     previous=$argument
 done
+# Over a TCP socket clamdscan streams even with --fdpass.
+if [ -n "${CLAMUI_FIXTURE_TCP:-}" ]; then
+    stream=1
+fi
 if [ -n "$file_list" ] && [ -n "${CLAMUI_FIXTURE_LIST_LOG:-}" ]; then
     cat -- "$file_list" >> "$CLAMUI_FIXTURE_LIST_LOG.$$"
 fi
@@ -157,6 +161,10 @@ else
     fi
     if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_GROW_STDIN:-}" ]; then
         head -c 4096 /dev/zero >> "$CLAMUI_FIXTURE_GROW_STDIN"
+    fi
+    if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_STREAM_FOUND_WITHOUT_DETAILS:-}" ]; then
+        printf 'Scanned files: 1\nInfected files: 1\n'
+        exit 1
     fi
     if [ "$stream" -eq 1 ] && [ -n "${CLAMUI_FIXTURE_STREAM_ERROR:-}" ]; then
         printf 'stream: %s ERROR\n' "$CLAMUI_FIXTURE_STREAM_ERROR"
@@ -1833,6 +1841,7 @@ fn scan_with_rejected_descriptors(
     context: &clamui_core::Context,
     target: &Path,
     grow: Option<&Path>,
+    extra: &[(&str, &str)],
 ) -> (Value, String) {
     let clamd_config = temp.path().join("clamd.conf");
     // ClamAV strips the quotes; clamdscan would stream only the first 1 KiB.
@@ -1848,6 +1857,9 @@ fn scan_with_rejected_descriptors(
     environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
     if let Some(grow) = grow {
         environment.set("CLAMUI_FIXTURE_GROW_STDIN", grow.as_os_str());
+    }
+    for (key, value) in extra {
+        environment.set(key, value);
     }
     let log = temp.path().join("stdin.log");
     let _ = fs::remove_file(&log);
@@ -1872,7 +1884,7 @@ fn daemon_stdin_retry_skips_files_larger_than_stream_max_length() {
     let large = stdin_route_file(&target, b"large-\r", &oversized_contents());
     fs::write(target.join("clean.txt"), b"clean").expect("clean file");
 
-    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None);
+    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None, &[]);
 
     let wire = clamui_core::common::path_to_wire(&large);
     assert_eq!(result["status"], "clean", "{result}");
@@ -1892,7 +1904,7 @@ fn daemon_scan_of_only_an_oversized_stdin_file_is_an_error() {
     fs::create_dir_all(&target).expect("scan directory");
     stdin_route_file(&target, b"large-\r", &oversized_contents());
 
-    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None);
+    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None, &[]);
 
     assert_eq!(result["status"], "error", "{result}");
     assert_eq!(result["scanned_files"], 0, "{result}");
@@ -1911,7 +1923,8 @@ fn daemon_stdin_file_that_grows_past_the_limit_while_streamed_is_skipped() {
     let growing = stdin_route_file(&target, b"grow-\r", b"clean");
     fs::write(target.join("clean.txt"), b"clean").expect("clean file");
 
-    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, Some(&growing));
+    let (result, log) =
+        scan_with_rejected_descriptors(&temp, &context, &target, Some(&growing), &[]);
 
     assert_eq!(
         result["skipped_files"],
@@ -1920,6 +1933,51 @@ fn daemon_stdin_file_that_grows_past_the_limit_while_streamed_is_skipped() {
     );
     assert_eq!(result["scanned_files"], 1, "{result}");
     assert_eq!(log, "fdpass\nstream\n");
+}
+
+#[test]
+fn a_detection_without_details_survives_the_size_recheck() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let growing = stdin_route_file(&target, b"grow-\r", b"clean");
+    fs::write(target.join("clean.txt"), b"clean").expect("clean file");
+
+    let (result, log) = scan_with_rejected_descriptors(
+        &temp,
+        &context,
+        &target,
+        Some(&growing),
+        &[("CLAMUI_FIXTURE_STREAM_FOUND_WITHOUT_DETAILS", "1")],
+    );
+
+    assert_eq!(result["status"], "infected", "{result}");
+    assert_eq!(result["skipped_files"], json!([]), "{result}");
+    assert_eq!(log, "fdpass\nstream\n");
+}
+
+#[test]
+fn daemon_stream_rejections_over_tcp_are_not_retried() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    stdin_route_file(&target, b"file-\r", b"clean");
+
+    let (result, log) = scan_with_rejected_descriptors(
+        &temp,
+        &context,
+        &target,
+        None,
+        &[
+            ("CLAMUI_FIXTURE_TCP", "1"),
+            ("CLAMUI_FIXTURE_STREAM_ERROR", "Not a regular file"),
+        ],
+    );
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(log, "stream\n");
 }
 
 #[test]
