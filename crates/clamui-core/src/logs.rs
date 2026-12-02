@@ -367,14 +367,14 @@ fn statistics(ctx: &Context, args: &Value) -> AppResult<Value> {
         .and_then(Value::as_str)
         .unwrap_or("all");
     let reference = local_now();
-    let (timeframe, period) = timeframe(requested, &reference)?;
+    let (timeframe, period) = timeframe(requested, &reference, &local_time_zone())?;
     let all_scans = load_entries(ctx, &logs_dir(ctx))?
         .into_iter()
         .filter(|entry| entry["type"] == "scan")
         .take(MAX_HISTORY)
         .collect::<Vec<_>>();
     let local_zone = local_time_zone();
-    let now = Timestamp::now().to_zoned_datetime(local_zone.zone.clone());
+    let now = local_zone.to_zoned(Timestamp::now());
     let today = now.date();
     let mut trends = BTreeMap::<Date, (u64, u64)>::new();
     let mut earliest_trend_date: Option<Date> = None;
@@ -1232,7 +1232,11 @@ fn csv_field(field: &str) -> String {
     }
 }
 
-fn timeframe(value: &str, now: &ZonedDateTime) -> AppResult<(&'static str, Option<ZonedDateTime>)> {
+fn timeframe(
+    value: &str,
+    now: &ZonedDateTime,
+    local_zone: &LocalTimeZone,
+) -> AppResult<(&'static str, Option<ZonedDateTime>)> {
     // The statistics cutoff is elapsed time. A local day can be 23 or 25 hours.
     let (name, hours) = match value {
         "day" | "daily" => ("day", 24),
@@ -1241,10 +1245,12 @@ fn timeframe(value: &str, now: &ZonedDateTime) -> AppResult<(&'static str, Optio
         "all" => return Ok(("all", None)),
         _ => return Err("timeframe must be day, week, month, or all".to_owned()),
     };
-    Ok((
-        name,
-        Some(now.saturating_sub(SignedDuration::from_hours(hours))),
-    ))
+    // Convert the start on its own. `now` may carry a fixed offset.
+    let start = now
+        .timestamp()
+        .saturating_sub(SignedDuration::from_hours(hours))
+        .map_err(|error| error.to_string())?;
+    Ok((name, Some(local_zone.to_zoned(start))))
 }
 
 fn trend_data(
@@ -1825,13 +1831,7 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
     let zone = &local_zone.zone;
     let rules = local_zone.transition_rules();
     if let Some(value) = parse_rfc3339(value) {
-        let instant = value.timestamp();
-        if let Some(offset) = rules.explicit_utc_offset(instant) {
-            if offset != zone.to_offset(instant) {
-                return Some(instant.to_zoned_datetime(offset.to_time_zone()));
-            }
-        }
-        return Some(value.with_time_zone(zone.clone()));
+        return Some(local_zone.to_zoned(value.timestamp()));
     }
     let local = parse_legacy_local_time(value)?;
     if let Some(offset) = rules.recurring_local_offset(local) {
@@ -1947,6 +1947,79 @@ mod tests {
         }
     }
 
+    // Chrono 0.4.45 puts zero-based day 365 of a common year on 1 January of
+    // the next year. Expected offsets come from chrono's Local (#431).
+    fn assert_chrono_offsets(rule: &str, cases: &[(&str, i32)]) {
+        let zone = resolve_time_zone(rule).unwrap();
+        for &(input, expected) in cases {
+            let local = parse_time(input, &zone).unwrap();
+            assert_eq!(local.offset().seconds(), expected, "{rule} at {input}");
+            assert_eq!(local.timestamp(), input.parse::<Timestamp>().unwrap());
+        }
+    }
+
+    #[test]
+    fn direct_tz_day_365_ends_dst_on_new_year_from_day_0() {
+        assert_chrono_offsets(
+            "STD0DST-1,0/0,365/0",
+            &[
+                ("2024-12-30T22:59:59Z", 3600),
+                ("2024-12-30T23:00:00Z", 0),
+                ("2025-12-31T22:59:59Z", 3600),
+                ("2025-12-31T23:00:00Z", 0),
+                ("2026-01-01T00:00:00Z", 3600),
+            ],
+        );
+    }
+
+    #[test]
+    fn direct_tz_day_365_ends_dst_on_new_year_from_day_100() {
+        assert_chrono_offsets(
+            "STD0DST-1,100/0,365/0",
+            &[
+                ("2024-12-30T22:59:59Z", 3600),
+                ("2024-12-30T23:00:00Z", 0),
+                ("2025-12-31T22:59:59Z", 3600),
+                ("2025-12-31T23:00:00Z", 0),
+                ("2026-01-01T10:00:00Z", 0),
+            ],
+        );
+    }
+
+    #[test]
+    fn direct_tz_day_365_keeps_dst_into_new_year_morning() {
+        assert_chrono_offsets(
+            "STD0DST-1,M3.2.0,365/12",
+            &[
+                ("2024-12-31T10:59:59Z", 3600),
+                ("2024-12-31T11:00:00Z", 0),
+                ("2026-01-01T00:00:00Z", 3600),
+                ("2026-01-01T10:00:00Z", 3600),
+                ("2026-01-01T10:59:59Z", 3600),
+                ("2026-01-01T11:00:00Z", 0),
+            ],
+        );
+    }
+
+    #[test]
+    fn direct_tz_rule_rounds_fractional_seconds_down_before_1970() {
+        assert_chrono_offsets(
+            "STD0DST-1,100/0,365/0",
+            &[
+                ("1967-04-10T23:59:59.500Z", 0),
+                ("1967-04-11T00:00:00Z", 3600),
+            ],
+        );
+    }
+
+    #[test]
+    fn statistics_cutoff_uses_local_offset_of_the_start() {
+        let zone = resolve_time_zone("STD0DST-1,0/0,365/0").unwrap();
+        let now = parse_time("2025-12-31T23:00:00Z", &zone).unwrap();
+        let (_, start) = timeframe("day", &now, &zone).unwrap();
+        assert_eq!(format_rfc3339(&start.unwrap()), "2025-12-31T00:00:00+01:00");
+    }
+
     #[test]
     fn parse_time_rejects_dst_gaps_and_ambiguous_local_times() {
         let berlin = resolve_time_zone("Europe/Berlin").unwrap();
@@ -1962,7 +2035,7 @@ mod tests {
             ("2026-10-25T12:30:00", "2026-10-24T13:30:00+02:00"),
         ] {
             let now = parse_time(now, &berlin).unwrap();
-            let (_, start) = timeframe("day", &now).unwrap();
+            let (_, start) = timeframe("day", &now, &berlin).unwrap();
             assert_eq!(format_rfc3339(&start.unwrap()), expected);
         }
     }

@@ -628,6 +628,17 @@ impl LocalTimeZone {
     pub(crate) fn transition_rules(&self) -> &TransitionRules {
         &self.rules
     }
+
+    /// Converts an instant the way Chrono did. Where Jiff picks another
+    /// offset, the result carries a fixed offset instead of this zone.
+    pub(crate) fn to_zoned(&self, instant: Timestamp) -> ZonedDateTime {
+        match self.rules.utc_offset(instant) {
+            Some(offset) if offset != self.zone.to_offset(instant) => {
+                instant.to_zoned_datetime(offset.to_time_zone())
+            }
+            _ => instant.to_zoned_datetime(self.zone.clone()),
+        }
+    }
 }
 
 impl TransitionRules {
@@ -660,7 +671,18 @@ impl TransitionRules {
         Some(rule.local_offset(local))
     }
 
-    pub(crate) fn explicit_utc_offset(&self, instant: Timestamp) -> Option<Offset> {
+    fn utc_offset(&self, instant: Timestamp) -> Option<Offset> {
+        if let Some(offset) = self.explicit_utc_offset(instant) {
+            return Some(offset);
+        }
+        // Only direct TZ rules. TZif footers keep Jiff's evaluation.
+        match (&self.explicit, &self.recurring) {
+            (None, Some(rule)) => rule.utc_offset(instant),
+            _ => None,
+        }
+    }
+
+    fn explicit_utc_offset(&self, instant: Timestamp) -> Option<Offset> {
         if self.leaps.is_empty() {
             return None;
         }
@@ -720,6 +742,49 @@ impl RecurringRule {
             daylight: Offset::from_seconds(daylight).ok()?,
             start: RuleTransition::parse(start)?,
             end: RuleTransition::parse(end)?,
+        })
+    }
+
+    /// Chrono evaluated the rule in the UTC year of the instant and checked
+    /// the neighbouring years. A transition on zero-based day 365 of a
+    /// common year therefore falls on 1 January of the next year, where Jiff
+    /// caps it at the end of the current year.
+    fn utc_offset(self, instant: Timestamp) -> Option<Offset> {
+        if self.standard == self.daylight {
+            return Some(self.standard);
+        }
+        // Chrono took whole seconds rounded down, also before 1970.
+        let time = instant.as_second() - i64::from(instant.subsec_nanosecond() < 0);
+        let year = Offset::UTC.to_datetime(instant).year();
+        let start = |year: i16| {
+            let (_, local) = self.start.in_year(year)?;
+            Some(local - i64::from(self.standard.seconds()))
+        };
+        let end = |year: i16| {
+            let (_, local) = self.end.in_year(year)?;
+            Some(local - i64::from(self.daylight.seconds()))
+        };
+        let (previous, next) = (year.checked_sub(1)?, year.checked_add(1)?);
+        let (start_now, end_now) = (start(year)?, end(year)?);
+        let daylight = if start_now <= end_now {
+            if time < start_now {
+                time < end(previous)? && start(previous)? <= time
+            } else if time < end_now {
+                true
+            } else {
+                start(next)? <= time && time < end(next)?
+            }
+        } else if time < end_now {
+            start(previous)? <= time || time < end(previous)?
+        } else if time < start_now {
+            false
+        } else {
+            time < end(next)? || start(next)? <= time
+        };
+        Some(if daylight {
+            self.daylight
+        } else {
+            self.standard
         })
     }
 
@@ -865,7 +930,7 @@ fn clock_seconds(value: &str) -> Option<i32> {
 }
 
 pub(crate) fn local_now() -> ZonedDateTime {
-    Timestamp::now().to_zoned_datetime(local_time_zone().zone)
+    local_time_zone().to_zoned(Timestamp::now())
 }
 
 pub(crate) fn local_time_zone() -> LocalTimeZone {
