@@ -1894,6 +1894,7 @@ fn scan_with_config(
     context
         .update_settings(json!({
             "scan_backend": "daemon",
+            "language": "en",
             "clamd_conf_path": clamd_config,
             "exclusion_patterns": disabled_default_exclusions(),
         }))

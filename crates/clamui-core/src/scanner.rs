@@ -4072,6 +4072,9 @@ mod tests {
             data_dir: temp.path().join("data/clamui"),
         })
         .expect("context");
+        context
+            .update_settings(json!({"language": "de"}))
+            .expect("language");
         let mut result = ScanResult::error(
             "/target",
             "3 files were too large to stream to clamd and were not scanned",
@@ -4082,11 +4085,11 @@ mod tests {
         localize_result(&context, &mut result);
         assert_eq!(
             result.error_message.as_deref(),
-            Some("3 files were too large to stream to clamd and were not scanned")
+            Some("3 Dateien waren zu groß, um sie an clamd zu streamen, und wurden nicht gescannt")
         );
         assert_eq!(
             result.warning_message.as_deref(),
-            Some("1 file was too large to stream to clamd and was not scanned")
+            Some("1 Datei war zu groß, um sie an clamd zu streamen, und wurde nicht gescannt")
         );
         assert_eq!(
             localize_oversized_streams(
