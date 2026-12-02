@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-02 08:34+0100\n"
+"POT-Creation-Date: 2026-12-02 15:34+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -950,7 +950,7 @@ msgid ""
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1456
+#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1462
 msgid "Threats Detected"
 msgstr ""
 
@@ -1442,40 +1442,40 @@ msgid_plural "{count} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1443
+#: crates/clamui-core/src/logs.rs:1449
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1446
+#: crates/clamui-core/src/logs.rs:1452
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1461
+#: crates/clamui-core/src/logs.rs:1467
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1464
+#: crates/clamui-core/src/logs.rs:1470
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1475
+#: crates/clamui-core/src/logs.rs:1481
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1482
+#: crates/clamui-core/src/logs.rs:1488
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1493
+#: crates/clamui-core/src/logs.rs:1499
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] ""
