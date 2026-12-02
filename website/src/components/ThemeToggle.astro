@@ -35,16 +35,25 @@
 </button>
 
 <script>
+  // Shares Starlight's "starlight-theme" preference, so marketing pages and
+  // docs keep one theme. Choosing the system's own theme stores "" (auto), so
+  // the site follows later system changes again.
+  const storageKey = "starlight-theme";
+  const systemTheme = () =>
+    window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+
   const apply = () => {
     const btn = document.getElementById("theme-toggle");
-    if (!btn || (btn as any).dataset.bound) return;
-    (btn as any).dataset.bound = "1";
+    if (!btn || btn.dataset.bound) return;
+    btn.dataset.bound = "1";
     btn.addEventListener("click", () => {
       const root = document.documentElement;
-      const isLight = root.classList.toggle("light");
-      root.classList.toggle("dark", !isLight);
+      const next = root.classList.contains("light") ? "dark" : "light";
+      root.classList.toggle("light", next === "light");
+      root.classList.toggle("dark", next === "dark");
+      root.dataset.theme = next;
       try {
-        localStorage.setItem("clamui-theme", isLight ? "light" : "dark");
+        localStorage.setItem(storageKey, next === systemTheme() ? "" : next);
       } catch (_) {}
     });
   };

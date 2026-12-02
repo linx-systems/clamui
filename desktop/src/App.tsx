@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import clamuiLogo from "./assets/clamui-logo.svg";
-import { applyAccentColor } from "./accentColor";
+import { applyAccentColor, followColorScheme } from "./accentColor";
 import {
   closeApplication,
   credits as loadCredits,
@@ -530,6 +530,8 @@ export default function App(): ReactNode {
     }
     setOnboardingOpen(false);
   }, [helperStatus]);
+
+  useEffect(() => followColorScheme(), []);
 
   useEffect(() => {
     if (!helperTrustError || helperTrustError.status !== undefined || helperTrustFailure(helperTrustError.rawError) !== "missing") {

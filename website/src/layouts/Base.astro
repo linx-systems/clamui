@@ -26,13 +26,13 @@ const ogImage = new URL("/og-image.png", siteUrl).toString();
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content="#0f1721" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#fbfcfa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
 
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="mask-icon" href="/favicon.svg" color="#3d7a4e" />
+    <link rel="mask-icon" href="/favicon.svg" color="#2c3e50" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ClamUI" />
@@ -52,17 +52,41 @@ const ogImage = new URL("/og-image.png", siteUrl).toString();
     <meta name="twitter:image:alt" content="ClamUI branded preview with scan results and security features" />
 
     <script is:inline>
-      // Theme bootstrap: honor saved preference, then OS, then default to dark.
+      // One theme preference for the whole site: the same localStorage key and
+      // values as Starlight's docs theme select ("light", "dark", or "" for
+      // auto). Without a saved choice the page follows the system.
       (function () {
+        var key = "starlight-theme";
+        var light = window.matchMedia("(prefers-color-scheme: light)");
         try {
-          const stored = localStorage.getItem("clamui-theme");
-          const prefersLight =
-            stored === "light" ||
-            (!stored &&
-              window.matchMedia("(prefers-color-scheme: light)").matches);
-          document.documentElement.classList.toggle("light", prefersLight);
-          document.documentElement.classList.toggle("dark", !prefersLight);
+          // Migrate the old landing-page key. Starlight stores "" (auto) on
+          // any docs visit, so an empty value does not count as a choice.
+          var legacy = localStorage.getItem("clamui-theme");
+          if (legacy !== null) {
+            if (!localStorage.getItem(key)) localStorage.setItem(key, legacy);
+            localStorage.removeItem("clamui-theme");
+          }
         } catch (_) {}
+        function theme() {
+          try {
+            var stored = localStorage.getItem(key);
+            if (stored === "light" || stored === "dark") return stored;
+          } catch (_) {}
+          return light.matches ? "light" : "dark";
+        }
+        function apply(root) {
+          var value = theme();
+          root.classList.toggle("light", value === "light");
+          root.classList.toggle("dark", value === "dark");
+          root.dataset.theme = value;
+        }
+        apply(document.documentElement);
+        light.addEventListener("change", function () {
+          apply(document.documentElement);
+        });
+        document.addEventListener("astro:before-swap", function (event) {
+          apply(event.newDocument.documentElement);
+        });
       })();
     </script>
 
@@ -71,7 +95,7 @@ const ogImage = new URL("/og-image.png", siteUrl).toString();
   <body class="min-h-screen antialiased">
     <a
       href="#main"
-      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-clam-forest focus:text-white focus:px-3 focus:py-2 focus:rounded-md"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:bg-clam-accent focus:text-white focus:px-3 focus:py-2 focus:rounded-md"
     >
       Skip to content
     </a>

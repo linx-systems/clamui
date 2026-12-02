@@ -47,7 +47,7 @@ const { group, label, tabs } = Astro.props;
             </span>
           )}
           <span
-            class="absolute left-4 right-4 bottom-0 h-px bg-clam-sage opacity-0 data-[active=true]:opacity-100"
+            class="absolute left-4 right-4 bottom-0 h-px bg-clam-mist opacity-0 data-[active=true]:opacity-100"
             data-active={i === 0 ? "true" : "false"}
           />
         </button>
@@ -146,10 +146,10 @@ const { group, label, tabs } = Astro.props;
             await navigator.clipboard.writeText(text);
             const original = btn.textContent;
             btn.textContent = "Copied";
-            btn.classList.add("text-clam-sage", "border-clam-sage/40");
+            btn.classList.add("text-clam-mist", "border-clam-mist/40");
             setTimeout(() => {
               btn.textContent = original;
-              btn.classList.remove("text-clam-sage", "border-clam-sage/40");
+              btn.classList.remove("text-clam-mist", "border-clam-mist/40");
             }, 1400);
           } catch (_) {
             btn.textContent = "Select + copy";
