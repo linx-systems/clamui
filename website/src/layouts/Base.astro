@@ -59,9 +59,11 @@ const ogImage = new URL("/og-image.png", siteUrl).toString();
         var key = "starlight-theme";
         var light = window.matchMedia("(prefers-color-scheme: light)");
         try {
+          // Migrate the old landing-page key. Starlight stores "" (auto) on
+          // any docs visit, so an empty value does not count as a choice.
           var legacy = localStorage.getItem("clamui-theme");
           if (legacy !== null) {
-            if (localStorage.getItem(key) === null) localStorage.setItem(key, legacy);
+            if (!localStorage.getItem(key)) localStorage.setItem(key, legacy);
             localStorage.removeItem("clamui-theme");
           }
         } catch (_) {}

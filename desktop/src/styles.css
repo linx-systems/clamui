@@ -264,7 +264,8 @@ summary:focus:not(:focus-visible) {
 }
 
 /* Accent-filled buttons get an inner contrast ring so the outline stays visible. */
-.primary:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-fg); }
+.primary:focus-visible,
+.navigation-item[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-fg); }
 
 /* Small toggles keep their outset ring. */
 input[type="checkbox"]:focus-visible,
@@ -1266,9 +1267,12 @@ button.destructive:hover:not(:disabled) { border-color: var(--danger-hover); bac
   outline-offset: -2px;
 }
 
+/* The wash alone can be close to the surface (dark theme, some system accents),
+   so the selection also gets a bar in the contrast-checked focus color. */
 .tab-list button[aria-selected="true"],
 .segmented-control button[aria-pressed="true"] {
   background: var(--selected-bg);
+  box-shadow: inset 0 -2px 0 var(--focus);
   color: var(--fg);
   font-weight: 700;
 }
@@ -2817,21 +2821,35 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
    Selected and checked controls take the system highlight; status containers
    keep a visible border. */
 @media (forced-colors: active) {
+  /* Hover variants are listed too: their base rules are more specific. */
   .navigation-item[aria-current="page"],
+  .navigation-item[aria-current="page"]:hover:not(:disabled),
   .preferences-navigation button.active,
+  .preferences-navigation button.active:hover:not(:disabled),
   .preferences-navigation button[aria-current="page"],
+  .preferences-navigation button[aria-current="page"]:hover:not(:disabled),
   .tab-list button[aria-selected="true"],
-  .segmented-control button[aria-pressed="true"] {
+  .tab-list button[aria-selected="true"]:hover:not(:disabled),
+  .segmented-control button[aria-pressed="true"],
+  .segmented-control button[aria-pressed="true"]:hover:not(:disabled) {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;
     color: HighlightText;
   }
 
-  input[type="checkbox"]:checked {
+  /* Same selectors as the base rules, so hover and active cannot bring the accent back. */
+  input[type="checkbox"]:not(.switch-control input[type="checkbox"]):checked,
+  input[type="checkbox"]:not(.switch-control input[type="checkbox"]):checked:not(:disabled):hover,
+  input[type="checkbox"]:not(.switch-control input[type="checkbox"]):checked:not(:disabled):active {
     forced-color-adjust: none;
     border-color: Highlight;
     background: Highlight;
+  }
+
+  input[type="checkbox"]:not(.switch-control input[type="checkbox"]):checked:disabled {
+    border-color: GrayText;
+    background: GrayText;
   }
 
   input[type="checkbox"]:not(.switch-control input[type="checkbox"]):checked::after { border-color: HighlightText; }

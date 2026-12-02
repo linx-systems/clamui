@@ -2,11 +2,22 @@
 // border-white/..) in src/styles/global.css. A new alpha value used in markup
 // would stay white on the light page, so fail until it has an override.
 // Components that always render on the dark terminal are exempt.
+// Variants (hover:, focus:, sm: ...) are out of scope: the base override in
+// html.light outranks them, so they cannot turn text white on the light page.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const css = readFileSync(join(root, "src/styles/global.css"), "utf8");
+const stripCssComments = (text) => text.replace(/\/\*[\s\S]*?\*\//g, "");
+const stripMarkupComments = (text) => stripCssComments(text.replace(/<!--[\s\S]*?-->/g, ""));
+// Only overrides that apply page-wide under html.light count, not ones scoped
+// to the always-dark terminal (.term).
+const overrides = stripCssComments(readFileSync(join(root, "src/styles/global.css"), "utf8"))
+  .split("}")
+  .map((rule) => rule.split("{").at(-2) ?? "")
+  .flatMap((selectors) => selectors.split(","))
+  .map((selector) => selector.trim())
+  .filter((selector) => selector.startsWith("html.light") && !selector.includes(".term"));
 const alwaysDark = new Set(["src/components/TerminalDemo.astro"]);
 const utility = /(?<![\w:-])(?:text|bg|border(?:-[trblxy])?)-white(?:\/(?:\d+|\[[\d.]+\]))?(?![\w/[-])/g;
 
@@ -22,8 +33,8 @@ const missing = new Map();
 for (const file of astroFiles(join(root, "src"))) {
   const name = relative(root, file);
   if (alwaysDark.has(name)) continue;
-  for (const [token] of readFileSync(file, "utf8").matchAll(utility)) {
-    if (!css.includes(`[class~="${token}"]`)) {
+  for (const [token] of stripMarkupComments(readFileSync(file, "utf8")).matchAll(utility)) {
+    if (!overrides.some((selector) => selector.includes(`[class~="${token}"]`))) {
       missing.set(token, [...(missing.get(token) ?? []), name]);
     }
   }
