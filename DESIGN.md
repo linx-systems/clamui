@@ -287,7 +287,7 @@ Both surfaces use one palette taken from the app icon: slate-tinted neutrals and
 ### Brand (shared)
 - **Midnight Slate** (`brand-slate`): icon tile background, social preview background, and the website's slate family root (`web-slate`).
 - **Clam Sky** (`brand-sky`) and **Deep Sky** (`brand-sky-deep`): the clam and its growth lines in the icon; the root of every accent tone below (the raw sky is too light for white text, 3.15:1). On the website also the terminal user color, glows and the hero stroke.
-- **Shield White** (`brand-paper`): shield fill; also text on filled accent and danger buttons.
+- **Shield White** (`brand-paper`): shield fill; also text on filled accent and danger buttons in the light theme (the dark theme uses `#0e141b`).
 
 ### Desktop app
 
@@ -437,8 +437,8 @@ Gently rounded and consistent per surface.
 - **Reachability pill:** 10px radius like badges, 12% tint fill, 55% tint border, always with a word.
 
 ### Scan states (app)
-- **Scanning:** a grouped card titled "Scanning" with target path, current file, a native `<progress>` in the accent (indeterminate when the estimate is unknown), file and threat counts, the last ten live threats, and a crimson Cancel button (`desktop/src/ScanProgressPanel.tsx`).
-- **Result verdict:** `.result-hero`, a 32px status icon, 1.15rem heading and muted summary on a 12% status tint with a status border; success (clean), danger (threats found), warning (incomplete), neutral (no verdict). Followed by metric tiles.
+- **Scanning:** a grouped card titled "Scanning" with target path and a crimson Cancel button. With live progress on (the default) it also shows the current file, a native `<progress>` in the accent (indeterminate when the estimate is unknown), file and threat counts and the last ten live threats; with it off, a one-line note (`desktop/src/ScanProgressPanel.tsx`).
+- **Result verdict:** `.result-hero`, a 32px status icon, 16px heading (`--text-hero`) and muted summary on a 12% status tint with a status border; success (clean), danger (threats found), warning (incomplete), neutral (no verdict). Followed by metric tiles.
 - **Error:** `.notice.error` / `.error-banner` on `--danger-bg` / `--danger-border`; toasts with a status border bottom-right.
 - **Audit:** `.audit-hero` protected / attention / checking, same tint pattern at 10px radius.
 
@@ -501,7 +501,7 @@ Inconsistencies found on origin/master `2b371132` (2026-12-02), addressed in PR 
 8. **Theme defaults and switches.** Resolved: the website follows the system and shares one preference with the docs. Open by choice: two controls remain (marketing button, Starlight select), because Starlight's ThemeSelect is not supported outside Starlight pages; no-JS stays dark.
 9. **Logo drift.** Resolved: the sidebar logo is a byte-identical copy of the app icon, checked by a test.
 10. **Same icon for two pages.** Resolved: Components is a cube.
-11. **Light-theme override layer.** Mitigated: the layer stays, but `bun run check` fails on any white utility without an override. Variants such as `hover:bg-white/…` are only mapped where used (header).
+11. **Light-theme override layer.** Mitigated: the layer stays, but `bun run check` fails on any white utility without an override. Variant classes (`hover:bg-white/…`, `sm:text-white/70`) are not checked and are only mapped where used (header).
 12. **Forced colors.** Resolved for selected states, checkboxes, switches and status surfaces in the app and focus plus card edges on the website. Checked only as Chromium emulation (selected nav item at rest, hover and press), not in WebKitGTK.
 
 Contrast after the change (WCAG ratio, computed from the token values):
@@ -519,6 +519,7 @@ Contrast after the change (WCAG ratio, computed from the token values):
 | Website primary button (hover) | 5.49 (7.37) | 5.49 (7.37) |
 | Website body text (pale mist on ink / slate-deep on paper) | 14.64 | 15.18 |
 | Website accent on paper | 5.25 | n/a |
-| Starlight accent on accent-low | 6.21 | 7.48 |
+| Starlight accent on accent-low | 4.62 | 7.48 |
+| Starlight accent-high on accent-low | 6.21 | 11.14 |
 
-`desktop/tests/accentColor.test.ts` checks the app rows against the stylesheet, so a token change that drops below AA fails the tests.
+`desktop/tests/accentColor.test.ts` checks the app rows except body text against the stylesheet, so a token change that drops below AA fails the tests.
