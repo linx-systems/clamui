@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-02 17:01+0100\n"
+"POT-Creation-Date: 2026-12-02 17:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -110,287 +110,287 @@ msgstr ""
 msgid "Scheduled scans require a systemd user session or cron"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:774
+#: crates/clamui-core/src/audit.rs:782
 msgid "Open Ports"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:780
+#: crates/clamui-core/src/audit.rs:788
 msgid "{count} port listening, risky ports: {ports}"
 msgid_plural "{count} ports listening, risky ports: {ports}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:791
+#: crates/clamui-core/src/audit.rs:799
 msgid "Review if these services need to be exposed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:798
+#: crates/clamui-core/src/audit.rs:806
 msgid "{count} port listening"
 msgid_plural "{count} ports listening"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:806
+#: crates/clamui-core/src/audit.rs:814
 msgid "Review open ports and close unnecessary services"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:355
+#: crates/clamui-core/src/audit.rs:824 crates/clamui-core/src/network.rs:355
 msgid "Some network socket rows could not be read."
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:823
+#: crates/clamui-core/src/audit.rs:831
 msgid "No open ports detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:873
+#: crates/clamui-core/src/audit.rs:881
 msgid "AppArmor is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:883
+#: crates/clamui-core/src/audit.rs:891
 msgid "AppArmor is not in use because SELinux is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:891
+#: crates/clamui-core/src/audit.rs:899
 msgid "AppArmor module is loaded but not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:893
+#: crates/clamui-core/src/audit.rs:901
 msgid "Enable AppArmor for application sandboxing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:905
+#: crates/clamui-core/src/audit.rs:913
 msgid "SELinux is enforcing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:913
+#: crates/clamui-core/src/audit.rs:921
 msgid "SELinux is in permissive mode"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:915
+#: crates/clamui-core/src/audit.rs:923
 msgid "Consider switching to enforcing mode for stronger protection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:928
+#: crates/clamui-core/src/audit.rs:936
 msgid "SELinux is not in use because AppArmor is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:936
+#: crates/clamui-core/src/audit.rs:944
 msgid "SELinux is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:938
+#: crates/clamui-core/src/audit.rs:946
 msgid "Enable SELinux for mandatory access control"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:953
+#: crates/clamui-core/src/audit.rs:961
 msgid "No mandatory access control framework detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:955
+#: crates/clamui-core/src/audit.rs:963
 msgid "Consider enabling AppArmor or SELinux"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:981
+#: crates/clamui-core/src/audit.rs:989
 msgid "Automatic security updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:992
+#: crates/clamui-core/src/audit.rs:1000
 msgid "Unattended upgrades is installed but disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:994
+#: crates/clamui-core/src/audit.rs:1002
 msgid "Enable automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1008
+#: crates/clamui-core/src/audit.rs:1016
 msgid "DNF automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1019
+#: crates/clamui-core/src/audit.rs:1027
 msgid "DNF automatic is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1021 crates/clamui-core/src/audit.rs:1049
+#: crates/clamui-core/src/audit.rs:1029 crates/clamui-core/src/audit.rs:1057
 msgid "Enable automatic updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1036
+#: crates/clamui-core/src/audit.rs:1044
 msgid "os-update automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1047
+#: crates/clamui-core/src/audit.rs:1055
 msgid "os-update is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1062
+#: crates/clamui-core/src/audit.rs:1070
 msgid "Could not determine automatic update status"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1064
+#: crates/clamui-core/src/audit.rs:1072
 msgid "Configure automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1083
+#: crates/clamui-core/src/audit.rs:1091
 msgid "System reboot required to apply updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1085
+#: crates/clamui-core/src/audit.rs:1093
 msgid "Reboot the system to apply pending security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1131
+#: crates/clamui-core/src/audit.rs:1139
 msgid "{name} is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1150
+#: crates/clamui-core/src/audit.rs:1158
 msgid "No intrusion detection system found"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1152
+#: crates/clamui-core/src/audit.rs:1160
 msgid "Install fail2ban or CrowdSec to protect against attacks"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1179
+#: crates/clamui-core/src/audit.rs:1187
 msgid "SSH server is not running (no remote attack surface)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1190
+#: crates/clamui-core/src/audit.rs:1198
 msgid "SSH server is running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1200
+#: crates/clamui-core/src/audit.rs:1208
 msgid "Could not read SSH configuration"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1219
+#: crates/clamui-core/src/audit.rs:1227
 msgid "Root login: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1227
+#: crates/clamui-core/src/audit.rs:1235
 msgid "Root login is allowed ({value})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1233
+#: crates/clamui-core/src/audit.rs:1241
 msgid "Disable root SSH login for security"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1248
+#: crates/clamui-core/src/audit.rs:1256
 msgid "Password authentication is disabled (key-only)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1256
+#: crates/clamui-core/src/audit.rs:1264
 msgid "Password authentication is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1258
+#: crates/clamui-core/src/audit.rs:1266
 msgid "Consider disabling password auth in favor of SSH keys"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1276
+#: crates/clamui-core/src/audit.rs:1284
 msgid "X11 forwarding is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1284
+#: crates/clamui-core/src/audit.rs:1292
 msgid "X11 forwarding is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1286
+#: crates/clamui-core/src/audit.rs:1294
 msgid "Disable X11 forwarding to reduce attack surface"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1346
+#: crates/clamui-core/src/audit.rs:1354
 msgid "Application firewalls"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1369
+#: crates/clamui-core/src/audit.rs:1377
 msgid "Portmaster is running and protecting connections"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1392
+#: crates/clamui-core/src/audit.rs:1400
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1395
+#: crates/clamui-core/src/audit.rs:1403
 msgid "Authorize"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1406
+#: crates/clamui-core/src/audit.rs:1414
 msgid "Portmaster is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1408
+#: crates/clamui-core/src/audit.rs:1416
 msgid "Start the Portmaster service to enable network protection"
 msgstr ""
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1422
+#: crates/clamui-core/src/audit.rs:1430
 msgid "Not detected — optional network monitor and application firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1438
+#: crates/clamui-core/src/audit.rs:1446
 msgid "Could not probe Portmaster: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1488
+#: crates/clamui-core/src/audit.rs:1496
 msgid "{name} is not installed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1495
+#: crates/clamui-core/src/audit.rs:1503
 msgid "Install {name} for comprehensive security auditing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1501
+#: crates/clamui-core/src/audit.rs:1509
 msgid "Install chkrootkit for rootkit detection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1521
+#: crates/clamui-core/src/audit.rs:1529
 msgid "Authentication was cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1529
+#: crates/clamui-core/src/audit.rs:1537
 msgid "Lynis audit timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1531
+#: crates/clamui-core/src/audit.rs:1539
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1550 crates/clamui-core/src/audit.rs:1596
+#: crates/clamui-core/src/audit.rs:1558 crates/clamui-core/src/audit.rs:1604
 msgid "Failed to run Lynis: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1556
+#: crates/clamui-core/src/audit.rs:1564
 msgid "Failed to run chkrootkit: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1625
+#: crates/clamui-core/src/audit.rs:1633
 msgid "Score: {score}/100"
 msgstr ""
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1628
+#: crates/clamui-core/src/audit.rs:1636
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1645
+#: crates/clamui-core/src/audit.rs:1653
 msgid "Audit completed (exit code {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1683 crates/clamui-core/src/audit.rs:1697
+#: crates/clamui-core/src/audit.rs:1691 crates/clamui-core/src/audit.rs:1705
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1734
+#: crates/clamui-core/src/audit.rs:1742
 msgid "No rootkits detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1746
+#: crates/clamui-core/src/audit.rs:1754
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:1754
+#: crates/clamui-core/src/audit.rs:1762
 msgid "Investigate the detected threats immediately"
 msgstr ""
 
@@ -1962,75 +1962,133 @@ msgstr ""
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:381
+#: crates/clamui-core/src/updater.rs:406
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
 "skipped the remaining custom sources."
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:390
+#: crates/clamui-core/src/updater.rs:416
 msgid "Update cancelled by user"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:395
+#: crates/clamui-core/src/updater.rs:421
 msgid ""
 "Update process output did not close after cleanup; result cannot be "
 "classified."
 msgstr ""
 
-#. Translators: Keep `freshclam` and `PID` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1042
-msgid "Update signal sent to freshclam service (PID {pid})"
+#. Translators: Keep `freshclam` unchanged; preserve `{seconds}`.
+#: crates/clamui-core/src/updater.rs:1182
+msgid ""
+"Waiting up to {seconds} seconds for the freshclam service to update the "
+"database…"
+msgstr ""
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1216
+#: desktop/src-tauri/src/notifications.rs:141
+msgid "The freshclam service updated the virus database."
+msgstr ""
+
+#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+#: crates/clamui-core/src/updater.rs:1230
+msgid ""
+"The freshclam service accepted the update request, but the virus database is "
+"still {days} day old after {seconds} seconds. The update may still be "
+"running, or the service is failing. Check its log, for example: sudo "
+"journalctl -u clamav-freshclam -n 50"
+msgid_plural ""
+"The freshclam service accepted the update request, but the virus database is "
+"still {days} days old after {seconds} seconds. The update may still be "
+"running, or the service is failing. Check its log, for example: sudo "
+"journalctl -u clamav-freshclam -n 50"
+msgstr[0] ""
+msgstr[1] ""
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1282
+msgid "Could not find the running freshclam service"
+msgstr ""
+
+#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
+#: crates/clamui-core/src/updater.rs:1290
+msgid "Update signal sent to the freshclam service ({unit})"
+msgstr ""
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1329
+msgid ""
+"Cancelled after administrator authorization was requested. The update signal "
+"may already have been sent to the freshclam service."
+msgstr ""
+
+#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
+#: crates/clamui-core/src/updater.rs:1363
+msgid ""
+"Administrator authorization was not requested: pkexec and systemctl must be "
+"trusted system programs in /usr/bin or /bin."
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1374
+#: crates/clamui-core/src/updater.rs:1714
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1405
+#: crates/clamui-core/src/updater.rs:1745
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
 msgstr[1] ""
 
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1884
+msgid "Database update requested from the freshclam service, but not confirmed"
+msgstr ""
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1892
+msgid "Database updated by the freshclam service"
+msgstr ""
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1898
+msgid "Database update requested from the freshclam service"
+msgstr ""
+
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:1545
+#: crates/clamui-core/src/updater.rs:1907
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:1555
+#: crates/clamui-core/src/updater.rs:1917
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1561
-#: desktop/src-tauri/src/notifications.rs:160
+#: crates/clamui-core/src/updater.rs:1923
+#: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1649
+#: crates/clamui-core/src/updater.rs:2015
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
-#. Translators: Keep `freshclam` and `PID` unchanged; they name the service and its process identifier.
-#: crates/clamui-core/src/updater.rs:1679
-msgid "Could not determine freshclam PID"
-msgstr ""
-
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:1689
+#: crates/clamui-core/src/updater.rs:2115
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1740
+#: crates/clamui-core/src/updater.rs:2184
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
@@ -2107,58 +2165,63 @@ msgstr ""
 msgid "Threats Detected!"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:137
-msgid "Database Update Requested"
-msgstr ""
-
-#: desktop/src-tauri/src/notifications.rs:138
-msgid "Freshclam service was signalled to check for updates"
-msgstr ""
-
-#: desktop/src-tauri/src/notifications.rs:141
-#: desktop/src-tauri/src/notifications.rs:156
+#: desktop/src-tauri/src/notifications.rs:140
+#: desktop/src-tauri/src/notifications.rs:149
+#: desktop/src-tauri/src/notifications.rs:172
 msgid "Database Updated"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:142
+#: desktop/src-tauri/src/notifications.rs:145
+msgid "Database Update Requested"
+msgstr ""
+
+#: desktop/src-tauri/src/notifications.rs:146
+msgid "Freshclam service was signalled to check for updates"
+msgstr ""
+
+#: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
 msgid_plural "{count} virus databases were updated"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/notifications.rs:151
+#: desktop/src-tauri/src/notifications.rs:159
 msgid "Database Up to Date"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:152
+#: desktop/src-tauri/src/notifications.rs:160
 msgid "Virus definitions are already current"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:158
+#: desktop/src-tauri/src/notifications.rs:163
+msgid "Database Update Not Confirmed"
+msgstr ""
+
+#: desktop/src-tauri/src/notifications.rs:174
 msgid "Rate limited"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:163
+#: desktop/src-tauri/src/notifications.rs:179
 msgid "Database Update Cancelled"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:171
+#: desktop/src-tauri/src/notifications.rs:187
 msgid "Database Update Failed"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:183
+#: desktop/src-tauri/src/notifications.rs:199
 msgid "VirusTotal Analysis Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:190
+#: desktop/src-tauri/src/notifications.rs:206
 msgid "Scanning Device"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:197
+#: desktop/src-tauri/src/notifications.rs:213
 msgid "Device Scan Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:204
+#: desktop/src-tauri/src/notifications.rs:220
 msgid "Security Audit Complete"
 msgstr ""
 
@@ -2240,7 +2303,7 @@ msgstr ""
 msgid "Scan"
 msgstr ""
 
-#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:285
+#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:287
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr ""
@@ -2425,8 +2488,8 @@ msgid "Remember my choice"
 msgstr ""
 
 #: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
-#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
-#: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
+#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
+#: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
@@ -2759,7 +2822,7 @@ msgid "Pass"
 msgstr ""
 
 #: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:579
-#: desktop/src/pages/Database.tsx:84 desktop/src/pages/Logs.tsx:120
+#: desktop/src/pages/Database.tsx:85 desktop/src/pages/Logs.tsx:120
 msgid "Warning"
 msgstr ""
 
@@ -2965,7 +3028,7 @@ msgid "No audit details were returned."
 msgstr ""
 
 #: desktop/src/pages/Audit.tsx:628 desktop/src/pages/Audit.tsx:638
-#: desktop/src/pages/Database.tsx:307
+#: desktop/src/pages/Database.tsx:309
 msgid "Unavailable"
 msgstr ""
 
@@ -3147,11 +3210,11 @@ msgid ""
 msgstr ""
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Components.tsx:231
-#: desktop/src/pages/Database.tsx:289 desktop/src/pages/Database.tsx:311
+#: desktop/src/pages/Database.tsx:291 desktop/src/pages/Database.tsx:313
 msgid "Checking…"
 msgstr ""
 
-#: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:289
+#: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
 #: desktop/src/pages/Scan.tsx:537
 msgid "Refresh status"
 msgstr ""
@@ -3786,236 +3849,236 @@ msgstr ""
 msgid "Dashboard updates are unavailable: {error}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:61
+#: desktop/src/pages/Database.tsx:62
 msgid "Active (PID {pid})"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:61
+#: desktop/src/pages/Database.tsx:62
 msgid "Active"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:63
+#: desktop/src/pages/Database.tsx:64
 msgid "Installed but stopped"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:65
+#: desktop/src/pages/Database.tsx:66
 msgid "No freshclam service detected; updates run manually"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:67
+#: desktop/src/pages/Database.tsx:68
 msgid "Service state could not be determined"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:72
+#: desktop/src/pages/Database.tsx:73
 msgid "Database freshness information is unavailable"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:73
+#: desktop/src/pages/Database.tsx:74
 msgid "No readable virus database was found"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:75
+#: desktop/src/pages/Database.tsx:76
 msgid "{count} day old"
 msgid_plural "{count} days old"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Database.tsx:77
+#: desktop/src/pages/Database.tsx:78
 msgid "last updated {timestamp}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:78
+#: desktop/src/pages/Database.tsx:79
 msgid "freshness could not be determined"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:79
+#: desktop/src/pages/Database.tsx:80
 msgid "Virus database available"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:84
+#: desktop/src/pages/Database.tsx:85
 msgid "Status: {status}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:86
 msgid "Method: {method}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:86
 msgid "freshclam service signal accepted"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:86
+#: desktop/src/pages/Database.tsx:87
 msgid "Exit code: {code}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:88
+#: desktop/src/pages/Database.tsx:89
 msgid "Database updated: {count}"
 msgid_plural "Databases updated: {count}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Database.tsx:89
+#: desktop/src/pages/Database.tsx:90
 msgid "Updated: {databases}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:90
+#: desktop/src/pages/Database.tsx:91
 msgid "Already current: {databases}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:92 desktop/src/pages/Database.tsx:96
+#: desktop/src/pages/Database.tsx:93 desktop/src/pages/Database.tsx:97
 msgid "Rate limited: {database}{cooldown}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:92 desktop/src/pages/Database.tsx:96
+#: desktop/src/pages/Database.tsx:93 desktop/src/pages/Database.tsx:97
 msgid "until"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:97
+#: desktop/src/pages/Database.tsx:98
 msgid "Rate limited until {cooldown}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:100
+#: desktop/src/pages/Database.tsx:101
 msgid ""
 "The service accepted the signal; it performs the update asynchronously. "
 "Check its logs for completion."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:107
+#: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:108
+#: desktop/src/pages/Database.tsx:109
 msgid "Database update cancelled"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:110
+#: desktop/src/pages/Database.tsx:112
 msgid "Update signal accepted by the freshclam service"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:111
+#: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:111
+#: desktop/src/pages/Database.tsx:113
 msgid "Database is already up to date"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:116
+#: desktop/src/pages/Database.tsx:118
 msgid "freshclam output:"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:119
+#: desktop/src/pages/Database.tsx:121
 msgid "Error output:"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:224
+#: desktop/src/pages/Database.tsx:226
 msgid "Could not listen for update progress: {error}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:238
+#: desktop/src/pages/Database.tsx:240
 msgid ""
 "Force update requested: preserving existing databases until replacement "
 "succeeds."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:238
+#: desktop/src/pages/Database.tsx:240
 msgid "Update requested."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:272
+#: desktop/src/pages/Database.tsx:274
 msgid "No matching update operation could be cancelled."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:273
+#: desktop/src/pages/Database.tsx:275
 msgid "Cancellation requested; waiting for freshclam to stop."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:286
+#: desktop/src/pages/Database.tsx:288
 msgid "Update ClamAV virus definitions and inspect their current state."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:293
+#: desktop/src/pages/Database.tsx:295
 msgid "Could not read updater status: {error}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:298
+#: desktop/src/pages/Database.tsx:300
 msgid "Virus definitions"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:304
+#: desktop/src/pages/Database.tsx:306
 msgid "Checking freshclam…"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:304
+#: desktop/src/pages/Database.tsx:306
 msgid "No freshclam status returned"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:307
+#: desktop/src/pages/Database.tsx:309
 msgid "Available"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:310
+#: desktop/src/pages/Database.tsx:312
 msgid "Update service"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:315
+#: desktop/src/pages/Database.tsx:317
 msgid "Database freshness"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:326 desktop/src/pages/Database.tsx:333
+#: desktop/src/pages/Database.tsx:328 desktop/src/pages/Database.tsx:335
 msgid "Update database"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:327
+#: desktop/src/pages/Database.tsx:329
 msgid ""
 "A normal update asks an active freshclam service to update when possible. A "
 "force update bypasses the service and stages replacements before promoting "
 "them, restoring prior databases if that replacement fails."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:334 desktop/src/pages/Database.tsx:368
+#: desktop/src/pages/Database.tsx:336 desktop/src/pages/Database.tsx:370
 msgid "Force update"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:338
+#: desktop/src/pages/Database.tsx:340
 msgid "Install freshclam before requesting database updates."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:339
+#: desktop/src/pages/Database.tsx:341
 msgid "Preparing the update progress listener…"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:345
+#: desktop/src/pages/Database.tsx:347
 msgid "Update log"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:354
+#: desktop/src/pages/Database.tsx:356
 msgid ""
 "Check the source in database settings. If it is permanently unavailable, you "
 "can remove it and save your changes."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:355
+#: desktop/src/pages/Database.tsx:357
 msgid "Check the source in database settings and try the update again."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:356
+#: desktop/src/pages/Database.tsx:358
 msgid "Open database settings"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:359
+#: desktop/src/pages/Database.tsx:361
 msgid "No update has been requested in this session."
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:364
+#: desktop/src/pages/Database.tsx:366
 msgid "Force database update?"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:365
+#: desktop/src/pages/Database.tsx:367
 msgid ""
 "This bypasses the freshclam service and stages replacement databases. "
 "Existing definitions remain available until a replacement succeeds; they are "

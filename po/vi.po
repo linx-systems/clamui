@@ -35,7 +35,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-11-30 19:34+0100\n"
+"POT-Creation-Date: 2026-12-02 17:56+0100\n"
 "PO-Revision-Date: 2026-11-03 21:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -135,285 +135,285 @@ msgstr "Không có dịch vụ lập lịch nào khả dụng trên hệ thống
 msgid "Scheduled scans require a systemd user session or cron"
 msgstr "Quét theo lịch yêu cầu một phiên người dùng systemd hoặc cron"
 
-#: crates/clamui-core/src/audit.rs:774
+#: crates/clamui-core/src/audit.rs:782
 msgid "Open Ports"
 msgstr "Các cổng đang mở"
 
-#: crates/clamui-core/src/audit.rs:780
+#: crates/clamui-core/src/audit.rs:788
 msgid "{count} port listening, risky ports: {ports}"
 msgid_plural "{count} ports listening, risky ports: {ports}"
 msgstr[0] "{count} cổng đang lắng nghe, các cổng rủi ro: {ports}"
 
-#: crates/clamui-core/src/audit.rs:791
+#: crates/clamui-core/src/audit.rs:799
 msgid "Review if these services need to be exposed"
 msgstr "Xem xét liệu các dịch vụ này có thật sự cần được mở ra ngoài hay không"
 
-#: crates/clamui-core/src/audit.rs:798
+#: crates/clamui-core/src/audit.rs:806
 msgid "{count} port listening"
 msgid_plural "{count} ports listening"
 msgstr[0] "{count} cổng đang lắng nghe"
 
-#: crates/clamui-core/src/audit.rs:806
+#: crates/clamui-core/src/audit.rs:814
 msgid "Review open ports and close unnecessary services"
 msgstr "Xem lại các cổng đang mở và tắt các dịch vụ không cần thiết"
 
-#: crates/clamui-core/src/audit.rs:816 crates/clamui-core/src/network.rs:355
+#: crates/clamui-core/src/audit.rs:824 crates/clamui-core/src/network.rs:355
 msgid "Some network socket rows could not be read."
 msgstr "Không thể đọc một số dòng socket mạng."
 
-#: crates/clamui-core/src/audit.rs:823
+#: crates/clamui-core/src/audit.rs:831
 msgid "No open ports detected"
 msgstr "Không phát hiện cổng nào đang mở"
 
-#: crates/clamui-core/src/audit.rs:873
+#: crates/clamui-core/src/audit.rs:881
 msgid "AppArmor is enabled"
 msgstr "AppArmor đã bật"
 
-#: crates/clamui-core/src/audit.rs:883
+#: crates/clamui-core/src/audit.rs:891
 msgid "AppArmor is not in use because SELinux is active"
 msgstr "AppArmor không được sử dụng vì SELinux đang hoạt động"
 
-#: crates/clamui-core/src/audit.rs:891
+#: crates/clamui-core/src/audit.rs:899
 msgid "AppArmor module is loaded but not enabled"
 msgstr "Mô-đun AppArmor đã được nạp nhưng chưa bật"
 
-#: crates/clamui-core/src/audit.rs:893
+#: crates/clamui-core/src/audit.rs:901
 msgid "Enable AppArmor for application sandboxing"
 msgstr "Bật AppArmor để chạy ứng dụng trong môi trường cô lập"
 
-#: crates/clamui-core/src/audit.rs:905
+#: crates/clamui-core/src/audit.rs:913
 msgid "SELinux is enforcing"
 msgstr "SELinux đang ở chế độ thực thi (enforcing)"
 
-#: crates/clamui-core/src/audit.rs:913
+#: crates/clamui-core/src/audit.rs:921
 msgid "SELinux is in permissive mode"
 msgstr "SELinux đang ở chế độ cho phép (permissive)"
 
-#: crates/clamui-core/src/audit.rs:915
+#: crates/clamui-core/src/audit.rs:923
 msgid "Consider switching to enforcing mode for stronger protection"
 msgstr "Nên cân nhắc chuyển sang chế độ thực thi (enforcing) để bảo vệ tốt hơn"
 
-#: crates/clamui-core/src/audit.rs:928
+#: crates/clamui-core/src/audit.rs:936
 msgid "SELinux is not in use because AppArmor is active"
 msgstr "SELinux không được sử dụng vì AppArmor đang hoạt động"
 
-#: crates/clamui-core/src/audit.rs:936
+#: crates/clamui-core/src/audit.rs:944
 msgid "SELinux is disabled"
 msgstr "SELinux đã tắt"
 
-#: crates/clamui-core/src/audit.rs:938
+#: crates/clamui-core/src/audit.rs:946
 msgid "Enable SELinux for mandatory access control"
 msgstr "Bật SELinux để kiểm soát truy cập bắt buộc"
 
-#: crates/clamui-core/src/audit.rs:953
+#: crates/clamui-core/src/audit.rs:961
 msgid "No mandatory access control framework detected"
 msgstr "Không phát hiện cơ chế kiểm soát truy cập bắt buộc nào"
 
-#: crates/clamui-core/src/audit.rs:955
+#: crates/clamui-core/src/audit.rs:963
 msgid "Consider enabling AppArmor or SELinux"
 msgstr "Nên cân nhắc bật AppArmor hoặc SELinux"
 
-#: crates/clamui-core/src/audit.rs:981
+#: crates/clamui-core/src/audit.rs:989
 msgid "Automatic security updates are enabled"
 msgstr "Cập nhật bảo mật tự động đã bật"
 
-#: crates/clamui-core/src/audit.rs:992
+#: crates/clamui-core/src/audit.rs:1000
 msgid "Unattended upgrades is installed but disabled"
 msgstr "Unattended upgrades đã được cài đặt nhưng đang tắt"
 
-#: crates/clamui-core/src/audit.rs:994
+#: crates/clamui-core/src/audit.rs:1002
 msgid "Enable automatic security updates"
 msgstr "Bật cập nhật bảo mật tự động"
 
-#: crates/clamui-core/src/audit.rs:1008
+#: crates/clamui-core/src/audit.rs:1016
 msgid "DNF automatic updates are enabled"
 msgstr "Cập nhật tự động của DNF đã bật"
 
-#: crates/clamui-core/src/audit.rs:1019
+#: crates/clamui-core/src/audit.rs:1027
 msgid "DNF automatic is installed but timer is not active"
 msgstr "DNF automatic đã được cài đặt nhưng bộ hẹn giờ chưa hoạt động"
 
-#: crates/clamui-core/src/audit.rs:1021 crates/clamui-core/src/audit.rs:1049
+#: crates/clamui-core/src/audit.rs:1029 crates/clamui-core/src/audit.rs:1057
 msgid "Enable automatic updates"
 msgstr "Bật cập nhật tự động"
 
-#: crates/clamui-core/src/audit.rs:1036
+#: crates/clamui-core/src/audit.rs:1044
 msgid "os-update automatic updates are enabled"
 msgstr "Cập nhật tự động của os-update đã được bật"
 
-#: crates/clamui-core/src/audit.rs:1047
+#: crates/clamui-core/src/audit.rs:1055
 msgid "os-update is installed but timer is not active"
 msgstr "os-update đã được cài đặt nhưng bộ hẹn giờ chưa hoạt động"
 
-#: crates/clamui-core/src/audit.rs:1062
+#: crates/clamui-core/src/audit.rs:1070
 msgid "Could not determine automatic update status"
 msgstr "Không thể xác định trạng thái cập nhật tự động"
 
-#: crates/clamui-core/src/audit.rs:1064
+#: crates/clamui-core/src/audit.rs:1072
 msgid "Configure automatic security updates"
 msgstr "Cấu hình cập nhật bảo mật tự động"
 
-#: crates/clamui-core/src/audit.rs:1083
+#: crates/clamui-core/src/audit.rs:1091
 msgid "System reboot required to apply updates"
 msgstr "Cần khởi động lại hệ thống để áp dụng bản cập nhật"
 
-#: crates/clamui-core/src/audit.rs:1085
+#: crates/clamui-core/src/audit.rs:1093
 msgid "Reboot the system to apply pending security updates"
 msgstr "Khởi động lại hệ thống để áp dụng các bản cập nhật bảo mật đang chờ"
 
-#: crates/clamui-core/src/audit.rs:1131
+#: crates/clamui-core/src/audit.rs:1139
 msgid "{name} is installed but not running"
 msgstr "{name} đã được cài đặt nhưng không chạy"
 
-#: crates/clamui-core/src/audit.rs:1150
+#: crates/clamui-core/src/audit.rs:1158
 msgid "No intrusion detection system found"
 msgstr "Không tìm thấy hệ thống phát hiện xâm nhập"
 
-#: crates/clamui-core/src/audit.rs:1152
+#: crates/clamui-core/src/audit.rs:1160
 msgid "Install fail2ban or CrowdSec to protect against attacks"
 msgstr "Cài đặt fail2ban hoặc CrowdSec để bảo vệ trước các cuộc tấn công"
 
-#: crates/clamui-core/src/audit.rs:1179
+#: crates/clamui-core/src/audit.rs:1187
 msgid "SSH server is not running (no remote attack surface)"
 msgstr "Máy chủ SSH không chạy (không có bề mặt tấn công từ xa)"
 
-#: crates/clamui-core/src/audit.rs:1190
+#: crates/clamui-core/src/audit.rs:1198
 msgid "SSH server is running"
 msgstr "Máy chủ SSH đang chạy"
 
-#: crates/clamui-core/src/audit.rs:1200
+#: crates/clamui-core/src/audit.rs:1208
 msgid "Could not read SSH configuration"
 msgstr "Không thể đọc cấu hình SSH"
 
-#: crates/clamui-core/src/audit.rs:1219
+#: crates/clamui-core/src/audit.rs:1227
 msgid "Root login: {value}"
 msgstr "Đăng nhập root: {value}"
 
-#: crates/clamui-core/src/audit.rs:1227
+#: crates/clamui-core/src/audit.rs:1235
 msgid "Root login is allowed ({value})"
 msgstr "Đăng nhập root đang được cho phép ({value})"
 
-#: crates/clamui-core/src/audit.rs:1233
+#: crates/clamui-core/src/audit.rs:1241
 msgid "Disable root SSH login for security"
 msgstr "Tắt đăng nhập SSH bằng root để bảo mật"
 
-#: crates/clamui-core/src/audit.rs:1248
+#: crates/clamui-core/src/audit.rs:1256
 msgid "Password authentication is disabled (key-only)"
 msgstr "Xác thực bằng mật khẩu đã tắt (chỉ dùng khóa)"
 
-#: crates/clamui-core/src/audit.rs:1256
+#: crates/clamui-core/src/audit.rs:1264
 msgid "Password authentication is enabled"
 msgstr "Xác thực bằng mật khẩu đã bật"
 
-#: crates/clamui-core/src/audit.rs:1258
+#: crates/clamui-core/src/audit.rs:1266
 msgid "Consider disabling password auth in favor of SSH keys"
 msgstr "Nên cân nhắc tắt xác thực bằng mật khẩu và chuyển sang dùng khóa SSH"
 
-#: crates/clamui-core/src/audit.rs:1276
+#: crates/clamui-core/src/audit.rs:1284
 msgid "X11 forwarding is disabled"
 msgstr "Chuyển tiếp X11 đã tắt"
 
-#: crates/clamui-core/src/audit.rs:1284
+#: crates/clamui-core/src/audit.rs:1292
 msgid "X11 forwarding is enabled"
 msgstr "Chuyển tiếp X11 đã bật"
 
-#: crates/clamui-core/src/audit.rs:1286
+#: crates/clamui-core/src/audit.rs:1294
 msgid "Disable X11 forwarding to reduce attack surface"
 msgstr "Tắt chuyển tiếp X11 để thu hẹp bề mặt tấn công"
 
-#: crates/clamui-core/src/audit.rs:1346
+#: crates/clamui-core/src/audit.rs:1354
 msgid "Application firewalls"
 msgstr "Tường lửa ứng dụng"
 
-#: crates/clamui-core/src/audit.rs:1369
+#: crates/clamui-core/src/audit.rs:1377
 msgid "Portmaster is running and protecting connections"
 msgstr "Portmaster đang chạy và bảo vệ các kết nối"
 
-#: crates/clamui-core/src/audit.rs:1392
+#: crates/clamui-core/src/audit.rs:1400
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr ""
 "Cấp quyền cho ClamUI trong Portmaster để xem tình trạng của từng mô-đun"
 
-#: crates/clamui-core/src/audit.rs:1395
+#: crates/clamui-core/src/audit.rs:1403
 msgid "Authorize"
 msgstr "Cấp quyền"
 
-#: crates/clamui-core/src/audit.rs:1406
+#: crates/clamui-core/src/audit.rs:1414
 msgid "Portmaster is installed but not running"
 msgstr "Portmaster đã được cài đặt nhưng không chạy"
 
-#: crates/clamui-core/src/audit.rs:1408
+#: crates/clamui-core/src/audit.rs:1416
 msgid "Start the Portmaster service to enable network protection"
 msgstr "Khởi động dịch vụ Portmaster để bật bảo vệ mạng"
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1422
+#: crates/clamui-core/src/audit.rs:1430
 msgid "Not detected — optional network monitor and application firewall"
 msgstr "Không phát hiện — trình giám sát mạng và tường lửa ứng dụng tùy chọn"
 
-#: crates/clamui-core/src/audit.rs:1438
+#: crates/clamui-core/src/audit.rs:1446
 msgid "Could not probe Portmaster: {error}"
 msgstr "Không thể kiểm tra Portmaster: {error}"
 
-#: crates/clamui-core/src/audit.rs:1488
+#: crates/clamui-core/src/audit.rs:1496
 msgid "{name} is not installed"
 msgstr "{name} chưa được cài đặt"
 
-#: crates/clamui-core/src/audit.rs:1495
+#: crates/clamui-core/src/audit.rs:1503
 msgid "Install {name} for comprehensive security auditing"
 msgstr "Cài đặt {name} để kiểm tra bảo mật toàn diện"
 
-#: crates/clamui-core/src/audit.rs:1501
+#: crates/clamui-core/src/audit.rs:1509
 msgid "Install chkrootkit for rootkit detection"
 msgstr "Cài đặt chkrootkit để phát hiện rootkit"
 
-#: crates/clamui-core/src/audit.rs:1521
+#: crates/clamui-core/src/audit.rs:1529
 msgid "Authentication was cancelled"
 msgstr "Đã hủy xác thực"
 
-#: crates/clamui-core/src/audit.rs:1529
+#: crates/clamui-core/src/audit.rs:1537
 msgid "Lynis audit timed out after 5 minutes"
 msgstr "Kiểm tra bảo mật bằng Lynis đã hết thời gian chờ sau 5 phút"
 
-#: crates/clamui-core/src/audit.rs:1531
+#: crates/clamui-core/src/audit.rs:1539
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr "Quét rootkit đã hết thời gian chờ sau 5 phút"
 
-#: crates/clamui-core/src/audit.rs:1550 crates/clamui-core/src/audit.rs:1596
+#: crates/clamui-core/src/audit.rs:1558 crates/clamui-core/src/audit.rs:1604
 msgid "Failed to run Lynis: {error}"
 msgstr "Không thể chạy Lynis: {error}"
 
-#: crates/clamui-core/src/audit.rs:1556
+#: crates/clamui-core/src/audit.rs:1564
 msgid "Failed to run chkrootkit: {error}"
 msgstr "Không thể chạy chkrootkit: {error}"
 
-#: crates/clamui-core/src/audit.rs:1625
+#: crates/clamui-core/src/audit.rs:1633
 msgid "Score: {score}/100"
 msgstr "Điểm: {score}/100"
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1628
+#: crates/clamui-core/src/audit.rs:1636
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr "Chạy “sudo lynis audit system” để xem các khuyến nghị chi tiết"
 
-#: crates/clamui-core/src/audit.rs:1645
+#: crates/clamui-core/src/audit.rs:1653
 msgid "Audit completed (exit code {code})"
 msgstr "Đã hoàn tất kiểm tra bảo mật (mã thoát {code})"
 
-#: crates/clamui-core/src/audit.rs:1683 crates/clamui-core/src/audit.rs:1697
+#: crates/clamui-core/src/audit.rs:1691 crates/clamui-core/src/audit.rs:1705
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr "Không thể hoàn tất quét rootkit (mã thoát {code})"
 
-#: crates/clamui-core/src/audit.rs:1734
+#: crates/clamui-core/src/audit.rs:1742
 msgid "No rootkits detected"
 msgstr "Không phát hiện rootkit nào"
 
-#: crates/clamui-core/src/audit.rs:1746
+#: crates/clamui-core/src/audit.rs:1754
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] "Phát hiện {count} rootkit tiềm ẩn"
 
-#: crates/clamui-core/src/audit.rs:1754
+#: crates/clamui-core/src/audit.rs:1762
 msgid "Investigate the detected threats immediately"
 msgstr "Hãy điều tra ngay các mối đe dọa đã phát hiện"
 
@@ -1045,7 +1045,7 @@ msgstr ""
 "\n"
 "Không thể cách ly:"
 
-#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1456
+#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1462
 msgid "Threats Detected"
 msgstr "Phát hiện mối đe dọa"
 
@@ -1545,37 +1545,37 @@ msgid "{count} second"
 msgid_plural "{count} seconds"
 msgstr[0] "{count} giây"
 
-#: crates/clamui-core/src/logs.rs:1443
+#: crates/clamui-core/src/logs.rs:1449
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr "Quét hoàn tất"
 
-#: crates/clamui-core/src/logs.rs:1446
+#: crates/clamui-core/src/logs.rs:1452
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] "Tìm thấy {count} mối đe dọa{suffix}"
 
-#: crates/clamui-core/src/logs.rs:1461
+#: crates/clamui-core/src/logs.rs:1467
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr "Đã hủy quét"
 
-#: crates/clamui-core/src/logs.rs:1464
+#: crates/clamui-core/src/logs.rs:1470
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr "Lỗi quét"
 
-#: crates/clamui-core/src/logs.rs:1475
+#: crates/clamui-core/src/logs.rs:1481
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] "Đã quét: {count} tệp"
 
-#: crates/clamui-core/src/logs.rs:1482
+#: crates/clamui-core/src/logs.rs:1488
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] "{count} thư mục"
 
-#: crates/clamui-core/src/logs.rs:1493
+#: crates/clamui-core/src/logs.rs:1499
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] "Số mối đe dọa tìm thấy: {count}"
@@ -1875,18 +1875,18 @@ msgstr "Không thể cách ly {path}: {error}"
 msgid "File hash mismatch — file may be corrupted"
 msgstr "Mã băm của tệp không khớp — tệp có thể đã bị hỏng"
 
-#: crates/clamui-core/src/scanner.rs:518
+#: crates/clamui-core/src/scanner.rs:520
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 "Không tìm thấy tệp cơ sở dữ liệu ClamAV nào ở các vị trí tiêu chuẩn trên hệ "
 "thống chủ"
 
-#: crates/clamui-core/src/scanner.rs:2287
+#: crates/clamui-core/src/scanner.rs:2661
 msgid "Scan cancelled by user"
 msgstr "Người dùng đã hủy quá trình quét"
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2294
+#: crates/clamui-core/src/scanner.rs:2668
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
@@ -1896,37 +1896,33 @@ msgstr ""
 "dữ liệu có tồn tại và bạn có quyền đọc hay không (chẳng hạn như qua nhóm "
 "«clamav»), hoặc dùng trình nền ClamAV để quét."
 
-#: crates/clamui-core/src/scanner.rs:2307
+#: crates/clamui-core/src/scanner.rs:2681
 msgid "No files could be scanned"
 msgstr "Không thể quét tệp nào"
 
-#: crates/clamui-core/src/scanner.rs:2313
+#: crates/clamui-core/src/scanner.rs:2687
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr "Mục tiêu quét không tồn tại hoặc chứa byte NUL không hợp lệ"
 
-#: crates/clamui-core/src/scanner.rs:2320
+#: crates/clamui-core/src/scanner.rs:2694
 msgid "Scan target is not a regular file or directory"
 msgstr "Mục tiêu quét không phải là tệp hoặc thư mục thông thường"
 
-#: crates/clamui-core/src/scanner.rs:2329
+#: crates/clamui-core/src/scanner.rs:2713
 msgid "Threats were detected, but details are unavailable."
 msgstr "Đã phát hiện các mối đe dọa, nhưng không có thông tin chi tiết."
 
-#: crates/clamui-core/src/scanner.rs:2341
+#: crates/clamui-core/src/scanner.rs:2725
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] "Không thể truy cập {count} tệp"
 
-#: crates/clamui-core/src/scanner.rs:2354
+#: crates/clamui-core/src/scanner.rs:2738
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] "Không thể đọc {count} tệp"
 
-msgid "{count} file was too large to stream to clamd and was not scanned"
-msgid_plural "{count} files were too large to stream to clamd and were not scanned"
-msgstr[0] "{count} tệp quá lớn để truyền tới clamd nên không được quét"
-
-#: crates/clamui-core/src/scanner.rs:2373
+#: crates/clamui-core/src/scanner.rs:2757
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1936,6 +1932,12 @@ msgid_plural ""
 msgstr[0] ""
 "{count} cảnh báo không nghiêm trọng trong quá trình quét; một số tệp có thể "
 "chỉ được quét một phần"
+
+#: crates/clamui-core/src/scanner.rs:2775
+msgid "{count} file was too large to stream to clamd and was not scanned"
+msgid_plural ""
+"{count} files were too large to stream to clamd and were not scanned"
+msgstr[0] "{count} tệp quá lớn để truyền tới clamd nên không được quét"
 
 #: crates/clamui-core/src/scheduler.rs:845
 msgid "Scheduled scan cancelled"
@@ -2092,7 +2094,7 @@ msgstr "Bỏ qua lượt quét: đang dùng pin ({percent:.0f}%)"
 msgid "Skipping scan: running on battery power"
 msgstr "Bỏ qua lượt quét: đang dùng pin"
 
-#: crates/clamui-core/src/updater.rs:381
+#: crates/clamui-core/src/updater.rs:406
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
 "skipped the remaining custom sources."
@@ -2100,11 +2102,11 @@ msgstr ""
 "FreshClam không thể cập nhật cơ sở dữ liệu chữ ký tùy chỉnh từ {origin}. Các "
 "nguồn tùy chỉnh còn lại đã bị bỏ qua."
 
-#: crates/clamui-core/src/updater.rs:390
+#: crates/clamui-core/src/updater.rs:416
 msgid "Update cancelled by user"
 msgstr "Người dùng đã hủy cập nhật"
 
-#: crates/clamui-core/src/updater.rs:395
+#: crates/clamui-core/src/updater.rs:421
 msgid ""
 "Update process output did not close after cleanup; result cannot be "
 "classified."
@@ -2112,13 +2114,69 @@ msgstr ""
 "Đầu ra của tiến trình cập nhật không đóng sau khi dọn dẹp; không thể xác "
 "định kết quả."
 
-#. Translators: Keep `freshclam` and `PID` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1042
-msgid "Update signal sent to freshclam service (PID {pid})"
-msgstr "Đã gửi tín hiệu cập nhật đến dịch vụ freshclam (PID {pid})"
+#. Translators: Keep `freshclam` unchanged; preserve `{seconds}`.
+#: crates/clamui-core/src/updater.rs:1182
+msgid ""
+"Waiting up to {seconds} seconds for the freshclam service to update the "
+"database…"
+msgstr ""
+"Đang chờ tối đa {seconds} giây để dịch vụ freshclam cập nhật cơ sở dữ liệu…"
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1216
+#: desktop/src-tauri/src/notifications.rs:141
+msgid "The freshclam service updated the virus database."
+msgstr "Dịch vụ freshclam đã cập nhật cơ sở dữ liệu virus."
+
+#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+#: crates/clamui-core/src/updater.rs:1230
+msgid ""
+"The freshclam service accepted the update request, but the virus database is "
+"still {days} day old after {seconds} seconds. The update may still be "
+"running, or the service is failing. Check its log, for example: sudo "
+"journalctl -u clamav-freshclam -n 50"
+msgid_plural ""
+"The freshclam service accepted the update request, but the virus database is "
+"still {days} days old after {seconds} seconds. The update may still be "
+"running, or the service is failing. Check its log, for example: sudo "
+"journalctl -u clamav-freshclam -n 50"
+msgstr[0] ""
+"Dịch vụ freshclam đã chấp nhận yêu cầu cập nhật, nhưng sau {seconds} giây cơ "
+"sở dữ liệu virus vẫn cũ {days} ngày. Có thể bản cập nhật vẫn đang chạy hoặc "
+"dịch vụ đang gặp lỗi. Hãy xem nhật ký của dịch vụ, ví dụ: sudo journalctl -u "
+"clamav-freshclam -n 50"
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1282
+msgid "Could not find the running freshclam service"
+msgstr "Không tìm thấy dịch vụ freshclam đang chạy"
+
+#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
+#: crates/clamui-core/src/updater.rs:1290
+msgid "Update signal sent to the freshclam service ({unit})"
+msgstr "Đã gửi tín hiệu cập nhật đến dịch vụ freshclam ({unit})"
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1329
+msgid ""
+"Cancelled after administrator authorization was requested. The update signal "
+"may already have been sent to the freshclam service."
+msgstr ""
+"Đã hủy sau khi yêu cầu quyền quản trị. Tín hiệu cập nhật có thể đã được gửi "
+"đến dịch vụ freshclam."
+
+#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
+#: crates/clamui-core/src/updater.rs:1363
+msgid ""
+"Administrator authorization was not requested: pkexec and systemctl must be "
+"trusted system programs in /usr/bin or /bin."
+msgstr ""
+"Chưa yêu cầu quyền quản trị: pkexec và systemctl phải là chương trình hệ "
+"thống đáng tin cậy trong /usr/bin hoặc /bin."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1374
+#: crates/clamui-core/src/updater.rs:1714
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
@@ -2126,40 +2184,51 @@ msgstr ""
 "Một tiến trình freshclam khác đang chạy (PID {pid}). Hãy dừng nó trước: sudo "
 "systemctl stop clamav-freshclam"
 
-#: crates/clamui-core/src/updater.rs:1405
+#: crates/clamui-core/src/updater.rs:1745
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] "Cập nhật hết thời gian chờ sau {minutes} phút không có đầu ra"
 
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1884
+msgid "Database update requested from the freshclam service, but not confirmed"
+msgstr ""
+"Đã yêu cầu dịch vụ freshclam cập nhật cơ sở dữ liệu nhưng chưa được xác nhận"
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1892
+msgid "Database updated by the freshclam service"
+msgstr "Cơ sở dữ liệu đã được dịch vụ freshclam cập nhật"
+
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1898
+msgid "Database update requested from the freshclam service"
+msgstr "Đã yêu cầu dịch vụ freshclam cập nhật cơ sở dữ liệu"
+
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:1545
+#: crates/clamui-core/src/updater.rs:1907
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 "Cập nhật cơ sở dữ liệu đã hoàn tất — đã cập nhật {count} cơ sở dữ liệu"
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:1555
+#: crates/clamui-core/src/updater.rs:1917
 msgid "Database update completed — Already up to date"
 msgstr "Cập nhật cơ sở dữ liệu đã hoàn tất — đã là phiên bản mới nhất"
 
-#: crates/clamui-core/src/updater.rs:1561
-#: desktop/src-tauri/src/notifications.rs:160
+#: crates/clamui-core/src/updater.rs:1923
+#: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr "Đã cập nhật cơ sở dữ liệu với cảnh báo giới hạn yêu cầu"
 
-#: crates/clamui-core/src/updater.rs:1649
+#: crates/clamui-core/src/updater.rs:2015
 msgid "Selected freshclam config does not exist: {path}"
 msgstr "Tệp cấu hình freshclam đã chọn không tồn tại: {path}"
 
-#. Translators: Keep `freshclam` and `PID` unchanged; they name the service and its process identifier.
-#: crates/clamui-core/src/updater.rs:1679
-msgid "Could not determine freshclam PID"
-msgstr "Không thể xác định PID của freshclam"
-
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:1689
+#: crates/clamui-core/src/updater.rs:2115
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
@@ -2167,7 +2236,7 @@ msgstr ""
 "Không thể kích hoạt cập nhật qua dịch vụ freshclam. Hãy thử khởi động lại "
 "dịch vụ: sudo systemctl restart clamav-freshclam ({error})"
 
-#: crates/clamui-core/src/updater.rs:1740
+#: crates/clamui-core/src/updater.rs:2184
 msgid "Cannot read the FreshClam configuration file."
 msgstr "Không thể đọc tệp cấu hình FreshClam."
 
@@ -2244,57 +2313,62 @@ msgstr "Đã lưu khóa API"
 msgid "Threats Detected!"
 msgstr "Phát hiện mối đe dọa!"
 
-#: desktop/src-tauri/src/notifications.rs:137
-msgid "Database Update Requested"
-msgstr "Đã yêu cầu cập nhật cơ sở dữ liệu"
-
-#: desktop/src-tauri/src/notifications.rs:138
-msgid "Freshclam service was signalled to check for updates"
-msgstr "Đã gửi tín hiệu để dịch vụ freshclam kiểm tra bản cập nhật"
-
-#: desktop/src-tauri/src/notifications.rs:141
-#: desktop/src-tauri/src/notifications.rs:156
+#: desktop/src-tauri/src/notifications.rs:140
+#: desktop/src-tauri/src/notifications.rs:149
+#: desktop/src-tauri/src/notifications.rs:172
 msgid "Database Updated"
 msgstr "Đã cập nhật cơ sở dữ liệu"
 
-#: desktop/src-tauri/src/notifications.rs:142
+#: desktop/src-tauri/src/notifications.rs:145
+msgid "Database Update Requested"
+msgstr "Đã yêu cầu cập nhật cơ sở dữ liệu"
+
+#: desktop/src-tauri/src/notifications.rs:146
+msgid "Freshclam service was signalled to check for updates"
+msgstr "Đã gửi tín hiệu để dịch vụ freshclam kiểm tra bản cập nhật"
+
+#: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
 msgid_plural "{count} virus databases were updated"
 msgstr[0] "Đã cập nhật {count} cơ sở dữ liệu virus"
 
-#: desktop/src-tauri/src/notifications.rs:151
+#: desktop/src-tauri/src/notifications.rs:159
 msgid "Database Up to Date"
 msgstr "Cơ sở dữ liệu đã là phiên bản mới nhất"
 
-#: desktop/src-tauri/src/notifications.rs:152
+#: desktop/src-tauri/src/notifications.rs:160
 msgid "Virus definitions are already current"
 msgstr "Cơ sở dữ liệu virus đã được cập nhật đầy đủ"
 
-#: desktop/src-tauri/src/notifications.rs:158
+#: desktop/src-tauri/src/notifications.rs:163
+msgid "Database Update Not Confirmed"
+msgstr "Chưa xác nhận cập nhật cơ sở dữ liệu"
+
+#: desktop/src-tauri/src/notifications.rs:174
 msgid "Rate limited"
 msgstr "Bị giới hạn tạm thời"
 
-#: desktop/src-tauri/src/notifications.rs:163
+#: desktop/src-tauri/src/notifications.rs:179
 msgid "Database Update Cancelled"
 msgstr "Đã hủy cập nhật cơ sở dữ liệu"
 
-#: desktop/src-tauri/src/notifications.rs:171
+#: desktop/src-tauri/src/notifications.rs:187
 msgid "Database Update Failed"
 msgstr "Cập nhật cơ sở dữ liệu thất bại"
 
-#: desktop/src-tauri/src/notifications.rs:183
+#: desktop/src-tauri/src/notifications.rs:199
 msgid "VirusTotal Analysis Complete"
 msgstr "Đã hoàn tất phân tích VirusTotal"
 
-#: desktop/src-tauri/src/notifications.rs:190
+#: desktop/src-tauri/src/notifications.rs:206
 msgid "Scanning Device"
 msgstr "Đang quét thiết bị"
 
-#: desktop/src-tauri/src/notifications.rs:197
+#: desktop/src-tauri/src/notifications.rs:213
 msgid "Device Scan Complete"
 msgstr "Đã quét xong thiết bị"
 
-#: desktop/src-tauri/src/notifications.rs:204
+#: desktop/src-tauri/src/notifications.rs:220
 msgid "Security Audit Complete"
 msgstr "Đã hoàn tất kiểm tra bảo mật"
 
@@ -2322,35 +2396,48 @@ msgstr "Quét theo hồ sơ"
 msgid "Quit"
 msgstr "Thoát"
 
-#: desktop/src-tauri/src/runtime.rs:677
+#: desktop/src-tauri/src/runtime.rs:289
+msgid "Scanning…"
+msgstr "Đang quét…"
+
+#: desktop/src-tauri/src/runtime.rs:290
+msgid "Updating…"
+msgstr "Đang cập nhật…"
+
+#: desktop/src-tauri/src/runtime.rs:294
+msgid "{count} file scanned"
+msgid_plural "{count} files scanned"
+msgstr[0] "Đã quét {count} tệp"
+
+#: desktop/src-tauri/src/runtime.rs:693
 msgid "Add Folders"
 msgstr "Thêm thư mục"
 
-#: desktop/src-tauri/src/runtime.rs:679
+#: desktop/src-tauri/src/runtime.rs:695
 msgid "Add Files"
 msgstr "Thêm tệp"
 
-#: desktop/src-tauri/src/runtime.rs:723
+#: desktop/src-tauri/src/runtime.rs:739
 msgid "Export"
 msgstr "Xuất"
 
-#: desktop/src-tauri/src/runtime.rs:959
+#: desktop/src-tauri/src/runtime.rs:975
 msgid "Minimize"
 msgstr "Thu nhỏ"
 
-#: desktop/src-tauri/src/runtime.rs:960
+#: desktop/src-tauri/src/runtime.rs:976
 msgid "Maximize"
 msgstr "Phóng to"
 
-#: desktop/src-tauri/src/runtime.rs:961
+#: desktop/src-tauri/src/runtime.rs:977
 msgid "Restore"
 msgstr "Khôi phục"
 
-#: desktop/src-tauri/src/runtime.rs:962
+#: desktop/src-tauri/src/runtime.rs:978
 msgid "Close"
 msgstr "Đóng"
 
-#: desktop/src-tauri/src/runtime.rs:975
+#: desktop/src-tauri/src/runtime.rs:991
 msgid "Open"
 msgstr "Mở"
 
@@ -2362,7 +2449,7 @@ msgstr "Bảng điều khiển"
 msgid "Scan"
 msgstr "Quét"
 
-#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:285
+#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:287
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr "Cơ sở dữ liệu"
@@ -2388,7 +2475,7 @@ msgstr "Kiểm tra bảo mật"
 msgid "Network"
 msgstr "Mạng"
 
-#: desktop/src/App.tsx:135 desktop/src/App.tsx:942
+#: desktop/src/App.tsx:135 desktop/src/App.tsx:952
 #: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr "Tùy chọn"
@@ -2429,132 +2516,132 @@ msgstr ""
 "Trình trợ giúp đặc quyền vẫn chưa khả dụng. Hãy thử lại hoặc cài đặt thủ "
 "công."
 
-#: desktop/src/App.tsx:815
+#: desktop/src/App.tsx:825
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 "Yêu cầu kiểm tra trạng thái trình trợ giúp đặc quyền trả về phản hồi không "
 "hợp lệ."
 
-#: desktop/src/App.tsx:940
+#: desktop/src/App.tsx:950
 msgid "Back"
 msgstr "Quay lại"
 
-#: desktop/src/App.tsx:948 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:189
 msgid "Saving…"
 msgstr "Đang lưu…"
 
-#: desktop/src/App.tsx:948
+#: desktop/src/App.tsx:958
 msgid "Save"
 msgstr "Lưu"
 
-#: desktop/src/App.tsx:952
+#: desktop/src/App.tsx:962
 msgid "Overview"
 msgstr "Tổng quan"
 
-#: desktop/src/App.tsx:961 desktop/src/App.tsx:962 desktop/src/App.tsx:976
+#: desktop/src/App.tsx:971 desktop/src/App.tsx:972 desktop/src/App.tsx:986
 msgid "Scan File or Folder"
 msgstr "Quét tệp hoặc thư mục"
 
-#: desktop/src/App.tsx:983
+#: desktop/src/App.tsx:993
 msgid "Choose scan targets"
 msgstr "Chọn mục tiêu quét"
 
-#: desktop/src/App.tsx:993
+#: desktop/src/App.tsx:1003
 msgid "Scan Files"
 msgstr "Quét tệp"
 
-#: desktop/src/App.tsx:997
+#: desktop/src/App.tsx:1007
 msgid "Scan Folders"
 msgstr "Quét thư mục"
 
-#: desktop/src/App.tsx:1002 desktop/src/App.tsx:1004
+#: desktop/src/App.tsx:1012 desktop/src/App.tsx:1014
 msgid "Scan System (Quick Scan)"
 msgstr "Quét hệ thống (quét nhanh)"
 
-#: desktop/src/App.tsx:1009 desktop/src/App.tsx:1010
+#: desktop/src/App.tsx:1019 desktop/src/App.tsx:1020
 msgid "About"
 msgstr "Giới thiệu"
 
-#: desktop/src/App.tsx:1019
+#: desktop/src/App.tsx:1029
 msgid "Main navigation"
 msgstr "Điều hướng chính"
 
-#: desktop/src/App.tsx:1021
+#: desktop/src/App.tsx:1031
 msgid "Views"
 msgstr "Các trang"
 
-#: desktop/src/App.tsx:1038
+#: desktop/src/App.tsx:1048
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1049 desktop/src/App.tsx:1058
+#: desktop/src/App.tsx:1059 desktop/src/App.tsx:1068
 #: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
 msgstr "Bỏ qua"
 
-#: desktop/src/App.tsx:1077
+#: desktop/src/App.tsx:1087
 msgid "About ClamUI"
 msgstr "Giới thiệu về ClamUI"
 
-#: desktop/src/App.tsx:1078
+#: desktop/src/App.tsx:1088
 msgid "A native desktop interface for ClamAV."
 msgstr "Giao diện máy tính để bàn gốc dành cho ClamAV."
 
-#: desktop/src/App.tsx:1080
+#: desktop/src/App.tsx:1090
 msgid "Version"
 msgstr "Phiên bản"
 
-#: desktop/src/App.tsx:1081 desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/App.tsx:1091 desktop/src/pages/SettingsPreferences.tsx:233
 #: desktop/src/pages/SettingsPreferences.tsx:234
 msgid "Language"
 msgstr "Ngôn ngữ"
 
-#: desktop/src/App.tsx:1082
+#: desktop/src/App.tsx:1092
 msgid "License"
 msgstr "Giấy phép"
 
-#: desktop/src/App.tsx:1085
+#: desktop/src/App.tsx:1095
 msgid "Project website"
 msgstr "Trang web dự án"
 
-#: desktop/src/App.tsx:1086
+#: desktop/src/App.tsx:1096
 msgid "Issue tracker"
 msgstr "Trình theo dõi sự cố"
 
-#: desktop/src/App.tsx:1088
+#: desktop/src/App.tsx:1098
 msgid "Could not load contributor credits: {error}"
 msgstr "Không thể tải danh sách người đóng góp: {error}"
 
-#: desktop/src/App.tsx:1093
+#: desktop/src/App.tsx:1103
 msgid "Contributors"
 msgstr "Người đóng góp"
 
-#: desktop/src/App.tsx:1102
+#: desktop/src/App.tsx:1112
 msgid "Translator credits"
 msgstr "Người dịch"
 
-#: desktop/src/App.tsx:1105
+#: desktop/src/App.tsx:1115
 msgid "Loading contributor credits…"
 msgstr "Đang tải danh sách người đóng góp…"
 
-#: desktop/src/App.tsx:1107
+#: desktop/src/App.tsx:1117
 msgid "Close ClamUI?"
 msgstr "Đóng ClamUI?"
 
-#: desktop/src/App.tsx:1108
+#: desktop/src/App.tsx:1118
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr "Chọn giữ ClamUI chạy trong khay hệ thống hay thoát hoàn toàn."
 
-#: desktop/src/App.tsx:1109 desktop/src/pages/Scan.tsx:190
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:190
 msgid "Remember my choice"
 msgstr "Ghi nhớ lựa chọn của tôi"
 
-#: desktop/src/App.tsx:1110 desktop/src/App.tsx:1114
-#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:335
-#: desktop/src/pages/Database.tsx:367 desktop/src/pages/Logs.tsx:413
+#: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
+#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
+#: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
@@ -2563,42 +2650,42 @@ msgstr "Ghi nhớ lựa chọn của tôi"
 msgid "Cancel"
 msgstr "Hủy"
 
-#: desktop/src/App.tsx:1110
+#: desktop/src/App.tsx:1120
 msgid "Minimize to tray"
 msgstr "Thu nhỏ xuống khay hệ thống"
 
-#: desktop/src/App.tsx:1112 desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/App.tsx:1122 desktop/src/pages/ScanOverview.tsx:66
 msgid "Scan in Progress"
 msgstr "Đang quét"
 
-#: desktop/src/App.tsx:1113
+#: desktop/src/App.tsx:1123
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr "Quá trình quét vẫn đang chạy. Nếu hủy, kết quả có thể không đầy đủ."
 
-#: desktop/src/App.tsx:1114
+#: desktop/src/App.tsx:1124
 msgid "Keep Scanning"
 msgstr "Tiếp tục quét"
 
-#: desktop/src/App.tsx:1114
+#: desktop/src/App.tsx:1124
 msgid "Cancel Scan and Close"
 msgstr "Hủy quét và đóng"
 
-#: desktop/src/App.tsx:1116
+#: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "Cài đặt trình trợ giúp đặc quyền"
 
-#: desktop/src/App.tsx:1117
+#: desktop/src/App.tsx:1127
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr ""
 "ClamUI cần trình trợ giúp đặc quyền tương ứng để lưu cấu hình hệ thống."
 
-#: desktop/src/App.tsx:1119 desktop/src/HelperTrustErrorDialog.tsx:72
+#: desktop/src/App.tsx:1129 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
 msgstr "Việc cài đặt trình trợ giúp cần được cấp quyền quản trị."
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1120 desktop/src/HelperTrustErrorDialog.tsx:73
+#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
@@ -2606,27 +2693,27 @@ msgstr ""
 "Trên Fedora dùng DNF, quá trình cài đặt cũng thêm khóa ký của ClamUI vào kho "
 "khóa RPM của hệ thống."
 
-#: desktop/src/App.tsx:1125 desktop/src/HelperTrustErrorDialog.tsx:96
+#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
 msgstr "Đang cài đặt trình trợ giúp đặc quyền…"
 
-#: desktop/src/App.tsx:1127
+#: desktop/src/App.tsx:1137
 msgid "Not now"
 msgstr "Để sau"
 
-#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:47
 msgid "Installing…"
 msgstr "Đang cài đặt…"
 
-#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:49
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:49
 msgid "Try Again"
 msgstr "Thử lại"
 
-#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:45
 msgid "Install Helper"
 msgstr "Cài đặt trình trợ giúp"
 
-#: desktop/src/App.tsx:1127
+#: desktop/src/App.tsx:1137
 msgid "Open Preferences"
 msgstr "Mở Tùy chọn"
 
@@ -2808,11 +2895,6 @@ msgid "Scan progress"
 msgstr "Tiến trình quét"
 
 #: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:560
-msgid "{count} file scanned"
-msgid_plural "{count} files scanned"
-msgstr[0] "Đã quét {count} tệp"
-
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:560
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
@@ -2917,7 +2999,7 @@ msgid "Pass"
 msgstr "Đạt"
 
 #: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:579
-#: desktop/src/pages/Database.tsx:84 desktop/src/pages/Logs.tsx:120
+#: desktop/src/pages/Database.tsx:85 desktop/src/pages/Logs.tsx:120
 msgid "Warning"
 msgstr "Cảnh báo"
 
@@ -3133,7 +3215,7 @@ msgid "No audit details were returned."
 msgstr "Không nhận được chi tiết kiểm tra bảo mật nào."
 
 #: desktop/src/pages/Audit.tsx:628 desktop/src/pages/Audit.tsx:638
-#: desktop/src/pages/Database.tsx:307
+#: desktop/src/pages/Database.tsx:309
 msgid "Unavailable"
 msgstr "Không khả dụng"
 
@@ -3328,11 +3410,11 @@ msgstr ""
 "dành riêng cho từng bản phân phối."
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Components.tsx:231
-#: desktop/src/pages/Database.tsx:289 desktop/src/pages/Database.tsx:311
+#: desktop/src/pages/Database.tsx:291 desktop/src/pages/Database.tsx:313
 msgid "Checking…"
 msgstr "Đang kiểm tra…"
 
-#: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:289
+#: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
 #: desktop/src/pages/Scan.tsx:537
 msgid "Refresh status"
 msgstr "Làm mới trạng thái"
@@ -3992,97 +4074,97 @@ msgstr "Tự động cách ly các mối đe dọa được phát hiện khi qu�
 msgid "Dashboard updates are unavailable: {error}"
 msgstr "Không thể nhận cập nhật bảng điều khiển: {error}"
 
-#: desktop/src/pages/Database.tsx:61
+#: desktop/src/pages/Database.tsx:62
 msgid "Active (PID {pid})"
 msgstr "Đang hoạt động (PID {pid})"
 
-#: desktop/src/pages/Database.tsx:61
+#: desktop/src/pages/Database.tsx:62
 msgid "Active"
 msgstr "Đang hoạt động"
 
-#: desktop/src/pages/Database.tsx:63
+#: desktop/src/pages/Database.tsx:64
 msgid "Installed but stopped"
 msgstr "Đã cài đặt nhưng đang dừng"
 
-#: desktop/src/pages/Database.tsx:65
+#: desktop/src/pages/Database.tsx:66
 msgid "No freshclam service detected; updates run manually"
 msgstr "Không phát hiện dịch vụ freshclam; cập nhật được chạy thủ công"
 
-#: desktop/src/pages/Database.tsx:67
+#: desktop/src/pages/Database.tsx:68
 msgid "Service state could not be determined"
 msgstr "Không thể xác định trạng thái dịch vụ"
 
-#: desktop/src/pages/Database.tsx:72
+#: desktop/src/pages/Database.tsx:73
 msgid "Database freshness information is unavailable"
 msgstr "Không có thông tin về độ mới của cơ sở dữ liệu"
 
-#: desktop/src/pages/Database.tsx:73
+#: desktop/src/pages/Database.tsx:74
 msgid "No readable virus database was found"
 msgstr "Không tìm thấy cơ sở dữ liệu virus nào đọc được"
 
-#: desktop/src/pages/Database.tsx:75
+#: desktop/src/pages/Database.tsx:76
 msgid "{count} day old"
 msgid_plural "{count} days old"
 msgstr[0] "{count} ngày tuổi"
 
-#: desktop/src/pages/Database.tsx:77
+#: desktop/src/pages/Database.tsx:78
 msgid "last updated {timestamp}"
 msgstr "cập nhật lần cuối {timestamp}"
 
-#: desktop/src/pages/Database.tsx:78
+#: desktop/src/pages/Database.tsx:79
 msgid "freshness could not be determined"
 msgstr "không thể xác định độ mới"
 
-#: desktop/src/pages/Database.tsx:79
+#: desktop/src/pages/Database.tsx:80
 msgid "Virus database available"
 msgstr "Đã có cơ sở dữ liệu virus"
 
-#: desktop/src/pages/Database.tsx:84
+#: desktop/src/pages/Database.tsx:85
 msgid "Status: {status}"
 msgstr "Trạng thái: {status}"
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:86
 msgid "Method: {method}"
 msgstr "Phương thức: {method}"
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:86
 msgid "freshclam service signal accepted"
 msgstr "dịch vụ freshclam đã nhận tín hiệu"
 
-#: desktop/src/pages/Database.tsx:85
+#: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
 msgstr "freshclam thủ công"
 
-#: desktop/src/pages/Database.tsx:86
+#: desktop/src/pages/Database.tsx:87
 msgid "Exit code: {code}"
 msgstr "Mã thoát: {code}"
 
-#: desktop/src/pages/Database.tsx:88
+#: desktop/src/pages/Database.tsx:89
 msgid "Database updated: {count}"
 msgid_plural "Databases updated: {count}"
 msgstr[0] "Số cơ sở dữ liệu đã cập nhật: {count}"
 
-#: desktop/src/pages/Database.tsx:89
+#: desktop/src/pages/Database.tsx:90
 msgid "Updated: {databases}"
 msgstr "Đã cập nhật: {databases}"
 
-#: desktop/src/pages/Database.tsx:90
+#: desktop/src/pages/Database.tsx:91
 msgid "Already current: {databases}"
 msgstr "Đã là bản mới nhất: {databases}"
 
-#: desktop/src/pages/Database.tsx:92 desktop/src/pages/Database.tsx:96
+#: desktop/src/pages/Database.tsx:93 desktop/src/pages/Database.tsx:97
 msgid "Rate limited: {database}{cooldown}"
 msgstr "Bị giới hạn tạm thời: {database}{cooldown}"
 
-#: desktop/src/pages/Database.tsx:92 desktop/src/pages/Database.tsx:96
+#: desktop/src/pages/Database.tsx:93 desktop/src/pages/Database.tsx:97
 msgid "until"
 msgstr "đến"
 
-#: desktop/src/pages/Database.tsx:97
+#: desktop/src/pages/Database.tsx:98
 msgid "Rate limited until {cooldown}"
 msgstr "Bị giới hạn yêu cầu đến {cooldown}"
 
-#: desktop/src/pages/Database.tsx:100
+#: desktop/src/pages/Database.tsx:101
 msgid ""
 "The service accepted the signal; it performs the update asynchronously. "
 "Check its logs for completion."
@@ -4090,39 +4172,39 @@ msgstr ""
 "Dịch vụ đã nhận tín hiệu và sẽ cập nhật ở chế độ nền. Hãy xem nhật ký của "
 "dịch vụ để biết khi nào hoàn tất."
 
-#: desktop/src/pages/Database.tsx:107
+#: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
 msgstr "Cập nhật cơ sở dữ liệu thất bại"
 
-#: desktop/src/pages/Database.tsx:108
+#: desktop/src/pages/Database.tsx:109
 msgid "Database update cancelled"
 msgstr "Đã hủy cập nhật cơ sở dữ liệu"
 
-#: desktop/src/pages/Database.tsx:110
+#: desktop/src/pages/Database.tsx:112
 msgid "Update signal accepted by the freshclam service"
 msgstr "Dịch vụ freshclam đã nhận tín hiệu cập nhật"
 
-#: desktop/src/pages/Database.tsx:111
+#: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
 msgstr "Đã cập nhật cơ sở dữ liệu xong"
 
-#: desktop/src/pages/Database.tsx:111
+#: desktop/src/pages/Database.tsx:113
 msgid "Database is already up to date"
 msgstr "Cơ sở dữ liệu đã là bản mới nhất"
 
-#: desktop/src/pages/Database.tsx:116
+#: desktop/src/pages/Database.tsx:118
 msgid "freshclam output:"
 msgstr "Đầu ra của freshclam:"
 
-#: desktop/src/pages/Database.tsx:119
+#: desktop/src/pages/Database.tsx:121
 msgid "Error output:"
 msgstr "Đầu ra lỗi:"
 
-#: desktop/src/pages/Database.tsx:224
+#: desktop/src/pages/Database.tsx:226
 msgid "Could not listen for update progress: {error}"
 msgstr "Không thể theo dõi tiến trình cập nhật: {error}"
 
-#: desktop/src/pages/Database.tsx:238
+#: desktop/src/pages/Database.tsx:240
 msgid ""
 "Force update requested: preserving existing databases until replacement "
 "succeeds."
@@ -4130,55 +4212,55 @@ msgstr ""
 "Đã yêu cầu buộc cập nhật: giữ nguyên cơ sở dữ liệu hiện có cho đến khi thay "
 "thế thành công."
 
-#: desktop/src/pages/Database.tsx:238
+#: desktop/src/pages/Database.tsx:240
 msgid "Update requested."
 msgstr "Đã yêu cầu cập nhật."
 
-#: desktop/src/pages/Database.tsx:272
+#: desktop/src/pages/Database.tsx:274
 msgid "No matching update operation could be cancelled."
 msgstr "Không có thao tác cập nhật phù hợp nào để hủy."
 
-#: desktop/src/pages/Database.tsx:273
+#: desktop/src/pages/Database.tsx:275
 msgid "Cancellation requested; waiting for freshclam to stop."
 msgstr "Đã yêu cầu hủy; đang chờ freshclam dừng."
 
-#: desktop/src/pages/Database.tsx:286
+#: desktop/src/pages/Database.tsx:288
 msgid "Update ClamAV virus definitions and inspect their current state."
 msgstr "Cập nhật cơ sở dữ liệu virus của ClamAV và xem trạng thái hiện tại."
 
-#: desktop/src/pages/Database.tsx:293
+#: desktop/src/pages/Database.tsx:295
 msgid "Could not read updater status: {error}"
 msgstr "Không thể đọc trạng thái của trình cập nhật: {error}"
 
-#: desktop/src/pages/Database.tsx:298
+#: desktop/src/pages/Database.tsx:300
 msgid "Virus definitions"
 msgstr "Cơ sở dữ liệu virus"
 
-#: desktop/src/pages/Database.tsx:304
+#: desktop/src/pages/Database.tsx:306
 msgid "Checking freshclam…"
 msgstr "Đang kiểm tra freshclam…"
 
-#: desktop/src/pages/Database.tsx:304
+#: desktop/src/pages/Database.tsx:306
 msgid "No freshclam status returned"
 msgstr "freshclam không trả về trạng thái"
 
-#: desktop/src/pages/Database.tsx:307
+#: desktop/src/pages/Database.tsx:309
 msgid "Available"
 msgstr "Khả dụng"
 
-#: desktop/src/pages/Database.tsx:310
+#: desktop/src/pages/Database.tsx:312
 msgid "Update service"
 msgstr "Dịch vụ cập nhật"
 
-#: desktop/src/pages/Database.tsx:315
+#: desktop/src/pages/Database.tsx:317
 msgid "Database freshness"
 msgstr "Độ mới của cơ sở dữ liệu"
 
-#: desktop/src/pages/Database.tsx:326 desktop/src/pages/Database.tsx:333
+#: desktop/src/pages/Database.tsx:328 desktop/src/pages/Database.tsx:335
 msgid "Update database"
 msgstr "Cập nhật cơ sở dữ liệu"
 
-#: desktop/src/pages/Database.tsx:327
+#: desktop/src/pages/Database.tsx:329
 msgid ""
 "A normal update asks an active freshclam service to update when possible. A "
 "force update bypasses the service and stages replacements before promoting "
@@ -4189,27 +4271,23 @@ msgstr ""
 "khi đưa vào sử dụng và khôi phục cơ sở dữ liệu trước đó nếu việc thay thế "
 "thất bại."
 
-#: desktop/src/pages/Database.tsx:333
-msgid "Updating…"
-msgstr "Đang cập nhật…"
-
-#: desktop/src/pages/Database.tsx:334 desktop/src/pages/Database.tsx:368
+#: desktop/src/pages/Database.tsx:336 desktop/src/pages/Database.tsx:370
 msgid "Force update"
 msgstr "Buộc cập nhật"
 
-#: desktop/src/pages/Database.tsx:338
+#: desktop/src/pages/Database.tsx:340
 msgid "Install freshclam before requesting database updates."
 msgstr "Hãy cài đặt freshclam trước khi yêu cầu cập nhật cơ sở dữ liệu."
 
-#: desktop/src/pages/Database.tsx:339
+#: desktop/src/pages/Database.tsx:341
 msgid "Preparing the update progress listener…"
 msgstr "Đang chuẩn bị theo dõi tiến trình cập nhật…"
 
-#: desktop/src/pages/Database.tsx:345
+#: desktop/src/pages/Database.tsx:347
 msgid "Update log"
 msgstr "Nhật ký cập nhật"
 
-#: desktop/src/pages/Database.tsx:354
+#: desktop/src/pages/Database.tsx:356
 msgid ""
 "Check the source in database settings. If it is permanently unavailable, you "
 "can remove it and save your changes."
@@ -4217,23 +4295,23 @@ msgstr ""
 "Kiểm tra nguồn trong phần cài đặt cơ sở dữ liệu. Nếu nguồn không còn khả "
 "dụng vĩnh viễn, bạn có thể xóa nguồn rồi lưu thay đổi."
 
-#: desktop/src/pages/Database.tsx:355
+#: desktop/src/pages/Database.tsx:357
 msgid "Check the source in database settings and try the update again."
 msgstr "Kiểm tra nguồn trong phần cài đặt cơ sở dữ liệu rồi thử cập nhật lại."
 
-#: desktop/src/pages/Database.tsx:356
+#: desktop/src/pages/Database.tsx:358
 msgid "Open database settings"
 msgstr "Mở cài đặt cơ sở dữ liệu"
 
-#: desktop/src/pages/Database.tsx:359
+#: desktop/src/pages/Database.tsx:361
 msgid "No update has been requested in this session."
 msgstr "Chưa có yêu cầu cập nhật nào trong phiên này."
 
-#: desktop/src/pages/Database.tsx:364
+#: desktop/src/pages/Database.tsx:366
 msgid "Force database update?"
 msgstr "Buộc cập nhật cơ sở dữ liệu?"
 
-#: desktop/src/pages/Database.tsx:365
+#: desktop/src/pages/Database.tsx:367
 msgid ""
 "This bypasses the freshclam service and stages replacement databases. "
 "Existing definitions remain available until a replacement succeeds; they are "
@@ -5415,10 +5493,6 @@ msgstr ""
 #: desktop/src/pages/Scan.tsx:185
 msgid "API key available"
 msgstr "Đã có khóa API"
-
-#: desktop/src/pages/Scan.tsx:186 desktop/src/pages/Scan.tsx:558
-msgid "Scanning…"
-msgstr "Đang quét…"
 
 #: desktop/src/pages/Scan.tsx:186 desktop/src/pages/Scan.tsx:558
 msgid "Scan with VirusTotal"
