@@ -202,6 +202,11 @@ impl Context {
         true
     }
 
+    /// Whether a job with this id is registered right now.
+    pub fn job_running(&self, id: &str) -> bool {
+        self.jobs.lock().is_ok_and(|jobs| jobs.contains_key(id))
+    }
+
     /// Cancels current jobs and starts any subsequently registered job cancelled.
     pub fn shutdown_jobs(&self) {
         self.jobs_shutting_down.store(true, Ordering::Release);
@@ -1774,10 +1779,12 @@ mod tests {
         let context = Context::with_paths(paths).expect("context");
         let scan = context.job("scan-a").expect("scan job");
         let update = context.job("update-b").expect("update job");
+        assert!(context.job_running("scan-a"));
         assert!(context.cancel("scan-a"));
         assert!(scan.cancelled.load(Ordering::Acquire));
         assert!(!update.cancelled.load(Ordering::Acquire));
         drop(scan);
+        assert!(!context.job_running("scan-a"));
         assert!(context.job("scan-a").is_ok());
     }
 
