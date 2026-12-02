@@ -35,7 +35,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-02 17:34+0100\n"
+"POT-Creation-Date: 2026-12-02 17:54+0100\n"
 "PO-Revision-Date: 2026-11-03 21:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -2466,7 +2466,7 @@ msgstr "Kiểm tra bảo mật"
 msgid "Network"
 msgstr "Mạng"
 
-#: desktop/src/App.tsx:135 desktop/src/App.tsx:950
+#: desktop/src/App.tsx:135 desktop/src/App.tsx:952
 #: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr "Tùy chọn"
@@ -2507,130 +2507,130 @@ msgstr ""
 "Trình trợ giúp đặc quyền vẫn chưa khả dụng. Hãy thử lại hoặc cài đặt thủ "
 "công."
 
-#: desktop/src/App.tsx:823
+#: desktop/src/App.tsx:825
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 "Yêu cầu kiểm tra trạng thái trình trợ giúp đặc quyền trả về phản hồi không "
 "hợp lệ."
 
-#: desktop/src/App.tsx:948
+#: desktop/src/App.tsx:950
 msgid "Back"
 msgstr "Quay lại"
 
-#: desktop/src/App.tsx:956 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:189
 msgid "Saving…"
 msgstr "Đang lưu…"
 
-#: desktop/src/App.tsx:956
+#: desktop/src/App.tsx:958
 msgid "Save"
 msgstr "Lưu"
 
-#: desktop/src/App.tsx:960
+#: desktop/src/App.tsx:962
 msgid "Overview"
 msgstr "Tổng quan"
 
-#: desktop/src/App.tsx:969 desktop/src/App.tsx:970 desktop/src/App.tsx:984
+#: desktop/src/App.tsx:971 desktop/src/App.tsx:972 desktop/src/App.tsx:986
 msgid "Scan File or Folder"
 msgstr "Quét tệp hoặc thư mục"
 
-#: desktop/src/App.tsx:991
+#: desktop/src/App.tsx:993
 msgid "Choose scan targets"
 msgstr "Chọn mục tiêu quét"
 
-#: desktop/src/App.tsx:1001
+#: desktop/src/App.tsx:1003
 msgid "Scan Files"
 msgstr "Quét tệp"
 
-#: desktop/src/App.tsx:1005
+#: desktop/src/App.tsx:1007
 msgid "Scan Folders"
 msgstr "Quét thư mục"
 
-#: desktop/src/App.tsx:1010 desktop/src/App.tsx:1012
+#: desktop/src/App.tsx:1012 desktop/src/App.tsx:1014
 msgid "Scan System (Quick Scan)"
 msgstr "Quét hệ thống (quét nhanh)"
 
-#: desktop/src/App.tsx:1017 desktop/src/App.tsx:1018
+#: desktop/src/App.tsx:1019 desktop/src/App.tsx:1020
 msgid "About"
 msgstr "Giới thiệu"
 
-#: desktop/src/App.tsx:1027
+#: desktop/src/App.tsx:1029
 msgid "Main navigation"
 msgstr "Điều hướng chính"
 
-#: desktop/src/App.tsx:1029
+#: desktop/src/App.tsx:1031
 msgid "Views"
 msgstr "Các trang"
 
-#: desktop/src/App.tsx:1046
+#: desktop/src/App.tsx:1048
 msgid "Menu"
 msgstr "Menu"
 
-#: desktop/src/App.tsx:1057 desktop/src/App.tsx:1066
+#: desktop/src/App.tsx:1059 desktop/src/App.tsx:1068
 #: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
 msgstr "Bỏ qua"
 
-#: desktop/src/App.tsx:1085
+#: desktop/src/App.tsx:1087
 msgid "About ClamUI"
 msgstr "Giới thiệu về ClamUI"
 
-#: desktop/src/App.tsx:1086
+#: desktop/src/App.tsx:1088
 msgid "A native desktop interface for ClamAV."
 msgstr "Giao diện máy tính để bàn gốc dành cho ClamAV."
 
-#: desktop/src/App.tsx:1088
+#: desktop/src/App.tsx:1090
 msgid "Version"
 msgstr "Phiên bản"
 
-#: desktop/src/App.tsx:1089 desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/App.tsx:1091 desktop/src/pages/SettingsPreferences.tsx:233
 #: desktop/src/pages/SettingsPreferences.tsx:234
 msgid "Language"
 msgstr "Ngôn ngữ"
 
-#: desktop/src/App.tsx:1090
+#: desktop/src/App.tsx:1092
 msgid "License"
 msgstr "Giấy phép"
 
-#: desktop/src/App.tsx:1093
+#: desktop/src/App.tsx:1095
 msgid "Project website"
 msgstr "Trang web dự án"
 
-#: desktop/src/App.tsx:1094
+#: desktop/src/App.tsx:1096
 msgid "Issue tracker"
 msgstr "Trình theo dõi sự cố"
 
-#: desktop/src/App.tsx:1096
+#: desktop/src/App.tsx:1098
 msgid "Could not load contributor credits: {error}"
 msgstr "Không thể tải danh sách người đóng góp: {error}"
 
-#: desktop/src/App.tsx:1101
+#: desktop/src/App.tsx:1103
 msgid "Contributors"
 msgstr "Người đóng góp"
 
-#: desktop/src/App.tsx:1110
+#: desktop/src/App.tsx:1112
 msgid "Translator credits"
 msgstr "Người dịch"
 
-#: desktop/src/App.tsx:1113
+#: desktop/src/App.tsx:1115
 msgid "Loading contributor credits…"
 msgstr "Đang tải danh sách người đóng góp…"
 
-#: desktop/src/App.tsx:1115
+#: desktop/src/App.tsx:1117
 msgid "Close ClamUI?"
 msgstr "Đóng ClamUI?"
 
-#: desktop/src/App.tsx:1116
+#: desktop/src/App.tsx:1118
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr "Chọn giữ ClamUI chạy trong khay hệ thống hay thoát hoàn toàn."
 
-#: desktop/src/App.tsx:1117 desktop/src/pages/Scan.tsx:190
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:190
 msgid "Remember my choice"
 msgstr "Ghi nhớ lựa chọn của tôi"
 
-#: desktop/src/App.tsx:1118 desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
@@ -2641,42 +2641,42 @@ msgstr "Ghi nhớ lựa chọn của tôi"
 msgid "Cancel"
 msgstr "Hủy"
 
-#: desktop/src/App.tsx:1118
+#: desktop/src/App.tsx:1120
 msgid "Minimize to tray"
 msgstr "Thu nhỏ xuống khay hệ thống"
 
-#: desktop/src/App.tsx:1120 desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/App.tsx:1122 desktop/src/pages/ScanOverview.tsx:66
 msgid "Scan in Progress"
 msgstr "Đang quét"
 
-#: desktop/src/App.tsx:1121
+#: desktop/src/App.tsx:1123
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr "Quá trình quét vẫn đang chạy. Nếu hủy, kết quả có thể không đầy đủ."
 
-#: desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1124
 msgid "Keep Scanning"
 msgstr "Tiếp tục quét"
 
-#: desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1124
 msgid "Cancel Scan and Close"
 msgstr "Hủy quét và đóng"
 
-#: desktop/src/App.tsx:1124
+#: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "Cài đặt trình trợ giúp đặc quyền"
 
-#: desktop/src/App.tsx:1125
+#: desktop/src/App.tsx:1127
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr ""
 "ClamUI cần trình trợ giúp đặc quyền tương ứng để lưu cấu hình hệ thống."
 
-#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:72
+#: desktop/src/App.tsx:1129 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
 msgstr "Việc cài đặt trình trợ giúp cần được cấp quyền quản trị."
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1128 desktop/src/HelperTrustErrorDialog.tsx:73
+#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
@@ -2684,27 +2684,27 @@ msgstr ""
 "Trên Fedora dùng DNF, quá trình cài đặt cũng thêm khóa ký của ClamUI vào kho "
 "khóa RPM của hệ thống."
 
-#: desktop/src/App.tsx:1133 desktop/src/HelperTrustErrorDialog.tsx:96
+#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
 msgstr "Đang cài đặt trình trợ giúp đặc quyền…"
 
-#: desktop/src/App.tsx:1135
+#: desktop/src/App.tsx:1137
 msgid "Not now"
 msgstr "Để sau"
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:47
 msgid "Installing…"
 msgstr "Đang cài đặt…"
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:49
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:49
 msgid "Try Again"
 msgstr "Thử lại"
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:45
 msgid "Install Helper"
 msgstr "Cài đặt trình trợ giúp"
 
-#: desktop/src/App.tsx:1135
+#: desktop/src/App.tsx:1137
 msgid "Open Preferences"
 msgstr "Mở Tùy chọn"
 

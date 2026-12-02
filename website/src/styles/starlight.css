@@ -1,10 +1,11 @@
 /* Starlight pages do not load the marketing Tailwind stylesheet or its reset. */
 :root {
-  --sl-font: Cantarell, Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --sl-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sl-color-accent-low: #1d3826;
-  --sl-color-accent: #a8c9b0;
-  --sl-color-accent-high: #e0ede3;
+  /* Same font stacks and slate/sky palette as the marketing pages and the app. */
+  --sl-font: Inter, "Adwaita Sans", "Noto Sans", Cantarell, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Noto Sans Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --sl-color-accent-low: #15324a;
+  --sl-color-accent: #9cc8ea;
+  --sl-color-accent-high: #e2edf6;
 }
 
 /* Dark grays in the slate of the marketing site (#0f1721) instead of
@@ -18,9 +19,9 @@
 }
 
 :root[data-theme="light"] {
-  --sl-color-accent-low: #e0ede3;
-  --sl-color-accent: #356b45;
-  --sl-color-accent-high: #2d5c3a;
+  --sl-color-accent-low: #e2edf6;
+  --sl-color-accent: #1d6ea5;
+  --sl-color-accent-high: #175a87;
 }
 
 .mermaid-diagram > svg {
@@ -61,7 +62,7 @@
   }
 }
 
-/* Notes and tips carry no warning, so they use the brand green instead of
+/* Notes and tips carry no warning, so they use the brand sky instead of
    Starlight's indigo and purple. Caution and danger keep orange and red. */
 .starlight-aside--note,
 .starlight-aside--tip {

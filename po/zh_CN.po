@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-02 17:34+0100\n"
+"POT-Creation-Date: 2026-12-02 17:54+0100\n"
 "PO-Revision-Date: 2026-07-22 21:29+0800\n"
 "Last-Translator: Markson Hosben <marksonhosben@proton.me>\n"
 "Language-Team: Chinese <>\n"
@@ -2351,7 +2351,7 @@ msgstr "审计"
 msgid "Network"
 msgstr "网络"
 
-#: desktop/src/App.tsx:135 desktop/src/App.tsx:950
+#: desktop/src/App.tsx:135 desktop/src/App.tsx:952
 #: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr "首选项"
@@ -2388,128 +2388,128 @@ msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr "特权辅助程序仍不可用。请重试或手动安装。"
 
-#: desktop/src/App.tsx:823
+#: desktop/src/App.tsx:825
 msgid "The privileged-helper status returned an invalid response."
 msgstr "查询特权辅助程序状态时返回了无效响应。"
 
-#: desktop/src/App.tsx:948
+#: desktop/src/App.tsx:950
 msgid "Back"
 msgstr "返回"
 
-#: desktop/src/App.tsx:956 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:189
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: desktop/src/App.tsx:956
+#: desktop/src/App.tsx:958
 msgid "Save"
 msgstr "保存"
 
-#: desktop/src/App.tsx:960
+#: desktop/src/App.tsx:962
 msgid "Overview"
 msgstr "概览"
 
-#: desktop/src/App.tsx:969 desktop/src/App.tsx:970 desktop/src/App.tsx:984
+#: desktop/src/App.tsx:971 desktop/src/App.tsx:972 desktop/src/App.tsx:986
 msgid "Scan File or Folder"
 msgstr "扫描文件或文件夹"
 
-#: desktop/src/App.tsx:991
+#: desktop/src/App.tsx:993
 msgid "Choose scan targets"
 msgstr "选择扫描目标"
 
-#: desktop/src/App.tsx:1001
+#: desktop/src/App.tsx:1003
 msgid "Scan Files"
 msgstr "扫描文件"
 
-#: desktop/src/App.tsx:1005
+#: desktop/src/App.tsx:1007
 msgid "Scan Folders"
 msgstr "扫描文件夹"
 
-#: desktop/src/App.tsx:1010 desktop/src/App.tsx:1012
+#: desktop/src/App.tsx:1012 desktop/src/App.tsx:1014
 msgid "Scan System (Quick Scan)"
 msgstr "扫描系统（快速扫描）"
 
-#: desktop/src/App.tsx:1017 desktop/src/App.tsx:1018
+#: desktop/src/App.tsx:1019 desktop/src/App.tsx:1020
 msgid "About"
 msgstr "关于"
 
-#: desktop/src/App.tsx:1027
+#: desktop/src/App.tsx:1029
 msgid "Main navigation"
 msgstr "主导航"
 
-#: desktop/src/App.tsx:1029
+#: desktop/src/App.tsx:1031
 msgid "Views"
 msgstr "视图"
 
-#: desktop/src/App.tsx:1046
+#: desktop/src/App.tsx:1048
 msgid "Menu"
 msgstr "菜单"
 
-#: desktop/src/App.tsx:1057 desktop/src/App.tsx:1066
+#: desktop/src/App.tsx:1059 desktop/src/App.tsx:1068
 #: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
 msgstr "关闭"
 
-#: desktop/src/App.tsx:1085
+#: desktop/src/App.tsx:1087
 msgid "About ClamUI"
 msgstr "关于 ClamUI"
 
-#: desktop/src/App.tsx:1086
+#: desktop/src/App.tsx:1088
 msgid "A native desktop interface for ClamAV."
 msgstr "ClamAV 的原生桌面界面。"
 
-#: desktop/src/App.tsx:1088
+#: desktop/src/App.tsx:1090
 msgid "Version"
 msgstr "版本"
 
-#: desktop/src/App.tsx:1089 desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/App.tsx:1091 desktop/src/pages/SettingsPreferences.tsx:233
 #: desktop/src/pages/SettingsPreferences.tsx:234
 msgid "Language"
 msgstr "语言"
 
-#: desktop/src/App.tsx:1090
+#: desktop/src/App.tsx:1092
 msgid "License"
 msgstr "许可证"
 
-#: desktop/src/App.tsx:1093
+#: desktop/src/App.tsx:1095
 msgid "Project website"
 msgstr "项目网站"
 
-#: desktop/src/App.tsx:1094
+#: desktop/src/App.tsx:1096
 msgid "Issue tracker"
 msgstr "问题跟踪器"
 
-#: desktop/src/App.tsx:1096
+#: desktop/src/App.tsx:1098
 msgid "Could not load contributor credits: {error}"
 msgstr "无法加载贡献者鸣谢：{error}"
 
-#: desktop/src/App.tsx:1101
+#: desktop/src/App.tsx:1103
 msgid "Contributors"
 msgstr "贡献者"
 
-#: desktop/src/App.tsx:1110
+#: desktop/src/App.tsx:1112
 msgid "Translator credits"
 msgstr "翻译者鸣谢"
 
-#: desktop/src/App.tsx:1113
+#: desktop/src/App.tsx:1115
 msgid "Loading contributor credits…"
 msgstr "正在加载贡献者鸣谢…"
 
-#: desktop/src/App.tsx:1115
+#: desktop/src/App.tsx:1117
 msgid "Close ClamUI?"
 msgstr "关闭 ClamUI？"
 
-#: desktop/src/App.tsx:1116
+#: desktop/src/App.tsx:1118
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr "选择将 ClamUI 保留在系统托盘中，或完全退出。"
 
-#: desktop/src/App.tsx:1117 desktop/src/pages/Scan.tsx:190
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:190
 msgid "Remember my choice"
 msgstr "记住我的选择"
 
-#: desktop/src/App.tsx:1118 desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
@@ -2520,68 +2520,68 @@ msgstr "记住我的选择"
 msgid "Cancel"
 msgstr "取消"
 
-#: desktop/src/App.tsx:1118
+#: desktop/src/App.tsx:1120
 msgid "Minimize to tray"
 msgstr "最小化到系统托盘"
 
-#: desktop/src/App.tsx:1120 desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/App.tsx:1122 desktop/src/pages/ScanOverview.tsx:66
 msgid "Scan in Progress"
 msgstr "正在扫描"
 
-#: desktop/src/App.tsx:1121
+#: desktop/src/App.tsx:1123
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr "扫描仍在进行。取消扫描可能会导致结果不完整。"
 
-#: desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1124
 msgid "Keep Scanning"
 msgstr "继续扫描"
 
-#: desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1124
 msgid "Cancel Scan and Close"
 msgstr "取消扫描并关闭"
 
-#: desktop/src/App.tsx:1124
+#: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "安装特权辅助程序"
 
-#: desktop/src/App.tsx:1125
+#: desktop/src/App.tsx:1127
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr "ClamUI 需要配套的特权辅助程序才能保存系统配置。"
 
-#: desktop/src/App.tsx:1127 desktop/src/HelperTrustErrorDialog.tsx:72
+#: desktop/src/App.tsx:1129 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
 msgstr "安装该辅助程序需要管理员授权。"
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1128 desktop/src/HelperTrustErrorDialog.tsx:73
+#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 "在使用 DNF 的 Fedora 上，安装还会将 ClamUI 签名密钥添加到系统 RPM 密钥环中。"
 
-#: desktop/src/App.tsx:1133 desktop/src/HelperTrustErrorDialog.tsx:96
+#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
 msgstr "正在安装特权辅助程序…"
 
-#: desktop/src/App.tsx:1135
+#: desktop/src/App.tsx:1137
 msgid "Not now"
 msgstr "暂不"
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:47
 msgid "Installing…"
 msgstr "正在安装…"
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:49
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:49
 msgid "Try Again"
 msgstr "重试"
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:45
 msgid "Install Helper"
 msgstr "安装辅助程序"
 
-#: desktop/src/App.tsx:1135
+#: desktop/src/App.tsx:1137
 msgid "Open Preferences"
 msgstr "打开首选项"
 

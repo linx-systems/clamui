@@ -47,10 +47,9 @@ const usedExemptions = new Set();
 try {
   for (const theme of themes) {
     const context = await browser.newContext({ colorScheme: theme, reducedMotion: "reduce" });
-    // Starlight (docs) and the landing page read their theme from localStorage before the first paint.
+    // Docs and landing page share Starlight's theme key and read it before the first paint.
     await context.addInitScript((value) => {
       localStorage.setItem("starlight-theme", value);
-      localStorage.setItem("clamui-theme", value);
     }, theme);
     for (const path of pages) {
       const name = `${path} (${theme})`;

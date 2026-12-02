@@ -13,7 +13,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "node scripts/check-light-theme.mjs && astro check",
     "a11y": "node scripts/axe.mjs"
   },
   "dependencies": {
