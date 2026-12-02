@@ -42,7 +42,7 @@ pub(crate) fn run_limited_command(
     run_host_probe(program, args, timeout, output_limit, None)
 }
 
-fn run_limited_command_cancellable(
+pub(crate) fn run_limited_command_cancellable(
     program: &str,
     args: &[&str],
     timeout: Duration,

@@ -534,6 +534,12 @@ fn update_outcome(data: &Value) -> TrayStatus {
         result.get("status").and_then(Value::as_str),
         result.get("update_method").and_then(Value::as_str),
     ) {
+        // A service update is only requested until ClamUI saw the database change.
+        (Some("success"), Some("service_signal"))
+            if result.get("service_confirmed").and_then(Value::as_bool) == Some(true) =>
+        {
+            TrayStatus::Protected
+        }
         (Some("success") | Some("up_to_date"), Some("service_signal")) => TrayStatus::Warning,
         (Some("success") | Some("up_to_date"), _) => TrayStatus::Protected,
         (Some("error") | Some("cancelled") | None, _) => TrayStatus::Warning,
@@ -895,6 +901,11 @@ mod tests {
             &json!({ "result": { "status": "up_to_date", "update_method": "service_signal" } }),
         );
         assert_eq!(activity.status(), TrayStatus::Warning);
+        activity.apply(
+            "update-complete",
+            &json!({ "result": { "status": "success", "update_method": "service_signal", "service_confirmed": true } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Protected);
         activity.apply(
             "update-complete",
             &json!({ "result": { "status": "error" } }),

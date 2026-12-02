@@ -648,7 +648,7 @@ fn database_status_from_probe(probe: Probe) -> Value {
         return json!({"available": true, "detail": probe.detail, "path": Value::Null, "age_days": Value::Null, "updated_at": Value::Null});
     };
     let newest = if is_flatpak() {
-        let script = "find \"$1\" -maxdepth 1 -type f \\( -iname '*.cvd' -o -iname '*.cld' -o -iname '*.cud' \\) -printf '%T@ %p\\n' | sort -nr | head -n 1";
+        let script = "find -H \"$1\" -maxdepth 1 -type f \\( -iname '*.cvd' -o -iname '*.cld' -o -iname '*.cud' \\) -printf '%T@ %p\\n' | sort -nr | head -n 1";
         run_host(
             "sh",
             &[

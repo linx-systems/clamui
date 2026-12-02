@@ -43,6 +43,7 @@ type UpdateResult = {
   rate_limited_databases: Record<string, string | null>;
   other_rate_limits?: { origin: string | null; cooldown: string | null }[];
   failed_custom_source?: { origin: string; fingerprint: string; http_status?: number };
+  service_confirmed?: boolean;
 };
 
 type DatabaseProps = {
@@ -96,7 +97,7 @@ export function formatResultSummary(result: UpdateResult): string {
       ? _("Rate limited: {database}{cooldown}", { database: origin, cooldown: cooldown ? ` ${_("until")} ${cooldown}` : "" })
       : cooldown ? _("Rate limited until {cooldown}", { cooldown }) : _("Rate limited"));
   }
-  if (result.update_method === "service_signal" && result.status === "success") {
+  if (result.update_method === "service_signal" && result.status === "success" && !result.service_confirmed) {
     lines.push(_("The service accepted the signal; it performs the update asynchronously. Check its logs for completion."));
   }
   if (result.error_message) lines.push(_("Error: {error}", { error: result.error_message }));
@@ -105,9 +106,10 @@ export function formatResultSummary(result: UpdateResult): string {
 
 export function updateResultNotification(result: UpdateResult): Parameters<typeof notify> {
   if (result.status === "error") return [result.error_message || _("Database update failed"), "error"];
-  if (result.status === "cancelled") return [_("Database update cancelled"), "warning"];
+  if (result.status === "cancelled") return [result.update_method === "service_signal" && result.stderr ? result.stderr : _("Database update cancelled"), "warning"];
+  if (result.status === "warning" && result.update_method === "service_signal") return [result.error_message || _("Database update requested from the freshclam service, but not confirmed"), "warning"];
   if (result.status === "warning") return [_("Database update completed with rate limit warnings"), "warning"];
-  if (result.update_method === "service_signal") return [_("Update signal accepted by the freshclam service"), "info"];
+  if (result.update_method === "service_signal" && !result.service_confirmed) return [_("Update signal accepted by the freshclam service"), "info"];
   return [result.status === "success" ? _("Database update completed") : _("Database is already up to date"), "success"];
 }
 

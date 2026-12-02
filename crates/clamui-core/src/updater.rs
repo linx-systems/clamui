@@ -103,6 +103,10 @@ pub struct UpdateResult {
     other_rate_limits: Vec<OtherRateLimit>,
     #[serde(skip_serializing_if = "Option::is_none")]
     failed_custom_source: Option<FailedCustomSource>,
+    /// The freshclam service visibly replaced a database file after the
+    /// wake-up signal. Without it, a service update is only requested.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    service_confirmed: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -135,6 +139,25 @@ impl UpdateResult {
             rate_limited_databases: BTreeMap::new(),
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
+            service_confirmed: false,
+        }
+    }
+
+    fn service_requested(message: String) -> Self {
+        Self {
+            status: UpdateStatus::Success,
+            stdout: message,
+            stderr: String::new(),
+            exit_code: 0,
+            databases_updated: 0,
+            error_message: None,
+            update_method: UpdateMethod::ServiceSignal,
+            updated_databases: Vec::new(),
+            up_to_date_databases: Vec::new(),
+            rate_limited_databases: BTreeMap::new(),
+            other_rate_limits: Vec::new(),
+            failed_custom_source: None,
+            service_confirmed: false,
         }
     }
 
@@ -152,6 +175,7 @@ impl UpdateResult {
             rate_limited_databases: BTreeMap::new(),
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
+            service_confirmed: false,
         }
     }
 
@@ -172,6 +196,7 @@ impl UpdateResult {
             rate_limited_databases: BTreeMap::new(),
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
+            service_confirmed: false,
         }
     }
 }
@@ -956,6 +981,7 @@ fn interpret_update_result(
             .map(|(origin, cooldown)| OtherRateLimit { origin, cooldown })
             .collect(),
         failed_custom_source,
+        service_confirmed: false,
     }
 }
 
@@ -993,15 +1019,7 @@ pub fn freshclam_service() -> (FreshclamServiceStatus, Option<String>) {
             .trim()
             .to_ascii_lowercase();
         if output.status.success() && state == "active" {
-            let pid = run_host("pidof", &["freshclam".to_owned()], Some(5))
-                .ok()
-                .filter(|output| output.status.success())
-                .and_then(|output| {
-                    String::from_utf8_lossy(&output.stdout)
-                        .split_whitespace()
-                        .next()
-                        .map(str::to_owned)
-                });
+            let pid = service_main_pid(name).or_else(pidof_freshclam);
             return (FreshclamServiceStatus::Running, pid);
         }
         if matches!(
@@ -1019,6 +1037,30 @@ pub fn freshclam_service() -> (FreshclamServiceStatus, Option<String>) {
     }
 }
 
+/// The main process of a systemd unit, shown as the service PID.
+fn service_main_pid(unit: &str) -> Option<String> {
+    run_host(
+        "systemctl",
+        &[
+            "show".to_owned(),
+            "--property=MainPID".to_owned(),
+            "--value".to_owned(),
+            unit.to_owned(),
+        ],
+        Some(5),
+    )
+    .ok()
+    .filter(|output| output.status.success())
+    .and_then(|output| {
+        String::from_utf8_lossy(&output.stdout)
+            .trim()
+            .parse::<u32>()
+            .ok()
+    })
+    .filter(|pid| *pid > 0)
+    .map(|pid| pid.to_string())
+}
+
 fn pidof_freshclam() -> Option<String> {
     run_host("pidof", &["freshclam".to_owned()], Some(5))
         .ok()
@@ -1031,47 +1073,304 @@ fn pidof_freshclam() -> Option<String> {
         })
 }
 
-fn signal_service(ctx: &Context, pid: &str) -> AppResult<String> {
-    let signal = run_host(
-        "kill",
-        &["-s".to_owned(), "SIGUSR1".to_owned(), pid.to_owned()],
-        Some(5),
-    )
-    .map_err(|error| format!("Error sending signal: {error}"))?;
-    let message = || {
-        crate::i18n::translate(
-            ctx,
-            // Translators: Keep `freshclam` and `PID` unchanged; preserve `{pid}` as the process identifier.
-            "Update signal sent to freshclam service (PID {pid})",
+/// The active freshclam unit, resolved right before the signal is sent.
+fn active_service_unit() -> Option<&'static str> {
+    SERVICE_NAMES.into_iter().find(|name| {
+        run_host(
+            "systemctl",
+            &["is-active".to_owned(), (*name).to_owned()],
+            Some(5),
         )
-        .replace("{pid}", pid)
+        .is_ok_and(|output| {
+            output.status.success() && String::from_utf8_lossy(&output.stdout).trim() == "active"
+        })
+    })
+}
+
+const SIGNAL_TIMEOUT: Duration = Duration::from_secs(10);
+/// Covers the authorization dialog of the elevated attempt.
+const SIGNAL_AUTH_TIMEOUT: Duration = Duration::from_secs(120);
+const SIGNAL_OUTPUT_LIMIT: usize = 4096;
+
+/// How long the service path waits for a stale database to change.
+#[derive(Clone, Copy, Debug)]
+struct ServiceWait {
+    timeout: Duration,
+    poll: Duration,
+}
+
+impl ServiceWait {
+    const DEFAULT: Self = Self {
+        timeout: Duration::from_secs(60),
+        poll: Duration::from_secs(2),
     };
-    if signal.status.success() {
-        return Ok(message());
+}
+
+/// The audit still reports a database up to this many days old as current.
+const STALE_DATABASE_DAYS: u64 = 3;
+/// Upper bound for one header check, so a hung host command cannot stall the wait.
+const DAILY_PROBE_MAX: Duration = Duration::from_secs(5);
+
+/// Version and build time from the header of the daily signature database.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct DailySignatures {
+    version: u64,
+    built: std::time::SystemTime,
+}
+
+/// Reads the daily database header in `dir`, preferring the newer of
+/// `daily.cld` and `daily.cvd`. Only a new header proves an update; a file
+/// that was merely rewritten or touched keeps its version.
+/// Both reads share `deadline`; none starts once it has passed.
+fn read_daily_signatures(
+    dir: &str,
+    deadline: Instant,
+    cancelled: &std::sync::atomic::AtomicBool,
+) -> Option<DailySignatures> {
+    let dir = dir.trim_end_matches('/');
+    ["daily.cld", "daily.cvd"]
+        .into_iter()
+        .filter_map(|name| {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() {
+                return None;
+            }
+            let path = format!("{dir}/{name}");
+            let output = crate::host_probe::run_limited_command_cancellable(
+                "head",
+                &["-c", "512", "--", &path],
+                remaining,
+                1024,
+                cancelled,
+            );
+            if output.code != Some(0) || output.timed_out || output.cancelled {
+                return None;
+            }
+            crate::audit::parse_cvd_version(output.stdout.as_bytes())
+                .map(|(version, built)| DailySignatures { version, built })
+        })
+        .max_by_key(|signatures| signatures.version)
+}
+
+/// Turns an accepted wake-up signal into an update result.
+///
+/// The service updates asynchronously, so the signal alone proves nothing.
+/// A current database is reported as requested. A stale one must get a newer
+/// daily signature version within the wait; otherwise the result is a
+/// warning instead of a misleading success (#456).
+fn await_service_update(
+    ctx: &Context,
+    id: &str,
+    message: String,
+    before: Option<DailySignatures>,
+    mut probe: impl FnMut(Instant) -> Option<DailySignatures>,
+    cancelled: &std::sync::atomic::AtomicBool,
+    wait: ServiceWait,
+) -> UpdateResult {
+    let mut result = UpdateResult::service_requested(message);
+    let Some(before) = before else {
+        return result;
+    };
+    let age_days = std::time::SystemTime::now()
+        .duration_since(before.built)
+        .map_or(0, |age| age.as_secs() / 86_400);
+    if age_days <= STALE_DATABASE_DAYS {
+        return result;
     }
-    let stderr = String::from_utf8_lossy(&signal.stderr).trim().to_owned();
-    let Some(pkexec) = host_binary("pkexec") else {
-        return Err(format!("Failed to send signal: {stderr}"));
-    };
-    let signal = run_host(
-        &pkexec,
-        &[
-            "kill".to_owned(),
-            "-s".to_owned(),
-            "SIGUSR1".to_owned(),
-            pid.to_owned(),
-        ],
-        Some(30),
+    let seconds = wait.timeout.as_secs().to_string();
+    let waiting = crate::i18n::translate(
+        ctx,
+        // Translators: Keep `freshclam` unchanged; preserve `{seconds}`.
+        "Waiting up to {seconds} seconds for the freshclam service to update the database…",
     )
-    .map_err(|error| format!("Error sending elevated signal: {error}"))?;
-    if signal.status.success() {
-        Ok(message())
-    } else {
-        Err(format!(
-            "Failed to send signal: {}",
-            String::from_utf8_lossy(&signal.stderr).trim()
-        ))
+    .replace("{seconds}", &seconds);
+    ctx.emit("update-progress", json!({"id": id, "line": waiting}));
+    let is_cancelled = || cancelled.load(std::sync::atomic::Ordering::Acquire);
+    let cancel = |stdout: String| {
+        let mut cancelled = UpdateResult::cancelled(stdout, String::new(), -1);
+        cancelled.update_method = UpdateMethod::ServiceSignal;
+        cancelled
+    };
+    let deadline = Instant::now() + wait.timeout;
+    let mut next_probe = Instant::now() + wait.poll;
+    loop {
+        if is_cancelled() {
+            return cancel(result.stdout);
+        }
+        let now = Instant::now();
+        if now >= deadline {
+            break;
+        }
+        if now >= next_probe {
+            let probe_deadline = deadline.min(now + DAILY_PROBE_MAX);
+            let updated =
+                probe(probe_deadline).is_some_and(|current| current.version > before.version);
+            // A cancel during the read wins over its result.
+            if is_cancelled() {
+                return cancel(result.stdout);
+            }
+            if updated {
+                result.service_confirmed = true;
+                result.stdout.push('\n');
+                result.stdout.push_str(&crate::i18n::translate(
+                    ctx,
+                    // Translators: Keep `freshclam` unchanged.
+                    "The freshclam service updated the virus database.",
+                ));
+                return result;
+            }
+            next_probe = Instant::now() + wait.poll;
+        }
+        thread::sleep(
+            Duration::from_millis(100).min(deadline.saturating_duration_since(Instant::now())),
+        );
     }
+    let days = age_days.to_string();
+    let message = trnf(
+        ctx,
+        // Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+        "The freshclam service accepted the update request, but the virus database is still {days} day old after {seconds} seconds. The update may still be running, or the service is failing. Check its log, for example: sudo journalctl -u clamav-freshclam -n 50",
+        // Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+        "The freshclam service accepted the update request, but the virus database is still {days} days old after {seconds} seconds. The update may still be running, or the service is failing. Check its log, for example: sudo journalctl -u clamav-freshclam -n 50",
+        age_days,
+        &[("{days}", &days), ("{seconds}", &seconds)],
+    );
+    result.status = UpdateStatus::Warning;
+    result.stderr = message.clone();
+    result.error_message = Some(message);
+    result
+}
+
+/// What became of the wake-up signal.
+#[derive(Debug, PartialEq)]
+enum ServiceSignal {
+    Sent(String),
+    Failed(String),
+    /// The job was cancelled. Once the elevated command may already have
+    /// reached systemd, the note says so instead of promising nothing was sent.
+    Cancelled(String),
+}
+
+/// Wakes the running service for an update unless the job was cancelled.
+///
+/// systemd delivers the signal to the main process of the unit at the moment
+/// of delivery, so a service that restarted meanwhile, even during the
+/// authorization dialog, never gets it at a stale PID. `--kill-who` is the
+/// systemd 249 spelling; newer releases accept it as a prefix of
+/// `--kill-whom`. The direct attempt runs through `run`, the authorized one
+/// through `elevate` with the pkexec path; both stop on a cancel.
+fn signal_current_service(
+    ctx: &Context,
+    cancelled: &std::sync::atomic::AtomicBool,
+    resolve_unit: impl FnOnce() -> Option<&'static str>,
+    pkexec: impl FnOnce() -> Option<String>,
+    run: impl FnOnce(&[&str]) -> crate::host_probe::LimitedCommandOutput,
+    elevate: impl FnOnce(&str, &[&str]) -> crate::host_probe::LimitedCommandOutput,
+) -> ServiceSignal {
+    let is_cancelled = || cancelled.load(std::sync::atomic::Ordering::Acquire);
+    let nothing_sent = || ServiceSignal::Cancelled(String::new());
+    if is_cancelled() {
+        return nothing_sent();
+    }
+    let unit = resolve_unit();
+    if is_cancelled() {
+        return nothing_sent();
+    }
+    let Some(unit) = unit else {
+        return ServiceSignal::Failed(crate::i18n::translate(
+            ctx,
+            // Translators: Keep `freshclam` unchanged.
+            "Could not find the running freshclam service",
+        ));
+    };
+    let sent = || {
+        ServiceSignal::Sent(
+            crate::i18n::translate(
+                ctx,
+                // Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
+                "Update signal sent to the freshclam service ({unit})",
+            )
+            .replace("{unit}", unit),
+        )
+    };
+    let kill = ["kill", "--kill-who=main", "--signal=SIGUSR1", unit];
+    let direct = run(&[&["--no-ask-password"], &kill[..]].concat());
+    if direct.cancelled {
+        return nothing_sent();
+    }
+    if direct.code == Some(0) {
+        return sent();
+    }
+    let failed = |output: &crate::host_probe::LimitedCommandOutput| {
+        ServiceSignal::Failed(match output.code {
+            _ if output.timed_out => "Failed to send signal: timed out".to_owned(),
+            Some(code) => format!("Failed to send signal: exit code {code}"),
+            None => "Failed to send signal: the command did not finish".to_owned(),
+        })
+    };
+    let Some(pkexec) = pkexec() else {
+        return failed(&direct);
+    };
+    if is_cancelled() {
+        return nothing_sent();
+    }
+    let elevated = elevate(&pkexec, &kill);
+    if elevated.cancelled {
+        // After authorization the command runs as root, beyond the reach of
+        // the cancel; it may already have reached systemd.
+        return ServiceSignal::Cancelled(crate::i18n::translate(
+            ctx,
+            // Translators: Keep `freshclam` unchanged.
+            "Cancelled after administrator authorization was requested. The update signal may already have been sent to the freshclam service.",
+        ));
+    }
+    if elevated.code == Some(0) {
+        sent()
+    } else {
+        failed(&elevated)
+    }
+}
+
+const TRUSTED_SYSTEMCTL_PATHS: [&str; 2] = ["/usr/bin/systemctl", "/bin/systemctl"];
+
+/// Runs `systemctl <args>` through pkexec. Where a trusted `timeout` exists,
+/// the privileged watchdog bounds the root process, as for the other
+/// administrator probes. Without one (BusyBox, uutils before 0.8) the
+/// command runs under plain pkexec, like the forced database update, still
+/// with absolute paths: the trusted ones where they check out.
+fn elevated_systemctl(
+    pkexec: &str,
+    args: &[&str],
+    cancelled: &std::sync::atomic::AtomicBool,
+) -> crate::host_probe::LimitedCommandOutput {
+    use crate::host_probe::{
+        run_limited_command_cancellable, run_privileged_probe, trusted_host_executable,
+        trusted_timeout_path, PKEXEC_PATH,
+    };
+    let trusted = |path: &str| trusted_host_executable(path, Some(cancelled));
+    let pkexec = if trusted(PKEXEC_PATH) {
+        PKEXEC_PATH
+    } else {
+        pkexec
+    };
+    let systemctl = TRUSTED_SYSTEMCTL_PATHS
+        .into_iter()
+        .find(|path| trusted(path))
+        .map(str::to_owned)
+        .or_else(|| host_binary("systemctl"))
+        .unwrap_or_else(|| "systemctl".to_owned());
+    if pkexec == PKEXEC_PATH && TRUSTED_SYSTEMCTL_PATHS.contains(&systemctl.as_str()) {
+        if let Some(timeout) = trusted_timeout_path(Some(cancelled)) {
+            return run_privileged_probe(timeout, &systemctl, args, SIGNAL_OUTPUT_LIMIT, cancelled);
+        }
+    }
+    run_limited_command_cancellable(
+        pkexec,
+        &[&[systemctl.as_str()], args].concat(),
+        SIGNAL_AUTH_TIMEOUT,
+        SIGNAL_OUTPUT_LIMIT,
+        cancelled,
+    )
 }
 
 pub fn force_update_script() -> &'static str {
@@ -1538,8 +1837,30 @@ fn run_update_command(
     }
 }
 
-fn save_log(ctx: &Context, result: &UpdateResult, duration: Duration) {
-    let summary = match result.status {
+fn log_summary(ctx: &Context, result: &UpdateResult) -> String {
+    match result.status {
+        UpdateStatus::Warning if result.update_method == UpdateMethod::ServiceSignal => {
+            crate::i18n::translate(
+                ctx,
+                // Translators: Keep `freshclam` unchanged.
+                "Database update requested from the freshclam service, but not confirmed",
+            )
+        }
+        UpdateStatus::Success if result.update_method == UpdateMethod::ServiceSignal => {
+            if result.service_confirmed {
+                crate::i18n::translate(
+                    ctx,
+                    // Translators: Keep `freshclam` unchanged.
+                    "Database updated by the freshclam service",
+                )
+            } else {
+                crate::i18n::translate(
+                    ctx,
+                    // Translators: Keep `freshclam` unchanged.
+                    "Database update requested from the freshclam service",
+                )
+            }
+        }
         UpdateStatus::Success => {
             let count = result.databases_updated.to_string();
             trnf(
@@ -1565,7 +1886,11 @@ fn save_log(ctx: &Context, result: &UpdateResult, duration: Duration) {
             "Database update failed: {}",
             result.error_message.as_deref().unwrap_or("Unknown error")
         ),
-    };
+    }
+}
+
+fn save_log(ctx: &Context, result: &UpdateResult, duration: Duration) {
+    let summary = log_summary(ctx, result);
     let details = match (result.stdout.is_empty(), result.stderr.is_empty()) {
         (true, true) => "(No output)".to_owned(),
         (false, true) => result.stdout.clone(),
@@ -1670,22 +1995,70 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                     .as_deref()
                     .is_none_or(|path| detect_freshclam_conf_path().as_deref() == Some(path));
             let mut result = if use_service {
-                let (service, pid) = freshclam_service();
+                let (service, _) = freshclam_service();
                 if service == FreshclamServiceStatus::Running {
-                    match pid
-                        .or_else(pidof_freshclam)
-                        .as_deref()
-                        .ok_or_else(|| {
-                            crate::i18n::translate(
+                    // Resolved once; the daily header is read before the
+                    // signal so a newer version from the service is visible.
+                    // A distro default directory is only a guess at where the
+                    // service writes, so it cannot confirm an update.
+                    let database_dir = availability.path.as_deref().and_then(|freshclam| {
+                        let args = freshclam_command_args(freshclam, "status", config.as_deref());
+                        freshclam_status_database_dir(&args)
+                            .ok()
+                            .filter(|(_, distro_fallback)| !distro_fallback)
+                            .map(|(dir, _)| dir)
+                    });
+                    let before = database_dir.as_deref().and_then(|dir| {
+                        read_daily_signatures(dir, Instant::now() + DAILY_PROBE_MAX, &job.cancelled)
+                    });
+                    let run = |args: &[&str]| {
+                        crate::host_probe::run_limited_command_cancellable(
+                            "systemctl",
+                            args,
+                            SIGNAL_TIMEOUT,
+                            SIGNAL_OUTPUT_LIMIT,
+                            &job.cancelled,
+                        )
+                    };
+                    let elevate = |pkexec: &str, args: &[&str]| {
+                        elevated_systemctl(pkexec, args, &job.cancelled)
+                    };
+                    match signal_current_service(
+                        ctx,
+                        &job.cancelled,
+                        active_service_unit,
+                        || host_binary("pkexec"),
+                        run,
+                        elevate,
+                    ) {
+                        ServiceSignal::Cancelled(note) => {
+                            let mut cancelled =
+                                UpdateResult::cancelled(String::new(), note.clone(), -1);
+                            cancelled.update_method = UpdateMethod::ServiceSignal;
+                            // The notification shows that the signal may
+                            // already have been sent.
+                            if !note.is_empty() {
+                                cancelled.error_message = Some(note);
+                            }
+                            cancelled
+                        }
+                        ServiceSignal::Sent(message) => {
+                            let probe = |deadline| {
+                                database_dir.as_deref().and_then(|dir| {
+                                    read_daily_signatures(dir, deadline, &job.cancelled)
+                                })
+                            };
+                            await_service_update(
                                 ctx,
-                                // Translators: Keep `freshclam` and `PID` unchanged; they name the service and its process identifier.
-                                "Could not determine freshclam PID",
+                                &id,
+                                message,
+                                before,
+                                probe,
+                                &job.cancelled,
+                                ServiceWait::DEFAULT,
                             )
-                        })
-                        .and_then(|service_pid| signal_service(ctx, service_pid))
-                    {
-                        Ok(message) => UpdateResult { status: UpdateStatus::Success, stdout: message, stderr: String::new(), exit_code: 0, databases_updated: 0, error_message: None, update_method: UpdateMethod::ServiceSignal, updated_databases: Vec::new(), up_to_date_databases: Vec::new(), rate_limited_databases: BTreeMap::new(), other_rate_limits: Vec::new(), failed_custom_source: None },
-                        Err(error) => UpdateResult::error(
+                        }
+                        ServiceSignal::Failed(error) => UpdateResult::error(
                             crate::i18n::translate(
                                 ctx,
                                 // Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
@@ -1709,11 +2082,13 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     }
 }
 
-fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
-    // Status exit codes from freshclam-update.sh.
-    const CONFIG_UNREADABLE: i32 = 2;
-    const DISTRO_CONFIG_UNREADABLE: i32 = 3;
+// Status exit codes from freshclam-update.sh.
+const CONFIG_UNREADABLE: i32 = 2;
+const DISTRO_CONFIG_UNREADABLE: i32 = 3;
 
+/// The database directory freshclam-update.sh reports in status mode, and
+/// whether it is only the distro default. `Err` carries the exit code.
+fn freshclam_status_database_dir(args: &[String]) -> Result<(String, bool), Option<i32>> {
     let args = args.iter().map(String::as_str).collect::<Vec<_>>();
     let output = run_limited_command("sh", &args, Duration::from_secs(5), 4096);
     let code = if output.timed_out || output.truncated || output.invalid_utf8 {
@@ -1723,20 +2098,36 @@ fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
     };
     let distro_fallback = code == Some(DISTRO_CONFIG_UNREADABLE);
     let dir = output.stdout.strip_suffix('\n').unwrap_or(&output.stdout);
-    let default_dir = (distro_fallback && dir.is_empty()).then(|| freshclam_database_dir(None));
-    let dir = default_dir.as_deref().unwrap_or(dir);
-    if (code == Some(0) || distro_fallback) && Path::new(dir).is_absolute() && !dir.contains('\0') {
-        let mut database = database_status_in_dir(dir);
-        if !distro_fallback || database["available"] == true {
-            for field in ["detail", "path"] {
-                if let Some(text) = database[field].as_str() {
-                    database[field] = Value::String(sanitize_line(text));
-                }
-            }
-            return database;
-        }
+    let dir = if distro_fallback && dir.is_empty() {
+        freshclam_database_dir(None)
+    } else {
+        dir.to_owned()
+    };
+    if (code == Some(0) || distro_fallback) && Path::new(&dir).is_absolute() && !dir.contains('\0')
+    {
+        Ok((dir, distro_fallback))
+    } else {
+        Err(code)
     }
-    let detail = (distro_fallback || code == Some(CONFIG_UNREADABLE))
+}
+
+fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
+    let unreadable = match freshclam_status_database_dir(args) {
+        Ok((dir, distro_fallback)) => {
+            let mut database = database_status_in_dir(&dir);
+            if !distro_fallback || database["available"] == true {
+                for field in ["detail", "path"] {
+                    if let Some(text) = database[field].as_str() {
+                        database[field] = Value::String(sanitize_line(text));
+                    }
+                }
+                return database;
+            }
+            true
+        }
+        Err(code) => matches!(code, Some(CONFIG_UNREADABLE | DISTRO_CONFIG_UNREADABLE)),
+    };
+    let detail = unreadable
         .then(|| crate::i18n::translate(ctx, "Cannot read the FreshClam configuration file."));
     json!({"available": false, "detail": detail, "path": Value::Null, "age_days": Value::Null, "updated_at": Value::Null})
 }
@@ -1744,8 +2135,10 @@ fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
 #[cfg(test)]
 mod tests {
     use super::{
-        interpret_result, localize_result, pipe_output, run_update_command, validated_cooldown,
-        UpdateOutputBuffer, UpdateStatus,
+        await_service_update, interpret_result, localize_result, log_summary, pipe_output,
+        read_daily_signatures, run_update_command, signal_current_service, validated_cooldown,
+        DailySignatures, ServiceSignal, ServiceWait, UpdateMethod, UpdateOutputBuffer,
+        UpdateStatus, DAILY_PROBE_MAX,
     };
     use crate::{Context, Paths};
     use serde_json::json;
@@ -1788,6 +2181,430 @@ mod tests {
             data_dir: root.join("data"),
         })
         .unwrap()
+    }
+
+    /// Writes a daily database whose header carries `version` and a build
+    /// time `days` days ago, like freshclam does after an update.
+    fn write_daily(dir: &std::path::Path, name: &str, version: u64, days: u64) {
+        let built = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs()
+            - days * 86_400;
+        let mut bytes = format!(
+            "ClamAV-VDB:23 Nov 2026 06-24 +0000:{version}:2077049:90:0123456789abcdef:sig:builder:{built}"
+        )
+        .into_bytes();
+        bytes.resize(512, b' ');
+        bytes.extend_from_slice(b"signature payload");
+        std::fs::write(dir.join(name), bytes).unwrap();
+    }
+
+    fn daily(dir: &std::path::Path) -> Option<DailySignatures> {
+        read_daily_signatures(
+            dir.to_str().unwrap(),
+            Instant::now() + DAILY_PROBE_MAX,
+            &AtomicBool::new(false),
+        )
+    }
+
+    const QUICK_WAIT: ServiceWait = ServiceWait {
+        timeout: Duration::from_millis(400),
+        poll: Duration::from_millis(20),
+    };
+
+    #[test]
+    fn service_wait_reads_the_daily_header_from_the_configured_database_directory() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        let databases = root.path().join("db");
+        std::fs::create_dir(&databases).unwrap();
+        write_daily(&databases, "daily.cld", 27_400, 9);
+        let config = root.path().join("freshclam.conf");
+        std::fs::write(
+            &config,
+            format!("DatabaseDirectory {}\n", databases.display()),
+        )
+        .unwrap();
+        let freshclam = root.path().join("freshclam");
+        std::fs::write(&freshclam, "#!/bin/sh\nexit 1\n").unwrap();
+        std::fs::set_permissions(&freshclam, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let mut args =
+            super::freshclam_command_args(freshclam.to_str().unwrap(), "status", config.to_str());
+        args.truncate(args.len() - super::FRESHCLAM_CONFIGS.len());
+        // The status names the newest file; the wait needs its directory.
+        let status = super::freshclam_database_status(&ctx, &args);
+        assert_eq!(
+            status["path"],
+            databases.join("daily.cld").to_str().unwrap(),
+            "{status}"
+        );
+        let (dir, distro_fallback) = super::freshclam_status_database_dir(&args).unwrap();
+        assert_eq!(dir, databases.to_str().unwrap());
+        assert!(!distro_fallback);
+        assert_eq!(daily(std::path::Path::new(&dir)).unwrap().version, 27_400);
+    }
+
+    #[test]
+    fn daily_signatures_are_not_read_after_the_deadline() {
+        let root = tempfile::tempdir().unwrap();
+        write_daily(root.path(), "daily.cld", 27_400, 9);
+        let passed = Instant::now() - Duration::from_millis(1);
+        assert_eq!(
+            read_daily_signatures(
+                root.path().to_str().unwrap(),
+                passed,
+                &AtomicBool::new(false)
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn service_wait_never_checks_past_its_deadline() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        let databases = tempfile::tempdir().unwrap();
+        write_daily(databases.path(), "daily.cld", 27_400, 9);
+        let started = Instant::now();
+        let mut calls = Vec::new();
+        let result = await_service_update(
+            &ctx,
+            "update",
+            "Update signal sent".to_owned(),
+            daily(databases.path()),
+            |deadline| {
+                calls.push((Instant::now(), deadline));
+                daily(databases.path())
+            },
+            &AtomicBool::new(false),
+            QUICK_WAIT,
+        );
+        assert_eq!(result.status, UpdateStatus::Warning);
+        // The wait is shorter than one check may take, so every check is
+        // bounded by the wait's own deadline and starts before it.
+        let deadline = calls.first().expect("at least one check").1;
+        assert!(deadline >= started + QUICK_WAIT.timeout);
+        for (called, bound) in calls {
+            assert_eq!(bound, deadline, "a check may run past the deadline");
+            assert!(called < deadline, "a check started after the deadline");
+        }
+    }
+
+    fn limited(code: Option<i32>, cancelled: bool) -> crate::host_probe::LimitedCommandOutput {
+        crate::host_probe::LimitedCommandOutput {
+            code,
+            stdout: String::new(),
+            timed_out: false,
+            cancelled,
+            truncated: false,
+            invalid_utf8: false,
+            signal: None,
+        }
+    }
+
+    #[test]
+    fn service_signal_goes_to_the_unit_main_process_and_never_after_a_cancel() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let unit = || Some("clamav-freshclam.service");
+        let pkexec = || Some("/usr/bin/pkexec".to_owned());
+        let denied = |_: &[&str]| limited(Some(1), false);
+        let no_run = |_: &[&str]| -> crate::host_probe::LimitedCommandOutput {
+            panic!("a cancelled job sends no signal")
+        };
+        let no_elevate = |_: &str, _: &[&str]| -> crate::host_probe::LimitedCommandOutput {
+            panic!("no authorization dialog")
+        };
+        let nothing_sent = ServiceSignal::Cancelled(String::new());
+
+        let cancelled = AtomicBool::new(true);
+        let sent = signal_current_service(
+            &ctx,
+            &cancelled,
+            || panic!("a cancelled job resolves no unit"),
+            pkexec,
+            no_run,
+            no_elevate,
+        );
+        assert_eq!(sent, nothing_sent);
+
+        // Cancelled while the unit was being resolved.
+        let cancelled = AtomicBool::new(false);
+        let sent = signal_current_service(
+            &ctx,
+            &cancelled,
+            || {
+                cancelled.store(true, std::sync::atomic::Ordering::Release);
+                unit()
+            },
+            pkexec,
+            no_run,
+            no_elevate,
+        );
+        assert_eq!(sent, nothing_sent);
+
+        // systemd picks the main process itself; no PID is ever passed, and
+        // the option spelling is the one systemd 249 knows.
+        let calls = std::cell::RefCell::new(Vec::new());
+        let sent = signal_current_service(
+            &ctx,
+            &AtomicBool::new(false),
+            unit,
+            pkexec,
+            |args| {
+                calls
+                    .borrow_mut()
+                    .push(format!("systemctl {}", args.join(" ")));
+                limited(Some(1), false)
+            },
+            |pkexec, args| {
+                calls
+                    .borrow_mut()
+                    .push(format!("{pkexec} systemctl {}", args.join(" ")));
+                limited(Some(0), false)
+            },
+        );
+        assert_eq!(
+            sent,
+            ServiceSignal::Sent(
+                "Update signal sent to the freshclam service (clamav-freshclam.service)".to_owned()
+            )
+        );
+        assert_eq!(
+            calls.into_inner(),
+            [
+                "systemctl --no-ask-password kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
+                "/usr/bin/pkexec systemctl kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
+            ]
+        );
+
+        // Cancelled during the elevated command: it may already run as root,
+        // so the result does not promise that nothing was sent.
+        let cancelled = AtomicBool::new(false);
+        let sent = signal_current_service(&ctx, &cancelled, unit, pkexec, denied, |_, _| {
+            cancelled.store(true, std::sync::atomic::Ordering::Release);
+            limited(None, true)
+        });
+        let ServiceSignal::Cancelled(note) = sent else {
+            panic!("expected a cancel, got {sent:?}");
+        };
+        assert!(note.contains("may already have been sent"), "{note}");
+
+        // Cancelled after the direct attempt failed: no dialog is opened.
+        let cancelled = AtomicBool::new(false);
+        let sent = signal_current_service(
+            &ctx,
+            &cancelled,
+            unit,
+            pkexec,
+            |_| {
+                cancelled.store(true, std::sync::atomic::Ordering::Release);
+                limited(Some(1), false)
+            },
+            no_elevate,
+        );
+        assert_eq!(sent, nothing_sent);
+
+        let sent = signal_current_service(
+            &ctx,
+            &AtomicBool::new(false),
+            unit,
+            pkexec,
+            denied,
+            |_, _| limited(Some(126), false),
+        );
+        assert_eq!(
+            sent,
+            ServiceSignal::Failed("Failed to send signal: exit code 126".to_owned())
+        );
+
+        let sent = signal_current_service(
+            &ctx,
+            &AtomicBool::new(false),
+            unit,
+            || None,
+            denied,
+            no_elevate,
+        );
+        assert_eq!(
+            sent,
+            ServiceSignal::Failed("Failed to send signal: exit code 1".to_owned())
+        );
+
+        let sent = signal_current_service(
+            &ctx,
+            &AtomicBool::new(false),
+            || None,
+            pkexec,
+            no_run,
+            no_elevate,
+        );
+        assert_eq!(
+            sent,
+            ServiceSignal::Failed("Could not find the running freshclam service".to_owned())
+        );
+    }
+
+    #[test]
+    fn daily_signatures_come_from_the_newest_daily_header() {
+        let root = tempfile::tempdir().unwrap();
+        assert_eq!(daily(root.path()), None);
+        std::fs::write(root.path().join("daily.cld"), b"not a database").unwrap();
+        assert_eq!(daily(root.path()), None);
+        write_daily(root.path(), "daily.cvd", 27_400, 9);
+        assert_eq!(daily(root.path()).unwrap().version, 27_400);
+        write_daily(root.path(), "daily.cld", 27_409, 0);
+        assert_eq!(daily(root.path()).unwrap().version, 27_409);
+    }
+
+    #[test]
+    fn service_signal_on_a_stale_database_that_is_only_rewritten_is_a_warning() {
+        // #456: the service accepted SIGUSR1 but failed to update for days,
+        // while ClamUI logged "Database update completed" as a success. A
+        // rewritten file with a new mtime but the same header is no update.
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let databases = tempfile::tempdir().unwrap();
+        write_daily(databases.path(), "daily.cld", 27_400, 9);
+        let before = daily(databases.path());
+        let mut probes = 0;
+        let result = await_service_update(
+            &ctx,
+            "update",
+            "Update signal sent to the freshclam service (clamav-freshclam.service)".to_owned(),
+            before,
+            |_| {
+                probes += 1;
+                write_daily(databases.path(), "daily.cld", 27_400, 9);
+                daily(databases.path())
+            },
+            &AtomicBool::new(false),
+            QUICK_WAIT,
+        );
+        assert!(probes > 1, "the database is checked more than once");
+        assert_eq!(result.status, UpdateStatus::Warning);
+        assert!(!result.service_confirmed);
+        assert_eq!(result.update_method, UpdateMethod::ServiceSignal);
+        assert!(result.stdout.contains("(clamav-freshclam.service)"));
+        let message = result.error_message.as_deref().unwrap();
+        assert!(message.contains("still 9 days old"), "{message}");
+        assert!(
+            message.contains("journalctl -u clamav-freshclam"),
+            "{message}"
+        );
+        let summary = log_summary(&ctx, &result);
+        assert_eq!(
+            summary,
+            "Database update requested from the freshclam service, but not confirmed"
+        );
+    }
+
+    #[test]
+    fn service_signal_confirms_an_update_once_the_daily_version_rises() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let databases = tempfile::tempdir().unwrap();
+        write_daily(databases.path(), "daily.cld", 27_400, 9);
+        let before = daily(databases.path());
+        let mut probes = 0;
+        let result = await_service_update(
+            &ctx,
+            "update",
+            "Update signal sent".to_owned(),
+            before,
+            |deadline| {
+                assert!(deadline <= Instant::now() + DAILY_PROBE_MAX);
+                probes += 1;
+                if probes == 3 {
+                    write_daily(databases.path(), "daily.cld", 27_409, 0);
+                }
+                daily(databases.path())
+            },
+            &AtomicBool::new(false),
+            ServiceWait {
+                timeout: Duration::from_secs(30),
+                poll: Duration::from_millis(10),
+            },
+        );
+        assert_eq!(probes, 3);
+        assert_eq!(result.status, UpdateStatus::Success);
+        assert!(result.service_confirmed);
+        assert!(result
+            .stdout
+            .ends_with("The freshclam service updated the virus database."));
+        assert_eq!(
+            log_summary(&ctx, &result),
+            "Database updated by the freshclam service"
+        );
+    }
+
+    #[test]
+    fn service_signal_on_a_current_or_unknown_database_is_only_a_request() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let current = tempfile::tempdir().unwrap();
+        write_daily(current.path(), "daily.cvd", 27_408, 1);
+        let unknown = tempfile::tempdir().unwrap();
+        for before in [daily(current.path()), daily(unknown.path())] {
+            let started = Instant::now();
+            let result = await_service_update(
+                &ctx,
+                "update",
+                "Update signal sent".to_owned(),
+                before,
+                |_| panic!("a current or unknown database is not polled"),
+                &AtomicBool::new(false),
+                ServiceWait::DEFAULT,
+            );
+            assert!(started.elapsed() < Duration::from_secs(1));
+            assert_eq!(result.status, UpdateStatus::Success);
+            assert!(!result.service_confirmed);
+            let summary = log_summary(&ctx, &result);
+            assert_eq!(
+                summary,
+                "Database update requested from the freshclam service"
+            );
+            assert!(!summary.contains("completed"));
+        }
+    }
+
+    #[test]
+    fn cancelling_during_a_database_read_wins_over_its_result() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        let databases = tempfile::tempdir().unwrap();
+        write_daily(databases.path(), "daily.cld", 27_400, 9);
+        let before = daily(databases.path());
+        let cancelled = AtomicBool::new(false);
+        let started = Instant::now();
+        let result = await_service_update(
+            &ctx,
+            "update",
+            "Update signal sent".to_owned(),
+            before,
+            |_| {
+                cancelled.store(true, std::sync::atomic::Ordering::Release);
+                write_daily(databases.path(), "daily.cld", 27_409, 0);
+                daily(databases.path())
+            },
+            &cancelled,
+            ServiceWait {
+                timeout: Duration::from_secs(30),
+                poll: Duration::from_millis(10),
+            },
+        );
+        assert!(started.elapsed() < Duration::from_secs(5));
+        assert_eq!(result.status, UpdateStatus::Cancelled);
+        assert!(!result.service_confirmed);
+        assert_eq!(result.update_method, UpdateMethod::ServiceSignal);
     }
 
     const CUSTOM_URL_GONE: &str = include_str!("../tests/fixtures/freshclam-custom-url-gone.txt");

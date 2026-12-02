@@ -586,6 +586,14 @@ pub fn parse_cvd_age(bytes: &[u8], now: SystemTime) -> Option<(i64, String)> {
     Some((age, build_date))
 }
 
+/// Signature version and build time from a CVD or CLD header.
+pub(crate) fn parse_cvd_version(bytes: &[u8]) -> Option<(u64, SystemTime)> {
+    let (timestamp, _) = parse_cvd_header(bytes)?;
+    let header = String::from_utf8_lossy(&bytes[..bytes.len().min(512)]);
+    let version = header.split(':').nth(2)?.trim().parse::<u64>().ok()?;
+    Some((version, timestamp))
+}
+
 fn parse_cvd_header(bytes: &[u8]) -> Option<(SystemTime, String)> {
     let header = String::from_utf8_lossy(&bytes[..bytes.len().min(512)]);
     let fields = header.split(':').collect::<Vec<_>>();
