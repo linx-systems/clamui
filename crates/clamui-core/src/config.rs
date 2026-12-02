@@ -826,7 +826,7 @@ fn detected_path(kind: ConfigKind) -> Option<String> {
     }
 }
 
-fn read_config_bytes(ctx: &Context, path: &Path) -> AppResult<Vec<u8>> {
+pub(crate) fn read_config_bytes(ctx: &Context, path: &Path) -> AppResult<Vec<u8>> {
     let read = if is_flatpak() && is_system_path(path) {
         host::read_host_bytes(path.to_string_lossy().as_ref())
     } else {

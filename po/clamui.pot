@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.1\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-02 08:30+0100\n"
+"POT-Creation-Date: 2026-12-02 16:06+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1748,57 +1748,64 @@ msgstr ""
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:518
+#: crates/clamui-core/src/scanner.rs:520
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2287
+#: crates/clamui-core/src/scanner.rs:2661
 msgid "Scan cancelled by user"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2294
+#: crates/clamui-core/src/scanner.rs:2668
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2307
+#: crates/clamui-core/src/scanner.rs:2681
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2313
+#: crates/clamui-core/src/scanner.rs:2687
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2320
+#: crates/clamui-core/src/scanner.rs:2694
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2329
+#: crates/clamui-core/src/scanner.rs:2713
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2341
+#: crates/clamui-core/src/scanner.rs:2725
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2354
+#: crates/clamui-core/src/scanner.rs:2738
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2373
+#: crates/clamui-core/src/scanner.rs:2757
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
 msgid_plural ""
 "{count} non-fatal warnings during scan; some files may have been only "
 "partially scanned"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/clamui-core/src/scanner.rs:2775
+msgid "{count} file was too large to stream to clamd and was not scanned"
+msgid_plural ""
+"{count} files were too large to stream to clamd and were not scanned"
 msgstr[0] ""
 msgstr[1] ""
 

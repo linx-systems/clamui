@@ -1952,6 +1952,11 @@ msgid_plural "{count} files could not be read"
 msgstr[0] "Impossibile leggere {count} file"
 msgstr[1] "Impossibile leggere {count} file"
 
+msgid "{count} file was too large to stream to clamd and was not scanned"
+msgid_plural "{count} files were too large to stream to clamd and were not scanned"
+msgstr[0] "{count} file era troppo grande per essere inviato a clamd e non è stato analizzato"
+msgstr[1] "{count} file erano troppo grandi per essere inviati a clamd e non sono stati analizzati"
+
 #: crates/clamui-core/src/scanner.rs:2373
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
