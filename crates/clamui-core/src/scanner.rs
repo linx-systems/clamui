@@ -838,8 +838,10 @@ fn scan_daemon_target(
     let mut accumulator = DaemonResultAccumulator::new(raw_path);
     let mut stopped_for_cancellation = false;
     let mut retry_config: Option<AppResult<StreamRetryConfig>> = None;
-    // The directory count is reported by exactly one phase.
+    // The directory count is reported by exactly one phase: the first one that
+    // reports it, so a phase that failed or was cancelled passes it on.
     let mut directories = count.directories;
+    let mut oversized_streams = 0;
     for (arguments, paths) in [
         (&base_arguments, &fd_list),
         (&stream_arguments, &stream_list),
@@ -861,9 +863,7 @@ fn scan_daemon_target(
             count.files,
             &mut progress,
         );
-        if phase.status != ScanStatus::Cancelled && phase.exit_code != -1 {
-            directories = 0;
-        }
+        directories = directories.saturating_sub(phase.scanned_dirs);
         accumulator.add(phase);
     }
 
@@ -882,7 +882,7 @@ fn scan_daemon_target(
         } else {
             &base_arguments
         };
-        let (mut phase, rejected_descriptor) = run_daemon_stdin_file(
+        let (mut phase, mut reply) = run_daemon_stdin_file(
             reporter,
             DaemonStdinFile {
                 path,
@@ -894,37 +894,40 @@ fn scan_daemon_target(
             count.files,
             &mut progress,
         );
-        if !streamed && rejected_descriptor && !job.cancelled.load(Ordering::Acquire) {
+        if !streamed
+            && reply == StdinReply::RejectedDescriptor
+            && !job.cancelled.load(Ordering::Acquire)
+        {
             let retry = retry_config.get_or_insert_with(|| {
                 stream_retry_config(ctx, config_path.as_deref(), &stream_arguments)
             });
-            phase = match retry {
-                Ok(retry) => {
-                    run_daemon_stdin_file(
-                        reporter,
-                        DaemonStdinFile {
-                            path,
-                            wire_path: &wire_path,
-                            arguments: &retry.arguments,
-                            directories,
-                            stream_limit: Some(retry.limit),
-                        },
-                        count.files,
-                        &mut progress,
-                    )
-                    .0
-                }
+            (phase, reply) = match retry {
+                Ok(retry) => run_daemon_stdin_file(
+                    reporter,
+                    DaemonStdinFile {
+                        path,
+                        wire_path: &wire_path,
+                        arguments: &retry.arguments,
+                        directories,
+                        stream_limit: Some(retry.limit),
+                    },
+                    count.files,
+                    &mut progress,
+                ),
                 Err(error) => {
                     let mut result = ScanResult::error(raw_path, error.clone(), "daemon");
+                    // The rejected attempt already reported the directories.
+                    result.scanned_dirs = phase.scanned_dirs;
                     result.skipped_files.push(wire_path.clone());
                     result.skipped_count = 1;
-                    result
+                    (result, StdinReply::Scanned)
                 }
             };
         }
-        if phase.status != ScanStatus::Cancelled && phase.exit_code != -1 {
-            directories = 0;
+        if reply == StdinReply::Oversized {
+            oversized_streams += 1;
         }
+        directories = directories.saturating_sub(phase.scanned_dirs);
         accumulator.add(phase);
         if job.cancelled.load(Ordering::Acquire) {
             stopped_for_cancellation = true;
@@ -932,7 +935,18 @@ fn scan_daemon_target(
         }
     }
 
+    finish_daemon_target(accumulator, oversized_streams, stopped_for_cancellation)
+}
+
+fn finish_daemon_target(
+    accumulator: DaemonResultAccumulator,
+    oversized_streams: u64,
+    stopped_for_cancellation: bool,
+) -> ScanResult {
     let mut result = accumulator.finish();
+    if oversized_streams > 0 && result.warning_message.is_none() {
+        result.warning_message = Some(oversized_streams_message(oversized_streams));
+    }
     if result.status == ScanStatus::Clean && result.scanned_files == 0 && result.skipped_count > 0 {
         result.status = ScanStatus::Error;
         if result.exit_code == 0 {
@@ -953,10 +967,33 @@ fn scan_daemon_target(
     result
 }
 
+fn oversized_streams_message(count: u64) -> String {
+    if count == 1 {
+        format!("{count} {OVERSIZED_STREAM_SINGULAR}")
+    } else {
+        format!("{count} {OVERSIZED_STREAM_PLURAL}")
+    }
+}
+
+const OVERSIZED_STREAM_SINGULAR: &str = "file was too large to stream to clamd and was not scanned";
+const OVERSIZED_STREAM_PLURAL: &str =
+    "files were too large to stream to clamd and were not scanned";
+
 /// Splits paths into those clamdscan can take through `--file-list` and those
 /// that must be sent through stdin one by one.
 fn split_daemon_stdin_paths(paths: &[PathBuf]) -> (Vec<&PathBuf>, Vec<&PathBuf>) {
     paths.iter().partition(|path| !requires_daemon_stdin(path))
+}
+
+/// How clamd handled a file sent through stdin.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum StdinReply {
+    Scanned,
+    /// clamd's own `fd[N]: Not a regular file` reply, seen before it is
+    /// rewritten to the path.
+    RejectedDescriptor,
+    /// Not sent because it exceeds `StreamMaxLength`.
+    Oversized,
 }
 
 struct DaemonStdinFile<'a> {
@@ -968,21 +1005,20 @@ struct DaemonStdinFile<'a> {
     stream_limit: Option<u64>,
 }
 
-/// Scans one file through stdin. The flag reports clamd's own
-/// `fd[N]: Not a regular file` reply, seen before it is rewritten to the path.
+/// Scans one file through stdin.
 fn run_daemon_stdin_file(
     reporter: &mut ProgressReporter<'_>,
     target: DaemonStdinFile<'_>,
     total: u64,
     progress: &mut ProgressState,
-) -> (ScanResult, bool) {
+) -> (ScanResult, StdinReply) {
     let file = match open_daemon_stdin_file(target.path) {
         Ok(file) => file,
         Err(error) => {
             let mut result = ScanResult::error(reporter.path, error, "daemon");
             result.skipped_files.push(target.wire_path.into());
             result.skipped_count = 1;
-            return (result, false);
+            return (result, StdinReply::Scanned);
         }
     };
     let exceeds = |file: &File, limit: u64| file.metadata().is_ok_and(|meta| meta.len() > limit);
@@ -992,8 +1028,8 @@ fn run_daemon_stdin_file(
     if let Some(limit) = target.stream_limit {
         if exceeds(&file, limit) {
             return (
-                oversized_stream_result(reporter.path, target.wire_path, limit),
-                false,
+                oversized_stream_result(reporter.path, &target, limit),
+                StdinReply::Oversized,
             );
         }
         size_probe = file.try_clone().ok().map(|probe| (probe, limit));
@@ -1020,15 +1056,20 @@ fn run_daemon_stdin_file(
             progress.files_scanned = before;
             progress.infected_paths.remove(target.wire_path);
             (
-                oversized_stream_result(reporter.path, target.wire_path, limit),
-                false,
+                oversized_stream_result(reporter.path, &target, limit),
+                StdinReply::Oversized,
             )
         }
         _ => {
             if let Some(event) = held_progress {
                 reporter.emit(event);
             }
-            (phase, rejected_descriptor)
+            let reply = if rejected_descriptor {
+                StdinReply::RejectedDescriptor
+            } else {
+                StdinReply::Scanned
+            };
+            (phase, reply)
         }
     }
 }
@@ -1152,7 +1193,11 @@ fn parse_clamd_size(value: &str) -> Option<u64> {
 /// `LLONG_MAX`, the cap of ClamAV's size options on 64-bit systems.
 const CLAMD_SIZE_MAX: u64 = i64::MAX as u64;
 
-fn oversized_stream_result(raw_path: &str, wire_path: &str, limit: u64) -> ScanResult {
+/// The result for a file that was not streamed. It reports the directories the
+/// skipped phase would have, and `scan_daemon_target` words the warning once
+/// it knows how many files were skipped.
+fn oversized_stream_result(raw_path: &str, target: &DaemonStdinFile<'_>, limit: u64) -> ScanResult {
+    let wire_path = target.wire_path;
     let message = format!(
         "{wire_path}: Not scanned because clamd cannot read it directly and it exceeds StreamMaxLength ({limit} bytes)"
     );
@@ -1164,13 +1209,13 @@ fn oversized_stream_result(raw_path: &str, wire_path: &str, limit: u64) -> ScanR
         exit_code: 2,
         infected_files: Vec::new(),
         scanned_files: 0,
-        scanned_dirs: 0,
+        scanned_dirs: target.directories,
         infected_count: 0,
         error_message: None,
         threat_details: Vec::new(),
         skipped_files: vec![wire_path.into()],
         skipped_count: 1,
-        warning_message: Some("1 file was too large to stream to clamd and was not scanned".into()),
+        warning_message: None,
         nonfatal_warnings: vec![message],
         backend: "daemon".into(),
     }
@@ -2646,10 +2691,20 @@ fn localize_result(ctx: &Context, result: &mut ScanResult) {
             ctx,
             "Scan target is not a regular file or directory",
         ));
+    } else if let Some(translated) = result
+        .error_message
+        .as_deref()
+        .and_then(|message| localize_oversized_streams(ctx, message))
+    {
+        result.error_message = Some(translated);
     }
     let Some(warning) = result.warning_message.as_deref() else {
         return;
     };
+    if let Some(translated) = localize_oversized_streams(ctx, warning) {
+        result.warning_message = Some(translated);
+        return;
+    }
     if warning == "Threats were detected, but details are unavailable." {
         result.warning_message = Some(crate::i18n::translate(
             ctx,
@@ -2703,6 +2758,23 @@ fn localize_result(ctx: &Context, result: &mut ScanResult) {
             &[("{count}", &rendered_count)],
         ));
     }
+}
+
+fn localize_oversized_streams(ctx: &Context, message: &str) -> Option<String> {
+    let count = message
+        .strip_suffix(OVERSIZED_STREAM_SINGULAR)
+        .or_else(|| message.strip_suffix(OVERSIZED_STREAM_PLURAL))?
+        .strip_suffix(' ')?
+        .parse::<u64>()
+        .ok()?;
+    let rendered_count = count.to_string();
+    Some(trnf(
+        ctx,
+        "{count} file was too large to stream to clamd and was not scanned",
+        "{count} files were too large to stream to clamd and were not scanned",
+        count,
+        &[("{count}", &rendered_count)],
+    ))
 }
 
 fn glob_matches(value: &str, pattern: &str) -> bool {
@@ -3881,5 +3953,146 @@ mod tests {
         let result = accumulator.finish();
         assert_eq!(result.status, ScanStatus::Infected);
         assert_eq!(result.exit_code, -1);
+    }
+
+    fn stdin_test_reporter<'a>(context: &'a Context, job: &'a Job) -> ProgressReporter<'a> {
+        ProgressReporter {
+            ctx: context,
+            job,
+            path: "/target",
+            backend: "daemon",
+            target_index: 1,
+            target_count: 1,
+            previous_files: 0,
+            previous_infected: 0,
+            previous_bytes: 0,
+            previous_total: None,
+            estimate_exceeded: false,
+            last: ScanProgress {
+                current_file: String::new(),
+                files_scanned: 0,
+                files_total: None,
+                total_files: None,
+                infected_count: 0,
+                new_threats: Vec::new(),
+                bytes_scanned: 0,
+                estimate_exceeded: false,
+                percentage: None,
+                target_index: 0,
+                target_count: 0,
+                files_scanned_total: 0,
+                total_estimate: None,
+                estimate_approximate: false,
+            },
+        }
+    }
+
+    #[test]
+    fn oversized_stream_skip_keeps_the_target_directory_count() {
+        let temp = tempfile::tempdir().expect("temporary workspace");
+        let context = Context::with_paths(crate::common::Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config/clamui"),
+            data_dir: temp.path().join("data/clamui"),
+        })
+        .expect("context");
+        let job = context.job("oversized-test").expect("job");
+        let file = temp.path().join("large");
+        fs::write(&file, b"more than four bytes").expect("file");
+        let mut reporter = stdin_test_reporter(&context, &job);
+        // The size check runs before clamdscan, so none is needed here.
+        let (result, reply) = run_daemon_stdin_file(
+            &mut reporter,
+            DaemonStdinFile {
+                path: &file,
+                wire_path: "/target/large",
+                arguments: &[],
+                directories: 2,
+                stream_limit: Some(4),
+            },
+            1,
+            &mut ProgressState::default(),
+        );
+        assert_eq!(reply, StdinReply::Oversized);
+        assert_eq!(result.scanned_dirs, 2);
+        assert_eq!(result.skipped_files, ["/target/large"]);
+        assert_eq!(result.warning_message, None);
+    }
+
+    #[test]
+    fn daemon_target_counts_every_oversized_stream_skip() {
+        let skip = |wire_path: &str, directories: u64| {
+            oversized_stream_result(
+                "/target",
+                &DaemonStdinFile {
+                    path: Path::new(wire_path),
+                    wire_path,
+                    arguments: &[],
+                    directories,
+                    stream_limit: Some(4),
+                },
+                4,
+            )
+        };
+        let mut accumulator = DaemonResultAccumulator::new("/target");
+        let mut directories = 2;
+        for wire_path in ["/target/a", "/target/b", "/target/c"] {
+            let phase = skip(wire_path, directories);
+            directories = directories.saturating_sub(phase.scanned_dirs);
+            accumulator.add(phase);
+        }
+        let result = finish_daemon_target(accumulator, 3, false);
+        assert_eq!(result.scanned_dirs, 2);
+        assert_eq!(result.skipped_count, 3);
+        assert_eq!(result.status, ScanStatus::Error);
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("3 files were too large to stream to clamd and were not scanned")
+        );
+
+        let mut accumulator = DaemonResultAccumulator::new("/target");
+        accumulator.add(interpret_daemon("/target", "/target/ok: OK\n", "", 0, 1, 1));
+        accumulator.add(skip("/target/a", 0));
+        let result = finish_daemon_target(accumulator, 1, false);
+        assert_eq!(result.status, ScanStatus::Clean);
+        assert_eq!(result.scanned_dirs, 1);
+        assert_eq!(
+            result.warning_message.as_deref(),
+            Some("1 file was too large to stream to clamd and was not scanned")
+        );
+    }
+
+    #[test]
+    fn oversized_stream_messages_are_localized_with_their_count() {
+        let temp = tempfile::tempdir().expect("temporary workspace");
+        let context = Context::with_paths(crate::common::Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config/clamui"),
+            data_dir: temp.path().join("data/clamui"),
+        })
+        .expect("context");
+        let mut result = ScanResult::error(
+            "/target",
+            "3 files were too large to stream to clamd and were not scanned",
+            "daemon",
+        );
+        result.warning_message =
+            Some("1 file was too large to stream to clamd and was not scanned".into());
+        localize_result(&context, &mut result);
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("3 files were too large to stream to clamd and were not scanned")
+        );
+        assert_eq!(
+            result.warning_message.as_deref(),
+            Some("1 file was too large to stream to clamd and was not scanned")
+        );
+        assert_eq!(
+            localize_oversized_streams(
+                &context,
+                "files were too large to stream to clamd and were not scanned"
+            ),
+            None
+        );
     }
 }
