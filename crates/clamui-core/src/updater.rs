@@ -411,7 +411,8 @@ fn localize_result(ctx: &Context, result: &mut UpdateResult) {
         );
         return;
     }
-    if result.status == UpdateStatus::Cancelled {
+    // A specific note from the cancelling step (already translated) stays.
+    if result.status == UpdateStatus::Cancelled && result.error_message.is_none() {
         result.error_message = Some(crate::i18n::translate(ctx, "Update cancelled by user"));
     }
     if let Some(message) = result.error_message.as_deref() {
@@ -1257,15 +1258,16 @@ enum ServiceSignal {
 /// of delivery, so a service that restarted meanwhile, even during the
 /// authorization dialog, never gets it at a stale PID. `--kill-who` is the
 /// systemd 249 spelling; newer releases accept it as a prefix of
-/// `--kill-whom`. The direct attempt runs through `run`, the authorized one
-/// through `elevate` with the pkexec path; both stop on a cancel.
+/// `--kill-whom`. The direct attempt runs through `run`; the authorized one
+/// through `elevate`, only with the verified paths from `elevation`. Both
+/// stop on a cancel.
 fn signal_current_service(
     ctx: &Context,
     cancelled: &std::sync::atomic::AtomicBool,
     resolve_unit: impl FnOnce() -> Option<&'static str>,
-    pkexec: impl FnOnce() -> Option<String>,
+    elevation: impl FnOnce() -> Option<Result<Elevation, String>>,
     run: impl FnOnce(&[&str]) -> crate::host_probe::LimitedCommandOutput,
-    elevate: impl FnOnce(&str, &[&str]) -> crate::host_probe::LimitedCommandOutput,
+    elevate: impl FnOnce(Elevation, &[&str]) -> crate::host_probe::LimitedCommandOutput,
 ) -> ServiceSignal {
     let is_cancelled = || cancelled.load(std::sync::atomic::Ordering::Acquire);
     let nothing_sent = || ServiceSignal::Cancelled(String::new());
@@ -1308,13 +1310,19 @@ fn signal_current_service(
             None => "Failed to send signal: the command did not finish".to_owned(),
         })
     };
-    let Some(pkexec) = pkexec() else {
-        return failed(&direct);
-    };
     if is_cancelled() {
         return nothing_sent();
     }
-    let elevated = elevate(&pkexec, &kill);
+    let elevation = elevation();
+    if is_cancelled() {
+        return nothing_sent();
+    }
+    let elevation = match elevation {
+        None => return failed(&direct),
+        Some(Err(message)) => return ServiceSignal::Failed(message),
+        Some(Ok(elevation)) => elevation,
+    };
+    let elevated = elevate(elevation, &kill);
     if elevated.cancelled {
         // After authorization the command runs as root, beyond the reach of
         // the cancel; it may already have reached systemd.
@@ -1333,40 +1341,73 @@ fn signal_current_service(
 
 const TRUSTED_SYSTEMCTL_PATHS: [&str; 2] = ["/usr/bin/systemctl", "/bin/systemctl"];
 
-/// Runs `systemctl <args>` through pkexec. Where a trusted `timeout` exists,
-/// the privileged watchdog bounds the root process, as for the other
-/// administrator probes. Without one (BusyBox, uutils before 0.8) the
-/// command runs under plain pkexec, like the forced database update, still
-/// with absolute paths: the trusted ones where they check out.
+/// The verified absolute programs for the authorized `systemctl` call.
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct Elevation {
+    pkexec: &'static str,
+    systemctl: &'static str,
+}
+
+/// Picks the programs that run as root. Only `/usr/bin/pkexec` and a
+/// `systemctl` in `/usr/bin` or `/bin` that pass `trusted` qualify; nothing
+/// found on `PATH` does. `None` means pkexec is not installed at all, so
+/// there is no authorization to ask for. An installed but unverified pkexec
+/// or systemctl is an error: the call is not made.
+fn resolve_elevation(
+    ctx: &Context,
+    trusted: impl Fn(&str) -> bool,
+    pkexec_installed: impl FnOnce() -> bool,
+) -> Option<Result<Elevation, String>> {
+    use crate::host_probe::PKEXEC_PATH;
+    let untrusted = || {
+        Err(crate::i18n::translate(
+            ctx,
+            // Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
+            "Administrator authorization was not requested: pkexec and systemctl must be trusted system programs in /usr/bin or /bin.",
+        ))
+    };
+    if !trusted(PKEXEC_PATH) {
+        return pkexec_installed().then(untrusted);
+    }
+    Some(
+        TRUSTED_SYSTEMCTL_PATHS
+            .into_iter()
+            .find(|path| trusted(path))
+            .map(|systemctl| Elevation {
+                pkexec: PKEXEC_PATH,
+                systemctl,
+            })
+            .map_or_else(untrusted, Ok),
+    )
+}
+
+/// Runs `systemctl <args>` through pkexec with verified paths. Where a
+/// trusted `timeout` exists, the privileged watchdog bounds the root process,
+/// as for the other administrator probes. Without one (BusyBox, uutils
+/// before 0.8) the command runs under plain pkexec, like the forced database
+/// update.
 fn elevated_systemctl(
-    pkexec: &str,
+    elevation: Elevation,
     args: &[&str],
     cancelled: &std::sync::atomic::AtomicBool,
 ) -> crate::host_probe::LimitedCommandOutput {
     use crate::host_probe::{
-        run_limited_command_cancellable, run_privileged_probe, trusted_host_executable,
-        trusted_timeout_path, PKEXEC_PATH,
+        run_limited_command_cancellable, run_privileged_probe, trusted_timeout_path,
     };
-    let trusted = |path: &str| trusted_host_executable(path, Some(cancelled));
-    let pkexec = if trusted(PKEXEC_PATH) {
-        PKEXEC_PATH
-    } else {
-        pkexec
-    };
-    let systemctl = TRUSTED_SYSTEMCTL_PATHS
-        .into_iter()
-        .find(|path| trusted(path))
-        .map(str::to_owned)
-        .or_else(|| host_binary("systemctl"))
-        .unwrap_or_else(|| "systemctl".to_owned());
-    if pkexec == PKEXEC_PATH && TRUSTED_SYSTEMCTL_PATHS.contains(&systemctl.as_str()) {
-        if let Some(timeout) = trusted_timeout_path(Some(cancelled)) {
-            return run_privileged_probe(timeout, &systemctl, args, SIGNAL_OUTPUT_LIMIT, cancelled);
-        }
+    // `run_privileged_probe` runs `/usr/bin/pkexec`, the only pkexec
+    // `resolve_elevation` accepts.
+    if let Some(timeout) = trusted_timeout_path(Some(cancelled)) {
+        return run_privileged_probe(
+            timeout,
+            elevation.systemctl,
+            args,
+            SIGNAL_OUTPUT_LIMIT,
+            cancelled,
+        );
     }
     run_limited_command_cancellable(
-        pkexec,
-        &[&[systemctl.as_str()], args].concat(),
+        elevation.pkexec,
+        &[&[elevation.systemctl], args].concat(),
         SIGNAL_AUTH_TIMEOUT,
         SIGNAL_OUTPUT_LIMIT,
         cancelled,
@@ -2020,14 +2061,26 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                             &job.cancelled,
                         )
                     };
-                    let elevate = |pkexec: &str, args: &[&str]| {
-                        elevated_systemctl(pkexec, args, &job.cancelled)
+                    let elevation = || {
+                        resolve_elevation(
+                            ctx,
+                            |path| {
+                                crate::host_probe::trusted_host_executable(
+                                    path,
+                                    Some(&job.cancelled),
+                                )
+                            },
+                            || host_binary("pkexec").is_some(),
+                        )
+                    };
+                    let elevate = |elevation: Elevation, args: &[&str]| {
+                        elevated_systemctl(elevation, args, &job.cancelled)
                     };
                     match signal_current_service(
                         ctx,
                         &job.cancelled,
                         active_service_unit,
-                        || host_binary("pkexec"),
+                        elevation,
                         run,
                         elevate,
                     ) {
@@ -2136,9 +2189,9 @@ fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
 mod tests {
     use super::{
         await_service_update, interpret_result, localize_result, log_summary, pipe_output,
-        read_daily_signatures, run_update_command, signal_current_service, validated_cooldown,
-        DailySignatures, ServiceSignal, ServiceWait, UpdateMethod, UpdateOutputBuffer,
-        UpdateStatus, DAILY_PROBE_MAX,
+        read_daily_signatures, resolve_elevation, run_update_command, signal_current_service,
+        validated_cooldown, DailySignatures, Elevation, ServiceSignal, ServiceWait, UpdateMethod,
+        UpdateOutputBuffer, UpdateResult, UpdateStatus, DAILY_PROBE_MAX,
     };
     use crate::{Context, Paths};
     use serde_json::json;
@@ -2312,12 +2365,16 @@ mod tests {
         let ctx = context(root.path());
         ctx.update_settings(json!({"language": "en"})).unwrap();
         let unit = || Some("clamav-freshclam.service");
-        let pkexec = || Some("/usr/bin/pkexec".to_owned());
+        let trusted = Elevation {
+            pkexec: "/usr/bin/pkexec",
+            systemctl: "/usr/bin/systemctl",
+        };
+        let pkexec = || Some(Ok(trusted));
         let denied = |_: &[&str]| limited(Some(1), false);
         let no_run = |_: &[&str]| -> crate::host_probe::LimitedCommandOutput {
             panic!("a cancelled job sends no signal")
         };
-        let no_elevate = |_: &str, _: &[&str]| -> crate::host_probe::LimitedCommandOutput {
+        let no_elevate = |_: Elevation, _: &[&str]| -> crate::host_probe::LimitedCommandOutput {
             panic!("no authorization dialog")
         };
         let nothing_sent = ServiceSignal::Cancelled(String::new());
@@ -2362,10 +2419,13 @@ mod tests {
                     .push(format!("systemctl {}", args.join(" ")));
                 limited(Some(1), false)
             },
-            |pkexec, args| {
-                calls
-                    .borrow_mut()
-                    .push(format!("{pkexec} systemctl {}", args.join(" ")));
+            |elevation, args| {
+                calls.borrow_mut().push(format!(
+                    "{} {} {}",
+                    elevation.pkexec,
+                    elevation.systemctl,
+                    args.join(" ")
+                ));
                 limited(Some(0), false)
             },
         );
@@ -2379,7 +2439,7 @@ mod tests {
             calls.into_inner(),
             [
                 "systemctl --no-ask-password kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
-                "/usr/bin/pkexec systemctl kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
+                "/usr/bin/pkexec /usr/bin/systemctl kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
             ]
         );
 
@@ -2436,6 +2496,32 @@ mod tests {
             ServiceSignal::Failed("Failed to send signal: exit code 1".to_owned())
         );
 
+        // Unverified programs: nothing runs as root, the reason is reported.
+        let sent = signal_current_service(
+            &ctx,
+            &AtomicBool::new(false),
+            unit,
+            || Some(Err("untrusted".to_owned())),
+            denied,
+            no_elevate,
+        );
+        assert_eq!(sent, ServiceSignal::Failed("untrusted".to_owned()));
+
+        // Cancelled while the programs were being verified: no dialog.
+        let cancelled = AtomicBool::new(false);
+        let sent = signal_current_service(
+            &ctx,
+            &cancelled,
+            unit,
+            || {
+                cancelled.store(true, std::sync::atomic::Ordering::Release);
+                Some(Ok(trusted))
+            },
+            denied,
+            no_elevate,
+        );
+        assert_eq!(sent, nothing_sent);
+
         let sent = signal_current_service(
             &ctx,
             &AtomicBool::new(false),
@@ -2447,6 +2533,66 @@ mod tests {
         assert_eq!(
             sent,
             ServiceSignal::Failed("Could not find the running freshclam service".to_owned())
+        );
+    }
+
+    #[test]
+    fn only_verified_absolute_programs_run_as_root() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let untrusted = Some(Err(
+            "Administrator authorization was not requested: pkexec and systemctl must be trusted system programs in /usr/bin or /bin.".to_owned(),
+        ));
+        let resolve = |trusted: &[&str], installed: bool| {
+            resolve_elevation(&ctx, |path| trusted.contains(&path), || installed)
+        };
+
+        assert_eq!(
+            resolve(
+                &["/usr/bin/pkexec", "/usr/bin/systemctl", "/bin/systemctl"],
+                true
+            ),
+            Some(Ok(Elevation {
+                pkexec: "/usr/bin/pkexec",
+                systemctl: "/usr/bin/systemctl",
+            }))
+        );
+        // A /usr/bin/systemctl that fails the check is skipped, not used.
+        assert_eq!(
+            resolve(&["/usr/bin/pkexec", "/bin/systemctl"], true),
+            Some(Ok(Elevation {
+                pkexec: "/usr/bin/pkexec",
+                systemctl: "/bin/systemctl",
+            }))
+        );
+        // No verified systemctl: no fallback to PATH, the call is refused.
+        assert_eq!(resolve(&["/usr/bin/pkexec"], true), untrusted);
+        // pkexec installed elsewhere or failing the check: refused as well.
+        assert_eq!(resolve(&["/usr/bin/systemctl"], true), untrusted);
+        assert_eq!(resolve(&[], true), untrusted);
+        // No pkexec at all: there is nothing to ask for.
+        assert_eq!(resolve(&["/usr/bin/systemctl"], false), None);
+    }
+
+    #[test]
+    fn localization_keeps_a_specific_cancel_note() {
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let note = "Cancelled after administrator authorization was requested. The update signal may already have been sent to the freshclam service.";
+
+        let mut result = UpdateResult::cancelled(String::new(), note.to_owned(), -1);
+        result.update_method = UpdateMethod::ServiceSignal;
+        result.error_message = Some(note.to_owned());
+        localize_result(&ctx, &mut result);
+        assert_eq!(result.error_message.as_deref(), Some(note));
+
+        let mut result = UpdateResult::cancelled(String::new(), String::new(), -1);
+        localize_result(&ctx, &mut result);
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("Update cancelled by user")
         );
     }
 
