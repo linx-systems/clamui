@@ -2,8 +2,9 @@
 // border-white/..) in src/styles/global.css. A new alpha value used in markup
 // would stay white on the light page, so fail until it has an override.
 // Components that always render on the dark terminal are exempt.
-// Variants (hover:, focus:, sm: ...) are out of scope: the base override in
-// html.light outranks them, so they cannot turn text white on the light page.
+// Variant classes (hover:text-white, sm:text-white/70, ...) are not checked:
+// an override for the base class does not match them, so a page that uses only
+// a variant needs its own html.light rule, which this script does not enforce.
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 

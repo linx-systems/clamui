@@ -84,6 +84,14 @@ export default defineConfig({
       },
       customCss: ["./src/styles/starlight.css"],
       head: [
+        // Docs pages can be the first visit: migrate the old landing-page theme
+        // key before Starlight's ThemeProvider reads starlight-theme. Same logic
+        // as the bootstrap in src/layouts/Base.astro.
+        {
+          tag: "script",
+          content:
+            "try{var l=localStorage.getItem('clamui-theme');if(l!==null){if(!localStorage.getItem('starlight-theme'))localStorage.setItem('starlight-theme',l);localStorage.removeItem('clamui-theme')}}catch(e){}",
+        },
         // Keyboard access to horizontally scrolling code blocks and tables.
         { tag: "script", attrs: { src: "/scrollable-regions.js", defer: true } },
       ],
