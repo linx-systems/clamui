@@ -158,6 +158,9 @@ else
         printf '%s\n' "$mode" >> "$CLAMUI_FIXTURE_STDIN_LOG"
     fi
     if [ "$stream" -ne 1 ] && [ -n "${CLAMUI_FIXTURE_FUSE_STDIN:-}" ]; then
+        if [ -n "${CLAMUI_FIXTURE_REMOVE_AFTER_FDPASS:-}" ]; then
+            rm -f -- "$CLAMUI_FIXTURE_REMOVE_AFTER_FDPASS"
+        fi
         # The stdin route names the descriptor, not the file, and exits 0.
         printf 'fd[10]: Not a regular file ERROR\n'
         printf 'Scanned files: 1\nInfected files: 0\n'
@@ -1950,9 +1953,78 @@ fn daemon_scan_of_only_an_oversized_stdin_file_is_an_error() {
 
     assert_eq!(result["status"], "error", "{result}");
     assert_eq!(result["scanned_files"], 0, "{result}");
-    assert!(result["error_message"]
-        .as_str()
-        .is_some_and(|error| error.contains("too large")));
+    assert_eq!(result["scanned_dirs"], 1, "{result}");
+    assert_eq!(
+        result["error_message"], "1 file was too large to stream to clamd and was not scanned",
+        "{result}"
+    );
+    assert_eq!(log, "fdpass\n");
+}
+
+#[test]
+fn daemon_scan_of_several_oversized_stdin_files_counts_each_one() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    for name in [&b"large-a\r"[..], b"large-b\r", b"large-c\r"] {
+        stdin_route_file(&target, name, &oversized_contents());
+    }
+
+    let (result, log) = scan_with_rejected_descriptors(&temp, &context, &target, None, &[]);
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(result["skipped_count"], 3, "{result}");
+    assert_eq!(result["scanned_dirs"], 1, "{result}");
+    assert_eq!(
+        result["error_message"], "3 files were too large to stream to clamd and were not scanned",
+        "{result}"
+    );
+    assert_eq!(log, "fdpass\nfdpass\nfdpass\n");
+}
+
+#[test]
+fn daemon_scan_of_only_a_stdin_file_that_grows_too_large_keeps_its_directory() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let growing = stdin_route_file(&target, b"grow-\r", b"clean");
+
+    let (result, log) =
+        scan_with_rejected_descriptors(&temp, &context, &target, Some(&growing), &[]);
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(result["scanned_files"], 0, "{result}");
+    assert_eq!(result["scanned_dirs"], 1, "{result}");
+    assert_eq!(log, "fdpass\nstream\n");
+}
+
+#[test]
+fn daemon_stream_retry_of_a_vanished_file_keeps_the_directory_count() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let target = temp.path().join("scan");
+    fs::create_dir_all(&target).expect("scan directory");
+    let file = stdin_route_file(&target, b"gone-\r", b"clean");
+
+    let (result, log) = scan_with_rejected_descriptors(
+        &temp,
+        &context,
+        &target,
+        None,
+        &[(
+            "CLAMUI_FIXTURE_REMOVE_AFTER_FDPASS",
+            file.to_str().expect("file path"),
+        )],
+    );
+
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(
+        result["skipped_files"],
+        json!([clamui_core::common::path_to_wire(&file)])
+    );
+    assert_eq!(result["scanned_dirs"], 1, "{result}");
     assert_eq!(log, "fdpass\n");
 }
 
@@ -2081,6 +2153,7 @@ fn daemon_stream_retry_without_a_valid_limit_is_an_error() {
     assert!(result["error_message"]
         .as_str()
         .is_some_and(|error| error.contains("StreamMaxLength")));
+    assert_eq!(result["scanned_dirs"], 1, "{result}");
     assert_eq!(log, "fdpass\n");
 }
 

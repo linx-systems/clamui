@@ -901,7 +901,7 @@ fn scan_daemon_target(
             let retry = retry_config.get_or_insert_with(|| {
                 stream_retry_config(ctx, config_path.as_deref(), &stream_arguments)
             });
-            (phase, reply) = match retry {
+            let (mut retried, retried_reply) = match retry {
                 Ok(retry) => run_daemon_stdin_file(
                     reporter,
                     DaemonStdinFile {
@@ -916,13 +916,17 @@ fn scan_daemon_target(
                 ),
                 Err(error) => {
                     let mut result = ScanResult::error(raw_path, error.clone(), "daemon");
-                    // The rejected attempt already reported the directories.
-                    result.scanned_dirs = phase.scanned_dirs;
                     result.skipped_files.push(wire_path.clone());
                     result.skipped_count = 1;
                     (result, StdinReply::Scanned)
                 }
             };
+            // The rejected attempt already reported the directories, even when
+            // the retry fails (for example because the file is gone by then).
+            if retried.status != ScanStatus::Cancelled {
+                retried.scanned_dirs = phase.scanned_dirs;
+            }
+            (phase, reply) = (retried, retried_reply);
         }
         if reply == StdinReply::Oversized {
             oversized_streams += 1;
@@ -4034,15 +4038,12 @@ mod tests {
                 4,
             )
         };
+        // The directory bookkeeping is covered by the daemon fixture tests.
         let mut accumulator = DaemonResultAccumulator::new("/target");
-        let mut directories = 2;
         for wire_path in ["/target/a", "/target/b", "/target/c"] {
-            let phase = skip(wire_path, directories);
-            directories = directories.saturating_sub(phase.scanned_dirs);
-            accumulator.add(phase);
+            accumulator.add(skip(wire_path, 0));
         }
         let result = finish_daemon_target(accumulator, 3, false);
-        assert_eq!(result.scanned_dirs, 2);
         assert_eq!(result.skipped_count, 3);
         assert_eq!(result.status, ScanStatus::Error);
         assert_eq!(
