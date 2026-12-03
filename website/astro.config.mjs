@@ -1,6 +1,7 @@
 import { defineConfig } from "astro/config";
 import { satteri } from "@astrojs/markdown-satteri";
 import starlight from "@astrojs/starlight";
+import starlightBlog from "starlight-blog";
 import tailwindcss from "@tailwindcss/vite";
 import { mermaidSatteriPlugin } from "./scripts/mermaid-satteri.mjs";
 
@@ -26,6 +27,20 @@ export default defineConfig({
         src: "./src/assets/logo.svg",
         alt: "ClamUI",
       },
+      plugins: [
+        starlightBlog({
+          title: "Blog",
+          prefix: "blog",
+          rss: true,
+          navigation: "header-end",
+          authors: {
+            philipp: {
+              name: "Philipp Herz",
+              url: "https://github.com/Pdzly",
+            },
+          },
+        }),
+      ],
       social: [
         {
           icon: "github",
@@ -97,6 +112,8 @@ export default defineConfig({
       ],
       components: {
         SocialIcons: "./src/components/StarlightSocialIcons.astro",
+        // Wraps starlight-blog's override and adds comments under blog posts only.
+        MarkdownContent: "./src/components/StarlightMarkdownContent.astro",
       },
       routeMiddleware: "./src/starlight-route-data.ts",
     }),

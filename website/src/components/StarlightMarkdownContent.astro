@@ -1,0 +1,11 @@
+---
+import BlogMarkdownContent from "starlight-blog/overrides/MarkdownContent.astro";
+import Comments from "./Comments.astro";
+
+const { id } = Astro.locals.starlightRoute;
+// Blog posts only: not the docs, the blog index and its pages, tags or authors.
+const isBlogPost = /^blog\/(?!(\d+\/?|tags\/.+|authors\/.+)$).+$/.test(id);
+---
+
+<BlogMarkdownContent><slot /></BlogMarkdownContent>
+{isBlogPost && <Comments />}
