@@ -1,14 +1,12 @@
 ---
 title: How ClamAV actually works on your desktop
 description: The parts of ClamAV, where its virus database lives, how updates and on-access scanning work, and where ClamUI fits in.
-# Placeholder date: set the real publication date before removing draft.
 date: 2026-12-03
 authors: pdzly
 tags:
   - clamav
   - linux
 excerpt: ClamAV is not one program but a small toolkit. This post walks through its parts, its database, updates, on-access scanning and file permissions, and shows where ClamUI sits on top of it.
-draft: true
 ---
 
 If you install ClamAV on a Linux desktop, you do not get one program. You get a small toolkit: a scanning library, two ways to scan, a database updater and an optional on-access scanner. Each part has its own job, its own configuration and sometimes its own user account. This post goes through them one by one.
