@@ -35,6 +35,8 @@ jobs:
     permissions:
       contents: read
       pages: write
+    outputs:
+      urls: ${{ steps.urls.outputs.urls }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,6 +68,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bun run build
 
+      - name: Collect page URLs for IndexNow
+        id: urls
+        working-directory: website
+        run: |
+          urls=$(grep -o '<loc>[^<]*' dist/sitemap-0.xml | sed 's/<loc>//' | jq -R . | jq -sc .)
+          echo "urls=$urls" >> "$GITHUB_OUTPUT"
+
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -86,3 +95,21 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+      # Tells Bing, Yandex, Seznam and Naver (and through Bing also DuckDuckGo,
+      # Ecosia and Yahoo) that the pages changed. The key file lives in
+      # website/public. Skipped for the weekly rebuild, which changes nothing
+      # worth recrawling, and never fails the deploy.
+      - name: Notify search engines (IndexNow)
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        env:
+          URLS: ${{ needs.build.outputs.urls }}
+          INDEXNOW_KEY: de61f9f8900f1e888389a9e984026007
+        run: |
+          jq -n --argjson urls "$URLS" --arg key "$INDEXNOW_KEY" \
+            '{host: "clamui.com", key: $key, keyLocation: "https://clamui.com/\($key).txt", urlList: $urls}' \
+            > indexnow.json
+          curl -sS -o /dev/null -w "IndexNow HTTP %{http_code}\n" --fail \
+            -H "Content-Type: application/json; charset=utf-8" \
+            --data @indexnow.json https://api.indexnow.org/indexnow
