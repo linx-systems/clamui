@@ -13,6 +13,11 @@ A modern Linux desktop interface for ClamAV, built with Rust, Tauri, and a React
 
 [![Flathub](https://flathub.org/api/badge?locale=en)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
 
+[![Flathub version](https://img.shields.io/flathub/v/io.github.linx_systems.ClamUI)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
+[![Flathub installs](https://img.shields.io/flathub/downloads/io.github.linx_systems.ClamUI?label=Flathub%20installs)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
+
+<img src="screenshots/main_view.png" alt="ClamUI dashboard showing the scanner status, last scan time, files scanned, threats found and the latest scan result" width="720">
+
 </div>
 
 ## Install
