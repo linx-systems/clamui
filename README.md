@@ -27,6 +27,7 @@ ClamUI uses **host** ClamAV in every package format, so install that first:
 ```bash
 sudo apt install clamav clamav-freshclam      # Debian / Ubuntu
 sudo dnf install clamav clamav-freshclam      # Fedora
+sudo pacman -S clamav                         # Arch Linux
 ```
 
 Then pick a package:
@@ -37,6 +38,7 @@ Then pick a package:
 | Debian, Ubuntu, Mint, Pop!_OS | `.deb` app + helper pair from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
 | Any distro | `ClamUI-<version>-x86_64.AppImage` from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
 | Fedora | Flathub or AppImage, plus the helper RPM |
+| Arch Linux | `sudo pacman -S clamui` from the official [extra repository](https://archlinux.org/packages/extra/x86_64/clamui/) |
 
 ```bash
 flatpak install --user flathub io.github.linx_systems.ClamUI

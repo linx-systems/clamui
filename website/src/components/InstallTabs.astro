@@ -107,6 +107,18 @@ const clamui: Tab[] = [
     ],
   },
   {
+    id: "arch-pkg",
+    label: "Arch Linux",
+    sub: "pacman",
+    intro: "ClamUI is in Arch Linux's official extra repository and updates with the rest of your system. The package includes the helper that lets ClamUI change ClamAV settings with your administrator password.",
+    blocks: [
+      {
+        code: "sudo pacman -S clamui",
+      },
+    ],
+    link: { href: "https://archlinux.org/packages/extra/x86_64/clamui/", label: "ClamUI package on archlinux.org" },
+  },
+  {
     id: "appimage",
     label: "AppImage",
     sub: "x86_64",
