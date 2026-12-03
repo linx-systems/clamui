@@ -70,6 +70,8 @@ jobs:
 
       - name: Collect page URLs for IndexNow
         id: urls
+        if: github.event_name != 'schedule'
+        continue-on-error: true
         working-directory: website
         run: |
           urls=$(grep -o '<loc>[^<]*' dist/sitemap-0.xml | sed 's/<loc>//' | jq -R . | jq -sc .)
@@ -101,7 +103,7 @@ jobs:
       # website/public. Skipped for the weekly rebuild, which changes nothing
       # worth recrawling, and never fails the deploy.
       - name: Notify search engines (IndexNow)
-        if: github.event_name != 'schedule'
+        if: github.event_name != 'schedule' && needs.build.outputs.urls != ''
         continue-on-error: true
         env:
           URLS: ${{ needs.build.outputs.urls }}
