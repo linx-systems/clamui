@@ -18,7 +18,9 @@
   },
   "dependencies": {
     "@astrojs/starlight": "0.43.1",
-    "astro": "^7.4.13"
+    "astro": "^7.4.13",
+    "giscus": "1.6.0",
+    "starlight-blog": "0.31.0"
   },
   "overrides": {
     "@pagefind/default-ui": "1.4.0",
