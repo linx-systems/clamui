@@ -13,6 +13,11 @@ A modern Linux desktop interface for ClamAV, built with Rust, Tauri, and a React
 
 [![Flathub](https://flathub.org/api/badge?locale=en)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
 
+[![Flathub version](https://img.shields.io/flathub/v/io.github.linx_systems.ClamUI)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
+[![Flathub installs](https://img.shields.io/flathub/downloads/io.github.linx_systems.ClamUI?label=Flathub%20installs)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
+
+<img src="screenshots/main_view.png" alt="ClamUI dashboard showing the scanner status, last scan time, files scanned, threats found and the latest scan result" width="720">
+
 </div>
 
 ## Install
@@ -22,6 +27,7 @@ ClamUI uses **host** ClamAV in every package format, so install that first:
 ```bash
 sudo apt install clamav clamav-freshclam      # Debian / Ubuntu
 sudo dnf install clamav clamav-freshclam      # Fedora
+sudo pacman -S clamav                         # Arch Linux
 ```
 
 Then pick a package:
@@ -32,6 +38,7 @@ Then pick a package:
 | Debian, Ubuntu, Mint, Pop!_OS | `.deb` app + helper pair from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
 | Any distro | `ClamUI-<version>-x86_64.AppImage` from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
 | Fedora | Flathub or AppImage, plus the helper RPM |
+| Arch Linux | `sudo pacman -S clamui` from the official [extra repository](https://archlinux.org/packages/extra/x86_64/clamui/) |
 
 ```bash
 flatpak install --user flathub io.github.linx_systems.ClamUI

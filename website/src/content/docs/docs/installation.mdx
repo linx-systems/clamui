@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Install host ClamAV, then ClamUI from Flathub, Debian packages, AppImage, snap, or source.
+description: Install host ClamAV, then ClamUI from Flathub, Debian packages, Arch Linux, AppImage, snap, or source.
 ---
 
 import { Tabs, TabItem, Steps, Aside, LinkCard } from '@astrojs/starlight/components';
@@ -15,6 +15,7 @@ Installing takes two parts: **ClamAV on the host** and **ClamUI itself**. ClamUI
 | Most desktops | [Flathub](#flathub) | x86_64, aarch64 |
 | Debian, Ubuntu, Mint, Pop!_OS | [Debian packages](#debian-packages) | amd64, arm64 |
 | Fedora | Flathub or AppImage, plus the [helper RPM](#fedora-helper-rpm) | x86_64, aarch64 |
+| Arch Linux | [Official package](#arch-linux) | x86_64 |
 | Any distro, no install | [AppImage](#appimage) | x86_64 |
 | Offline Flatpak | [Flatpak bundle](#flatpak-bundle) | x86_64, aarch64 |
 | Snap (preview) | [Snap](#snap-preview) | amd64, arm64 |
@@ -164,6 +165,14 @@ Fedora has no ClamUI GUI RPM. Install ClamUI from [Flathub](#flathub) or as an [
 
 </Versioned>
 
+## Arch Linux
+
+ClamUI is in Arch Linux's official [extra repository](https://archlinux.org/packages/extra/x86_64/clamui/), maintained by Arch Linux. It updates with the rest of your system and includes the privileged helper and its polkit policy.
+
+```bash title="Install on Arch Linux"
+sudo pacman -S clamui
+```
+
 ## AppImage
 
 <Versioned>
@@ -209,6 +218,7 @@ Source builds are not signed release artifacts. See [privileged helper](#privile
 | --- | --- |
 | Debian packages | Included as the companion `.deb` |
 | Fedora | [Helper RPM](#fedora-helper-rpm) |
+| Arch Linux | Included in the [official package](#arch-linux) |
 | Flathub, AppImage, source on Debian-family or Fedora | Click **Install Helper** when ClamUI offers it |
 | Snap on non-Debian hosts | `sudo clamui install-privileged-helper` |
 | Source build on a mutable host | Build and install it locally (below) |

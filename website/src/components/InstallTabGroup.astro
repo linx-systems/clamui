@@ -14,6 +14,7 @@ export interface Tab {
   intro?: string;
   blocks: Block[];
   footnote?: string;
+  link?: { href: string; label: string };
 }
 interface Props {
   group: string;
@@ -93,6 +94,11 @@ const { group, label, tabs } = Astro.props;
           </div>
         ))}
         {t.footnote && <p class="text-xs text-white/50">{t.footnote}</p>}
+        {t.link && (
+          <p class="text-xs">
+            <a href={t.link.href} rel="noopener" class="text-clam-mist hover:text-white transition-colors">{t.link.label}</a>
+          </p>
+        )}
       </div>
     ))
   }
