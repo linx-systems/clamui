@@ -109,6 +109,15 @@ export default defineConfig({
         },
         // Keyboard access to horizontally scrolling code blocks and tables.
         { tag: "script", attrs: { src: "/scrollable-regions.js", defer: true } },
+        // Social preview for docs and blog pages (same image as the landing page).
+        { tag: "meta", attrs: { property: "og:image", content: "https://clamui.com/og-image.png" } },
+        { tag: "meta", attrs: { property: "og:image:width", content: "1280" } },
+        { tag: "meta", attrs: { property: "og:image:height", content: "640" } },
+        {
+          tag: "meta",
+          attrs: { property: "og:image:alt", content: "ClamUI branded preview with scan results and security features" },
+        },
+        { tag: "meta", attrs: { name: "twitter:image", content: "https://clamui.com/og-image.png" } },
       ],
       components: {
         SocialIcons: "./src/components/StarlightSocialIcons.astro",
