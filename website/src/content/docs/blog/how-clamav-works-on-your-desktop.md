@@ -3,7 +3,7 @@ title: How ClamAV actually works on your desktop
 description: The parts of ClamAV, where its virus database lives, how updates and on-access scanning work, and where ClamUI fits in.
 # Placeholder date: set the real publication date before removing draft.
 date: 2026-12-03
-authors: philipp
+authors: pdzly
 tags:
   - clamav
   - linux

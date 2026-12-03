@@ -34,8 +34,8 @@ export default defineConfig({
           rss: true,
           navigation: "header-end",
           authors: {
-            philipp: {
-              name: "Philipp Herz",
+            pdzly: {
+              name: "Pdzly",
               url: "https://github.com/Pdzly",
             },
           },
