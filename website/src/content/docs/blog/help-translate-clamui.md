@@ -5,8 +5,8 @@ date: 2026-12-04
 draft: true
 authors: pdzly
 cover:
-  alt: ClamUI preferences with the language setting at the top
-  image: ../../../assets/blog/clamui-language-setting.png
+  alt: "ClamUI logo next to a globe surrounded by greetings in several languages"
+  image: ../../../assets/blog/help-translate.svg
 tags:
   - translation
   - community
