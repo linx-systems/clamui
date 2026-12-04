@@ -5,6 +5,14 @@ description: Add or update gettext catalogs for the Rust core and Tauri frontend
 
 import { Tabs, TabItem, Steps, Aside } from '@astrojs/starlight/components';
 
+## Translate on Weblate
+
+The easiest way to help is [ClamUI on Hosted Weblate](https://hosted.weblate.org/engage/clamui/). Sign in, pick your language and translate in the browser; no local setup or gettext tools needed. Weblate checks placeholders and plural forms and opens a pull request with your changes. To start a new language, use **Start new translation** on the project page.
+
+The rest of this page covers the manual workflow in the repository.
+
+## Catalogs
+
 Translations are GNU gettext catalogs in [`po/`](https://github.com/linx-systems/clamui/tree/master/po):
 
 | File | Role |
