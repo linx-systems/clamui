@@ -5,8 +5,8 @@ date: 2026-12-04
 draft: true
 authors: pdzly
 cover:
-  alt: ClamUI scan view after a finished scan, reporting one detected threat
-  image: ../../../assets/blog/clamui-scan-result.png
+  alt: "ClamUI logo next to a stack of protection layers: updates, firewall, sandboxed apps, backups and a virus scanner"
+  image: ../../../assets/blog/linux-antivirus.svg
 tags:
   - clamav
   - linux
