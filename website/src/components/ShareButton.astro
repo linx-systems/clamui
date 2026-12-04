@@ -40,19 +40,23 @@ const title = Astro.locals.starlightRoute.entry.data.title;
 
   for (const button of document.querySelectorAll<HTMLButtonElement>(".share-button")) {
     const status = button.parentElement?.querySelector(".share-status");
+    let timer: number | undefined;
     button.addEventListener("click", async () => {
       const url = location.href.split("#")[0];
       const title = button.dataset.shareTitle ?? document.title;
       if (navigator.share) {
         try {
           await navigator.share({ title, url });
-        } catch {
-          // The reader closed the share sheet: nothing to do.
+          return;
+        } catch (error) {
+          // The reader closed the share sheet: nothing to do. Any other
+          // failure means nothing was shared, so copy the link instead.
+          if (error instanceof DOMException && error.name === "AbortError") return;
         }
-        return;
       }
       if (status) status.textContent = (await copy(url)) ? "Link copied" : "Copy failed";
-      setTimeout(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
         if (status) status.textContent = "";
       }, 2500);
     });
