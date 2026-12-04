@@ -147,3 +147,37 @@
 .sl-blog-posts > article.sl-blog-preview .sl-blog-preview-excerpt > :last-child {
   margin-bottom: 0;
 }
+
+/* The whole card opens the post: the title link stretches over it. Other links
+   in the card (author, tags, links in the excerpt) stay on top and clickable. */
+.sl-blog-posts > article.sl-blog-preview {
+  position: relative;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-metadata a,
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-excerpt a,
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-footer a {
+  position: relative;
+  z-index: 1;
+}
+
+.sl-blog-posts > article.sl-blog-preview:hover .sl-blog-preview-title {
+  color: var(--sl-color-white);
+}
+
+.sl-blog-posts > article.sl-blog-preview:has(.sl-blog-preview-link:focus-visible) {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+/* Only drop the link's own ring where :has() draws the card ring instead. Browsers
+   without :has() discard this rule and keep the default link focus ring. */
+.sl-blog-posts > article.sl-blog-preview:has(.sl-blog-preview-link:focus-visible) .sl-blog-preview-link:focus-visible {
+  outline: none;
+}
