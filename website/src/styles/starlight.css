@@ -176,6 +176,8 @@
   outline-offset: 2px;
 }
 
-.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-link:focus-visible {
+/* Only drop the link's own ring where :has() draws the card ring instead. Browsers
+   without :has() discard this rule and keep the default link focus ring. */
+.sl-blog-posts > article.sl-blog-preview:has(.sl-blog-preview-link:focus-visible) .sl-blog-preview-link:focus-visible {
   outline: none;
 }
