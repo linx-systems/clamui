@@ -3,6 +3,9 @@ title: How ClamAV actually works on your desktop
 description: The parts of ClamAV, where its virus database lives, how updates and on-access scanning work, and where ClamUI fits in.
 date: 2026-12-03
 authors: pdzly
+cover:
+  alt: ClamUI components view showing clamscan, freshclam, clamdscan and a running clamd service
+  image: ../../../assets/blog/clamav-components.png
 tags:
   - clamav
   - linux
