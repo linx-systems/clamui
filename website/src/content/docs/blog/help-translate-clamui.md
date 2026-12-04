@@ -4,6 +4,9 @@ description: ClamUI translations now run on Hosted Weblate. You can translate in
 date: 2026-12-04
 draft: true
 authors: pdzly
+cover:
+  alt: ClamUI preferences with the language setting at the top
+  image: ../../../assets/blog/clamui-language-setting.png
 tags:
   - translation
   - community
