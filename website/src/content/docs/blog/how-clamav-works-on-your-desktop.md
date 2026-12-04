@@ -4,8 +4,8 @@ description: The parts of ClamAV, where its virus database lives, how updates an
 date: 2026-12-03
 authors: pdzly
 cover:
-  alt: ClamUI components view showing clamscan, freshclam, clamdscan and a running clamd service
-  image: ../../../assets/blog/clamav-components.png
+  alt: "ClamUI logo next to the ClamAV flow: freshclam downloads signatures that clamscan and clamd use to check files"
+  image: ../../../assets/blog/clamav-components.svg
 tags:
   - clamav
   - linux
