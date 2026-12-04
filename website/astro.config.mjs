@@ -133,4 +133,9 @@ export default defineConfig({
   build: {
     inlineStylesheets: "auto",
   },
+  image: {
+    // Blog covers are SVGs from this repo. They are rasterized to PNG for
+    // og:image, since link previews do not show SVG.
+    dangerouslyProcessSVG: true,
+  },
 });
