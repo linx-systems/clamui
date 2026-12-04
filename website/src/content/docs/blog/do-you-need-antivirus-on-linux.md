@@ -4,6 +4,9 @@ description: When a virus scanner on a Linux desktop is worth it, when it is not
 date: 2026-12-04
 draft: true
 authors: pdzly
+cover:
+  alt: ClamUI scan view after a finished scan, reporting one detected threat
+  image: ../../../assets/blog/clamui-scan-result.png
 tags:
   - clamav
   - linux
