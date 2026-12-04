@@ -2,7 +2,6 @@
 title: Help translate ClamUI
 description: ClamUI translations now run on Hosted Weblate. You can translate in the browser, without Git or gettext tools.
 date: 2026-12-04
-draft: true
 authors: pdzly
 cover:
   alt: "ClamUI logo next to a globe surrounded by greetings in several languages"
