@@ -8,6 +8,7 @@
 
 ### Fixed
 
+- The Flatpak window no longer stays blank on hosts with WOFF/WOFF2 fonts (for example `fonts-katex`). fontconfig 2.17 in the GNOME 51 runtime lists them without a family name, which hangs WebKitGTK 2.54 (WebKit bug 325185); the Flatpak now hides them from fontconfig. (#361)
 - Existing files and folders named like CLI subcommands now open in the graphical scan view. Use `clamui --open` or `clamui --` to pass paths explicitly. (#379)
 - Flatpak daemon scans no longer fail with "Not a regular file" for files whose names contain line breaks or whose paths are very long on systems where AppArmor confines clamd (Debian, Ubuntu). ClamUI retries such files as a stream and reports files larger than `StreamMaxLength` as skipped instead of scanning them only partly. In daemon scans, exclusion rules copied from a `file://` path that ClamUI shows for names that are not valid UTF-8 now exclude that file or folder. (#451)
 
