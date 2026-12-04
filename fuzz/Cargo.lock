@@ -234,7 +234,7 @@ dependencies = [
 
 [[package]]
 name = "clamui-core"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "base64 0.23.1",
  "clap",

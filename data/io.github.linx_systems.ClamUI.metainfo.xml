@@ -116,6 +116,17 @@
     </keywords>
 
     <releases>
+        <release version="0.6.2" date="2026-12-04">
+            <description>
+                <p>ClamUI 0.6.2 fixes a blank Flatpak window on hosts with WOFF fonts and polishes the interface.</p>
+                <ul>
+                    <li>Fix a blank window caused by WOFF fonts on the host by hiding them from fontconfig in the Flatpak.</li>
+                    <li>Draw window controls in the header bar, add a Restart Now button and show scans and updates in the tray.</li>
+                    <li>Explain unreadable databases, failing custom signature sources and stalled freshclam updates.</li>
+                    <li>New Network page layouts and fixes for daemon scans of files with unusual names.</li>
+                </ul>
+            </description>
+        </release>
         <release version="0.6.1" date="2026-11-28">
             <description>
                 <p>ClamUI 0.6.1 fixes a blank window in the Flatpak and improves the security audit.</p>
