@@ -2,7 +2,6 @@
 title: Do you need antivirus on Linux? An honest answer
 description: When a virus scanner on a Linux desktop is worth it, when it is not, and what it cannot do for you.
 date: 2026-12-04
-draft: true
 authors: pdzly
 cover:
   alt: "ClamUI logo next to a stack of protection layers: updates, firewall, sandboxed apps, backups and a virus scanner"
