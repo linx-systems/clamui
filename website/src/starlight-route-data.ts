@@ -14,11 +14,12 @@ export const onRequest = defineRouteMiddleware(async (context, next) => {
   const isBlog = route.id === "blog" || route.id.startsWith("blog/");
 
   if (isBlog) {
-    // The header and search box are shared with the docs: name them after the blog.
+    // The header is shared with the docs. Search still covers docs and posts, so
+    // keep the label site-wide rather than blog-only.
     const t = context.locals.t;
     context.locals.t = new Proxy(t, {
       apply: (target, thisArg, args) =>
-        args[0] === "search.label" ? "Search blog" : Reflect.apply(target, thisArg, args),
+        args[0] === "search.label" ? "Search ClamUI" : Reflect.apply(target, thisArg, args),
     });
   }
 
