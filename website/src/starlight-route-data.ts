@@ -11,11 +11,24 @@ export const onRequest = defineRouteMiddleware(async (context, next) => {
     route.entry.data.draft = false;
   }
 
+  const isBlog = route.id === "blog" || route.id.startsWith("blog/");
+
+  if (isBlog) {
+    // The header and search box are shared with the docs: name them after the blog.
+    const t = context.locals.t;
+    context.locals.t = new Proxy(t, {
+      apply: (target, thisArg, args) =>
+        args[0] === "search.label" ? "Search blog" : Reflect.apply(target, thisArg, args),
+    });
+  }
+
   await next();
+
+  if (isBlog) route.siteTitle = "ClamUI · Blog";
 
   // Blog pages share Starlight's site title with the docs. Give them their own
   // suffix so search results do not label posts as documentation.
-  if (route.id === "blog" || route.id.startsWith("blog/")) {
+  if (isBlog) {
     for (const item of route.head) {
       if (item.tag === "title" && item.content?.endsWith(DOCS_SUFFIX)) {
         const page = item.content.slice(0, -DOCS_SUFFIX.length);
