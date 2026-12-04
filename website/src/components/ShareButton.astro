@@ -1,0 +1,95 @@
+---
+// Share the current blog post: the system share sheet where the browser has
+// one (mostly mobile), otherwise the link is copied to the clipboard.
+const title = Astro.locals.starlightRoute.entry.data.title;
+---
+
+<div class="share">
+  <button type="button" class="share-button" data-share-title={title} aria-label="Share this post">
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="18" cy="5" r="3"></circle>
+      <circle cx="6" cy="12" r="3"></circle>
+      <circle cx="18" cy="19" r="3"></circle>
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+    </svg>
+    <span class="share-label">Share</span>
+  </button>
+  <span class="share-status" role="status" aria-live="polite"></span>
+</div>
+
+<script>
+  // Clipboard API first; the old textarea route covers browsers that refuse it.
+  async function copy(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      const ok = document.execCommand("copy");
+      field.remove();
+      return ok;
+    }
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>(".share-button")) {
+    const status = button.parentElement?.querySelector(".share-status");
+    button.addEventListener("click", async () => {
+      const url = location.href.split("#")[0];
+      const title = button.dataset.shareTitle ?? document.title;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, url });
+        } catch {
+          // The reader closed the share sheet: nothing to do.
+        }
+        return;
+      }
+      if (status) status.textContent = (await copy(url)) ? "Link copied" : "Copy failed";
+      setTimeout(() => {
+        if (status) status.textContent = "";
+      }, 2500);
+    });
+  }
+</script>
+
+<style>
+  .share {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-block: 0.75rem 1.5rem;
+  }
+  .share-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.875rem;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-white);
+    background-color: transparent;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .share-button:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-accent-high);
+  }
+  .share-button:focus-visible {
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 2px;
+  }
+  .share-status {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+</style>
