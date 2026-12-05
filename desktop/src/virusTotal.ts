@@ -37,6 +37,16 @@ export async function saveKeyThenScan(
   return true;
 }
 
+/**
+ * Whether a scan result that arrived must be dropped because the user cancelled.
+ * A cancel the core answered with `cancelled: false` lost the race against the
+ * finished scan, so that result still counts.
+ */
+export async function discardAfterCancel(cancelled: boolean, cancelRequest: Promise<boolean> | null): Promise<boolean> {
+  if (!cancelled) return false;
+  return cancelRequest ?? true;
+}
+
 /** Returns the phase of a progress event for the scan `id`, or null for any other event. */
 export function virusTotalPhase(event: NativeEvent, id: string | null): VirusTotalPhase | null {
   if (id === null || event.event !== "virustotal-progress") return null;

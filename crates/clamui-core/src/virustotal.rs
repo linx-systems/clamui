@@ -5,11 +5,12 @@ use reqwest::header::HeaderValue;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
+use std::collections::HashMap;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -59,6 +60,159 @@ impl VtRateState {
 }
 
 static GENERATED_ID: AtomicU64 = AtomicU64::new(0);
+
+const SCAN_RUNNING: u8 = 0;
+const SCAN_CANCELLED: u8 = 1;
+const SCAN_FINISHED: u8 = 2;
+/// How long a cancel for a scan id that has not registered yet, or the outcome
+/// of an ended scan, is remembered.
+const SCAN_MEMORY_TTL: Duration = Duration::from_secs(60);
+/// Upper bound for each remembered list; the oldest entry is dropped first.
+const SCAN_MEMORY_LIMIT: usize = 32;
+
+/// Whether one scan ended as finished or cancelled. Finishing and cancelling
+/// both go through the same compare-exchange, so exactly one of them wins.
+struct ScanOutcome {
+    state: AtomicU8,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl ScanOutcome {
+    /// Returns true when the scan is (now) cancelled, false when it already finished.
+    fn cancel(&self) -> bool {
+        match self.state.compare_exchange(
+            SCAN_RUNNING,
+            SCAN_CANCELLED,
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        ) {
+            Ok(_) | Err(SCAN_CANCELLED) => {
+                self.cancelled.store(true, Ordering::Release);
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// Returns true when the scan finished normally, false when it was cancelled.
+    fn finish(&self) -> bool {
+        // Shutdown and SIGINT set the job flag without going through `cancel`.
+        if self.cancelled.load(Ordering::Acquire) {
+            let _ = self.state.compare_exchange(
+                SCAN_RUNNING,
+                SCAN_CANCELLED,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            );
+            return false;
+        }
+        self.state
+            .compare_exchange(
+                SCAN_RUNNING,
+                SCAN_FINISHED,
+                Ordering::AcqRel,
+                Ordering::Acquire,
+            )
+            .is_ok()
+    }
+}
+
+/// VirusTotal scans by id. Cancels that arrive before a scan registered are
+/// kept here, so other job types registered through `Context::job` never see them.
+#[derive(Default)]
+struct VtScans {
+    inner: Mutex<VtScansInner>,
+}
+
+#[derive(Default)]
+struct VtScansInner {
+    running: HashMap<String, Arc<ScanOutcome>>,
+    deferred: Vec<(String, Instant)>,
+    ended: Vec<(String, Arc<ScanOutcome>, Instant)>,
+}
+
+impl VtScansInner {
+    fn expire(&mut self) {
+        self.deferred
+            .retain(|(_, at)| at.elapsed() < SCAN_MEMORY_TTL);
+        self.ended
+            .retain(|(_, _, at)| at.elapsed() < SCAN_MEMORY_TTL);
+    }
+}
+
+/// A registered VirusTotal scan. Dropping it unregisters the scan and its job.
+struct VtScan {
+    scans: Arc<VtScans>,
+    id: String,
+    outcome: Arc<ScanOutcome>,
+    job: crate::common::Job,
+}
+
+impl Drop for VtScan {
+    fn drop(&mut self) {
+        if let Ok(mut inner) = self.scans.inner.lock() {
+            inner.running.remove(&self.id);
+            inner.expire();
+            if inner.ended.len() >= SCAN_MEMORY_LIMIT {
+                inner.ended.remove(0);
+            }
+            inner
+                .ended
+                .push((self.id.clone(), Arc::clone(&self.outcome), Instant::now()));
+        }
+    }
+}
+
+fn register_scan(ctx: &Context, id: &str) -> AppResult<VtScan> {
+    let scans = ctx.shared_state(VtScans::default)?;
+    let mut inner = scans
+        .inner
+        .lock()
+        .map_err(|_| "VirusTotal scan registry lock is poisoned".to_owned())?;
+    let job = ctx.job(id)?;
+    let outcome = Arc::new(ScanOutcome {
+        state: AtomicU8::new(SCAN_RUNNING),
+        cancelled: Arc::clone(&job.cancelled),
+    });
+    inner.expire();
+    inner.ended.retain(|(ended, _, _)| ended != id);
+    if let Some(index) = inner.deferred.iter().position(|(pending, _)| pending == id) {
+        inner.deferred.remove(index);
+        outcome.cancel();
+    }
+    inner.running.insert(id.to_owned(), Arc::clone(&outcome));
+    drop(inner);
+    Ok(VtScan {
+        scans,
+        id: id.to_owned(),
+        outcome,
+        job,
+    })
+}
+
+/// Cancels a VirusTotal scan. Returns false when the scan already finished;
+/// a cancel for an id that has not registered yet is remembered for a minute.
+fn cancel_scan(ctx: &Context, id: &str) -> AppResult<bool> {
+    let scans = ctx.shared_state(VtScans::default)?;
+    let mut inner = scans
+        .inner
+        .lock()
+        .map_err(|_| "VirusTotal scan registry lock is poisoned".to_owned())?;
+    if let Some(outcome) = inner.running.get(id) {
+        return Ok(outcome.cancel());
+    }
+    inner.expire();
+    if let Some((_, outcome, _)) = inner.ended.iter().find(|(ended, _, _)| ended == id) {
+        return Ok(outcome.cancel());
+    }
+    if !inner.deferred.iter().any(|(pending, _)| pending == id) {
+        if inner.deferred.len() >= SCAN_MEMORY_LIMIT {
+            inner.deferred.remove(0);
+        }
+        inner.deferred.push((id.to_owned(), Instant::now()));
+    }
+    Ok(true)
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1028,22 +1182,21 @@ fn generated_id() -> String {
     format!("virustotal-{millis}-{sequence}")
 }
 
-/// Dispatches only the VirusTotal UI operation contract. It intentionally
-/// returns the full report to the caller but never a credential.
-/// Records a finished scan and announces it, unless the user cancelled it.
+/// Records a finished scan and announces it, unless it was cancelled.
 ///
-/// The job flag decides: a response that arrives after the user cancelled
-/// still counts as cancelled, whatever its status, and emits no
-/// `virustotal-complete` event (so no "Analysis Complete" notification).
+/// Finishing and cancelling race through one compare-exchange: a response
+/// that arrives after a successful cancel is reported as "Scan cancelled" and
+/// emits no `virustotal-complete` (so no "Analysis Complete" notification);
+/// a cancel that comes after the scan finished reports `cancelled: false`.
 fn finish_scan(
     ctx: &Context,
     id: &str,
     path: &str,
-    cancelled: &std::sync::atomic::AtomicBool,
+    outcome: &ScanOutcome,
     mut result: VTScanResult,
 ) -> AppResult<Value> {
-    let cancelled = cancelled.load(Ordering::Acquire);
-    if cancelled {
+    let finished = outcome.finish();
+    if !finished {
         let file_path = if result.file_path.is_empty() {
             path.to_owned()
         } else {
@@ -1055,7 +1208,7 @@ fn finish_scan(
     save_log(ctx, &result);
     let result_value =
         serde_json::to_value(&result).map_err(|_| "Unable to serialize VirusTotal result")?;
-    if !cancelled {
+    if finished {
         ctx.emit(
             "virustotal-complete",
             json!({"id": id, "result": result_value.clone()}),
@@ -1064,6 +1217,8 @@ fn finish_scan(
     Ok(result_value)
 }
 
+/// Dispatches only the VirusTotal UI operation contract. It intentionally
+/// returns the full report to the caller but never a credential.
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "key_status" => {
@@ -1117,7 +1272,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 .filter(|id| !id.is_empty())
                 .map(str::to_owned)
                 .unwrap_or_else(generated_id);
-            let job = ctx.job(&id)?;
+            let scan = register_scan(ctx, &id)?;
             let key = CredentialStore::new(ctx).get(Account::VirusTotalApiKey)?;
             let result = match key {
                 Some(key) => {
@@ -1130,16 +1285,15 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                                 json!({"id": progress_id, "phase": phase}),
                             );
                         })
-                        .scan_file(path, &job.cancelled)
+                        .scan_file(path, &scan.job.cancelled)
                 }
                 None => VTScanResult::error(path, "", "API key not configured"),
             };
-            finish_scan(ctx, &id, path, &job.cancelled, result)
+            finish_scan(ctx, &id, path, &scan.outcome, result)
         }
         "cancel" => {
             let id = required_string(&args, "id")?;
-            // The dialog may cancel before `scan` has registered its job.
-            Ok(json!({"cancelled": ctx.cancel_or_defer(id)}))
+            Ok(json!({"cancelled": cancel_scan(ctx, id)?}))
         }
         _ => Err(format!("Unknown virustotal action: {action}")),
     }
@@ -1149,7 +1303,6 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 mod tests {
     use super::*;
     use crate::common::{Event, Paths};
-    use std::sync::atomic::AtomicBool;
 
     fn recording_context(directory: &tempfile::TempDir) -> (Context, Arc<Mutex<Vec<Event>>>) {
         let events = Arc::new(Mutex::new(Vec::new()));
@@ -1171,17 +1324,31 @@ mod tests {
         result
     }
 
+    fn completed(events: &Mutex<Vec<Event>>) -> bool {
+        events
+            .lock()
+            .expect("events")
+            .iter()
+            .any(|event| event.event == "virustotal-complete")
+    }
+
+    fn cancel(context: &Context, id: &str) -> Value {
+        dispatch(context, "cancel", json!({ "id": id })).expect("cancel")["cancelled"].clone()
+    }
+
     #[test]
-    fn a_result_that_arrives_after_cancel_is_reported_as_cancelled() {
+    fn cancel_before_finish_reports_the_scan_as_cancelled() {
         let directory = tempfile::tempdir().expect("tempdir");
         let (context, events) = recording_context(&directory);
-        let cancelled = AtomicBool::new(true);
+        let scan = register_scan(&context, "vt-cancel-first").expect("scan");
 
+        assert_eq!(cancel(&context, "vt-cancel-first"), true);
+        assert!(scan.job.cancelled.load(Ordering::Acquire));
         let value = finish_scan(
             &context,
-            "vt-late",
+            "vt-cancel-first",
             "/tmp/sample.bin",
-            &cancelled,
+            &scan.outcome,
             clean_result(),
         )
         .expect("finish");
@@ -1189,27 +1356,27 @@ mod tests {
         assert_eq!(value["status"], "error");
         assert_eq!(value["error_message"], "Scan cancelled");
         assert_eq!(value["file_path"], "/tmp/sample.bin");
-        assert!(events
-            .lock()
-            .expect("events")
-            .iter()
-            .all(|event| event.event != "virustotal-complete"));
+        assert!(!completed(&events));
     }
 
     #[test]
-    fn a_finished_scan_emits_complete() {
+    fn cancel_after_finish_reports_false_and_keeps_the_result() {
         let directory = tempfile::tempdir().expect("tempdir");
         let (context, events) = recording_context(&directory);
-        let cancelled = AtomicBool::new(false);
+        let scan = register_scan(&context, "vt-finish-first").expect("scan");
 
         let value = finish_scan(
             &context,
-            "vt-done",
+            "vt-finish-first",
             "/tmp/sample.bin",
-            &cancelled,
+            &scan.outcome,
             clean_result(),
         )
         .expect("finish");
+        assert_eq!(cancel(&context, "vt-finish-first"), false);
+        assert!(!scan.job.cancelled.load(Ordering::Acquire));
+        drop(scan);
+        assert_eq!(cancel(&context, "vt-finish-first"), false);
 
         assert_eq!(value["status"], "clean");
         let events = events.lock().expect("events");
@@ -1217,18 +1384,68 @@ mod tests {
             .iter()
             .find(|event| event.event == "virustotal-complete")
             .expect("complete event");
-        assert_eq!(complete.data["id"], "vt-done");
+        assert_eq!(complete.data["id"], "vt-finish-first");
     }
 
     #[test]
-    fn cancel_before_scan_registers_starts_the_scan_cancelled() {
+    fn a_shutdown_cancel_also_counts_as_cancelled() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, events) = recording_context(&directory);
+        let scan = register_scan(&context, "vt-shutdown").expect("scan");
+
+        context.cancel_all();
+        let value = finish_scan(
+            &context,
+            "vt-shutdown",
+            "/tmp/sample.bin",
+            &scan.outcome,
+            clean_result(),
+        )
+        .expect("finish");
+
+        assert_eq!(value["error_message"], "Scan cancelled");
+        assert!(!completed(&events));
+    }
+
+    #[test]
+    fn cancel_before_scan_registers_starts_the_scan_cancelled_once() {
         let directory = tempfile::tempdir().expect("tempdir");
         let (context, _) = recording_context(&directory);
 
-        let response = dispatch(&context, "cancel", json!({"id": "vt-early"})).expect("cancel");
+        assert_eq!(cancel(&context, "vt-early"), true);
+        let scan = register_scan(&context, "vt-early").expect("scan");
+        assert!(scan.job.cancelled.load(Ordering::Acquire));
+        drop(scan);
 
-        assert_eq!(response["cancelled"], true);
-        let job = context.job("vt-early").expect("job");
-        assert!(job.cancelled.load(Ordering::Acquire));
+        let again = register_scan(&context, "vt-early").expect("scan reused id");
+        assert!(!again.job.cancelled.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn deferred_virustotal_cancel_leaves_other_job_types_alone() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, _) = recording_context(&directory);
+
+        assert_eq!(cancel(&context, "vt-x"), true);
+        let scanner_job = context.job("vt-x").expect("scanner job");
+        assert!(!scanner_job.cancelled.load(Ordering::Acquire));
+        drop(scanner_job);
+
+        let scan = register_scan(&context, "vt-x").expect("scan");
+        assert!(scan.job.cancelled.load(Ordering::Acquire));
+    }
+
+    #[test]
+    fn deferred_cancels_are_bounded() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, _) = recording_context(&directory);
+        for index in 0..=SCAN_MEMORY_LIMIT {
+            assert_eq!(cancel(&context, &format!("vt-{index}")), true);
+        }
+
+        let oldest = register_scan(&context, "vt-0").expect("oldest");
+        assert!(!oldest.job.cancelled.load(Ordering::Acquire));
+        let newest = register_scan(&context, &format!("vt-{SCAN_MEMORY_LIMIT}")).expect("newest");
+        assert!(newest.job.cancelled.load(Ordering::Acquire));
     }
 }

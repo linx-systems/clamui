@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-05 23:26+0100\n"
+"POT-Creation-Date: 2026-12-05 23:37+0100\n"
 "PO-Revision-Date: 2026-08-09 00:00-0300\n"
 "Last-Translator: ClamUI Contributors\n"
 "Language-Team: Brazilian Portuguese <pt_BR@li.org>\n"
@@ -2286,72 +2286,72 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr "Não foi possível ler o arquivo de configuração do FreshClam."
 
-#: crates/clamui-core/src/virustotal.rs:884
+#: crates/clamui-core/src/virustotal.rs:1038
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "Arquivo muito grande ({size}MB). O tamanho máximo é {max}MB"
 
-#: crates/clamui-core/src/virustotal.rs:888
+#: crates/clamui-core/src/virustotal.rs:1042
 msgid "Invalid file path"
 msgstr "Caminho de arquivo inválido"
 
-#: crates/clamui-core/src/virustotal.rs:890
+#: crates/clamui-core/src/virustotal.rs:1044
 msgid "Path is not a regular file"
 msgstr "O caminho não é um arquivo regular"
 
-#: crates/clamui-core/src/virustotal.rs:892
+#: crates/clamui-core/src/virustotal.rs:1046
 msgid "File changed while hashing"
 msgstr "O arquivo foi alterado durante o cálculo do hash"
 
-#: crates/clamui-core/src/virustotal.rs:894
+#: crates/clamui-core/src/virustotal.rs:1048
 msgid "File changed before upload"
 msgstr "O arquivo foi alterado antes do envio"
 
-#: crates/clamui-core/src/virustotal.rs:896
+#: crates/clamui-core/src/virustotal.rs:1050
 msgid "File changed during upload"
 msgstr "O arquivo foi alterado durante o envio"
 
-#: crates/clamui-core/src/virustotal.rs:905
+#: crates/clamui-core/src/virustotal.rs:1059
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: Verificação limpa"
 
-#: crates/clamui-core/src/virustotal.rs:908
+#: crates/clamui-core/src/virustotal.rs:1062
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} mecanismos detectaram ameaças"
 
-#: crates/clamui-core/src/virustotal.rs:915
+#: crates/clamui-core/src/virustotal.rs:1069
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: Ameaças detectadas"
 
-#: crates/clamui-core/src/virustotal.rs:916
+#: crates/clamui-core/src/virustotal.rs:1070
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: Limite de taxa excedido"
 
-#: crates/clamui-core/src/virustotal.rs:917
+#: crates/clamui-core/src/virustotal.rs:1071
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: Análise pendente"
 
-#: crates/clamui-core/src/virustotal.rs:920
+#: crates/clamui-core/src/virustotal.rs:1074
 msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: Arquivo não analisado anteriormente"
 
-#: crates/clamui-core/src/virustotal.rs:922
+#: crates/clamui-core/src/virustotal.rs:1076
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: Arquivo grande demais para envio"
 
-#: crates/clamui-core/src/virustotal.rs:923
+#: crates/clamui-core/src/virustotal.rs:1077
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: Erro de verificação"
 
-#: crates/clamui-core/src/virustotal.rs:928
+#: crates/clamui-core/src/virustotal.rs:1082
 msgid "Detections: {detections}/{total}"
 msgstr "Detecções: {detections}/{total}"
 
-#: crates/clamui-core/src/virustotal.rs:942
+#: crates/clamui-core/src/virustotal.rs:1096
 msgid "Error: {error}"
 msgstr "Erro: {error}"
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1084
+#: crates/clamui-core/src/virustotal.rs:1239
 msgid "API key saved"
 msgstr "Chave de API salva"
 
@@ -2493,7 +2493,7 @@ msgstr "Abrir"
 msgid "Dashboard"
 msgstr "Painel"
 
-#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:609
+#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:617
 msgid "Scan"
 msgstr "Verificação"
 
@@ -2543,7 +2543,7 @@ msgstr "Não foi possível abrir o link"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
-#: desktop/src/pages/Scan.tsx:400
+#: desktop/src/pages/Scan.tsx:408
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 "Verificação em andamento — aguarde seu término antes de alterar os destinos"
@@ -2572,7 +2572,7 @@ msgid "Back"
 msgstr "Voltar"
 
 #: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
-#: desktop/src/pages/Scan.tsx:251
+#: desktop/src/pages/Scan.tsx:259
 msgid "Saving…"
 msgstr "Salvando…"
 
@@ -2682,7 +2682,7 @@ msgstr ""
 "Escolha se o ClamUI deve permanecer disponível na bandeja do sistema ou ser "
 "encerrado completamente."
 
-#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:252
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:260
 msgid "Remember my choice"
 msgstr "Lembre-se da minha escolha"
 
@@ -2691,8 +2691,8 @@ msgstr "Lembre-se da minha escolha"
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:245
-#: desktop/src/pages/Scan.tsx:639 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:253
+#: desktop/src/pages/Scan.tsx:647 desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Cancel"
 msgstr "Cancelar"
@@ -2920,7 +2920,7 @@ msgid "Target {index}/{count}: {path}"
 msgstr "Alvo {index}/{count}: {path}"
 
 #: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:600
+#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:608
 msgid "Scan target"
 msgstr "Alvo da verificação"
 
@@ -2942,7 +2942,7 @@ msgstr "Aguardando dados da verificação…"
 msgid "Scan progress"
 msgstr "Progresso da verificação"
 
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:637
+#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:645
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
@@ -3339,7 +3339,7 @@ msgstr "Não foi possível copiar o comando: {error}"
 
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:389 desktop/src/pages/Logs.tsx:414
-#: desktop/src/pages/Scan.tsx:637 desktop/src/pages/Scan.tsx:641
+#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/Scan.tsx:649
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy"
 msgstr "Copiar"
@@ -3471,7 +3471,7 @@ msgid "Checking…"
 msgstr "Verificando…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
-#: desktop/src/pages/Scan.tsx:614
+#: desktop/src/pages/Scan.tsx:622
 msgid "Refresh status"
 msgstr "Atualizar status"
 
@@ -3608,7 +3608,7 @@ msgstr "Mover para baixo"
 #: desktop/src/pages/ConfigPreferences.tsx:327
 #: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:630
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:638
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr "Remover"
@@ -4101,7 +4101,7 @@ msgid "Used for monthly scans."
 msgstr "Usado para verificações mensais."
 
 #: desktop/src/pages/ConfigPreferences.tsx:982
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:629
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:637
 msgid "Scan Targets"
 msgstr "Alvos de varredura"
 
@@ -4547,7 +4547,7 @@ msgid "Export JSON"
 msgstr "Exportar JSON"
 
 #: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Scan.tsx:629
+#: desktop/src/pages/Scan.tsx:637
 msgid "Clear All"
 msgstr "Limpar tudo"
 
@@ -4582,7 +4582,7 @@ msgid "Export Text"
 msgstr "Exportar texto"
 
 #: desktop/src/pages/Logs.tsx:393 desktop/src/pages/Logs.tsx:403
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:637
+#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:645
 msgid "Fullscreen"
 msgstr "Tela cheia"
 
@@ -4932,7 +4932,7 @@ msgstr "Os nomes dos perfis padrão são protegidos"
 msgid "Description"
 msgstr "Descrição"
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:630
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:638
 msgid "No targets added"
 msgstr "Nenhuma meta adicionada"
 
@@ -5454,7 +5454,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr "Arquivos inacessíveis adicionais não são exibidos nesta visualização."
 
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
-#: desktop/src/pages/Scan.tsx:637 desktop/src/pages/Scan.tsx:641
+#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/Scan.tsx:649
 msgid "Scan details"
 msgstr "Detalhes da verificação"
 
@@ -5539,44 +5539,44 @@ msgstr "Ainda não há resultados"
 msgid "Start a scan to see its results here."
 msgstr "Inicie uma verificação para ver os resultados aqui."
 
-#: desktop/src/pages/Scan.tsx:116
+#: desktop/src/pages/Scan.tsx:121
 msgid "Scan complete with warnings"
 msgstr "Verificação concluída com avisos"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:117
+#: desktop/src/pages/Scan.tsx:122
 msgid "Scan complete — no threats found"
 msgstr "Verificação concluída — nenhuma ameaça encontrada"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:125
+#: desktop/src/pages/Scan.tsx:130
 msgid "Scan complete — {count} threat detected"
 msgid_plural "Scan complete — {count} threats detected"
 msgstr[0] "Verificação concluída — {count} ameaça detectada"
 msgstr[1] "Verificação concluída — {count} ameaças detectadas"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:135
+#: desktop/src/pages/Scan.tsx:140
 msgid "Scan cancelled — partial results are available"
 msgstr "Verificação cancelada — resultados parciais estão disponíveis"
 
-#: desktop/src/pages/Scan.tsx:140 desktop/src/pages/Scan.tsx:602
+#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:610
 msgid "Scan error"
 msgstr "Erro de verificação"
 
-#: desktop/src/pages/Scan.tsx:140
+#: desktop/src/pages/Scan.tsx:145
 msgid "Unknown error"
 msgstr "Erro desconhecido"
 
-#: desktop/src/pages/Scan.tsx:208
+#: desktop/src/pages/Scan.tsx:216
 msgid "API key must contain exactly 64 hexadecimal characters"
 msgstr "A chave de API deve conter exatamente 64 caracteres hexadecimais"
 
-#: desktop/src/pages/Scan.tsx:238
+#: desktop/src/pages/Scan.tsx:246
 msgid "VirusTotal Scan"
 msgstr "Verificação do VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:239
+#: desktop/src/pages/Scan.tsx:247
 msgid ""
 "VirusTotal uploads one file at a time. Only send files you are authorized to "
 "share."
@@ -5584,31 +5584,31 @@ msgstr ""
 "O VirusTotal envia um arquivo por vez. Envie somente arquivos que você tem "
 "autorização para compartilhar."
 
-#: desktop/src/pages/Scan.tsx:244
+#: desktop/src/pages/Scan.tsx:252
 msgid "VirusTotal scan progress"
 msgstr "Progresso da verificação do VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:247
+#: desktop/src/pages/Scan.tsx:255
 msgid "API key available"
 msgstr "Chave de API disponível"
 
-#: desktop/src/pages/Scan.tsx:248 desktop/src/pages/Scan.tsx:635
+#: desktop/src/pages/Scan.tsx:256 desktop/src/pages/Scan.tsx:643
 msgid "Scan with VirusTotal"
 msgstr "Verificar com o VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:250 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Scan.tsx:258 desktop/src/pages/SettingsPreferences.tsx:393
 msgid "API Key"
 msgstr "Chave de API"
 
-#: desktop/src/pages/Scan.tsx:251
+#: desktop/src/pages/Scan.tsx:259
 msgid "Save & Scan"
 msgstr "Salvar e verificar"
 
-#: desktop/src/pages/Scan.tsx:253
+#: desktop/src/pages/Scan.tsx:261
 msgid "Upload file manually"
 msgstr "Enviar arquivo manualmente"
 
-#: desktop/src/pages/Scan.tsx:281
+#: desktop/src/pages/Scan.tsx:289
 msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
@@ -5616,7 +5616,7 @@ msgstr ""
 "Nenhuma chave de API do VirusTotal está configurada. O site do VirusTotal "
 "foi aberto para um envio manual."
 
-#: desktop/src/pages/Scan.tsx:286
+#: desktop/src/pages/Scan.tsx:294
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
@@ -5624,34 +5624,34 @@ msgstr ""
 "Nenhuma chave de API do VirusTotal está configurada. Adicione uma em "
 "Preferências para verificar arquivos com o VirusTotal."
 
-#: desktop/src/pages/Scan.tsx:300
+#: desktop/src/pages/Scan.tsx:308
 msgid "Unable to load scan profiles"
 msgstr "Não foi possível carregar os perfis de verificação"
 
-#: desktop/src/pages/Scan.tsx:307
+#: desktop/src/pages/Scan.tsx:315
 msgid "Unable to check scanner status"
 msgstr "Não foi possível verificar o status do mecanismo de verificação"
 
-#: desktop/src/pages/Scan.tsx:337 desktop/src/pages/Scan.tsx:418
+#: desktop/src/pages/Scan.tsx:345 desktop/src/pages/Scan.tsx:426
 msgid "Please select a file or folder to scan"
 msgstr "Selecione um arquivo ou uma pasta para verificar"
 
-#: desktop/src/pages/Scan.tsx:351
+#: desktop/src/pages/Scan.tsx:359
 msgid "Starting scan…"
 msgstr "Iniciando verificação…"
 
-#: desktop/src/pages/Scan.tsx:418
+#: desktop/src/pages/Scan.tsx:426
 msgid "Quick Scan profile has no valid targets"
 msgstr "O perfil Verificação rápida não tem destinos válidos"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:432 desktop/src/pages/Scan.tsx:535
-#: desktop/src/pages/Scan.tsx:586
+#: desktop/src/pages/Scan.tsx:440 desktop/src/pages/Scan.tsx:543
+#: desktop/src/pages/Scan.tsx:594
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr ""
 "Verificação em andamento — aguarde a conclusão antes de adicionar destinos"
 
-#: desktop/src/pages/Scan.tsx:452
+#: desktop/src/pages/Scan.tsx:460
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
@@ -5660,79 +5660,79 @@ msgstr[0] ""
 msgstr[1] ""
 "O VirusTotal verifica um arquivo por vez; {count} seleções foram ignoradas."
 
-#: desktop/src/pages/Scan.tsx:467 desktop/src/pages/Scan.tsx:595
+#: desktop/src/pages/Scan.tsx:475 desktop/src/pages/Scan.tsx:603
 msgid "Only local files and folders can be scanned"
 msgstr "Só é possível verificar arquivos e pastas locais"
 
-#: desktop/src/pages/Scan.tsx:544
+#: desktop/src/pages/Scan.tsx:552
 msgid "Unable to choose scan targets"
 msgstr "Não foi possível selecionar os destinos da verificação"
 
-#: desktop/src/pages/Scan.tsx:551
+#: desktop/src/pages/Scan.tsx:559
 msgid "Cancelling scan…"
 msgstr "Cancelando verificação…"
 
-#: desktop/src/pages/Scan.tsx:553
+#: desktop/src/pages/Scan.tsx:561
 msgid "Unable to cancel scan"
 msgstr "Não foi possível cancelar a verificação"
 
-#: desktop/src/pages/Scan.tsx:569
+#: desktop/src/pages/Scan.tsx:577
 msgid "Running EICAR test…"
 msgstr "Executando o teste EICAR…"
 
-#: desktop/src/pages/Scan.tsx:610 desktop/src/pages/Scan.tsx:637
+#: desktop/src/pages/Scan.tsx:618 desktop/src/pages/Scan.tsx:645
 msgid "Details"
 msgstr "Detalhes"
 
-#: desktop/src/pages/Scan.tsx:613
+#: desktop/src/pages/Scan.tsx:621
 msgid "Backend"
 msgstr "Backend"
 
-#: desktop/src/pages/Scan.tsx:614
+#: desktop/src/pages/Scan.tsx:622
 msgid "Manage Profiles"
 msgstr "Gerenciar perfis"
 
-#: desktop/src/pages/Scan.tsx:619
+#: desktop/src/pages/Scan.tsx:627
 msgid "Profile"
 msgstr "Perfil"
 
-#: desktop/src/pages/Scan.tsx:625
+#: desktop/src/pages/Scan.tsx:633
 msgid "No Profile (Manual)"
 msgstr "Nenhum perfil (manual)"
 
-#: desktop/src/pages/Scan.tsx:629
+#: desktop/src/pages/Scan.tsx:637
 msgid "Drop local files or folders here, or add them below."
 msgstr "Solte arquivos ou pastas locais aqui ou adicione-os abaixo."
 
-#: desktop/src/pages/Scan.tsx:635
+#: desktop/src/pages/Scan.tsx:643
 msgid "Start Scan"
 msgstr "Iniciar verificação"
 
-#: desktop/src/pages/Scan.tsx:635
+#: desktop/src/pages/Scan.tsx:643
 msgid "Run EICAR Test"
 msgstr "Executar teste EICAR"
 
-#: desktop/src/pages/Scan.tsx:635
+#: desktop/src/pages/Scan.tsx:643
 msgid "Select one file before using VirusTotal"
 msgstr "Selecione um arquivo antes de usar o VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:637 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "Verificação mais recente"
 
-#: desktop/src/pages/Scan.tsx:637 desktop/src/pages/ScanOverview.tsx:80
+#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/ScanOverview.tsx:80
 msgid "View Results"
 msgstr "Ver resultados"
 
-#: desktop/src/pages/Scan.tsx:639
+#: desktop/src/pages/Scan.tsx:647
 msgid "Virus database is not available"
 msgstr "O banco de dados de vírus não está disponível"
 
-#: desktop/src/pages/Scan.tsx:639 desktop/src/pages/ScanOverview.tsx:67
+#: desktop/src/pages/Scan.tsx:647 desktop/src/pages/ScanOverview.tsx:67
 msgid "Update the database before starting a scan."
 msgstr "Atualize o banco de dados antes de iniciar uma verificação."
 
-#: desktop/src/pages/Scan.tsx:639
+#: desktop/src/pages/Scan.tsx:647
 msgid "Open Database Updates"
 msgstr "Abrir atualizações do banco de dados"
 
@@ -6667,27 +6667,27 @@ msgstr ""
 msgid "Could not restart ClamUI: {error}"
 msgstr "Não foi possível reiniciar o ClamUI: {error}"
 
-#: desktop/src/virusTotal.ts:53
+#: desktop/src/virusTotal.ts:63
 msgid "Calculating file hash…"
 msgstr "Calculando o hash do arquivo…"
 
-#: desktop/src/virusTotal.ts:55
+#: desktop/src/virusTotal.ts:65
 msgid "Looking up the file on VirusTotal…"
 msgstr "Procurando o arquivo no VirusTotal…"
 
-#: desktop/src/virusTotal.ts:57
+#: desktop/src/virusTotal.ts:67
 msgid "Waiting for the VirusTotal rate limit…"
 msgstr "Aguardando o limite de solicitações do VirusTotal…"
 
-#: desktop/src/virusTotal.ts:59
+#: desktop/src/virusTotal.ts:69
 msgid "Uploading the file to VirusTotal…"
 msgstr "Enviando o arquivo para o VirusTotal…"
 
-#: desktop/src/virusTotal.ts:61
+#: desktop/src/virusTotal.ts:71
 msgid "Waiting for the VirusTotal analysis…"
 msgstr "Aguardando a análise do VirusTotal…"
 
-#: desktop/src/virusTotal.ts:63
+#: desktop/src/virusTotal.ts:73
 msgid "Starting VirusTotal scan…"
 msgstr "Iniciando a verificação do VirusTotal…"
 

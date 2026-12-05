@@ -66,12 +66,6 @@ pub struct Event {
 
 type EventSink = dyn Fn(Event) + Send + Sync + 'static;
 type JobRegistry = Arc<Mutex<HashMap<String, Arc<AtomicBool>>>>;
-type DeferredCancels = Arc<Mutex<Vec<(String, Instant)>>>;
-
-/// How long a cancel request for a job that has not started yet is kept.
-const DEFERRED_CANCEL_TTL: Duration = Duration::from_secs(60);
-/// Upper bound on remembered early cancel requests; the oldest is dropped first.
-const DEFERRED_CANCEL_LIMIT: usize = 32;
 type SharedStateRegistry = Arc<Mutex<HashMap<TypeId, Arc<dyn Any + Send + Sync>>>>;
 
 #[derive(Clone)]
@@ -81,7 +75,6 @@ pub struct Context {
     settings_lock: Arc<Mutex<()>>,
     jobs: JobRegistry,
     jobs_shutting_down: Arc<AtomicBool>,
-    deferred_cancels: DeferredCancels,
     shared_state: SharedStateRegistry,
     interrupt_latch: Option<Arc<AtomicBool>>,
 }
@@ -104,7 +97,6 @@ impl Context {
             settings_lock: Arc::new(Mutex::new(())),
             jobs: Arc::new(Mutex::new(HashMap::new())),
             jobs_shutting_down: Arc::new(AtomicBool::new(false)),
-            deferred_cancels: Arc::new(Mutex::new(Vec::new())),
             shared_state: Arc::new(Mutex::new(HashMap::new())),
             interrupt_latch: None,
         })
@@ -189,9 +181,7 @@ impl Context {
         // Read both latches under the same lock used by cancel_all so a
         // request queued before shutdown or SIGINT starts out cancelled.
         let cancelled = Arc::new(AtomicBool::new(
-            self.jobs_shutting_down.load(Ordering::Acquire)
-                || self.interrupted()
-                || self.take_deferred_cancel(id),
+            self.jobs_shutting_down.load(Ordering::Acquire) || self.interrupted(),
         ));
         jobs.insert(id.to_owned(), Arc::clone(&cancelled));
         Ok(Job {
@@ -209,44 +199,6 @@ impl Context {
             return false;
         };
         cancelled.store(true, Ordering::Release);
-        true
-    }
-
-    /// Cancels a running job, or remembers the request so a job registered
-    /// under this id shortly afterwards starts out cancelled. Only callers
-    /// whose client picks the id before starting the job should use this;
-    /// the request expires after a minute and only a few are kept.
-    pub fn cancel_or_defer(&self, id: &str) -> bool {
-        // Hold the job lock while deferring so the job cannot register in between.
-        let Ok(jobs) = self.jobs.lock() else {
-            return false;
-        };
-        if let Some(cancelled) = jobs.get(id) {
-            cancelled.store(true, Ordering::Release);
-            return true;
-        }
-        let Ok(mut deferred) = self.deferred_cancels.lock() else {
-            return false;
-        };
-        deferred.retain(|(pending, at)| pending != id && at.elapsed() < DEFERRED_CANCEL_TTL);
-        if deferred.len() >= DEFERRED_CANCEL_LIMIT {
-            deferred.remove(0);
-        }
-        deferred.push((id.to_owned(), Instant::now()));
-        true
-    }
-
-    /// Removes and reports a still valid deferred cancel for `id`. Called with
-    /// the job lock held.
-    fn take_deferred_cancel(&self, id: &str) -> bool {
-        let Ok(mut deferred) = self.deferred_cancels.lock() else {
-            return false;
-        };
-        deferred.retain(|(_, at)| at.elapsed() < DEFERRED_CANCEL_TTL);
-        let Some(index) = deferred.iter().position(|(pending, _)| pending == id) else {
-            return false;
-        };
-        deferred.remove(index);
         true
     }
 
@@ -1834,49 +1786,6 @@ mod tests {
         drop(scan);
         assert!(!context.job_running("scan-a"));
         assert!(context.job("scan-a").is_ok());
-    }
-
-    #[test]
-    fn deferred_cancel_starts_the_next_job_with_that_id_cancelled_once() {
-        let context = Context::with_paths(Paths {
-            home: PathBuf::from("/tmp"),
-            config_dir: PathBuf::from("/tmp/clamui-deferred-test"),
-            data_dir: PathBuf::from("/tmp/clamui-deferred-data"),
-        })
-        .expect("context");
-        assert!(!context.cancel("vt-early"));
-        assert!(context.cancel_or_defer("vt-early"));
-        let other = context.job("vt-other").expect("other job");
-        assert!(!other.cancelled.load(Ordering::Acquire));
-        let early = context.job("vt-early").expect("early job");
-        assert!(early.cancelled.load(Ordering::Acquire));
-        drop(early);
-        let again = context.job("vt-early").expect("job reused id");
-        assert!(!again.cancelled.load(Ordering::Acquire));
-        assert!(context.cancel_or_defer("vt-early"));
-        assert!(again.cancelled.load(Ordering::Acquire));
-    }
-
-    #[test]
-    fn deferred_cancels_are_bounded() {
-        let context = Context::with_paths(Paths {
-            home: PathBuf::from("/tmp"),
-            config_dir: PathBuf::from("/tmp/clamui-deferred-bound-test"),
-            data_dir: PathBuf::from("/tmp/clamui-deferred-bound-data"),
-        })
-        .expect("context");
-        for index in 0..=DEFERRED_CANCEL_LIMIT {
-            assert!(context.cancel_or_defer(&format!("vt-{index}")));
-        }
-        assert!(!context
-            .job("vt-0")
-            .expect("oldest")
-            .cancelled
-            .load(Ordering::Acquire));
-        let newest = context
-            .job(&format!("vt-{DEFERRED_CANCEL_LIMIT}"))
-            .expect("newest");
-        assert!(newest.cancelled.load(Ordering::Acquire));
     }
 
     #[test]

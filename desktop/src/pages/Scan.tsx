@@ -10,7 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
-import { noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
+import { discardAfterCancel, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -67,9 +67,14 @@ function scanResultEvent(value: unknown): ScanResult | null {
 
 const VT_UPLOAD_URL = "https://www.virustotal.com/gui/home/upload";
 
-/** Cancels a VirusTotal scan; the core also remembers a cancel that arrives before the scan registered. */
-function cancelVirusTotalScan(id: string): void {
-  void request("virustotal.cancel", { id }).catch(() => undefined);
+/**
+ * Cancels a VirusTotal scan; the core also remembers a cancel that arrives before the scan registered.
+ * Resolves false only when the scan had already finished, so its result still counts.
+ */
+function cancelVirusTotalScan(id: string): Promise<boolean> {
+  return request<{ cancelled?: boolean }>("virustotal.cancel", { id })
+    .then((response) => response.cancelled !== false)
+    .catch(() => true);
 }
 
 async function virusTotalStartAction(): Promise<NoKeyAction> {
@@ -150,6 +155,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   const [phase, setPhase] = useState<VirusTotalPhase | null>(null);
   const scanIdRef = useRef<string | null>(null);
   const cancelledRef = useRef(false);
+  const cancelRequestRef = useRef<Promise<boolean> | null>(null);
   const closedRef = useRef(false);
 
   useEffect(() => {
@@ -170,13 +176,15 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     const id = `vt-${crypto.randomUUID()}`;
     scanIdRef.current = id;
     cancelledRef.current = false;
+    cancelRequestRef.current = null;
     setScanId(id);
     setPhase(null);
     setBusy(true);
     setError(null);
     try {
       const result = await request<Record<string, unknown>>("virustotal.scan", { id, path });
-      if (cancelledRef.current) return;
+      // A cancel that lost the race against the finished scan keeps its result.
+      if (await discardAfterCancel(cancelledRef.current, cancelRequestRef.current)) return;
       resultStore.remember("virustotal", result);
       window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: result }));
       onClose();
@@ -198,7 +206,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     const id = scanIdRef.current;
     if (id) {
       cancelledRef.current = true;
-      cancelVirusTotalScan(id);
+      cancelRequestRef.current = cancelVirusTotalScan(id);
     }
     onClose();
   };
