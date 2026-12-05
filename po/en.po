@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-05 23:37+0100\n"
+"POT-Creation-Date: 2026-12-05 23:49+0100\n"
 "PO-Revision-Date: 2026-10-20 10:21+0200\n"
 "Last-Translator: ClamUI Contributors\n"
 "Language-Team: English\n"
@@ -2434,7 +2434,7 @@ msgstr "Open"
 msgid "Dashboard"
 msgstr "Dashboard"
 
-#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:617
+#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:629
 msgid "Scan"
 msgstr "Scan"
 
@@ -2484,7 +2484,7 @@ msgstr "Could not open link"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
-#: desktop/src/pages/Scan.tsx:408
+#: desktop/src/pages/Scan.tsx:420
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr "Scan in progress — wait for it to finish before changing targets"
 
@@ -2511,7 +2511,7 @@ msgid "Back"
 msgstr "Back"
 
 #: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
-#: desktop/src/pages/Scan.tsx:259
+#: desktop/src/pages/Scan.tsx:267
 msgid "Saving…"
 msgstr "Saving…"
 
@@ -2621,7 +2621,7 @@ msgstr ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 
-#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:260
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:268
 msgid "Remember my choice"
 msgstr "Remember my choice"
 
@@ -2630,8 +2630,8 @@ msgstr "Remember my choice"
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:253
-#: desktop/src/pages/Scan.tsx:647 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:261
+#: desktop/src/pages/Scan.tsx:659 desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Cancel"
 msgstr "Cancel"
@@ -2852,7 +2852,7 @@ msgid "Target {index}/{count}: {path}"
 msgstr "Target {index}/{count}: {path}"
 
 #: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:608
+#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:620
 msgid "Scan target"
 msgstr "Scan target"
 
@@ -2874,7 +2874,7 @@ msgstr "Waiting for scan data…"
 msgid "Scan progress"
 msgstr "Scan progress"
 
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:645
+#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:657
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
@@ -3262,7 +3262,7 @@ msgstr "Could not copy command: {error}"
 
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:389 desktop/src/pages/Logs.tsx:414
-#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/Scan.tsx:649
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/Scan.tsx:661
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy"
 msgstr "Copy"
@@ -3392,7 +3392,7 @@ msgid "Checking…"
 msgstr "Checking…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
-#: desktop/src/pages/Scan.tsx:622
+#: desktop/src/pages/Scan.tsx:634
 msgid "Refresh status"
 msgstr "Refresh status"
 
@@ -3529,7 +3529,7 @@ msgstr "Move down"
 #: desktop/src/pages/ConfigPreferences.tsx:327
 #: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:638
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:650
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr "Remove"
@@ -4017,7 +4017,7 @@ msgid "Used for monthly scans."
 msgstr "Used for monthly scans."
 
 #: desktop/src/pages/ConfigPreferences.tsx:982
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:637
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:649
 msgid "Scan Targets"
 msgstr "Scan Targets"
 
@@ -4454,7 +4454,7 @@ msgid "Export JSON"
 msgstr "Export JSON"
 
 #: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Scan.tsx:637
+#: desktop/src/pages/Scan.tsx:649
 msgid "Clear All"
 msgstr "Clear All"
 
@@ -4489,7 +4489,7 @@ msgid "Export Text"
 msgstr "Export Text"
 
 #: desktop/src/pages/Logs.tsx:393 desktop/src/pages/Logs.tsx:403
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:645
+#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:657
 msgid "Fullscreen"
 msgstr "Fullscreen"
 
@@ -4837,7 +4837,7 @@ msgstr "Default profile names are protected"
 msgid "Description"
 msgstr "Description"
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:638
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:650
 msgid "No targets added"
 msgstr "No targets added"
 
@@ -5350,7 +5350,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr "Additional inaccessible files are omitted from this view."
 
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
-#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/Scan.tsx:649
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/Scan.tsx:661
 msgid "Scan details"
 msgstr "Scan details"
 
@@ -5454,7 +5454,7 @@ msgstr[1] "Scan complete — {count} threats detected"
 msgid "Scan cancelled — partial results are available"
 msgstr "Scan cancelled — partial results are available"
 
-#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:610
+#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:622
 msgid "Scan error"
 msgstr "Scan error"
 
@@ -5462,15 +5462,15 @@ msgstr "Scan error"
 msgid "Unknown error"
 msgstr "Unknown error"
 
-#: desktop/src/pages/Scan.tsx:216
+#: desktop/src/pages/Scan.tsx:224
 msgid "API key must contain exactly 64 hexadecimal characters"
 msgstr "API key must contain exactly 64 hexadecimal characters"
 
-#: desktop/src/pages/Scan.tsx:246
+#: desktop/src/pages/Scan.tsx:254
 msgid "VirusTotal Scan"
 msgstr "VirusTotal Scan"
 
-#: desktop/src/pages/Scan.tsx:247
+#: desktop/src/pages/Scan.tsx:255
 msgid ""
 "VirusTotal uploads one file at a time. Only send files you are authorized to "
 "share."
@@ -5478,31 +5478,31 @@ msgstr ""
 "VirusTotal uploads one file at a time. Only send files you are authorized to "
 "share."
 
-#: desktop/src/pages/Scan.tsx:252
+#: desktop/src/pages/Scan.tsx:260
 msgid "VirusTotal scan progress"
 msgstr "VirusTotal scan progress"
 
-#: desktop/src/pages/Scan.tsx:255
+#: desktop/src/pages/Scan.tsx:263
 msgid "API key available"
 msgstr "API key available"
 
-#: desktop/src/pages/Scan.tsx:256 desktop/src/pages/Scan.tsx:643
+#: desktop/src/pages/Scan.tsx:264 desktop/src/pages/Scan.tsx:655
 msgid "Scan with VirusTotal"
 msgstr "Scan with VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:258 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Scan.tsx:266 desktop/src/pages/SettingsPreferences.tsx:393
 msgid "API Key"
 msgstr "API Key"
 
-#: desktop/src/pages/Scan.tsx:259
+#: desktop/src/pages/Scan.tsx:267
 msgid "Save & Scan"
 msgstr "Save & Scan"
 
-#: desktop/src/pages/Scan.tsx:261
+#: desktop/src/pages/Scan.tsx:269
 msgid "Upload file manually"
 msgstr "Upload file manually"
 
-#: desktop/src/pages/Scan.tsx:289
+#: desktop/src/pages/Scan.tsx:301
 msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
@@ -5510,7 +5510,7 @@ msgstr ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
 
-#: desktop/src/pages/Scan.tsx:294
+#: desktop/src/pages/Scan.tsx:306
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
@@ -5518,33 +5518,33 @@ msgstr ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
 
-#: desktop/src/pages/Scan.tsx:308
+#: desktop/src/pages/Scan.tsx:320
 msgid "Unable to load scan profiles"
 msgstr "Unable to load scan profiles"
 
-#: desktop/src/pages/Scan.tsx:315
+#: desktop/src/pages/Scan.tsx:327
 msgid "Unable to check scanner status"
 msgstr "Unable to check scanner status"
 
-#: desktop/src/pages/Scan.tsx:345 desktop/src/pages/Scan.tsx:426
+#: desktop/src/pages/Scan.tsx:357 desktop/src/pages/Scan.tsx:438
 msgid "Please select a file or folder to scan"
 msgstr "Please select a file or folder to scan"
 
-#: desktop/src/pages/Scan.tsx:359
+#: desktop/src/pages/Scan.tsx:371
 msgid "Starting scan…"
 msgstr "Starting scan…"
 
-#: desktop/src/pages/Scan.tsx:426
+#: desktop/src/pages/Scan.tsx:438
 msgid "Quick Scan profile has no valid targets"
 msgstr "Quick Scan profile has no valid targets"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:440 desktop/src/pages/Scan.tsx:543
-#: desktop/src/pages/Scan.tsx:594
+#: desktop/src/pages/Scan.tsx:452 desktop/src/pages/Scan.tsx:555
+#: desktop/src/pages/Scan.tsx:606
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr "Scan in progress — wait for it to finish before adding targets"
 
-#: desktop/src/pages/Scan.tsx:460
+#: desktop/src/pages/Scan.tsx:472
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
@@ -5552,79 +5552,79 @@ msgstr[0] "VirusTotal scans one file at a time; {count} selection was ignored."
 msgstr[1] ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
 
-#: desktop/src/pages/Scan.tsx:475 desktop/src/pages/Scan.tsx:603
+#: desktop/src/pages/Scan.tsx:487 desktop/src/pages/Scan.tsx:615
 msgid "Only local files and folders can be scanned"
 msgstr "Only local files and folders can be scanned"
 
-#: desktop/src/pages/Scan.tsx:552
+#: desktop/src/pages/Scan.tsx:564
 msgid "Unable to choose scan targets"
 msgstr "Unable to choose scan targets"
 
-#: desktop/src/pages/Scan.tsx:559
+#: desktop/src/pages/Scan.tsx:571
 msgid "Cancelling scan…"
 msgstr "Cancelling scan…"
 
-#: desktop/src/pages/Scan.tsx:561
+#: desktop/src/pages/Scan.tsx:573
 msgid "Unable to cancel scan"
 msgstr "Unable to cancel scan"
 
-#: desktop/src/pages/Scan.tsx:577
+#: desktop/src/pages/Scan.tsx:589
 msgid "Running EICAR test…"
 msgstr "Running EICAR test…"
 
-#: desktop/src/pages/Scan.tsx:618 desktop/src/pages/Scan.tsx:645
+#: desktop/src/pages/Scan.tsx:630 desktop/src/pages/Scan.tsx:657
 msgid "Details"
 msgstr "Details"
 
-#: desktop/src/pages/Scan.tsx:621
+#: desktop/src/pages/Scan.tsx:633
 msgid "Backend"
 msgstr "Backend"
 
-#: desktop/src/pages/Scan.tsx:622
+#: desktop/src/pages/Scan.tsx:634
 msgid "Manage Profiles"
 msgstr "Manage Profiles"
 
-#: desktop/src/pages/Scan.tsx:627
+#: desktop/src/pages/Scan.tsx:639
 msgid "Profile"
 msgstr "Profile"
 
-#: desktop/src/pages/Scan.tsx:633
+#: desktop/src/pages/Scan.tsx:645
 msgid "No Profile (Manual)"
 msgstr "No Profile (Manual)"
 
-#: desktop/src/pages/Scan.tsx:637
+#: desktop/src/pages/Scan.tsx:649
 msgid "Drop local files or folders here, or add them below."
 msgstr "Drop local files or folders here, or add them below."
 
-#: desktop/src/pages/Scan.tsx:643
+#: desktop/src/pages/Scan.tsx:655
 msgid "Start Scan"
 msgstr "Start Scan"
 
-#: desktop/src/pages/Scan.tsx:643
+#: desktop/src/pages/Scan.tsx:655
 msgid "Run EICAR Test"
 msgstr "Run EICAR Test"
 
-#: desktop/src/pages/Scan.tsx:643
+#: desktop/src/pages/Scan.tsx:655
 msgid "Select one file before using VirusTotal"
 msgstr "Select one file before using VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "Latest scan"
 
-#: desktop/src/pages/Scan.tsx:645 desktop/src/pages/ScanOverview.tsx:80
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/ScanOverview.tsx:80
 msgid "View Results"
 msgstr "View Results"
 
-#: desktop/src/pages/Scan.tsx:647
+#: desktop/src/pages/Scan.tsx:659
 msgid "Virus database is not available"
 msgstr "Virus database is not available"
 
-#: desktop/src/pages/Scan.tsx:647 desktop/src/pages/ScanOverview.tsx:67
+#: desktop/src/pages/Scan.tsx:659 desktop/src/pages/ScanOverview.tsx:67
 msgid "Update the database before starting a scan."
 msgstr "Update the database before starting a scan."
 
-#: desktop/src/pages/Scan.tsx:647
+#: desktop/src/pages/Scan.tsx:659
 msgid "Open Database Updates"
 msgstr "Open Database Updates"
 
@@ -6527,27 +6527,27 @@ msgstr ""
 msgid "Could not restart ClamUI: {error}"
 msgstr "Could not restart ClamUI: {error}"
 
-#: desktop/src/virusTotal.ts:63
+#: desktop/src/virusTotal.ts:94
 msgid "Calculating file hash…"
 msgstr "Calculating file hash…"
 
-#: desktop/src/virusTotal.ts:65
+#: desktop/src/virusTotal.ts:96
 msgid "Looking up the file on VirusTotal…"
 msgstr "Looking up the file on VirusTotal…"
 
-#: desktop/src/virusTotal.ts:67
+#: desktop/src/virusTotal.ts:98
 msgid "Waiting for the VirusTotal rate limit…"
 msgstr "Waiting for the VirusTotal rate limit…"
 
-#: desktop/src/virusTotal.ts:69
+#: desktop/src/virusTotal.ts:100
 msgid "Uploading the file to VirusTotal…"
 msgstr "Uploading the file to VirusTotal…"
 
-#: desktop/src/virusTotal.ts:71
+#: desktop/src/virusTotal.ts:102
 msgid "Waiting for the VirusTotal analysis…"
 msgstr "Waiting for the VirusTotal analysis…"
 
-#: desktop/src/virusTotal.ts:73
+#: desktop/src/virusTotal.ts:104
 msgid "Starting VirusTotal scan…"
 msgstr "Starting VirusTotal scan…"
 
