@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-05 23:09+0100\n"
+"POT-Creation-Date: 2026-12-05 23:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2355,8 +2355,8 @@ msgstr ""
 msgid "Profiles"
 msgstr ""
 
-#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:289
-#: desktop/src/pages/Results.tsx:290
+#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:299
+#: desktop/src/pages/Results.tsx:300
 msgid "Results"
 msgstr ""
 
@@ -2605,7 +2605,7 @@ msgid "Could not copy configuration path."
 msgstr ""
 
 #: desktop/src/ConfigurationRecovery.tsx:82 desktop/src/pages/Results.tsx:200
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "Copy Path"
 msgstr ""
 
@@ -4255,7 +4255,7 @@ msgid "Export CSV"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:393
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "Export JSON"
 msgstr ""
 
@@ -4684,7 +4684,7 @@ msgstr ""
 msgid "Profile export did not return data"
 msgstr ""
 
-#: desktop/src/pages/Profiles.tsx:203 desktop/src/pages/Results.tsx:225
+#: desktop/src/pages/Profiles.tsx:203 desktop/src/pages/Results.tsx:235
 msgid "JSON Files"
 msgstr ""
 
@@ -5085,7 +5085,7 @@ msgid "Text Files"
 msgstr ""
 
 #: desktop/src/pages/Results.tsx:180 desktop/src/pages/Results.tsx:204
-#: desktop/src/pages/Results.tsx:246
+#: desktop/src/pages/Results.tsx:256
 msgid "Copy or Export"
 msgstr ""
 
@@ -5125,7 +5125,7 @@ msgstr ""
 msgid "Exclude"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:201 desktop/src/pages/Results.tsx:236
+#: desktop/src/pages/Results.tsx:201 desktop/src/pages/Results.tsx:246
 msgid "Show {count} more"
 msgstr ""
 
@@ -5169,55 +5169,55 @@ msgstr ""
 msgid "Quarantining…"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "VirusTotal Results"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "Detections"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:233 desktop/src/pages/ScanOverview.tsx:72
+#: desktop/src/pages/Results.tsx:243 desktop/src/pages/ScanOverview.tsx:72
 msgid "Last scanned"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "Copy JSON"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "Copy Hash"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:233
+#: desktop/src/pages/Results.tsx:243
 msgid "View on VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:236
+#: desktop/src/pages/Results.tsx:246
 msgid "Detection Details"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:236
+#: desktop/src/pages/Results.tsx:246
 msgid "Large result set: displaying detections in batches."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:236
+#: desktop/src/pages/Results.tsx:246
 msgid "No result"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:290
+#: desktop/src/pages/Results.tsx:300
 msgid "Review scan findings and take action on detected threats."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:290
+#: desktop/src/pages/Results.tsx:300
 msgid "Back to Scan"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:291
+#: desktop/src/pages/Results.tsx:301
 msgid "No results yet"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:291
+#: desktop/src/pages/Results.tsx:301
 msgid "Start a scan to see its results here."
 msgstr ""
 
