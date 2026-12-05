@@ -2350,6 +2350,14 @@ msgstr "Respuesta de análisis de VirusTotal no válida"
 msgid "VirusTotal report is missing scan statistics"
 msgstr "Faltan las estadísticas de análisis en el informe de VirusTotal"
 
+#: crates/clamui-core/src/virustotal.rs:1016
+msgid "No VirusTotal engine returned a usable result."
+msgstr "Ningún motor de VirusTotal devolvió un resultado utilizable."
+
+#: crates/clamui-core/src/virustotal.rs:1018
+msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
+msgstr "VirusTotal recibió el archivo. Consulta el estado del análisis en VirusTotal."
+
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: análisis limpio"

@@ -6,10 +6,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::io::{self, Read, Seek, SeekFrom};
+use std::os::unix::fs::{FileExt, MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -228,7 +228,7 @@ impl PinnedFile {
             && self.path_unchanged()
     }
 
-    fn calculate_sha256(&self, cancelled: &std::sync::atomic::AtomicBool) -> AppResult<String> {
+    fn calculate_sha256(&self, cancelled: &AtomicBool) -> AppResult<String> {
         let mut file = self
             .file
             .lock()
@@ -255,12 +255,100 @@ impl PinnedFile {
 pub enum HttpBody {
     Empty,
     File {
-        file: Arc<Mutex<File>>,
-        identity: FileIdentity,
+        upload: UploadBody,
         filename: String,
-        length: u64,
     },
 }
+
+/// A file part that verifies consent and cancellation while the transport reads it.
+#[derive(Debug, Clone)]
+pub struct UploadBody {
+    file: Arc<Mutex<File>>,
+    identity: FileIdentity,
+    sha256: String,
+    cancelled: Arc<AtomicBool>,
+    changed: Arc<AtomicBool>,
+}
+
+impl UploadBody {
+    pub fn len(&self) -> u64 {
+        self.identity.size
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// The transport must consume this reader to send the part.
+    pub fn reader(&self) -> Result<impl Read + Send + 'static, TransportError> {
+        let source = self.file.lock().map_err(|_| TransportError::Other)?;
+        if FileIdentity::from_file(&source)? != self.identity {
+            self.changed.store(true, Ordering::Relaxed);
+            return Err(TransportError::Other);
+        }
+        Ok(VerifiedUpload {
+            file: source.try_clone().map_err(|_| TransportError::Other)?,
+            upload: self.clone(),
+            offset: 0,
+            digest: Sha256::new(),
+        })
+    }
+}
+
+struct VerifiedUpload {
+    file: File,
+    upload: UploadBody,
+    offset: u64,
+    digest: Sha256,
+}
+
+impl VerifiedUpload {
+    fn check_cancelled(&self) -> io::Result<()> {
+        if self.upload.cancelled.load(Ordering::Relaxed) {
+            return Err(io::Error::other("Scan cancelled"));
+        }
+        Ok(())
+    }
+
+    fn file_changed(&self) -> io::Error {
+        self.upload.changed.store(true, Ordering::Relaxed);
+        io::Error::new(io::ErrorKind::InvalidData, "File changed during upload")
+    }
+}
+
+impl Read for VerifiedUpload {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        self.check_cancelled()?;
+        if self.upload.changed.load(Ordering::Relaxed) {
+            return Err(self.file_changed());
+        }
+        let remaining = self.upload.len() - self.offset;
+        if remaining == 0 || buffer.is_empty() {
+            return Ok(0);
+        }
+
+        // Positional reads give each request its own offset, including on retries.
+        let limit = remaining.min(buffer.len() as u64) as usize;
+        let count = self.file.read_at(&mut buffer[..limit], self.offset)?;
+        self.check_cancelled()?;
+        if count == 0 {
+            return Err(self.file_changed());
+        }
+        self.digest.update(&buffer[..count]);
+        if count as u64 == remaining {
+            // A multipart body must never finish with unconfirmed content.
+            // Report the last bytes as read only after the entire hash matches.
+            let actual = hex::encode(std::mem::take(&mut self.digest).finalize());
+            if actual != self.upload.sha256 {
+                return Err(self.file_changed());
+            }
+            self.check_cancelled()?;
+        }
+        self.offset += count as u64;
+        Ok(count)
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct HttpRequest {
     pub method: HttpMethod,
@@ -305,10 +393,13 @@ impl ReqwestTransport {
         Ok(Self { client, api_key })
     }
 }
-fn classify_transport_error(error: reqwest::Error) -> TransportError {
+fn classify_transport_error(error: reqwest::Error, method: HttpMethod) -> TransportError {
     if error.is_timeout() {
         TransportError::Timeout
-    } else if error.is_connect() {
+    } else if error.is_connect()
+        || (method == HttpMethod::Get
+            && (error.is_request() || error.is_body() || error.is_decode()))
+    {
         TransportError::Connection
     } else {
         TransportError::Other
@@ -326,30 +417,22 @@ impl HttpTransport for ReqwestTransport {
 
         let builder = match request.body {
             HttpBody::Empty => builder,
-            HttpBody::File {
-                file,
-                identity,
-                filename,
-                length,
-            } => {
-                let mut upload = {
-                    let source = file.lock().map_err(|_| TransportError::Other)?;
-                    if FileIdentity::from_file(&source)? != identity {
-                        return Err(TransportError::Other);
-                    }
-                    source.try_clone().map_err(|_| TransportError::Other)?
-                };
-                upload
-                    .seek(SeekFrom::Start(0))
-                    .map_err(|_| TransportError::Other)?;
-                let part = multipart::Part::reader_with_length(upload, length).file_name(filename);
+            HttpBody::File { upload, filename } => {
+                let part = multipart::Part::reader_with_length(upload.reader()?, upload.len())
+                    .file_name(filename);
                 builder.multipart(multipart::Form::new().part("file", part))
             }
         };
 
-        let response = builder.send().map_err(classify_transport_error)?;
+        let classify = |error| classify_transport_error(error, request.method);
+        let response = builder.send().map_err(classify)?;
         let status = response.status().as_u16();
-        let body = response.bytes().map_err(classify_transport_error)?.to_vec();
+        let body = if status == 200 {
+            response.bytes().map_err(classify)?.to_vec()
+        } else {
+            // Callers only use the status on failure, even if its body is incomplete.
+            Vec::new()
+        };
         Ok(HttpResponse { status, body })
     }
 }
@@ -404,21 +487,14 @@ impl VirusTotalClient {
         })
     }
 
-    pub fn calculate_sha256(
-        path: &Path,
-        cancelled: &std::sync::atomic::AtomicBool,
-    ) -> AppResult<String> {
+    pub fn calculate_sha256(path: &Path, cancelled: &AtomicBool) -> AppResult<String> {
         PinnedFile::open(path)
             .map_err(str::to_owned)?
             .calculate_sha256(cancelled)
     }
 
     /// Look up the file's hash without uploading its contents.
-    pub fn scan_file(
-        &self,
-        file_path: &str,
-        cancelled: &std::sync::atomic::AtomicBool,
-    ) -> VTScanResult {
+    pub fn scan_file(&self, file_path: &str, cancelled: &AtomicBool) -> VTScanResult {
         self.scan_file_with_policy(file_path, UploadPolicy::LookupOnly, cancelled)
     }
 
@@ -426,12 +502,15 @@ impl VirusTotalClient {
     pub fn scan_file_with_upload(
         &self,
         file_path: &str,
-        expected_sha256: Option<&str>,
-        cancelled: &std::sync::atomic::AtomicBool,
+        expected_sha256: &str,
+        cancelled: &Arc<AtomicBool>,
     ) -> VTScanResult {
         self.scan_file_with_policy(
             file_path,
-            UploadPolicy::Allowed { expected_sha256 },
+            UploadPolicy::Allowed {
+                expected_sha256,
+                cancelled,
+            },
             cancelled,
         )
     }
@@ -440,7 +519,7 @@ impl VirusTotalClient {
         &self,
         file_path: &str,
         upload: UploadPolicy<'_>,
-        cancelled: &std::sync::atomic::AtomicBool,
+        cancelled: &AtomicBool,
     ) -> VTScanResult {
         let started = Instant::now();
         let mut result = match path_from_wire(file_path) {
@@ -456,7 +535,7 @@ impl VirusTotalClient {
         path: &Path,
         file_path: &str,
         upload: UploadPolicy<'_>,
-        cancelled: &std::sync::atomic::AtomicBool,
+        cancelled: &AtomicBool,
     ) -> VTScanResult {
         if cancelled.load(Ordering::Relaxed) {
             return VTScanResult::error(file_path, "", "Scan cancelled");
@@ -494,31 +573,28 @@ impl VirusTotalClient {
             }
         };
         if let UploadPolicy::Allowed {
-            expected_sha256: Some(expected),
+            expected_sha256, ..
         } = upload
         {
-            if !sha256.eq_ignore_ascii_case(expected) {
+            if !sha256.eq_ignore_ascii_case(expected_sha256) {
                 return VTScanResult::error(file_path, &sha256, "File changed before upload");
             }
         }
 
         let mut result = self.check_file_hash(&sha256, cancelled);
-        if matches!(upload, UploadPolicy::Allowed { .. }) && result.status == VTScanStatus::NotFound
-        {
-            if !file.unchanged() {
-                return VTScanResult::error(file_path, &sha256, "File changed before upload");
+        if let UploadPolicy::Allowed { cancelled, .. } = upload {
+            if result.status == VTScanStatus::NotFound {
+                if !file.unchanged() {
+                    return VTScanResult::error(file_path, &sha256, "File changed before upload");
+                }
+                return self.upload_file(&file, file_path, &sha256, size, cancelled);
             }
-            return self.upload_file(&file, file_path, &sha256, size, cancelled);
         }
         result.file_path = file_path.into();
         result
     }
 
-    fn check_file_hash(
-        &self,
-        sha256: &str,
-        cancelled: &std::sync::atomic::AtomicBool,
-    ) -> VTScanResult {
+    fn check_file_hash(&self, sha256: &str, cancelled: &AtomicBool) -> VTScanResult {
         let request = HttpRequest {
             method: HttpMethod::Get,
             url: format!("{}/files/{sha256}", self.base_url),
@@ -526,25 +602,7 @@ impl VirusTotalClient {
             body: HttpBody::Empty,
         };
         match self.request(request, cancelled) {
-            Err(RequestFailure::Cancelled) => VTScanResult::error("", sha256, "Scan cancelled"),
-            Err(RequestFailure::RateLimited) => {
-                let mut result = VTScanResult::empty(VTScanStatus::RateLimited, "", sha256);
-                result.error_message = Some("API rate limit exceeded".into());
-                result
-            }
-            Err(RequestFailure::Authentication) => {
-                VTScanResult::error("", sha256, "Invalid API key")
-            }
-            Err(RequestFailure::Permission) => {
-                VTScanResult::error("", sha256, "API key lacks required permissions")
-            }
-            Err(RequestFailure::Timeout) => {
-                VTScanResult::error("", sha256, "Request timed out after retries")
-            }
-            Err(RequestFailure::Connection) => {
-                VTScanResult::error("", sha256, "Network connection failed after retries")
-            }
-            Err(RequestFailure::Other) => VTScanResult::error("", sha256, "Request failed"),
+            Err(failure) => request_failure_result("", sha256, failure),
             Ok(response) if response.status == 404 => {
                 VTScanResult::empty(VTScanStatus::NotFound, "", sha256)
             }
@@ -564,7 +622,7 @@ impl VirusTotalClient {
         file_path: &str,
         sha256: &str,
         length: u64,
-        cancelled: &std::sync::atomic::AtomicBool,
+        cancelled: &Arc<AtomicBool>,
     ) -> VTScanResult {
         let upload_url = if length <= VT_DIRECT_UPLOAD_MAX {
             format!("{}/files", self.base_url)
@@ -608,20 +666,24 @@ impl VirusTotalClient {
         if !file.unchanged() {
             return VTScanResult::error(file_path, sha256, "File changed before upload");
         }
+        let upload = UploadBody {
+            file: Arc::clone(&file.file),
+            identity: file.identity,
+            sha256: sha256.into(),
+            cancelled: Arc::clone(cancelled),
+            changed: Arc::new(AtomicBool::new(false)),
+        };
         let request = HttpRequest {
             method: HttpMethod::Post,
             url: upload_url,
             timeout: VT_UPLOAD_TIMEOUT,
             body: HttpBody::File {
-                file: Arc::clone(&file.file),
-                identity: file.identity,
+                upload,
                 filename: file.filename.clone(),
-                length,
             },
         };
         let response = match self.request(request, cancelled) {
-            Ok(response) if file.unchanged() => response,
-            Ok(_) => return VTScanResult::error(file_path, sha256, "File changed during upload"),
+            Ok(response) => response,
             Err(failure) => return request_failure_result(file_path, sha256, failure),
         };
         if response.status != 200 {
@@ -631,7 +693,13 @@ impl VirusTotalClient {
             .ok()
             .and_then(|value| value.get("data")?.get("id")?.as_str().map(str::to_owned));
         match analysis_id {
-            Some(analysis_id) => self.poll_analysis(&analysis_id, file_path, sha256, cancelled),
+            Some(analysis_id) => self.poll_analysis(
+                &analysis_id,
+                file_path,
+                sha256,
+                cancelled,
+                Instant::now() + ANALYSIS_MAX_WAIT,
+            ),
             None => VTScanResult::error(
                 file_path,
                 sha256,
@@ -645,21 +713,21 @@ impl VirusTotalClient {
         analysis_id: &str,
         file_path: &str,
         sha256: &str,
-        cancelled: &std::sync::atomic::AtomicBool,
+        cancelled: &AtomicBool,
+        deadline: Instant,
     ) -> VTScanResult {
-        let started = Instant::now();
-        while started.elapsed() < ANALYSIS_MAX_WAIT {
-            if cancelled.load(Ordering::Relaxed) {
-                return VTScanResult::error(file_path, sha256, "Scan cancelled");
-            }
+        loop {
             let request = HttpRequest {
                 method: HttpMethod::Get,
                 url: format!("{}/analyses/{analysis_id}", self.base_url),
                 timeout: VT_REQUEST_TIMEOUT,
                 body: HttpBody::Empty,
             };
-            let response = match self.request(request, cancelled) {
+            let response = match self.request_with_deadline(request, cancelled, Some(deadline)) {
                 Ok(response) if response.status == 200 => response,
+                Ok(response) if (500..600).contains(&response.status) => {
+                    return pending_upload(file_path, sha256);
+                }
                 Ok(_) => {
                     return VTScanResult::error(
                         file_path,
@@ -667,6 +735,12 @@ impl VirusTotalClient {
                         "Could not retrieve the VirusTotal analysis",
                     )
                 }
+                Err(
+                    RequestFailure::Deadline
+                    | RequestFailure::Timeout
+                    | RequestFailure::Connection
+                    | RequestFailure::RateLimited,
+                ) => return pending_upload(file_path, sha256),
                 Err(failure) => return request_failure_result(file_path, sha256, failure),
             };
             let value = serde_json::from_slice::<Value>(&response.body).ok();
@@ -688,11 +762,12 @@ impl VirusTotalClient {
                     )
                 }
             }
-            if !interruptible_sleep(ANALYSIS_POLL_INTERVAL, cancelled) {
-                return VTScanResult::error(file_path, sha256, "Scan cancelled");
+            match wait_with_deadline(ANALYSIS_POLL_INTERVAL, cancelled, Some(deadline)) {
+                Ok(()) => {}
+                Err(RequestFailure::Deadline) => return pending_upload(file_path, sha256),
+                Err(failure) => return request_failure_result(file_path, sha256, failure),
             }
         }
-        VTScanResult::empty(VTScanStatus::Pending, file_path, sha256)
     }
 
     fn parse_file_report(&self, value: &Value, sha256: &str) -> VTScanResult {
@@ -716,18 +791,44 @@ impl VirusTotalClient {
                 "Malformed response: missing report attributes",
             );
         };
-        let Some(stats) = attributes.get(stats_key).and_then(Value::as_object) else {
-            return VTScanResult::error("", sha256, "VirusTotal report is missing scan statistics");
+        let stats = match attributes.get(stats_key) {
+            Some(stats) => match stats.as_object() {
+                Some(stats) => Some(stats),
+                None => {
+                    return VTScanResult::error(
+                        "",
+                        sha256,
+                        "VirusTotal report is missing scan statistics",
+                    )
+                }
+            },
+            None => None,
         };
-        let malicious = stats.get("malicious").and_then(Value::as_u64).unwrap_or(0);
-        let suspicious = stats.get("suspicious").and_then(Value::as_u64).unwrap_or(0);
+        let count = |key| {
+            stats
+                .and_then(|stats| stats.get(key))
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+        };
+        let detections = u64::saturating_add(count("malicious"), count("suspicious"));
         let total_engines = stats
-            .values()
+            .into_iter()
+            .flat_map(|stats| stats.values())
             .filter_map(Value::as_u64)
             .fold(0, u64::saturating_add);
-        if total_engines == 0 && matches!(kind, ReportKind::Analysis) {
-            return VTScanResult::error("", sha256, "VirusTotal report is missing scan statistics");
-        }
+        let status = if detections > 0 {
+            VTScanStatus::Detected
+        } else if count("harmless") > 0 || count("undetected") > 0 {
+            VTScanStatus::Clean
+        } else if matches!(kind, ReportKind::File) {
+            VTScanStatus::Pending
+        } else {
+            return VTScanResult::error(
+                "",
+                sha256,
+                "No VirusTotal engine returned a usable result.",
+            );
+        };
         let detection_details = attributes
             .get(results_key)
             .and_then(Value::as_object)
@@ -748,13 +849,8 @@ impl VirusTotalClient {
                     .collect()
             })
             .unwrap_or_default();
-        let detections = malicious.saturating_add(suspicious);
         VTScanResult {
-            status: if detections > 0 {
-                VTScanStatus::Detected
-            } else {
-                VTScanStatus::Clean
-            },
+            status,
             file_path: String::new(),
             sha256: sha256.into(),
             detections,
@@ -764,7 +860,7 @@ impl VirusTotalClient {
                 .get(date_key)
                 .and_then(Value::as_i64)
                 .and_then(unix_timestamp_iso8601),
-            permalink: Some(format!("https://www.virustotal.com/gui/file/{sha256}")),
+            permalink: Some(report_permalink(sha256)),
             error_message: None,
             duration: 0.0,
         }
@@ -773,14 +869,29 @@ impl VirusTotalClient {
     fn request(
         &self,
         request: HttpRequest,
-        cancelled: &std::sync::atomic::AtomicBool,
+        cancelled: &AtomicBool,
     ) -> Result<HttpResponse, RequestFailure> {
-        self.wait_for_rate_limit(cancelled)?;
+        self.request_with_deadline(request, cancelled, None)
+    }
+
+    fn request_with_deadline(
+        &self,
+        request: HttpRequest,
+        cancelled: &AtomicBool,
+        deadline: Option<Instant>,
+    ) -> Result<HttpResponse, RequestFailure> {
+        self.wait_for_rate_limit(cancelled, deadline)?;
         for attempt in 0..VT_MAX_RETRIES {
-            if cancelled.load(Ordering::Relaxed) {
-                return Err(RequestFailure::Cancelled);
+            let mut attempt_request = request.clone();
+            attempt_request.timeout = request.timeout.min(remaining_time(cancelled, deadline)?);
+            let response = self.transport.execute(attempt_request);
+            remaining_time(cancelled, deadline)?;
+            if let HttpBody::File { upload, .. } = &request.body {
+                if upload.changed.load(Ordering::Relaxed) {
+                    return Err(RequestFailure::FileChanged);
+                }
             }
-            match self.transport.execute(request.clone()) {
+            match response {
                 Ok(response) if response.status == 429 => return Err(RequestFailure::RateLimited),
                 Ok(response) if response.status == 401 => {
                     return Err(RequestFailure::Authentication)
@@ -796,9 +907,7 @@ impl VirusTotalClient {
                 Err(TransportError::Other) => return Err(RequestFailure::Other),
                 Err(TransportError::Timeout | TransportError::Connection) => {
                     let delay = VT_RETRY_BASE_DELAY.saturating_mul(1u32 << attempt);
-                    if !interruptible_sleep(delay, cancelled) {
-                        return Err(RequestFailure::Cancelled);
-                    }
+                    wait_with_deadline(delay, cancelled, deadline)?;
                 }
             }
         }
@@ -807,12 +916,11 @@ impl VirusTotalClient {
 
     fn wait_for_rate_limit(
         &self,
-        cancelled: &std::sync::atomic::AtomicBool,
+        cancelled: &AtomicBool,
+        deadline: Option<Instant>,
     ) -> Result<(), RequestFailure> {
         loop {
-            if cancelled.load(Ordering::Relaxed) {
-                return Err(RequestFailure::Cancelled);
-            }
+            remaining_time(cancelled, deadline)?;
             let wait = {
                 let mut history = self
                     .limiter
@@ -836,16 +944,17 @@ impl VirusTotalClient {
                 }
                 VT_RATE_LIMIT_WINDOW.saturating_sub(now.duration_since(history.minute_requests[0]))
             };
-            if !interruptible_sleep(wait.min(Duration::from_secs(5)), cancelled) {
-                return Err(RequestFailure::Cancelled);
-            }
+            wait_with_deadline(wait.min(Duration::from_secs(5)), cancelled, deadline)?;
         }
     }
 }
 
 enum UploadPolicy<'a> {
     LookupOnly,
-    Allowed { expected_sha256: Option<&'a str> },
+    Allowed {
+        expected_sha256: &'a str,
+        cancelled: &'a Arc<AtomicBool>,
+    },
 }
 
 enum ReportKind {
@@ -856,6 +965,8 @@ enum ReportKind {
 #[derive(Debug, Clone, Copy)]
 enum RequestFailure {
     Cancelled,
+    Deadline,
+    FileChanged,
     RateLimited,
     Authentication,
     Permission,
@@ -901,6 +1012,13 @@ fn localize_result(ctx: &Context, result: &mut VTScanResult) {
         tr(ctx, "Invalid VirusTotal analysis response")
     } else if message == "VirusTotal report is missing scan statistics" {
         tr(ctx, "VirusTotal report is missing scan statistics")
+    } else if message == "No VirusTotal engine returned a usable result." {
+        tr(ctx, "No VirusTotal engine returned a usable result.")
+    } else if message == "VirusTotal received the file. Check its analysis status on VirusTotal." {
+        tr(
+            ctx,
+            "VirusTotal received the file. Check its analysis status on VirusTotal.",
+        )
     } else {
         tr(ctx, &message)
     };
@@ -946,7 +1064,11 @@ fn save_log(ctx: &Context, result: &VTScanResult) {
         ));
     }
     if let Some(error) = &result.error_message {
-        details.push(tr(ctx, "Error: {error}").replace("{error}", error));
+        details.push(if result.status == VTScanStatus::Pending {
+            error.clone()
+        } else {
+            tr(ctx, "Error: {error}").replace("{error}", error)
+        });
     }
     let _ = crate::logs::save(
         ctx,
@@ -974,25 +1096,65 @@ fn request_failure_result(file_path: &str, sha256: &str, failure: RequestFailure
         RequestFailure::Permission => {
             VTScanResult::error(file_path, sha256, "API key lacks required permissions")
         }
-        RequestFailure::Timeout => {
+        RequestFailure::Deadline | RequestFailure::Timeout => {
             VTScanResult::error(file_path, sha256, "Request timed out after retries")
         }
         RequestFailure::Connection => {
             VTScanResult::error(file_path, sha256, "Network connection failed after retries")
         }
+        RequestFailure::FileChanged => {
+            VTScanResult::error(file_path, sha256, "File changed during upload")
+        }
         RequestFailure::Other => VTScanResult::error(file_path, sha256, "Request failed"),
     }
 }
 
-fn interruptible_sleep(duration: Duration, cancelled: &std::sync::atomic::AtomicBool) -> bool {
-    let deadline = Instant::now() + duration;
-    while Instant::now() < deadline {
-        if cancelled.load(Ordering::Relaxed) {
-            return false;
-        }
-        thread::sleep((deadline - Instant::now()).min(Duration::from_millis(100)));
+fn report_permalink(sha256: &str) -> String {
+    format!("https://www.virustotal.com/gui/file/{sha256}")
+}
+
+fn pending_upload(file_path: &str, sha256: &str) -> VTScanResult {
+    let mut result = VTScanResult::empty(VTScanStatus::Pending, file_path, sha256);
+    result.permalink = Some(report_permalink(sha256));
+    result.error_message =
+        Some("VirusTotal received the file. Check its analysis status on VirusTotal.".into());
+    result
+}
+
+fn remaining_time(
+    cancelled: &AtomicBool,
+    deadline: Option<Instant>,
+) -> Result<Duration, RequestFailure> {
+    if cancelled.load(Ordering::Relaxed) {
+        return Err(RequestFailure::Cancelled);
     }
-    !cancelled.load(Ordering::Relaxed)
+    let remaining = deadline.map_or(Duration::MAX, |deadline| {
+        deadline.saturating_duration_since(Instant::now())
+    });
+    if remaining.is_zero() {
+        return Err(RequestFailure::Deadline);
+    }
+    Ok(remaining)
+}
+
+fn wait_with_deadline(
+    duration: Duration,
+    cancelled: &AtomicBool,
+    deadline: Option<Instant>,
+) -> Result<(), RequestFailure> {
+    // Use the absolute deadline so scheduling between computing and starting the wait
+    // cannot extend the polling budget.
+    let wake_at = Instant::now() + duration;
+    let wake_at = deadline.map_or(wake_at, |deadline| wake_at.min(deadline));
+    while Instant::now() < wake_at {
+        let remaining = remaining_time(cancelled, deadline)?;
+        let wait = wake_at
+            .saturating_duration_since(Instant::now())
+            .min(remaining);
+        thread::sleep(wait.min(Duration::from_millis(100)));
+    }
+    remaining_time(cancelled, deadline)?;
+    Ok(())
 }
 
 fn unix_timestamp_iso8601(timestamp: i64) -> Option<String> {
@@ -1089,16 +1251,14 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 Some(Value::Bool(value)) => *value,
                 Some(_) => return Err("Invalid allow_upload argument".into()),
             };
-            let expected_sha256 = match args.get("expected_sha256") {
-                None => None,
-                Some(Value::String(hash))
-                    if allow_upload
-                        && hash.len() == 64
-                        && hash.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
+            let expected_sha256 = match (allow_upload, args.get("expected_sha256")) {
+                (false, None) => None,
+                (true, Some(Value::String(hash)))
+                    if hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
                 {
                     Some(hash.as_str())
                 }
-                Some(_) => return Err("Invalid expected_sha256 argument".into()),
+                _ => return Err("Invalid expected_sha256 argument".into()),
             };
             let id = args
                 .get("id")
@@ -1111,7 +1271,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             let mut result = match key {
                 Some(key) => {
                     let client = VirusTotalClient::new_for_context(ctx, &key)?;
-                    if allow_upload {
+                    if let Some(expected_sha256) = expected_sha256 {
                         client.scan_file_with_upload(path, expected_sha256, &job.cancelled)
                     } else {
                         client.scan_file(path, &job.cancelled)
@@ -1134,5 +1294,69 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             Ok(json!({"cancelled": ctx.cancel(id)}))
         }
         _ => Err(format!("Unknown virustotal action: {action}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Default)]
+    struct TimeoutTransport {
+        timeouts: Mutex<Vec<Duration>>,
+    }
+
+    impl HttpTransport for TimeoutTransport {
+        fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            self.timeouts.lock().unwrap().push(request.timeout);
+            Err(TransportError::Timeout)
+        }
+    }
+
+    #[test]
+    fn polling_deadline_caps_request_timeout_and_retry_wait() {
+        let transport = Arc::new(TimeoutTransport::default());
+        let client =
+            VirusTotalClient::with_transport("key", "http://fake/api/v3", transport.clone())
+                .unwrap();
+        let budget = Duration::from_millis(250);
+        let start = Instant::now();
+
+        let result = client.poll_analysis(
+            "id",
+            "file",
+            "hash",
+            &AtomicBool::new(false),
+            start + budget,
+        );
+
+        assert_eq!(result.status, VTScanStatus::Pending);
+        let timeouts = transport.timeouts.lock().unwrap();
+        assert_eq!(timeouts.len(), 1);
+        assert!(timeouts[0] <= budget);
+        assert!(start.elapsed() < VT_RETRY_BASE_DELAY);
+    }
+
+    #[test]
+    fn polling_deadline_aborts_rate_limit_wait_before_sending() {
+        let transport = Arc::new(TimeoutTransport::default());
+        let client =
+            VirusTotalClient::with_transport("key", "http://fake/api/v3", transport.clone())
+                .unwrap();
+        let start = Instant::now();
+        client.limiter.history.lock().unwrap().minute_requests =
+            vec![start; VT_RATE_LIMIT_REQUESTS];
+
+        let result = client.poll_analysis(
+            "id",
+            "file",
+            "hash",
+            &AtomicBool::new(false),
+            start + Duration::from_millis(40),
+        );
+
+        assert_eq!(result.status, VTScanStatus::Pending);
+        assert!(transport.timeouts.lock().unwrap().is_empty());
+        assert!(start.elapsed() < Duration::from_secs(2));
     }
 }

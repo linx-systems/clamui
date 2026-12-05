@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-05 23:15+0100\n"
+"POT-Creation-Date: 2026-12-05 23:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2092,93 +2092,101 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:879
+#: crates/clamui-core/src/virustotal.rs:990
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:883
+#: crates/clamui-core/src/virustotal.rs:994
 msgid "Invalid file path"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:885
+#: crates/clamui-core/src/virustotal.rs:996
 msgid "Path is not a regular file"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:887
+#: crates/clamui-core/src/virustotal.rs:998
 msgid "File changed while hashing"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:889
+#: crates/clamui-core/src/virustotal.rs:1000
 msgid "File changed before upload"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:891
+#: crates/clamui-core/src/virustotal.rs:1002
 msgid "File changed during upload"
 msgstr ""
 
 #. Translators: ID means identifier for the VirusTotal analysis.
-#: crates/clamui-core/src/virustotal.rs:893
+#: crates/clamui-core/src/virustotal.rs:1004
 msgid "Upload response is missing an analysis ID"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:899
+#: crates/clamui-core/src/virustotal.rs:1010
 msgid "Could not retrieve the VirusTotal analysis"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:901
+#: crates/clamui-core/src/virustotal.rs:1012
 msgid "Invalid VirusTotal analysis response"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:903
+#: crates/clamui-core/src/virustotal.rs:1014
 msgid "VirusTotal report is missing scan statistics"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:912
+#: crates/clamui-core/src/virustotal.rs:1016
+msgid "No VirusTotal engine returned a usable result."
+msgstr ""
+
+#: crates/clamui-core/src/virustotal.rs:1018
+msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
+msgstr ""
+
+#: crates/clamui-core/src/virustotal.rs:1030
 msgid "VirusTotal: Clean scan"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:915
+#: crates/clamui-core/src/virustotal.rs:1033
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:922
+#: crates/clamui-core/src/virustotal.rs:1040
 msgid "VirusTotal: Threats detected"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:923
+#: crates/clamui-core/src/virustotal.rs:1041
 #: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Rate limit exceeded"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:924
+#: crates/clamui-core/src/virustotal.rs:1042
 #: desktop/src-tauri/src/notifications.rs:201
 msgid "VirusTotal: Analysis pending"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:927
+#: crates/clamui-core/src/virustotal.rs:1045
 msgid "VirusTotal: File not previously analyzed"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:929
+#: crates/clamui-core/src/virustotal.rs:1047
 #: desktop/src-tauri/src/notifications.rs:203
 msgid "VirusTotal: File too large for upload"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:930
+#: crates/clamui-core/src/virustotal.rs:1048
 #: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: Scan error"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:935
+#: crates/clamui-core/src/virustotal.rs:1053
 msgid "Detections: {detections}/{total}"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:949
+#: crates/clamui-core/src/virustotal.rs:1070
 msgid "Error: {error}"
 msgstr ""
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1057
+#: crates/clamui-core/src/virustotal.rs:1219
 msgid "API key saved"
 msgstr ""
 

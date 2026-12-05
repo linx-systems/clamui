@@ -2335,6 +2335,14 @@ msgstr "Érvénytelen VirusTotal-elemzési válasz"
 msgid "VirusTotal report is missing scan statistics"
 msgstr "A VirusTotal jelentéséből hiányoznak a vizsgálati statisztikák"
 
+#: crates/clamui-core/src/virustotal.rs:1016
+msgid "No VirusTotal engine returned a usable result."
+msgstr "Egyik VirusTotal-motor sem adott használható eredményt."
+
+#: crates/clamui-core/src/virustotal.rs:1018
+msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
+msgstr "A VirusTotal megkapta a fájlt. Ellenőrizze az elemzés állapotát a VirusTotalon."
+
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: tiszta vizsgálat"
