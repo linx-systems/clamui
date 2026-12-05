@@ -304,7 +304,9 @@
 - Hardened privileged configuration writes with canonical helper and destination validation that fails closed.
 - Built scheduled scan commands from tokens and sanitized AppImage environments for every host helper.
 
-[Unreleased]: https://github.com/linx-systems/clamui/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/linx-systems/clamui/compare/v0.6.2...HEAD
+
+[0.6.2]: https://github.com/linx-systems/clamui/compare/v0.6.1...v0.6.2
 
 [0.6.1]: https://github.com/linx-systems/clamui/compare/v0.6.0...v0.6.1
 
