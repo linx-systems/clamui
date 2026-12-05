@@ -2314,9 +2314,13 @@ msgstr "A fájl a hash kiszámítása közben megváltozott"
 msgid "File changed before upload"
 msgstr "A fájl a feltöltés előtt megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "A fájl a feltöltés közben megváltozott"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "Nincs elég lemezterület a feltöltéshez szükséges privát másolathoz."
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "Nem sikerült előkészíteni a feltöltéshez szükséges privát másolatot."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
 #: crates/clamui-core/src/virustotal.rs:893

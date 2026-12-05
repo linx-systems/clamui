@@ -2338,9 +2338,13 @@ msgstr "Le fichier a été modifié lors du calcul du hachage"
 msgid "File changed before upload"
 msgstr "Le fichier a été modifié avant le téléversement"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "Le fichier a été modifié pendant le téléversement"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "L’espace disque est insuffisant pour la copie privée à téléverser."
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "Impossible de préparer la copie privée à téléverser."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
 #: crates/clamui-core/src/virustotal.rs:893

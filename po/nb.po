@@ -2329,9 +2329,13 @@ msgstr "Fil endret under hashing"
 msgid "File changed before upload"
 msgstr "Fil endret før opplasting"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "Fil endret under opplasting"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "Det er ikke nok diskplass til den private kopien som skal lastes opp."
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "Kunne ikke klargjøre den private kopien som skal lastes opp."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
 #: crates/clamui-core/src/virustotal.rs:893

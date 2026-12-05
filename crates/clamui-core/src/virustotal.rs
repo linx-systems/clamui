@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::fs::{File, OpenOptions};
-use std::io::{self, Read, Seek, SeekFrom};
-use std::os::unix::fs::{FileExt, MetadataExt, OpenOptionsExt};
+use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::os::unix::fs::{FileExt, MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -228,6 +228,48 @@ impl PinnedFile {
             && self.path_unchanged()
     }
 
+    fn snapshot(
+        &self,
+        directory: &Path,
+        expected_sha256: &str,
+        cancelled: &AtomicBool,
+    ) -> Result<File, &'static str> {
+        if cancelled.load(Ordering::Relaxed) {
+            return Err("Scan cancelled");
+        }
+        if !self.unchanged() {
+            return Err("File changed before upload");
+        }
+        std::fs::create_dir_all(directory).map_err(snapshot_io_error)?;
+        let mut snapshot = tempfile::tempfile_in(directory).map_err(snapshot_io_error)?;
+        // Require an unlinked file and set its permissions before writing any private bytes.
+        if snapshot.metadata().map_err(snapshot_io_error)?.nlink() != 0 {
+            return Err("Cannot prepare the private upload copy.");
+        }
+        snapshot
+            .set_permissions(std::fs::Permissions::from_mode(0o600))
+            .map_err(snapshot_io_error)?;
+        {
+            let mut source = self.file.lock().map_err(|_| "Cannot read file")?;
+            source
+                .seek(SeekFrom::Start(0))
+                .map_err(|_| "Cannot read file")?;
+            copy_confirmed_file(
+                &mut *source,
+                &mut snapshot,
+                self.identity.size,
+                expected_sha256,
+                cancelled,
+            )?;
+        }
+        if !self.unchanged() {
+            return Err("File changed before upload");
+        }
+        // Some filesystems report space or quota exhaustion only on writeback.
+        snapshot.sync_data().map_err(snapshot_io_error)?;
+        Ok(snapshot)
+    }
+
     fn calculate_sha256(&self, cancelled: &AtomicBool) -> AppResult<String> {
         let mut file = self
             .file
@@ -260,90 +302,93 @@ pub enum HttpBody {
     },
 }
 
-/// A file part that verifies consent and cancellation while the transport reads it.
+fn snapshot_io_error(error: io::Error) -> &'static str {
+    match error.raw_os_error() {
+        Some(libc::ENOSPC | libc::EDQUOT) => "Not enough disk space for the private upload copy.",
+        _ => "Cannot prepare the private upload copy.",
+    }
+}
+
+fn copy_confirmed_file(
+    source: &mut impl Read,
+    snapshot: &mut impl Write,
+    length: u64,
+    expected_sha256: &str,
+    cancelled: &AtomicBool,
+) -> Result<(), &'static str> {
+    let mut source = source.take(length + 1);
+    let mut remaining = length;
+    let mut digest = Sha256::new();
+    let mut buffer = [0; 64 * 1024];
+    loop {
+        if cancelled.load(Ordering::Relaxed) {
+            return Err("Scan cancelled");
+        }
+        let count = source.read(&mut buffer).map_err(|_| "Cannot read file")?;
+        if cancelled.load(Ordering::Relaxed) {
+            return Err("Scan cancelled");
+        }
+        if count == 0 {
+            break;
+        }
+        remaining = remaining
+            .checked_sub(count as u64)
+            .ok_or("File changed before upload")?;
+        let bytes = &buffer[..count];
+        snapshot.write_all(bytes).map_err(snapshot_io_error)?;
+        digest.update(bytes);
+    }
+    if remaining != 0 || !hex::encode(digest.finalize()).eq_ignore_ascii_case(expected_sha256) {
+        return Err("File changed before upload");
+    }
+    Ok(())
+}
+
+/// A private copy of the exact approved file bytes.
 #[derive(Debug, Clone)]
 pub struct UploadBody {
-    file: Arc<Mutex<File>>,
-    identity: FileIdentity,
-    sha256: String,
+    file: Arc<File>,
+    length: u64,
     cancelled: Arc<AtomicBool>,
-    changed: Arc<AtomicBool>,
 }
 
 impl UploadBody {
     pub fn len(&self) -> u64 {
-        self.identity.size
+        self.length
     }
 
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        self.length == 0
     }
 
-    /// The transport must consume this reader to send the part.
-    pub fn reader(&self) -> Result<impl Read + Send + 'static, TransportError> {
-        let source = self.file.lock().map_err(|_| TransportError::Other)?;
-        if FileIdentity::from_file(&source)? != self.identity {
-            self.changed.store(true, Ordering::Relaxed);
-            return Err(TransportError::Other);
-        }
-        Ok(VerifiedUpload {
-            file: source.try_clone().map_err(|_| TransportError::Other)?,
+    /// A retry uses its own offset and reads the same confirmed bytes from the beginning.
+    pub fn reader(&self) -> impl Read + Send + 'static {
+        UploadReader {
             upload: self.clone(),
             offset: 0,
-            digest: Sha256::new(),
-        })
+        }
     }
 }
 
-struct VerifiedUpload {
-    file: File,
+struct UploadReader {
     upload: UploadBody,
     offset: u64,
-    digest: Sha256,
 }
 
-impl VerifiedUpload {
+impl UploadReader {
     fn check_cancelled(&self) -> io::Result<()> {
         if self.upload.cancelled.load(Ordering::Relaxed) {
             return Err(io::Error::other("Scan cancelled"));
         }
         Ok(())
     }
-
-    fn file_changed(&self) -> io::Error {
-        self.upload.changed.store(true, Ordering::Relaxed);
-        io::Error::new(io::ErrorKind::InvalidData, "File changed during upload")
-    }
 }
 
-impl Read for VerifiedUpload {
+impl Read for UploadReader {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
         self.check_cancelled()?;
-        if self.upload.changed.load(Ordering::Relaxed) {
-            return Err(self.file_changed());
-        }
-        let remaining = self.upload.len() - self.offset;
-        if remaining == 0 || buffer.is_empty() {
-            return Ok(0);
-        }
-
-        // Positional reads give each request its own offset, including on retries.
-        let limit = remaining.min(buffer.len() as u64) as usize;
-        let count = self.file.read_at(&mut buffer[..limit], self.offset)?;
+        let count = self.upload.file.read_at(buffer, self.offset)?;
         self.check_cancelled()?;
-        if count == 0 {
-            return Err(self.file_changed());
-        }
-        self.digest.update(&buffer[..count]);
-        if count as u64 == remaining {
-            // A multipart body must never finish with unconfirmed content.
-            // Report the last bytes as read only after the entire hash matches.
-            let actual = hex::encode(std::mem::take(&mut self.digest).finalize());
-            if actual != self.upload.sha256 {
-                return Err(self.file_changed());
-            }
-            self.check_cancelled()?;
-        }
         self.offset += count as u64;
         Ok(count)
     }
@@ -418,7 +463,7 @@ impl HttpTransport for ReqwestTransport {
         let builder = match request.body {
             HttpBody::Empty => builder,
             HttpBody::File { upload, filename } => {
-                let part = multipart::Part::reader_with_length(upload.reader()?, upload.len())
+                let part = multipart::Part::reader_with_length(upload.reader(), upload.len())
                     .file_name(filename);
                 builder.multipart(multipart::Form::new().part("file", part))
             }
@@ -584,10 +629,7 @@ impl VirusTotalClient {
         let mut result = self.check_file_hash(&sha256, cancelled);
         if let UploadPolicy::Allowed { cancelled, .. } = upload {
             if result.status == VTScanStatus::NotFound {
-                if !file.unchanged() {
-                    return VTScanResult::error(file_path, &sha256, "File changed before upload");
-                }
-                return self.upload_file(&file, file_path, &sha256, size, cancelled);
+                return self.upload_file(&file, file_path, &sha256, cancelled);
             }
         }
         result.file_path = file_path.into();
@@ -621,9 +663,14 @@ impl VirusTotalClient {
         file: &PinnedFile,
         file_path: &str,
         sha256: &str,
-        length: u64,
         cancelled: &Arc<AtomicBool>,
     ) -> VTScanResult {
+        let length = file.identity.size;
+        let directory = glib::user_cache_dir().join("clamui");
+        let snapshot = match file.snapshot(&directory, sha256, cancelled) {
+            Ok(snapshot) => snapshot,
+            Err(error) => return VTScanResult::error(file_path, sha256, error),
+        };
         let upload_url = if length <= VT_DIRECT_UPLOAD_MAX {
             format!("{}/files", self.base_url)
         } else {
@@ -663,15 +710,10 @@ impl VirusTotalClient {
             }
         };
 
-        if !file.unchanged() {
-            return VTScanResult::error(file_path, sha256, "File changed before upload");
-        }
         let upload = UploadBody {
-            file: Arc::clone(&file.file),
-            identity: file.identity,
-            sha256: sha256.into(),
+            file: Arc::new(snapshot),
+            length,
             cancelled: Arc::clone(cancelled),
-            changed: Arc::new(AtomicBool::new(false)),
         };
         let request = HttpRequest {
             method: HttpMethod::Post,
@@ -886,11 +928,6 @@ impl VirusTotalClient {
             attempt_request.timeout = request.timeout.min(remaining_time(cancelled, deadline)?);
             let response = self.transport.execute(attempt_request);
             remaining_time(cancelled, deadline)?;
-            if let HttpBody::File { upload, .. } = &request.body {
-                if upload.changed.load(Ordering::Relaxed) {
-                    return Err(RequestFailure::FileChanged);
-                }
-            }
             match response {
                 Ok(response) if response.status == 429 => return Err(RequestFailure::RateLimited),
                 Ok(response) if response.status == 401 => {
@@ -966,7 +1003,6 @@ enum ReportKind {
 enum RequestFailure {
     Cancelled,
     Deadline,
-    FileChanged,
     RateLimited,
     Authentication,
     Permission,
@@ -998,8 +1034,10 @@ fn localize_result(ctx: &Context, result: &mut VTScanResult) {
         tr(ctx, "File changed while hashing")
     } else if message == "File changed before upload" {
         tr(ctx, "File changed before upload")
-    } else if message == "File changed during upload" {
-        tr(ctx, "File changed during upload")
+    } else if message == "Not enough disk space for the private upload copy." {
+        tr(ctx, "Not enough disk space for the private upload copy.")
+    } else if message == "Cannot prepare the private upload copy." {
+        tr(ctx, "Cannot prepare the private upload copy.")
     } else if message == "Upload response is missing an analysis ID" {
         tr(
             ctx,
@@ -1101,9 +1139,6 @@ fn request_failure_result(file_path: &str, sha256: &str, failure: RequestFailure
         }
         RequestFailure::Connection => {
             VTScanResult::error(file_path, sha256, "Network connection failed after retries")
-        }
-        RequestFailure::FileChanged => {
-            VTScanResult::error(file_path, sha256, "File changed during upload")
         }
         RequestFailure::Other => VTScanResult::error(file_path, sha256, "Request failed"),
     }
@@ -1300,6 +1335,108 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct ReadWithInterruption<R, F> {
+        reader: R,
+        before_next_read: Option<F>,
+        started: bool,
+    }
+
+    impl<R: Read, F: FnOnce()> Read for ReadWithInterruption<R, F> {
+        fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+            if self.started {
+                if let Some(interruption) = self.before_next_read.take() {
+                    interruption();
+                }
+            }
+            self.started = true;
+            let limit = buffer.len().min(4);
+            self.reader.read(&mut buffer[..limit])
+        }
+    }
+
+    #[test]
+    fn change_during_snapshot_fails_the_copy_hash_check() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("source");
+        let original = b"0123456789ab";
+        std::fs::write(&path, original).unwrap();
+        let writer = OpenOptions::new().write(true).open(&path).unwrap();
+        let mut source = ReadWithInterruption {
+            reader: File::open(&path).unwrap(),
+            before_next_read: Some(move || writer.write_all_at(b"changed!", 4).unwrap()),
+            started: false,
+        };
+        let mut snapshot = tempfile::tempfile_in(directory.path()).unwrap();
+
+        let error = copy_confirmed_file(
+            &mut source,
+            &mut snapshot,
+            original.len() as u64,
+            &hex::encode(Sha256::digest(original)),
+            &AtomicBool::new(false),
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "File changed before upload");
+    }
+
+    #[test]
+    fn cancellation_during_snapshot_stops_before_writing_another_chunk() {
+        let cancelled = AtomicBool::new(false);
+        let original = b"0123456789ab";
+        let mut source = ReadWithInterruption {
+            reader: &original[..],
+            before_next_read: Some(|| cancelled.store(true, Ordering::SeqCst)),
+            started: false,
+        };
+        let mut snapshot = Vec::new();
+
+        let error = copy_confirmed_file(
+            &mut source,
+            &mut snapshot,
+            original.len() as u64,
+            &hex::encode(Sha256::digest(original)),
+            &cancelled,
+        )
+        .unwrap_err();
+
+        assert_eq!(error, "Scan cancelled");
+        assert_eq!(snapshot, b"0123");
+    }
+
+    #[test]
+    fn upload_snapshot_is_private_and_unlinked() {
+        let directory = tempfile::tempdir().unwrap();
+        let cache = directory.path().join("cache");
+        let path = directory.path().join("source");
+        let original = b"secret";
+        std::fs::write(&path, original).unwrap();
+
+        let snapshot = PinnedFile::open(&path)
+            .unwrap()
+            .snapshot(
+                &cache,
+                &hex::encode(Sha256::digest(original)),
+                &AtomicBool::new(false),
+            )
+            .unwrap();
+
+        let metadata = snapshot.metadata().unwrap();
+        assert_eq!(metadata.permissions().mode() & 0o777, 0o600);
+        assert_eq!(metadata.nlink(), 0);
+        assert!(std::fs::read_dir(cache).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn upload_snapshot_reports_storage_exhaustion_and_quotas() {
+        for errno in [libc::ENOSPC, libc::EDQUOT] {
+            assert_eq!(
+                snapshot_io_error(io::Error::from_raw_os_error(errno)),
+                "Not enough disk space for the private upload copy.",
+            );
+        }
+    }
 
     #[derive(Default)]
     struct TimeoutTransport {

@@ -2260,9 +2260,13 @@ msgstr "Tệp đã thay đổi trong khi tính mã băm"
 msgid "File changed before upload"
 msgstr "Tệp đã thay đổi trước khi tải lên"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "Tệp đã thay đổi trong khi tải lên"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "Không đủ dung lượng đĩa cho bản sao riêng tư dùng để tải lên."
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "Không thể chuẩn bị bản sao riêng tư để tải lên."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
 #: crates/clamui-core/src/virustotal.rs:893

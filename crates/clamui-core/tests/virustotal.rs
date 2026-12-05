@@ -38,7 +38,7 @@ impl FakeHttp {
 impl HttpTransport for FakeHttp {
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
         if let HttpBody::File { upload, .. } = &request.body {
-            let count = io::copy(&mut upload.reader()?, &mut io::sink())
+            let count = io::copy(&mut upload.reader(), &mut io::sink())
                 .map_err(|_| TransportError::Other)?;
             assert_eq!(count, upload.len());
         }
@@ -445,50 +445,49 @@ fn ipc_upload_requires_an_explicit_valid_sha256() {
     }
 }
 
-enum UploadInterruption {
-    Rewrite(PathBuf),
-    Cancel(Arc<AtomicBool>),
+struct RewriteAfterSnapshotHttp {
+    selected: PathBuf,
+    uploads: Mutex<Vec<Vec<u8>>>,
 }
 
-struct InterruptUploadHttp {
-    interruption: UploadInterruption,
-    released: Mutex<Vec<u8>>,
-}
-
-impl HttpTransport for InterruptUploadHttp {
+impl HttpTransport for RewriteAfterSnapshotHttp {
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
-        let HttpBody::File { upload, .. } = request.body else {
-            assert!(request.url.contains("/files/"));
-            return json_response(404, "{}");
-        };
-        let mut reader = upload.reader()?;
-        let mut first = [0; 4];
-        reader.read_exact(&mut first).unwrap();
-        self.released.lock().unwrap().extend(first);
-
-        match &self.interruption {
-            UploadInterruption::Rewrite(path) => {
-                let file = File::options().write(true).open(path).unwrap();
+        if let HttpBody::File { upload, .. } = request.body {
+            let mut reader = upload.reader();
+            let mut first = [0; 4];
+            reader.read_exact(&mut first).unwrap();
+            let mut uploads = self.uploads.lock().unwrap();
+            if uploads.is_empty() {
+                let file = File::options().write(true).open(&self.selected).unwrap();
                 file.write_all_at(b"changed!", 4).unwrap();
             }
-            UploadInterruption::Cancel(cancelled) => cancelled.store(true, Ordering::SeqCst),
+            let mut received = first.to_vec();
+            reader.read_to_end(&mut received).unwrap();
+            uploads.push(received);
+            if uploads.len() == 1 {
+                return Err(TransportError::Connection);
+            }
+            json_response(200, r#"{"data":{"id":"analysis-123"}}"#)
+        } else if request.url.contains("/analyses/") {
+            json_response(
+                200,
+                r#"{"data":{"attributes":{"status":"completed","stats":{"undetected":1}}}}"#,
+            )
+        } else {
+            assert!(request.url.contains("/files/"));
+            json_response(404, "{}")
         }
-
-        let mut released = self.released.lock().unwrap();
-        let err = reader.read_to_end(&mut released).unwrap_err();
-        assert_ne!(err.kind(), io::ErrorKind::Interrupted);
-        assert!(reader.read(&mut [0; 1]).is_err());
-        Err(TransportError::Other)
     }
 }
 
 #[test]
-fn mutation_of_the_same_inode_withholds_the_final_upload_bytes() {
+fn upload_and_retry_send_the_same_approved_copy_even_if_source_changes() {
     let temp = fixture_dir();
-    let path = temporary_file(&temp, "rewrite", b"0123456789ab");
-    let fake = Arc::new(InterruptUploadHttp {
-        interruption: UploadInterruption::Rewrite(path.clone()),
-        released: Mutex::default(),
+    let original = b"0123456789ab";
+    let path = temporary_file(&temp, "rewrite", original);
+    let fake = Arc::new(RewriteAfterSnapshotHttp {
+        selected: path.clone(),
+        uploads: Mutex::default(),
     });
     let client =
         VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
@@ -497,11 +496,36 @@ fn mutation_of_the_same_inode_withholds_the_final_upload_bytes() {
 
     let result = client.scan_file_with_upload(path.to_str().unwrap(), &hash, &cancelled);
 
+    assert_eq!(result.status, VTScanStatus::Clean);
     assert_eq!(
-        result.error_message.as_deref(),
-        Some("File changed during upload")
+        *fake.uploads.lock().unwrap(),
+        [original.to_vec(), original.to_vec()]
     );
-    assert_eq!(&*fake.released.lock().unwrap(), b"0123");
+    assert_eq!(fs::read(path).unwrap(), b"0123changed!");
+}
+
+struct CancelUploadHttp {
+    cancelled: Arc<AtomicBool>,
+    released: Mutex<Vec<u8>>,
+}
+
+impl HttpTransport for CancelUploadHttp {
+    fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        let HttpBody::File { upload, .. } = request.body else {
+            assert!(request.url.contains("/files/"));
+            return json_response(404, "{}");
+        };
+        let mut reader = upload.reader();
+        let mut first = [0; 4];
+        reader.read_exact(&mut first).unwrap();
+        let mut released = self.released.lock().unwrap();
+        released.extend(first);
+        self.cancelled.store(true, Ordering::SeqCst);
+
+        let error = reader.read_to_end(&mut released).unwrap_err();
+        assert_ne!(error.kind(), io::ErrorKind::Interrupted);
+        Err(TransportError::Other)
+    }
 }
 
 #[test]
@@ -509,8 +533,8 @@ fn cancellation_stops_reads_from_an_active_upload() {
     let temp = fixture_dir();
     let path = temporary_file(&temp, "cancel", b"0123456789ab");
     let cancelled = Arc::new(AtomicBool::new(false));
-    let fake = Arc::new(InterruptUploadHttp {
-        interruption: UploadInterruption::Cancel(Arc::clone(&cancelled)),
+    let fake = Arc::new(CancelUploadHttp {
+        cancelled: Arc::clone(&cancelled),
         released: Mutex::default(),
     });
     let client =
