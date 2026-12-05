@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-05 23:36+0100\n"
+"POT-Creation-Date: 2026-12-05 23:57+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2092,105 +2092,105 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1026
+#: crates/clamui-core/src/virustotal.rs:1030
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1030
+#: crates/clamui-core/src/virustotal.rs:1034
 msgid "Invalid file path"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1032
+#: crates/clamui-core/src/virustotal.rs:1036
 msgid "Path is not a regular file"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1034
+#: crates/clamui-core/src/virustotal.rs:1038
 msgid "File changed while hashing"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1036
+#: crates/clamui-core/src/virustotal.rs:1040
 msgid "File changed before upload"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1038
+#: crates/clamui-core/src/virustotal.rs:1042
 msgid "Not enough disk space for the private upload copy."
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1040
+#: crates/clamui-core/src/virustotal.rs:1044
 msgid "Cannot prepare the private upload copy."
 msgstr ""
 
 #. Translators: ID means identifier for the VirusTotal analysis.
-#: crates/clamui-core/src/virustotal.rs:1042
+#: crates/clamui-core/src/virustotal.rs:1046
 msgid "Upload response is missing an analysis ID"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1048
+#: crates/clamui-core/src/virustotal.rs:1052
 msgid "Could not retrieve the VirusTotal analysis"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1050
+#: crates/clamui-core/src/virustotal.rs:1054
 msgid "Invalid VirusTotal analysis response"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1052
+#: crates/clamui-core/src/virustotal.rs:1056
 msgid "VirusTotal report is missing scan statistics"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1054
+#: crates/clamui-core/src/virustotal.rs:1058
 msgid "No VirusTotal engine returned a usable result."
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1056
+#: crates/clamui-core/src/virustotal.rs:1060
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1068
+#: crates/clamui-core/src/virustotal.rs:1072
 msgid "VirusTotal: Clean scan"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1071
+#: crates/clamui-core/src/virustotal.rs:1075
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1078
+#: crates/clamui-core/src/virustotal.rs:1082
 msgid "VirusTotal: Threats detected"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1079
+#: crates/clamui-core/src/virustotal.rs:1083
 #: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Rate limit exceeded"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1080
+#: crates/clamui-core/src/virustotal.rs:1084
 #: desktop/src-tauri/src/notifications.rs:201
 msgid "VirusTotal: Analysis pending"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1083
+#: crates/clamui-core/src/virustotal.rs:1087
 msgid "VirusTotal: File not previously analyzed"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1085
+#: crates/clamui-core/src/virustotal.rs:1089
 #: desktop/src-tauri/src/notifications.rs:203
 msgid "VirusTotal: File too large for upload"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1086
+#: crates/clamui-core/src/virustotal.rs:1090
 #: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: Scan error"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1091
+#: crates/clamui-core/src/virustotal.rs:1095
 msgid "Detections: {detections}/{total}"
 msgstr ""
 
-#: crates/clamui-core/src/virustotal.rs:1108
+#: crates/clamui-core/src/virustotal.rs:1112
 msgid "Error: {error}"
 msgstr ""
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1254
+#: crates/clamui-core/src/virustotal.rs:1258
 msgid "API key saved"
 msgstr ""
 

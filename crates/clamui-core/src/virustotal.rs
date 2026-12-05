@@ -927,7 +927,11 @@ impl VirusTotalClient {
             let mut attempt_request = request.clone();
             attempt_request.timeout = request.timeout.min(remaining_time(cancelled, deadline)?);
             let response = self.transport.execute(attempt_request);
-            remaining_time(cancelled, deadline)?;
+            // Keep a response that already arrived: a verdict received right at the deadline,
+            // or an upload VirusTotal accepted while the user cancelled, must not be hidden.
+            if response.is_err() {
+                remaining_time(cancelled, deadline)?;
+            }
             match response {
                 Ok(response) if response.status == 429 => return Err(RequestFailure::RateLimited),
                 Ok(response) if response.status == 401 => {
@@ -1472,6 +1476,71 @@ mod tests {
         assert_eq!(timeouts.len(), 1);
         assert!(timeouts[0] <= budget);
         assert!(start.elapsed() < VT_RETRY_BASE_DELAY);
+    }
+
+    struct LateSuccessTransport {
+        delay: Duration,
+        cancel: Option<Arc<AtomicBool>>,
+    }
+
+    impl HttpTransport for LateSuccessTransport {
+        fn execute(&self, _request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            std::thread::sleep(self.delay);
+            if let Some(cancelled) = &self.cancel {
+                cancelled.store(true, Ordering::SeqCst);
+            }
+            Ok(HttpResponse {
+                status: 200,
+                body: b"{}".to_vec(),
+            })
+        }
+    }
+
+    #[test]
+    fn response_arriving_after_the_deadline_is_kept() {
+        let transport = Arc::new(LateSuccessTransport {
+            delay: Duration::from_millis(60),
+            cancel: None,
+        });
+        let client =
+            VirusTotalClient::with_transport("key", "http://fake/api/v3", transport).unwrap();
+        let request = HttpRequest {
+            method: HttpMethod::Get,
+            url: "http://fake/api/v3/analyses/id".into(),
+            timeout: Duration::from_secs(1),
+            body: HttpBody::Empty,
+        };
+
+        let response = client
+            .request_with_deadline(
+                request,
+                &AtomicBool::new(false),
+                Some(Instant::now() + Duration::from_millis(20)),
+            )
+            .unwrap();
+
+        assert_eq!(response.status, 200);
+    }
+
+    #[test]
+    fn response_arriving_after_cancel_is_kept() {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let transport = Arc::new(LateSuccessTransport {
+            delay: Duration::ZERO,
+            cancel: Some(cancelled.clone()),
+        });
+        let client =
+            VirusTotalClient::with_transport("key", "http://fake/api/v3", transport).unwrap();
+        let request = HttpRequest {
+            method: HttpMethod::Get,
+            url: "http://fake/api/v3/files".into(),
+            timeout: Duration::from_secs(1),
+            body: HttpBody::Empty,
+        };
+
+        let response = client.request(request, &cancelled).unwrap();
+
+        assert_eq!(response.status, 200);
     }
 
     #[test]
