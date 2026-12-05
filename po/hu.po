@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-02 17:56+0100\n"
+"POT-Creation-Date: 2026-12-05 23:49+0100\n"
 "PO-Revision-Date: 2026-09-13 09:59+0200\n"
 "Last-Translator: Kálmán „KAMI” Szalai <kami911@gmail.com>\n"
 "Language-Team: Hungarian\n"
@@ -2294,72 +2294,72 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr "A FreshClam konfigurációs fájlja nem olvasható."
 
-#: crates/clamui-core/src/virustotal.rs:820
+#: crates/clamui-core/src/virustotal.rs:1038
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "A fájl túl nagy ({size} MB). A megengedett legnagyobb méret {max} MB"
 
-#: crates/clamui-core/src/virustotal.rs:824
+#: crates/clamui-core/src/virustotal.rs:1042
 msgid "Invalid file path"
 msgstr "Érvénytelen fájlelérési út"
 
-#: crates/clamui-core/src/virustotal.rs:826
+#: crates/clamui-core/src/virustotal.rs:1044
 msgid "Path is not a regular file"
 msgstr "Az elérési út nem szabályos fájl"
 
-#: crates/clamui-core/src/virustotal.rs:828
+#: crates/clamui-core/src/virustotal.rs:1046
 msgid "File changed while hashing"
 msgstr "A fájl a hash kiszámítása közben megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:830
+#: crates/clamui-core/src/virustotal.rs:1048
 msgid "File changed before upload"
 msgstr "A fájl a feltöltés előtt megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:832
+#: crates/clamui-core/src/virustotal.rs:1050
 msgid "File changed during upload"
 msgstr "A fájl a feltöltés közben megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:841
+#: crates/clamui-core/src/virustotal.rs:1059
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: tiszta vizsgálat"
 
-#: crates/clamui-core/src/virustotal.rs:844
+#: crates/clamui-core/src/virustotal.rs:1062
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} motor fenyegetést észlelt"
 
-#: crates/clamui-core/src/virustotal.rs:851
+#: crates/clamui-core/src/virustotal.rs:1069
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: fenyegetések észlelve"
 
-#: crates/clamui-core/src/virustotal.rs:852
+#: crates/clamui-core/src/virustotal.rs:1070
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: sebességkorlát túllépve"
 
-#: crates/clamui-core/src/virustotal.rs:853
+#: crates/clamui-core/src/virustotal.rs:1071
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: elemzés folyamatban"
 
-#: crates/clamui-core/src/virustotal.rs:856
+#: crates/clamui-core/src/virustotal.rs:1074
 msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: a fájl korábban nem volt elemezve"
 
-#: crates/clamui-core/src/virustotal.rs:858
+#: crates/clamui-core/src/virustotal.rs:1076
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: a fájl túl nagy a feltöltéshez"
 
-#: crates/clamui-core/src/virustotal.rs:859
+#: crates/clamui-core/src/virustotal.rs:1077
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: vizsgálati hiba"
 
-#: crates/clamui-core/src/virustotal.rs:864
+#: crates/clamui-core/src/virustotal.rs:1082
 msgid "Detections: {detections}/{total}"
 msgstr "Észlelések: {detections}/{total}"
 
-#: crates/clamui-core/src/virustotal.rs:878
+#: crates/clamui-core/src/virustotal.rs:1096
 msgid "Error: {error}"
 msgstr "Hiba: {error}"
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:986
+#: crates/clamui-core/src/virustotal.rs:1239
 msgid "API key saved"
 msgstr "Az API-kulcs elmentve"
 
@@ -2501,7 +2501,7 @@ msgstr "Megnyitás"
 msgid "Dashboard"
 msgstr "Irányítópult"
 
-#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:532
+#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:629
 msgid "Scan"
 msgstr "Vizsgálat"
 
@@ -2551,7 +2551,7 @@ msgstr "Nem sikerült megnyitni a hivatkozást"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
-#: desktop/src/pages/Scan.tsx:323
+#: desktop/src/pages/Scan.tsx:420
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 "Vizsgálat folyamatban — a célok módosítása előtt várja meg a befejezését"
@@ -2583,7 +2583,7 @@ msgid "Back"
 msgstr "Vissza"
 
 #: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
-#: desktop/src/pages/Scan.tsx:189
+#: desktop/src/pages/Scan.tsx:267
 msgid "Saving…"
 msgstr "Mentés…"
 
@@ -2693,7 +2693,7 @@ msgstr ""
 "Válassza ki, hogy a ClamUI maradjon-e elérhető a rendszertálcán, vagy "
 "teljesen kilépjen."
 
-#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:190
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:268
 msgid "Remember my choice"
 msgstr "Válaszom megjegyzése"
 
@@ -2702,8 +2702,8 @@ msgstr "Válaszom megjegyzése"
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:413
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:562
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:261
+#: desktop/src/pages/Scan.tsx:659 desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Cancel"
 msgstr "Mégse"
@@ -2935,7 +2935,7 @@ msgid "Target {index}/{count}: {path}"
 msgstr "Cél {index}/{count}: {path}"
 
 #: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:523
+#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:620
 msgid "Scan target"
 msgstr "Vizsgálati cél"
 
@@ -2957,7 +2957,7 @@ msgstr "Várakozás a vizsgálati adatokra…"
 msgid "Scan progress"
 msgstr "Vizsgálat előrehaladása"
 
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:560
+#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:657
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
@@ -3351,7 +3351,7 @@ msgstr "Nem másolható a parancs: {error}"
 
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:389 desktop/src/pages/Logs.tsx:414
-#: desktop/src/pages/Scan.tsx:560 desktop/src/pages/Scan.tsx:564
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/Scan.tsx:661
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy"
 msgstr "Másolás"
@@ -3484,7 +3484,7 @@ msgid "Checking…"
 msgstr "Ellenőrzés…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
-#: desktop/src/pages/Scan.tsx:537
+#: desktop/src/pages/Scan.tsx:634
 msgid "Refresh status"
 msgstr "Állapot frissítése"
 
@@ -3622,7 +3622,7 @@ msgstr "Mozgatás lefelé"
 #: desktop/src/pages/ConfigPreferences.tsx:327
 #: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:553
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:650
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr "Eltávolítás"
@@ -4114,7 +4114,7 @@ msgid "Used for monthly scans."
 msgstr "Havi vizsgálatokhoz használatos."
 
 #: desktop/src/pages/ConfigPreferences.tsx:982
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:552
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:649
 msgid "Scan Targets"
 msgstr "Vizsgálati célok"
 
@@ -4557,7 +4557,7 @@ msgid "Export JSON"
 msgstr "JSON exportálása"
 
 #: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:413
-#: desktop/src/pages/Scan.tsx:552
+#: desktop/src/pages/Scan.tsx:649
 msgid "Clear All"
 msgstr "Összes törlése"
 
@@ -4592,7 +4592,7 @@ msgid "Export Text"
 msgstr "Szöveg exportálása"
 
 #: desktop/src/pages/Logs.tsx:393 desktop/src/pages/Logs.tsx:403
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:560
+#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:657
 msgid "Fullscreen"
 msgstr "Teljes képernyő"
 
@@ -4941,7 +4941,7 @@ msgstr "Az alapértelmezett profilnevek védettek"
 msgid "Description"
 msgstr "Leírás"
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:553
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:650
 msgid "No targets added"
 msgstr "Nincs hozzáadott cél"
 
@@ -5463,7 +5463,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr "További nem hozzáférhető fájlok nem jelennek meg ebben a nézetben."
 
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
-#: desktop/src/pages/Scan.tsx:560 desktop/src/pages/Scan.tsx:564
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/Scan.tsx:661
 msgid "Scan details"
 msgstr "Vizsgálat részletei"
 
@@ -5548,44 +5548,44 @@ msgstr "Még nincsenek eredmények"
 msgid "Start a scan to see its results here."
 msgstr "Indítson vizsgálatot az eredmények itt való megtekintéséhez."
 
-#: desktop/src/pages/Scan.tsx:97
+#: desktop/src/pages/Scan.tsx:121
 msgid "Scan complete with warnings"
 msgstr "A vizsgálat figyelmeztetésekkel befejeződött"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:98
+#: desktop/src/pages/Scan.tsx:122
 msgid "Scan complete — no threats found"
 msgstr "Vizsgálat befejezve — nem találhatók fenyegetések"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:106
+#: desktop/src/pages/Scan.tsx:130
 msgid "Scan complete — {count} threat detected"
 msgid_plural "Scan complete — {count} threats detected"
 msgstr[0] "Vizsgálat befejezve — {count} fenyegetés észlelve"
 msgstr[1] "Vizsgálat befejezve — {count} fenyegetés észlelve"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:116
+#: desktop/src/pages/Scan.tsx:140
 msgid "Scan cancelled — partial results are available"
 msgstr "A vizsgálat megszakítva — részleges eredmények érhetők el"
 
-#: desktop/src/pages/Scan.tsx:121 desktop/src/pages/Scan.tsx:525
+#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:622
 msgid "Scan error"
 msgstr "Vizsgálati hiba"
 
-#: desktop/src/pages/Scan.tsx:121
+#: desktop/src/pages/Scan.tsx:145
 msgid "Unknown error"
 msgstr "Ismeretlen hiba"
 
-#: desktop/src/pages/Scan.tsx:152
+#: desktop/src/pages/Scan.tsx:224
 msgid "API key must contain exactly 64 hexadecimal characters"
 msgstr "Az API-kulcsnak pontosan 64 hexadecimális karaktert kell tartalmaznia"
 
-#: desktop/src/pages/Scan.tsx:180
+#: desktop/src/pages/Scan.tsx:254
 msgid "VirusTotal Scan"
 msgstr "VirusTotal-vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:181
+#: desktop/src/pages/Scan.tsx:255
 msgid ""
 "VirusTotal uploads one file at a time. Only send files you are authorized to "
 "share."
@@ -5593,54 +5593,74 @@ msgstr ""
 "A VirusTotal egyszerre egy fájlt tölt fel. Csak olyan fájlokat küldjön, "
 "amelyek megosztására jogosult."
 
-#: desktop/src/pages/Scan.tsx:185
+#: desktop/src/pages/Scan.tsx:260
+msgid "VirusTotal scan progress"
+msgstr "VirusTotal-vizsgálat folyamata"
+
+#: desktop/src/pages/Scan.tsx:263
 msgid "API key available"
 msgstr "API-kulcs elérhető"
 
-#: desktop/src/pages/Scan.tsx:186 desktop/src/pages/Scan.tsx:558
+#: desktop/src/pages/Scan.tsx:264 desktop/src/pages/Scan.tsx:655
 msgid "Scan with VirusTotal"
 msgstr "Vizsgálat a VirusTotal használatával"
 
-#: desktop/src/pages/Scan.tsx:188 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Scan.tsx:266 desktop/src/pages/SettingsPreferences.tsx:393
 msgid "API Key"
 msgstr "API-kulcs"
 
-#: desktop/src/pages/Scan.tsx:189
+#: desktop/src/pages/Scan.tsx:267
 msgid "Save & Scan"
 msgstr "Mentés & vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:191
+#: desktop/src/pages/Scan.tsx:269
 msgid "Upload file manually"
 msgstr "Fájl manuális feltöltése"
 
-#: desktop/src/pages/Scan.tsx:223
+#: desktop/src/pages/Scan.tsx:301
+msgid ""
+"No VirusTotal API key is configured. The VirusTotal website was opened for a "
+"manual upload."
+msgstr ""
+"Nincs beállítva VirusTotal API-kulcs. A VirusTotal weboldala megnyílt a kézi "
+"feltöltéshez."
+
+#: desktop/src/pages/Scan.tsx:306
+msgid ""
+"No VirusTotal API key is configured. Add one in Preferences to scan files "
+"with VirusTotal."
+msgstr ""
+"Nincs beállítva VirusTotal API-kulcs. Adjon meg egyet a Beállításokban a "
+"fájlok VirusTotal-vizsgálatához."
+
+#: desktop/src/pages/Scan.tsx:320
 msgid "Unable to load scan profiles"
 msgstr "Nem sikerült betölteni a vizsgálati profilokat"
 
-#: desktop/src/pages/Scan.tsx:230
+#: desktop/src/pages/Scan.tsx:327
 msgid "Unable to check scanner status"
 msgstr "Nem sikerült ellenőrizni a víruskereső állapotát"
 
-#: desktop/src/pages/Scan.tsx:260 desktop/src/pages/Scan.tsx:341
+#: desktop/src/pages/Scan.tsx:357 desktop/src/pages/Scan.tsx:438
 msgid "Please select a file or folder to scan"
 msgstr "Válasszon ki egy vizsgálandó fájlt vagy mappát"
 
-#: desktop/src/pages/Scan.tsx:274
+#: desktop/src/pages/Scan.tsx:371
 msgid "Starting scan…"
 msgstr "Vizsgálat indítása…"
 
-#: desktop/src/pages/Scan.tsx:341
+#: desktop/src/pages/Scan.tsx:438
 msgid "Quick Scan profile has no valid targets"
 msgstr "A Gyors vizsgálat profil nem tartalmaz érvényes célokat"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:355 desktop/src/pages/Scan.tsx:458
-#: desktop/src/pages/Scan.tsx:509
+#: desktop/src/pages/Scan.tsx:452 desktop/src/pages/Scan.tsx:555
+#: desktop/src/pages/Scan.tsx:606
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr ""
 "Vizsgálat folyamatban van — új célok hozzáadása előtt várja meg a befejezését"
 
-#: desktop/src/pages/Scan.tsx:375
+#: desktop/src/pages/Scan.tsx:472
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
@@ -5651,79 +5671,79 @@ msgstr[1] ""
 "A VirusTotal egyszerre csak egy fájlt vizsgál; {count} kijelölést figyelmen "
 "kívül hagytunk."
 
-#: desktop/src/pages/Scan.tsx:390 desktop/src/pages/Scan.tsx:518
+#: desktop/src/pages/Scan.tsx:487 desktop/src/pages/Scan.tsx:615
 msgid "Only local files and folders can be scanned"
 msgstr "Csak helyi fájlok és mappák vizsgálhatók"
 
-#: desktop/src/pages/Scan.tsx:467
+#: desktop/src/pages/Scan.tsx:564
 msgid "Unable to choose scan targets"
 msgstr "Nem sikerült kiválasztani a vizsgálati célokat"
 
-#: desktop/src/pages/Scan.tsx:474
+#: desktop/src/pages/Scan.tsx:571
 msgid "Cancelling scan…"
 msgstr "Vizsgálat megszakítása…"
 
-#: desktop/src/pages/Scan.tsx:476
+#: desktop/src/pages/Scan.tsx:573
 msgid "Unable to cancel scan"
 msgstr "A vizsgálat megszakítása nem sikerült"
 
-#: desktop/src/pages/Scan.tsx:492
+#: desktop/src/pages/Scan.tsx:589
 msgid "Running EICAR test…"
 msgstr "EICAR-teszt futtatása…"
 
-#: desktop/src/pages/Scan.tsx:533 desktop/src/pages/Scan.tsx:560
+#: desktop/src/pages/Scan.tsx:630 desktop/src/pages/Scan.tsx:657
 msgid "Details"
 msgstr "Részletek"
 
-#: desktop/src/pages/Scan.tsx:536
+#: desktop/src/pages/Scan.tsx:633
 msgid "Backend"
 msgstr "Háttérrendszer"
 
-#: desktop/src/pages/Scan.tsx:537
+#: desktop/src/pages/Scan.tsx:634
 msgid "Manage Profiles"
 msgstr "Profilok kezelése"
 
-#: desktop/src/pages/Scan.tsx:542
+#: desktop/src/pages/Scan.tsx:639
 msgid "Profile"
 msgstr "Profil"
 
-#: desktop/src/pages/Scan.tsx:548
+#: desktop/src/pages/Scan.tsx:645
 msgid "No Profile (Manual)"
 msgstr "Nincs profil (kézi)"
 
-#: desktop/src/pages/Scan.tsx:552
+#: desktop/src/pages/Scan.tsx:649
 msgid "Drop local files or folders here, or add them below."
 msgstr "Húzzon ide helyi fájlokat vagy mappákat, vagy adja hozzá őket alább."
 
-#: desktop/src/pages/Scan.tsx:558
+#: desktop/src/pages/Scan.tsx:655
 msgid "Start Scan"
 msgstr "Vizsgálat indítása"
 
-#: desktop/src/pages/Scan.tsx:558
+#: desktop/src/pages/Scan.tsx:655
 msgid "Run EICAR Test"
 msgstr "EICAR-teszt futtatása"
 
-#: desktop/src/pages/Scan.tsx:558
+#: desktop/src/pages/Scan.tsx:655
 msgid "Select one file before using VirusTotal"
 msgstr "A VirusTotal használata előtt válasszon ki egy fájlt"
 
-#: desktop/src/pages/Scan.tsx:560 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "Legutóbbi vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:560 desktop/src/pages/ScanOverview.tsx:80
+#: desktop/src/pages/Scan.tsx:657 desktop/src/pages/ScanOverview.tsx:80
 msgid "View Results"
 msgstr "Eredmények megtekintése"
 
-#: desktop/src/pages/Scan.tsx:562
+#: desktop/src/pages/Scan.tsx:659
 msgid "Virus database is not available"
 msgstr "A vírusadatbázis nem érhető el"
 
-#: desktop/src/pages/Scan.tsx:562 desktop/src/pages/ScanOverview.tsx:67
+#: desktop/src/pages/Scan.tsx:659 desktop/src/pages/ScanOverview.tsx:67
 msgid "Update the database before starting a scan."
 msgstr "A vizsgálat indítása előtt frissítse az adatbázist."
 
-#: desktop/src/pages/Scan.tsx:562
+#: desktop/src/pages/Scan.tsx:659
 msgid "Open Database Updates"
 msgstr "Adatbázisfrissítések megnyitása"
 
@@ -6641,6 +6661,30 @@ msgstr ""
 #: desktop/src/restart.ts:43
 msgid "Could not restart ClamUI: {error}"
 msgstr "A ClamUI újraindítása nem sikerült: {error}"
+
+#: desktop/src/virusTotal.ts:94
+msgid "Calculating file hash…"
+msgstr "Fájl-hash kiszámítása…"
+
+#: desktop/src/virusTotal.ts:96
+msgid "Looking up the file on VirusTotal…"
+msgstr "Fájl keresése a VirusTotalon…"
+
+#: desktop/src/virusTotal.ts:98
+msgid "Waiting for the VirusTotal rate limit…"
+msgstr "Várakozás a VirusTotal kéréskorlátjára…"
+
+#: desktop/src/virusTotal.ts:100
+msgid "Uploading the file to VirusTotal…"
+msgstr "Fájl feltöltése a VirusTotalra…"
+
+#: desktop/src/virusTotal.ts:102
+msgid "Waiting for the VirusTotal analysis…"
+msgstr "Várakozás a VirusTotal elemzésére…"
+
+#: desktop/src/virusTotal.ts:104
+msgid "Starting VirusTotal scan…"
+msgstr "VirusTotal-vizsgálat indítása…"
 
 #~ msgid "Listening and bound"
 #~ msgstr "Figyelő és kötött"

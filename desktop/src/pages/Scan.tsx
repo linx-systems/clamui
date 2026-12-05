@@ -10,6 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
+import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -65,6 +66,29 @@ function scanResultEvent(value: unknown): ScanResult | null {
 
 
 const VT_UPLOAD_URL = "https://www.virustotal.com/gui/home/upload";
+
+/**
+ * Cancels a VirusTotal scan; the core also remembers a cancel that arrives before the scan registered.
+ * Resolves false only when the scan had already finished, so its result still counts.
+ */
+function cancelVirusTotalScan(id: string): Promise<boolean> {
+  return request<{ cancelled?: boolean }>("virustotal.cancel", { id })
+    .then((response) => response.cancelled !== false)
+    .catch(() => true);
+}
+
+async function virusTotalStartAction(): Promise<NoKeyAction> {
+  try {
+    const [status, settings] = await Promise.all([
+      request<{ status?: string }>("virustotal.key_status"),
+      request<Record<string, unknown>>("settings.get"),
+    ]);
+    return noKeyAction(status.status, settings.virustotal_remember_no_key_action);
+  } catch {
+    // The dialog reports key-status errors itself.
+    return "dialog";
+  }
+}
 
 function uniquePaths(paths: string[]): string[] {
   const seen = new Set<string>();
@@ -127,24 +151,72 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [scanId, setScanId] = useState<string | null>(null);
+  const [phase, setPhase] = useState<VirusTotalPhase | null>(null);
+  const scanIdRef = useRef<string | null>(null);
+  const cancelledRef = useRef(false);
+  const cancelRequestRef = useRef<Promise<boolean> | null>(null);
+  const closedRef = useRef(false);
 
   useEffect(() => {
     void request<{ present?: boolean; masked?: string }>("virustotal.key_status").then(setKeyStatus).catch((reason: unknown) => setError(String(reason)));
   }, []);
 
+  useEffect(() => {
+    if (!scanId) return;
+    const unlisten = onEvent((event) => {
+      const next = virusTotalPhase(event, scanIdRef.current);
+      if (next && !cancelledRef.current) setPhase(next);
+    });
+    return () => void unlisten.then((dispose) => dispose());
+  }, [scanId]);
+
   const start = async () => {
+    if (closedRef.current) return;
+    const id = `vt-${crypto.randomUUID()}`;
+    scanIdRef.current = id;
+    cancelledRef.current = false;
+    cancelRequestRef.current = null;
+    setScanId(id);
+    setPhase(null);
     setBusy(true);
     setError(null);
     try {
-      const result = await request<Record<string, unknown>>("virustotal.scan", { id: `vt-${crypto.randomUUID()}`, path });
-      resultStore.remember("virustotal", result);
-      window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: result }));
-      onClose();
+      const result = await request<Record<string, unknown>>("virustotal.scan", { id, path });
+      // A cancel that lost the race against the finished scan keeps its result.
+      if (await discardAfterCancel(cancelledRef.current, cancelRequestRef.current)) return;
+      deliverScanResult(result, () => closedRef.current, (kept) => {
+        resultStore.remember("virustotal", kept);
+        window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: kept }));
+      }, close);
     } catch (reason) {
-      setError(String(reason));
+      if (!cancelledRef.current) setError(String(reason));
     } finally {
+      if (scanIdRef.current === id) {
+        scanIdRef.current = null;
+        setScanId(null);
+        setPhase(null);
+      }
       setBusy(false);
     }
+  };
+
+  // Every close path goes through here, so the dialog closes at most once.
+  function close() {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    onClose();
+  }
+
+  // Closing the dialog while a scan runs cancels it: the result would otherwise arrive with no dialog to show it.
+  const cancelAndClose = () => {
+    if (closedRef.current) return;
+    const id = scanIdRef.current;
+    if (id) {
+      cancelledRef.current = true;
+      cancelRequestRef.current = cancelVirusTotalScan(id);
+    }
+    close();
   };
 
   const saveAndStart = async () => {
@@ -155,9 +227,11 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     setBusy(true);
     setError(null);
     try {
-      await request("virustotal.key_save", { key });
-      await start();
+      // Closing the dialog during key_save must not start a scan afterwards.
+      const started = await saveKeyThenScan(() => request("virustotal.key_save", { key }), () => closedRef.current, start);
+      if (!started) setBusy(false);
     } catch (reason) {
+      if (closedRef.current) return;
       setError(String(reason));
       setBusy(false);
     }
@@ -169,7 +243,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     try {
       if (remember) await request("settings.update", { virustotal_remember_no_key_action: "open_website" });
       await openExternal(VT_UPLOAD_URL);
-      onClose();
+      close();
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -177,11 +251,15 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     }
   };
 
-  return <Modal title={_("VirusTotal Scan")} onClose={onClose}>
+  return <Modal title={_("VirusTotal Scan")} onClose={cancelAndClose}>
     <p>{_("VirusTotal uploads one file at a time. Only send files you are authorized to share.")}</p>
     <p className="monospace">{path}</p>
     {error && <p className="error" role="alert">{error}</p>}
-    {keyStatus?.present ? <>
+    {scanId ? <>
+      <p role="status" aria-live="polite">{virusTotalPhaseLabel(phase)}</p>
+      <progress className="progress" aria-label={_("VirusTotal scan progress")} />
+      <div className="dialog-actions"><button className="button danger" onClick={cancelAndClose}>{_("Cancel")}</button></div>
+    </> : keyStatus?.present ? <>
       <p className="muted">{_("API key available")}{keyStatus.masked ? ` (${keyStatus.masked})` : ""}</p>
       <button className="button primary" onClick={() => void start()} disabled={busy}>{busy ? _("Scanning…") : _("Scan with VirusTotal")}</button>
     </> : <>
@@ -207,8 +285,27 @@ export default function Scan() {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [notice, setNotice] = useState<StatusNotice | null>(null);
   const [missingDatabase, setMissingDatabase] = useState(false);
-  const [vtPath, setVtPath] = useState<string | null>(null);
+  const [vtQueue, setVtQueue] = useState<VirusTotalRequest[]>([]);
+  const vtRequestId = useRef(0);
+  const vtRequest = vtQueue[0] ?? null;
   const [fullscreenDetails, setFullscreenDetails] = useState(false);
+  const openVirusTotal = useCallback(async (path: string) => {
+    const action = await virusTotalStartAction();
+    if (action === "dialog") {
+      vtRequestId.current += 1;
+      const id = vtRequestId.current;
+      setVtQueue((queue) => enqueueVirusTotalPath(queue, path, id));
+    } else if (action === "open_website") {
+      try {
+        await openExternal(VT_UPLOAD_URL);
+        notify(_("No VirusTotal API key is configured. The VirusTotal website was opened for a manual upload."), "info");
+      } catch (reason) {
+        notify(String(reason), "error");
+      }
+    } else {
+      notify(_("No VirusTotal API key is configured. Add one in Preferences to scan files with VirusTotal."), "warning");
+    }
+  }, []);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const scanning = activeId !== null;
 
@@ -371,7 +468,7 @@ export default function Scan() {
       if (typeof payload?.profile_id === "string") setProfileId(payload.profile_id);
       replacePaths(requested);
       if (payload?.virustotal === true) {
-        setVtPath(requested[0]);
+        void openVirusTotal(requested[0]);
         if (requested.length > 1) notify(ngettext("VirusTotal scans one file at a time; {count} selection was ignored.", "VirusTotal scans one file at a time; {count} selections were ignored.", requested.length - 1, { count: requested.length - 1 }), "warning");
       } else if (payload?.start === true || startRequested) {
         startAfterTargets.current = true;
@@ -434,7 +531,7 @@ export default function Scan() {
       window.removeEventListener("clamui-page-selected", pageSelected);
       void unlisten.then((dispose) => dispose());
     };
-  }, [addPaths, applyProfile, finish, replacePaths]);
+  }, [addPaths, applyProfile, finish, openVirusTotal, replacePaths]);
 
   useEffect(() => {
     const reloadProfiles = () => {
@@ -555,12 +652,12 @@ export default function Scan() {
 
     {scanning && <ScanProgressPanel progress={progress} liveThreats={liveThreats} showLiveProgress={showLiveProgress} multipleTargets={paths.length > 1} onCancel={() => void cancel()} />}
 
-    <div className="actions scan-actions"><button className="button primary icon-button" title={scanning ? _("Scanning…") : _("Start Scan")} aria-label={scanning ? _("Scanning…") : _("Start Scan")} onClick={() => void startScan()} disabled={scanning || paths.length === 0}><Icon name="play" /></button><button className="button icon-button" title={_("Run EICAR Test")} aria-label={_("Run EICAR Test")} onClick={() => void runEicar()} disabled={scanning}><Icon name="shield" /></button><button className="button icon-button" title={_("Scan with VirusTotal")} aria-label={_("Scan with VirusTotal")} onClick={() => { if (paths[0]) setVtPath(paths[0]); else setNotice({ kind: "warning", message: _("Select one file before using VirusTotal") }); }} disabled={scanning || paths.length === 0}><Icon name="upload" /></button></div>
+    <div className="actions scan-actions"><button className="button primary icon-button" title={scanning ? _("Scanning…") : _("Start Scan")} aria-label={scanning ? _("Scanning…") : _("Start Scan")} onClick={() => void startScan()} disabled={scanning || paths.length === 0}><Icon name="play" /></button><button className="button icon-button" title={_("Run EICAR Test")} aria-label={_("Run EICAR Test")} onClick={() => void runEicar()} disabled={scanning}><Icon name="shield" /></button><button className="button icon-button" title={_("Scan with VirusTotal")} aria-label={_("Scan with VirusTotal")} onClick={() => { if (paths[0]) void openVirusTotal(paths[0]); else setNotice({ kind: "warning", message: _("Select one file before using VirusTotal") }); }} disabled={scanning || paths.length === 0}><Icon name="upload" /></button></div>
 
     {result && <><section className="scan-result-summary grouped-list" aria-labelledby="latest-scan-title"><div className="group-row"><div className="row-copy"><div className="row"><strong id="latest-scan-title">{_("Latest scan")}</strong><span className={`status-badge ${resultStatus}`}>{scanStatusLabel(result.status)}</span></div><p className="row-description inline-metadata"><span className="metadata-item">{ngettext("{count} file scanned", "{count} files scanned", result.scanned_files ?? 0, { count: result.scanned_files ?? 0 })}</span><span className="metadata-item">{ngettext("{count} threat", "{count} threats", result.infected_count ?? result.threat_details?.length ?? 0, { count: result.infected_count ?? result.threat_details?.length ?? 0 })}</span></p></div><div className="actions"><button className="button" onClick={() => navigate("results", { result })}>{_("View Results")}</button></div></div></section>{detailChunks.length > 0 && <details className="scan-details" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}><summary>{_("Details")}</summary>{detailsOpen && <><div className="actions details-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button><button className="button" onClick={() => setFullscreenDetails(true)}><Icon name="expand" />{_("Fullscreen")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></>}</details>}</>}
 
     {missingDatabase && <Modal title={_("Virus database is not available")} onClose={() => setMissingDatabase(false)}><p>{scanner?.database_error || scanner?.error || _("Update the database before starting a scan.")}</p><div className="dialog-actions"><button className="button primary" onClick={() => { setMissingDatabase(false); navigate("database"); }}>{_("Open Database Updates")}</button><button className="button" onClick={() => setMissingDatabase(false)}>{_("Cancel")}</button></div></Modal>}
-    {vtPath && <VirusTotalDialog path={vtPath} onClose={() => setVtPath(null)} />}
+    {vtRequest && <VirusTotalDialog key={vtRequest.id} path={vtRequest.path} onClose={() => setVtQueue((queue) => removeVirusTotalRequest(queue, vtRequest.id))} />}
     {fullscreenDetails && result && detailChunks.length > 0 && <Modal title={_("Scan details")} onClose={() => setFullscreenDetails(false)} className="fullscreen-log"><div className="dialog-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></Modal>}
   </section>;
 }

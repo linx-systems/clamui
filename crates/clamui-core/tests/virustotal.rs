@@ -2,7 +2,7 @@ use clamui_core::credentials::{
     attributes, mask_api_key, validate_virustotal_api_key, Account, SERVICE_NAME,
 };
 use clamui_core::virustotal::{
-    HttpBody, HttpRequest, HttpResponse, HttpTransport, TransportError, VTScanStatus,
+    HttpBody, HttpRequest, HttpResponse, HttpTransport, TransportError, VTScanPhase, VTScanStatus,
     VirusTotalClient,
 };
 use std::collections::VecDeque;
@@ -304,4 +304,83 @@ fn cancelled_operation_never_uses_transport() {
     assert_eq!(result.status, VTScanStatus::Error);
     assert_eq!(result.error_message.as_deref(), Some("Scan cancelled"));
     assert!(fake.requests().is_empty());
+}
+
+fn recorded_phases() -> (
+    Arc<Mutex<Vec<VTScanPhase>>>,
+    impl Fn(VTScanPhase) + Send + Sync,
+) {
+    let phases = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&phases);
+    (phases, move |phase| sink.lock().unwrap().push(phase))
+}
+
+#[test]
+fn upload_scan_reports_each_phase_in_order() {
+    let fake = Arc::new(FakeHttp::scripted(vec![
+        json_response(404, "{}"),
+        json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
+        json_response(200, r#"{"data":{"attributes":{"status":"completed"}}}"#),
+        json_response(200, &report(0, 0)),
+    ]));
+    let (phases, progress) = recorded_phases();
+    let client = VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake)
+        .unwrap()
+        .with_progress(progress);
+    let fixture = fixture_dir();
+    let path = temporary_file(&fixture, "unknown", b"previously unknown content");
+    let result = client.scan_file(path.to_str().unwrap(), &AtomicBool::new(false));
+
+    assert_eq!(result.status, VTScanStatus::Clean);
+    assert_eq!(
+        *phases.lock().unwrap(),
+        [
+            VTScanPhase::Hashing,
+            VTScanPhase::Lookup,
+            VTScanPhase::Uploading,
+            VTScanPhase::Analyzing,
+        ]
+    );
+}
+
+#[test]
+fn rate_limit_wait_is_reported_and_cancellable() {
+    let fake = Arc::new(FakeHttp::scripted(
+        (0..4).map(|_| json_response(200, &report(0, 0))).collect(),
+    ));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let phases = Arc::new(Mutex::new(Vec::new()));
+    let client = VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone())
+        .unwrap()
+        .with_progress({
+            let phases = Arc::clone(&phases);
+            let cancelled = Arc::clone(&cancelled);
+            move |phase| {
+                phases.lock().unwrap().push(phase);
+                if phase == VTScanPhase::RateLimit {
+                    cancelled.store(true, Ordering::SeqCst);
+                }
+            }
+        });
+    let fixture = fixture_dir();
+    let path = temporary_file(&fixture, "known", b"known content");
+    for _ in 0..4 {
+        let result = client.scan_file(path.to_str().unwrap(), &cancelled);
+        assert_eq!(result.status, VTScanStatus::Clean);
+    }
+    phases.lock().unwrap().clear();
+
+    let result = client.scan_file(path.to_str().unwrap(), &cancelled);
+
+    assert_eq!(result.status, VTScanStatus::Error);
+    assert_eq!(result.error_message.as_deref(), Some("Scan cancelled"));
+    assert_eq!(
+        *phases.lock().unwrap(),
+        [
+            VTScanPhase::Hashing,
+            VTScanPhase::Lookup,
+            VTScanPhase::RateLimit,
+        ]
+    );
+    assert_eq!(fake.requests().len(), 4);
 }
