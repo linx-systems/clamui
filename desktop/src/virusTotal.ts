@@ -11,13 +11,30 @@ const PHASES: readonly VirusTotalPhase[] = ["hashing", "lookup", "rate_limit", "
 
 /**
  * Maps the `virustotal_remember_no_key_action` setting to the start behavior.
- * A present key, or a missing or unknown setting, always shows the dialog.
+ * The setting only applies when no key is configured (`not_configured`); a
+ * stored key, a locked or unavailable keyring, or an unknown setting shows the
+ * dialog, which explains the key state itself.
  */
-export function noKeyAction(keyPresent: boolean | undefined, setting: unknown): NoKeyAction {
-  if (keyPresent === true) return "dialog";
+export function noKeyAction(keyStatus: unknown, setting: unknown): NoKeyAction {
+  if (keyStatus !== "not_configured") return "dialog";
   if (setting === "open_website") return "open_website";
   if (setting === "prompt") return "notify";
   return "dialog";
+}
+
+/**
+ * Saves the key, then starts the scan unless the dialog was closed meanwhile.
+ * Returns whether the scan was started.
+ */
+export async function saveKeyThenScan(
+  saveKey: () => Promise<unknown>,
+  isClosed: () => boolean,
+  start: () => Promise<void>,
+): Promise<boolean> {
+  await saveKey();
+  if (isClosed()) return false;
+  await start();
+  return true;
 }
 
 /** Returns the phase of a progress event for the scan `id`, or null for any other event. */

@@ -1030,6 +1030,40 @@ fn generated_id() -> String {
 
 /// Dispatches only the VirusTotal UI operation contract. It intentionally
 /// returns the full report to the caller but never a credential.
+/// Records a finished scan and announces it, unless the user cancelled it.
+///
+/// The job flag decides: a response that arrives after the user cancelled
+/// still counts as cancelled, whatever its status, and emits no
+/// `virustotal-complete` event (so no "Analysis Complete" notification).
+fn finish_scan(
+    ctx: &Context,
+    id: &str,
+    path: &str,
+    cancelled: &std::sync::atomic::AtomicBool,
+    mut result: VTScanResult,
+) -> AppResult<Value> {
+    let cancelled = cancelled.load(Ordering::Acquire);
+    if cancelled {
+        let file_path = if result.file_path.is_empty() {
+            path.to_owned()
+        } else {
+            result.file_path.clone()
+        };
+        result = VTScanResult::error(file_path, result.sha256.clone(), "Scan cancelled");
+    }
+    localize_result(ctx, &mut result);
+    save_log(ctx, &result);
+    let result_value =
+        serde_json::to_value(&result).map_err(|_| "Unable to serialize VirusTotal result")?;
+    if !cancelled {
+        ctx.emit(
+            "virustotal-complete",
+            json!({"id": id, "result": result_value.clone()}),
+        );
+    }
+    Ok(result_value)
+}
+
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "key_status" => {
@@ -1085,7 +1119,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 .unwrap_or_else(generated_id);
             let job = ctx.job(&id)?;
             let key = CredentialStore::new(ctx).get(Account::VirusTotalApiKey)?;
-            let mut result = match key {
+            let result = match key {
                 Some(key) => {
                     let progress_ctx = ctx.clone();
                     let progress_id = id.clone();
@@ -1100,26 +1134,101 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 }
                 None => VTScanResult::error(path, "", "API key not configured"),
             };
-            let cancelled =
-                result.status == VTScanStatus::Error && job.cancelled.load(Ordering::Relaxed);
-            localize_result(ctx, &mut result);
-            save_log(ctx, &result);
-            let result_value = serde_json::to_value(&result)
-                .map_err(|_| "Unable to serialize VirusTotal result")?;
-            // A scan the user stopped is not a completed analysis: no result
-            // event and no "Analysis Complete" notification.
-            if !cancelled {
-                ctx.emit(
-                    "virustotal-complete",
-                    json!({"id": id, "result": result_value.clone()}),
-                );
-            }
-            Ok(result_value)
+            finish_scan(ctx, &id, path, &job.cancelled, result)
         }
         "cancel" => {
             let id = required_string(&args, "id")?;
-            Ok(json!({"cancelled": ctx.cancel(id)}))
+            // The dialog may cancel before `scan` has registered its job.
+            Ok(json!({"cancelled": ctx.cancel_or_defer(id)}))
         }
         _ => Err(format!("Unknown virustotal action: {action}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::common::{Event, Paths};
+    use std::sync::atomic::AtomicBool;
+
+    fn recording_context(directory: &tempfile::TempDir) -> (Context, Arc<Mutex<Vec<Event>>>) {
+        let events = Arc::new(Mutex::new(Vec::new()));
+        let sink = Arc::clone(&events);
+        let context = Context::with_paths(Paths {
+            home: directory.path().to_path_buf(),
+            config_dir: directory.path().join("config"),
+            data_dir: directory.path().join("data"),
+        })
+        .expect("context")
+        .with_emitter(move |event| sink.lock().expect("events").push(event));
+        (context, events)
+    }
+
+    fn clean_result() -> VTScanResult {
+        let mut result =
+            VTScanResult::empty(VTScanStatus::Clean, "/tmp/sample.bin", "ab".repeat(32));
+        result.total_engines = 70;
+        result
+    }
+
+    #[test]
+    fn a_result_that_arrives_after_cancel_is_reported_as_cancelled() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, events) = recording_context(&directory);
+        let cancelled = AtomicBool::new(true);
+
+        let value = finish_scan(
+            &context,
+            "vt-late",
+            "/tmp/sample.bin",
+            &cancelled,
+            clean_result(),
+        )
+        .expect("finish");
+
+        assert_eq!(value["status"], "error");
+        assert_eq!(value["error_message"], "Scan cancelled");
+        assert_eq!(value["file_path"], "/tmp/sample.bin");
+        assert!(events
+            .lock()
+            .expect("events")
+            .iter()
+            .all(|event| event.event != "virustotal-complete"));
+    }
+
+    #[test]
+    fn a_finished_scan_emits_complete() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, events) = recording_context(&directory);
+        let cancelled = AtomicBool::new(false);
+
+        let value = finish_scan(
+            &context,
+            "vt-done",
+            "/tmp/sample.bin",
+            &cancelled,
+            clean_result(),
+        )
+        .expect("finish");
+
+        assert_eq!(value["status"], "clean");
+        let events = events.lock().expect("events");
+        let complete = events
+            .iter()
+            .find(|event| event.event == "virustotal-complete")
+            .expect("complete event");
+        assert_eq!(complete.data["id"], "vt-done");
+    }
+
+    #[test]
+    fn cancel_before_scan_registers_starts_the_scan_cancelled() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, _) = recording_context(&directory);
+
+        let response = dispatch(&context, "cancel", json!({"id": "vt-early"})).expect("cancel");
+
+        assert_eq!(response["cancelled"], true);
+        let job = context.job("vt-early").expect("job");
+        assert!(job.cancelled.load(Ordering::Acquire));
     }
 }

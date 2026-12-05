@@ -1,21 +1,54 @@
 import { describe, expect, test } from "bun:test";
-import { noKeyAction, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
+import { noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
 
 describe("noKeyAction", () => {
   test("a stored key always opens the scan dialog", () => {
-    expect(noKeyAction(true, "open_website")).toBe("dialog");
-    expect(noKeyAction(true, "prompt")).toBe("dialog");
+    expect(noKeyAction("configured", "open_website")).toBe("dialog");
+    expect(noKeyAction("configured", "prompt")).toBe("dialog");
   });
 
-  test("without a key the saved preference decides", () => {
-    expect(noKeyAction(false, "none")).toBe("dialog");
-    expect(noKeyAction(false, "open_website")).toBe("open_website");
-    expect(noKeyAction(undefined, "prompt")).toBe("notify");
+  test("without a configured key the saved preference decides", () => {
+    expect(noKeyAction("not_configured", "none")).toBe("dialog");
+    expect(noKeyAction("not_configured", "open_website")).toBe("open_website");
+    expect(noKeyAction("not_configured", "prompt")).toBe("notify");
+  });
+
+  test("a locked or unavailable keyring opens the dialog instead of applying the preference", () => {
+    expect(noKeyAction("locked", "open_website")).toBe("dialog");
+    expect(noKeyAction("unavailable", "prompt")).toBe("dialog");
+    expect(noKeyAction(undefined, "prompt")).toBe("dialog");
   });
 
   test("a missing or unknown preference falls back to asking", () => {
-    expect(noKeyAction(false, undefined)).toBe("dialog");
-    expect(noKeyAction(false, "upload_anyway")).toBe("dialog");
+    expect(noKeyAction("not_configured", undefined)).toBe("dialog");
+    expect(noKeyAction("not_configured", "upload_anyway")).toBe("dialog");
+  });
+});
+
+describe("saveKeyThenScan", () => {
+  test("starts the scan after the key is saved", async () => {
+    let started = 0;
+    const result = await saveKeyThenScan(async () => undefined, () => false, async () => { started += 1; });
+    expect(result).toBe(true);
+    expect(started).toBe(1);
+  });
+
+  test("does not start a scan when the dialog closed while the key was saving", async () => {
+    let closed = false;
+    let started = 0;
+    const result = await saveKeyThenScan(
+      async () => { closed = true; },
+      () => closed,
+      async () => { started += 1; },
+    );
+    expect(result).toBe(false);
+    expect(started).toBe(0);
+  });
+
+  test("a failed save never starts a scan", async () => {
+    let started = 0;
+    await expect(saveKeyThenScan(async () => { throw new Error("keyring locked"); }, () => false, async () => { started += 1; })).rejects.toThrow("keyring locked");
+    expect(started).toBe(0);
   });
 });
 

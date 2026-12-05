@@ -10,7 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
-import { noKeyAction, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
+import { noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -67,34 +67,18 @@ function scanResultEvent(value: unknown): ScanResult | null {
 
 const VT_UPLOAD_URL = "https://www.virustotal.com/gui/home/upload";
 
-/** Cancels a VirusTotal scan, also when the request races ahead of the core registering it. */
-async function cancelVirusTotalScan(id: string): Promise<void> {
-  const response = await request<{ cancelled?: boolean }>("virustotal.cancel", { id }).catch(() => null);
-  if (response?.cancelled) return;
-  // The scan is not registered yet: cancel it as soon as it reports its first phase.
-  let dispose: (() => void) | null = null;
-  let done = false;
-  const stop = () => {
-    done = true;
-    window.clearTimeout(timer);
-    dispose?.();
-  };
-  const timer = window.setTimeout(stop, 60_000);
-  dispose = await onEvent((event) => {
-    if (done || !virusTotalPhase(event, id)) return;
-    void request("virustotal.cancel", { id }).catch(() => undefined);
-    stop();
-  });
-  if (done) dispose();
+/** Cancels a VirusTotal scan; the core also remembers a cancel that arrives before the scan registered. */
+function cancelVirusTotalScan(id: string): void {
+  void request("virustotal.cancel", { id }).catch(() => undefined);
 }
 
 async function virusTotalStartAction(): Promise<NoKeyAction> {
   try {
     const [status, settings] = await Promise.all([
-      request<{ present?: boolean }>("virustotal.key_status"),
+      request<{ status?: string }>("virustotal.key_status"),
       request<Record<string, unknown>>("settings.get"),
     ]);
-    return noKeyAction(status.present, settings.virustotal_remember_no_key_action);
+    return noKeyAction(status.status, settings.virustotal_remember_no_key_action);
   } catch {
     // The dialog reports key-status errors itself.
     return "dialog";
@@ -166,6 +150,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   const [phase, setPhase] = useState<VirusTotalPhase | null>(null);
   const scanIdRef = useRef<string | null>(null);
   const cancelledRef = useRef(false);
+  const closedRef = useRef(false);
 
   useEffect(() => {
     void request<{ present?: boolean; masked?: string }>("virustotal.key_status").then(setKeyStatus).catch((reason: unknown) => setError(String(reason)));
@@ -181,6 +166,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   }, [scanId]);
 
   const start = async () => {
+    if (closedRef.current) return;
     const id = `vt-${crypto.randomUUID()}`;
     scanIdRef.current = id;
     cancelledRef.current = false;
@@ -208,10 +194,11 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
 
   // Closing the dialog while a scan runs cancels it: the result would otherwise arrive with no dialog to show it.
   const cancelAndClose = () => {
+    closedRef.current = true;
     const id = scanIdRef.current;
     if (id) {
       cancelledRef.current = true;
-      void cancelVirusTotalScan(id);
+      cancelVirusTotalScan(id);
     }
     onClose();
   };
@@ -224,9 +211,11 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     setBusy(true);
     setError(null);
     try {
-      await request("virustotal.key_save", { key });
-      await start();
+      // Closing the dialog during key_save must not start a scan afterwards.
+      const started = await saveKeyThenScan(() => request("virustotal.key_save", { key }), () => closedRef.current, start);
+      if (!started) setBusy(false);
     } catch (reason) {
+      if (closedRef.current) return;
       setError(String(reason));
       setBusy(false);
     }
