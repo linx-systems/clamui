@@ -354,10 +354,26 @@ impl HttpTransport for ReqwestTransport {
     }
 }
 
+/// Coarse stage of a running VirusTotal scan, reported so the UI can show
+/// what the scan is waiting for and offer cancellation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum VTScanPhase {
+    Hashing,
+    Lookup,
+    RateLimit,
+    Uploading,
+    Analyzing,
+}
+
+type ProgressCallback = dyn Fn(VTScanPhase) + Send + Sync;
+
 pub struct VirusTotalClient {
     base_url: String,
     transport: Arc<dyn HttpTransport>,
     limiter: Arc<RateLimiter>,
+    progress: Option<Box<ProgressCallback>>,
+    phase: Mutex<Option<VTScanPhase>>,
 }
 
 impl VirusTotalClient {
@@ -401,7 +417,36 @@ impl VirusTotalClient {
             base_url: base_url.into().trim_end_matches('/').to_owned(),
             transport,
             limiter,
+            progress: None,
+            phase: Mutex::new(None),
         })
+    }
+
+    /// Reports each phase change of `scan_file`. A wait for the shared rate
+    /// limit is reported as `RateLimit`, followed by the phase it interrupted.
+    pub fn with_progress(mut self, progress: impl Fn(VTScanPhase) + Send + Sync + 'static) -> Self {
+        self.progress = Some(Box::new(progress));
+        self
+    }
+
+    fn report(&self, phase: VTScanPhase) {
+        if let Ok(mut current) = self.phase.lock() {
+            *current = Some(phase);
+        }
+        if let Some(progress) = &self.progress {
+            progress(phase);
+        }
+    }
+
+    fn report_rate_limit(&self, waiting: bool) {
+        let Some(progress) = &self.progress else {
+            return;
+        };
+        if waiting {
+            progress(VTScanPhase::RateLimit);
+        } else if let Some(phase) = self.phase.lock().ok().and_then(|current| *current) {
+            progress(phase);
+        }
     }
 
     pub fn calculate_sha256(
@@ -453,6 +498,7 @@ impl VirusTotalClient {
             return VTScanResult::error(file_path, "", "Cannot scan empty files");
         }
 
+        self.report(VTScanPhase::Hashing);
         let sha256 = match file.calculate_sha256(cancelled) {
             Ok(sha256) if file.unchanged() => sha256,
             Ok(_) => return VTScanResult::error(file_path, "", "File changed while hashing"),
@@ -468,12 +514,14 @@ impl VirusTotalClient {
                 )
             }
         };
+        self.report(VTScanPhase::Lookup);
         let mut result = self.check_file_hash(&sha256, cancelled);
         result.file_path = file_path.into();
         if result.status == VTScanStatus::NotFound {
             if !file.unchanged() {
                 return VTScanResult::error(file_path, &sha256, "File changed before upload");
             }
+            self.report(VTScanPhase::Uploading);
             result = self.upload_file(&file, file_path, &sha256, size, cancelled);
         }
         result
@@ -595,6 +643,7 @@ impl VirusTotalClient {
         let analysis_id = serde_json::from_slice::<Value>(&response.body)
             .ok()
             .and_then(|value| value.get("data")?.get("id")?.as_str().map(str::to_owned));
+        self.report(VTScanPhase::Analyzing);
         match analysis_id {
             Some(analysis_id) => self.poll_analysis(&analysis_id, file_path, sha256, cancelled),
             None => {
@@ -760,11 +809,12 @@ impl VirusTotalClient {
         &self,
         cancelled: &std::sync::atomic::AtomicBool,
     ) -> Result<(), RequestFailure> {
+        let mut waited = false;
         loop {
             if cancelled.load(Ordering::Relaxed) {
                 return Err(RequestFailure::Cancelled);
             }
-            let wait = {
+            let wait: Option<Duration> = {
                 let mut history = self
                     .limiter
                     .history
@@ -783,10 +833,24 @@ impl VirusTotalClient {
                 if history.minute_requests.len() < VT_RATE_LIMIT_REQUESTS {
                     history.minute_requests.push(now);
                     history.daily_requests.push(now);
-                    return Ok(());
+                    None
+                } else {
+                    Some(
+                        VT_RATE_LIMIT_WINDOW
+                            .saturating_sub(now.duration_since(history.minute_requests[0])),
+                    )
                 }
-                VT_RATE_LIMIT_WINDOW.saturating_sub(now.duration_since(history.minute_requests[0]))
             };
+            let Some(wait) = wait else {
+                if waited {
+                    self.report_rate_limit(false);
+                }
+                return Ok(());
+            };
+            if !waited {
+                waited = true;
+                self.report_rate_limit(true);
+            }
             if !interruptible_sleep(wait.min(Duration::from_secs(5)), cancelled) {
                 return Err(RequestFailure::Cancelled);
             }
@@ -1023,18 +1087,33 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             let key = CredentialStore::new(ctx).get(Account::VirusTotalApiKey)?;
             let mut result = match key {
                 Some(key) => {
-                    VirusTotalClient::new_for_context(ctx, &key)?.scan_file(path, &job.cancelled)
+                    let progress_ctx = ctx.clone();
+                    let progress_id = id.clone();
+                    VirusTotalClient::new_for_context(ctx, &key)?
+                        .with_progress(move |phase| {
+                            progress_ctx.emit(
+                                "virustotal-progress",
+                                json!({"id": progress_id, "phase": phase}),
+                            );
+                        })
+                        .scan_file(path, &job.cancelled)
                 }
                 None => VTScanResult::error(path, "", "API key not configured"),
             };
+            let cancelled =
+                result.status == VTScanStatus::Error && job.cancelled.load(Ordering::Relaxed);
             localize_result(ctx, &mut result);
             save_log(ctx, &result);
             let result_value = serde_json::to_value(&result)
                 .map_err(|_| "Unable to serialize VirusTotal result")?;
-            ctx.emit(
-                "virustotal-complete",
-                json!({"id": id, "result": result_value.clone()}),
-            );
+            // A scan the user stopped is not a completed analysis: no result
+            // event and no "Analysis Complete" notification.
+            if !cancelled {
+                ctx.emit(
+                    "virustotal-complete",
+                    json!({"id": id, "result": result_value.clone()}),
+                );
+            }
             Ok(result_value)
         }
         "cancel" => {

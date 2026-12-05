@@ -94,7 +94,7 @@ The update timeout has no total time cap while output continues, and it does not
 
 | Key | Default | Values |
 | --- | --- | --- |
-| `virustotal_remember_no_key_action` | `"none"` | `none` (always ask), `open_website`, `prompt` (notification only) |
+| `virustotal_remember_no_key_action` | `"none"` | What a VirusTotal scan does when no API key is stored, also when started with `clamui --virustotal`: `none` opens the scan dialog to enter a key, `open_website` opens the VirusTotal upload page for a manual upload, `prompt` only shows a notification |
 | `virustotal_api_key` | `null` | Legacy field. Keys live in the system keyring and are never sent to the interface. |
 | `allow_plaintext_api_key_fallback` | `false` | Allow less private storage when no keyring exists |
 
