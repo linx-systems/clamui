@@ -2306,9 +2306,38 @@ msgstr "O arquivo foi alterado durante o cálculo do hash"
 msgid "File changed before upload"
 msgstr "O arquivo foi alterado antes do envio"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "O arquivo foi alterado durante o envio"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "Não há espaço em disco suficiente para a cópia privada a ser enviada."
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "Não foi possível preparar a cópia privada a ser enviada."
+
+#. Translators: ID means identifier for the VirusTotal analysis.
+#: crates/clamui-core/src/virustotal.rs:893
+msgid "Upload response is missing an analysis ID"
+msgstr "A resposta do envio não contém o ID da análise"
+
+#: crates/clamui-core/src/virustotal.rs:899
+msgid "Could not retrieve the VirusTotal analysis"
+msgstr "Não foi possível obter a análise do VirusTotal"
+
+#: crates/clamui-core/src/virustotal.rs:901
+msgid "Invalid VirusTotal analysis response"
+msgstr "Resposta de análise inválida do VirusTotal"
+
+#: crates/clamui-core/src/virustotal.rs:903
+msgid "VirusTotal report is missing scan statistics"
+msgstr "O relatório do VirusTotal não contém estatísticas da verificação"
+
+#: crates/clamui-core/src/virustotal.rs:1016
+msgid "No VirusTotal engine returned a usable result."
+msgstr "Nenhum mecanismo do VirusTotal retornou um resultado utilizável."
+
+#: crates/clamui-core/src/virustotal.rs:1018
+msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
+msgstr "O VirusTotal recebeu o arquivo. Consulte o status da análise no VirusTotal."
 
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
@@ -5576,13 +5605,23 @@ msgstr "A chave de API deve conter exatamente 64 caracteres hexadecimais"
 msgid "VirusTotal Scan"
 msgstr "Verificação do VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:181
-msgid ""
-"VirusTotal uploads one file at a time. Only send files you are authorized to "
-"share."
+#: desktop/src/pages/Scan.tsx:190
+msgid "ClamUI checks the file hash on VirusTotal first."
+msgstr "O ClamUI consulta primeiro o hash do arquivo no VirusTotal."
+
+#: desktop/src/pages/Scan.tsx:194
+msgid "VirusTotal does not know this file. Upload it?"
+msgstr "O VirusTotal não conhece este arquivo. Deseja enviá-lo?"
+
+#: desktop/src/pages/Scan.tsx:195
+msgid "VirusTotal may share uploaded files with its premium customers."
 msgstr ""
-"O VirusTotal envia um arquivo por vez. Envie somente arquivos que você tem "
-"autorização para compartilhar."
+"O VirusTotal pode compartilhar os arquivos enviados com seus clientes "
+"premium."
+
+#: desktop/src/pages/Scan.tsx:197
+msgid "Upload"
+msgstr "Enviar"
 
 #: desktop/src/pages/Scan.tsx:185
 msgid "API key available"

@@ -8,9 +8,9 @@ use clamui_core::virustotal::{
 use std::collections::VecDeque;
 use std::ffi::CString;
 use std::fs::{self, File};
-use std::io::Write;
+use std::io::{self, Read, Write};
 use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::symlink;
+use std::os::unix::fs::{symlink, FileExt};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -37,6 +37,11 @@ impl FakeHttp {
 
 impl HttpTransport for FakeHttp {
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        if let HttpBody::File { upload, .. } = &request.body {
+            let count = io::copy(&mut upload.reader(), &mut io::sink())
+                .map_err(|_| TransportError::Other)?;
+            assert_eq!(count, upload.len());
+        }
         self.requests.lock().unwrap().push(request);
         self.responses
             .lock()
@@ -193,30 +198,135 @@ fn scan_accepts_percent_encoded_local_file_uri_without_changing_result_identity(
 }
 
 #[test]
-fn fake_http_unknown_file_uses_direct_streaming_upload_then_poll_and_hash_lookup() {
+fn unknown_hash_is_not_clean_and_does_not_upload_by_default() {
+    let fake = Arc::new(FakeHttp::scripted(vec![json_response(404, "{}")]));
+    let client =
+        VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
+    let fixture = fixture_dir();
+    let path = temporary_file(&fixture, "unknown", b"previously unknown content");
+
+    let result = client.scan_file(path.to_str().unwrap(), &AtomicBool::new(false));
+
+    assert_eq!(result.status, VTScanStatus::NotFound);
+    assert!(!result.is_clean());
+    let requests = fake.requests();
+    assert_eq!(requests.len(), 1);
+    assert!(matches!(requests[0].body, HttpBody::Empty));
+}
+
+#[test]
+fn consented_upload_uses_completed_analysis_without_a_second_hash_lookup() {
     let fake = Arc::new(FakeHttp::scripted(vec![
         json_response(404, "{}"),
         json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
-        json_response(200, r#"{"data":{"attributes":{"status":"completed"}}}"#),
-        json_response(200, &report(0, 0)),
+        json_response(
+            200,
+            r#"{
+            "data": {"attributes": {
+                "status": "completed",
+                "stats": {"malicious": 1, "suspicious": 1, "undetected": 7, "timeout": 1},
+                "results": {
+                    "Engine A": {"category": "malicious", "result": "Example"},
+                    "Engine B": {"category": "suspicious", "result": null},
+                    "Engine C": {"category": "undetected", "result": null}
+                },
+                "date": 60
+            }}
+        }"#,
+        ),
     ]));
     let client =
         VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
     let fixture = fixture_dir();
     let path = temporary_file(&fixture, "unknown", b"previously unknown content");
-    let result = client.scan_file(path.to_str().unwrap(), &AtomicBool::new(false));
+    let sha256 = "a2e375fe91c9bfe12c181baf395184f0b38dc596ed12a78acbea2dde456b12dd";
+    let result = client.scan_file_with_upload(
+        path.to_str().unwrap(),
+        sha256,
+        &Arc::new(AtomicBool::new(false)),
+    );
 
-    assert_eq!(result.status, VTScanStatus::Clean);
+    assert_eq!(result.status, VTScanStatus::Detected);
+    assert_eq!(result.file_path, path.to_str().unwrap());
+    assert_eq!(result.sha256, sha256);
+    assert_eq!(result.detections, 2);
+    assert_eq!(result.total_engines, 10);
+    assert_eq!(result.detection_details.len(), 2);
+    assert_eq!(
+        result.detection_details[0].result.as_deref(),
+        Some("Example")
+    );
+    assert_eq!(
+        result.scan_date.as_deref(),
+        Some("1970-01-01T00:01:00+00:00")
+    );
     let requests = fake.requests();
-    assert_eq!(requests.len(), 4);
+    assert_eq!(requests.len(), 3);
     assert_eq!(
         requests[0].url,
-        "http://fake/api/v3/files/a2e375fe91c9bfe12c181baf395184f0b38dc596ed12a78acbea2dde456b12dd"
+        format!("http://fake/api/v3/files/{sha256}")
     );
     assert!(requests[1].url.ends_with("/files"));
     assert!(matches!(requests[1].body, HttpBody::File { .. }));
     assert!(requests[2].url.ends_with("/analyses/analysis-123"));
-    assert_eq!(requests[3].url, requests[0].url);
+}
+
+#[test]
+fn consent_for_a_previous_hash_does_not_upload_changed_contents() {
+    let fake = Arc::new(FakeHttp::scripted(vec![json_response(404, "{}")]));
+    let client =
+        VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
+    let fixture = fixture_dir();
+    let path = temporary_file(&fixture, "unknown", b"previously unknown content");
+    let lookup = client.scan_file(path.to_str().unwrap(), &AtomicBool::new(false));
+    fs::write(&path, b"private replacement data").unwrap();
+
+    let result = client.scan_file_with_upload(
+        path.to_str().unwrap(),
+        &lookup.sha256,
+        &Arc::new(AtomicBool::new(false)),
+    );
+
+    assert_eq!(result.status, VTScanStatus::Error);
+    assert_eq!(
+        result.error_message.as_deref(),
+        Some("File changed before upload")
+    );
+    assert_eq!(fake.requests().len(), 1);
+}
+
+#[test]
+fn failed_poll_and_incomplete_upload_responses_do_not_fall_back_to_hash_lookup() {
+    for (response, poll_response) in [
+        ("{}", None),
+        (
+            r#"{"data":{"id":"analysis-123"}}"#,
+            Some(json_response(404, "{}")),
+        ),
+        (
+            r#"{"data":{"id":"analysis-123"}}"#,
+            Some(json_response(
+                200,
+                r#"{"data":{"attributes":{"status":"completed","stats":{"timeout":2}}}}"#,
+            )),
+        ),
+    ] {
+        let requests = 2 + usize::from(poll_response.is_some());
+        let mut responses = vec![json_response(404, "{}"), json_response(200, response)];
+        responses.extend(poll_response);
+        let fake = Arc::new(FakeHttp::scripted(responses));
+        let client =
+            VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
+        let fixture = fixture_dir();
+        let path = temporary_file(&fixture, "unknown", b"previously unknown content");
+
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let hash = VirusTotalClient::calculate_sha256(&path, &cancelled).unwrap();
+        let result = client.scan_file_with_upload(path.to_str().unwrap(), &hash, &cancelled);
+
+        assert_eq!(result.status, VTScanStatus::Error);
+        assert_eq!(fake.requests().len(), requests);
+    }
 }
 
 #[test]
@@ -232,7 +342,9 @@ fn path_substitution_is_rejected_before_upload() {
     let client =
         VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
 
-    let result = client.scan_file(selected.to_str().unwrap(), &AtomicBool::new(false));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let hash = VirusTotalClient::calculate_sha256(&selected, &cancelled).unwrap();
+    let result = client.scan_file_with_upload(selected.to_str().unwrap(), &hash, &cancelled);
 
     assert_eq!(result.status, VTScanStatus::Error);
     assert_eq!(
@@ -249,8 +361,11 @@ fn fake_http_large_file_requests_one_time_url_before_streaming_upload() {
     let fake = Arc::new(FakeHttp::scripted(vec![
         json_response(404, "{}"),
         json_response(200, r#"{"data":"http://fake/upload-once"}"#),
-        json_response(200, "{}"),
-        json_response(200, &report(0, 0)),
+        json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
+        json_response(
+            200,
+            r#"{"data":{"attributes":{"status":"completed","stats":{"undetected":1}}}}"#,
+        ),
     ]));
     let client =
         VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
@@ -262,14 +377,18 @@ fn fake_http_large_file_requests_one_time_url_before_streaming_upload() {
         .unwrap()
         .set_len(32 * 1024 * 1024 + 1)
         .unwrap();
-    let result = client.scan_file(path.to_str().unwrap(), &AtomicBool::new(false));
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let hash = VirusTotalClient::calculate_sha256(&path, &cancelled).unwrap();
+    let result = client.scan_file_with_upload(path.to_str().unwrap(), &hash, &cancelled);
 
     assert_eq!(result.status, VTScanStatus::Clean);
     let requests = fake.requests();
     assert_eq!(requests.len(), 4);
     assert!(requests[1].url.ends_with("/files/upload_url"));
     assert_eq!(requests[2].url, "http://fake/upload-once");
-    assert!(matches!(requests[2].body, HttpBody::File { length, .. } if length > 32 * 1024 * 1024));
+    assert!(
+        matches!(requests[2].body, HttpBody::File { ref upload, .. } if upload.len() > 32 * 1024 * 1024)
+    );
 }
 
 #[test]
@@ -304,4 +423,185 @@ fn cancelled_operation_never_uses_transport() {
     assert_eq!(result.status, VTScanStatus::Error);
     assert_eq!(result.error_message.as_deref(), Some("Scan cancelled"));
     assert!(fake.requests().is_empty());
+}
+
+#[test]
+fn ipc_upload_requires_an_explicit_valid_sha256() {
+    let temp = fixture_dir();
+    let ctx = clamui_core::Context::with_paths(clamui_core::common::Paths {
+        home: temp.path().to_owned(),
+        config_dir: temp.path().join("config"),
+        data_dir: temp.path().join("data"),
+    })
+    .unwrap();
+    for args in [
+        serde_json::json!({"path": "/test", "allow_upload": true}),
+        serde_json::json!({"path": "/test", "allow_upload": true, "expected_sha256": null}),
+        serde_json::json!({"path": "/test", "allow_upload": true, "expected_sha256": "z".repeat(64)}),
+        serde_json::json!({"path": "/test", "allow_upload": false, "expected_sha256": "a".repeat(64)}),
+    ] {
+        let error = clamui_core::dispatch(&ctx, "virustotal.scan", args).unwrap_err();
+        assert_eq!(error, "Invalid expected_sha256 argument");
+    }
+}
+
+struct RewriteAfterSnapshotHttp {
+    selected: PathBuf,
+    uploads: Mutex<Vec<Vec<u8>>>,
+}
+
+impl HttpTransport for RewriteAfterSnapshotHttp {
+    fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        if let HttpBody::File { upload, .. } = request.body {
+            let mut reader = upload.reader();
+            let mut first = [0; 4];
+            reader.read_exact(&mut first).unwrap();
+            let mut uploads = self.uploads.lock().unwrap();
+            if uploads.is_empty() {
+                let file = File::options().write(true).open(&self.selected).unwrap();
+                file.write_all_at(b"changed!", 4).unwrap();
+            }
+            let mut received = first.to_vec();
+            reader.read_to_end(&mut received).unwrap();
+            uploads.push(received);
+            if uploads.len() == 1 {
+                return Err(TransportError::Connection);
+            }
+            json_response(200, r#"{"data":{"id":"analysis-123"}}"#)
+        } else if request.url.contains("/analyses/") {
+            json_response(
+                200,
+                r#"{"data":{"attributes":{"status":"completed","stats":{"undetected":1}}}}"#,
+            )
+        } else {
+            assert!(request.url.contains("/files/"));
+            json_response(404, "{}")
+        }
+    }
+}
+
+#[test]
+fn upload_and_retry_send_the_same_approved_copy_even_if_source_changes() {
+    let temp = fixture_dir();
+    let original = b"0123456789ab";
+    let path = temporary_file(&temp, "rewrite", original);
+    let fake = Arc::new(RewriteAfterSnapshotHttp {
+        selected: path.clone(),
+        uploads: Mutex::default(),
+    });
+    let client =
+        VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let hash = VirusTotalClient::calculate_sha256(&path, &cancelled).unwrap();
+
+    let result = client.scan_file_with_upload(path.to_str().unwrap(), &hash, &cancelled);
+
+    assert_eq!(result.status, VTScanStatus::Clean);
+    assert_eq!(
+        *fake.uploads.lock().unwrap(),
+        [original.to_vec(), original.to_vec()]
+    );
+    assert_eq!(fs::read(path).unwrap(), b"0123changed!");
+}
+
+struct CancelUploadHttp {
+    cancelled: Arc<AtomicBool>,
+    released: Mutex<Vec<u8>>,
+}
+
+impl HttpTransport for CancelUploadHttp {
+    fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        let HttpBody::File { upload, .. } = request.body else {
+            assert!(request.url.contains("/files/"));
+            return json_response(404, "{}");
+        };
+        let mut reader = upload.reader();
+        let mut first = [0; 4];
+        reader.read_exact(&mut first).unwrap();
+        let mut released = self.released.lock().unwrap();
+        released.extend(first);
+        self.cancelled.store(true, Ordering::SeqCst);
+
+        let error = reader.read_to_end(&mut released).unwrap_err();
+        assert_ne!(error.kind(), io::ErrorKind::Interrupted);
+        Err(TransportError::Other)
+    }
+}
+
+#[test]
+fn cancellation_stops_reads_from_an_active_upload() {
+    let temp = fixture_dir();
+    let path = temporary_file(&temp, "cancel", b"0123456789ab");
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let fake = Arc::new(CancelUploadHttp {
+        cancelled: Arc::clone(&cancelled),
+        released: Mutex::default(),
+    });
+    let client =
+        VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
+    let hash = VirusTotalClient::calculate_sha256(&path, &cancelled).unwrap();
+
+    let result = client.scan_file_with_upload(path.to_str().unwrap(), &hash, &cancelled);
+
+    assert_eq!(result.error_message.as_deref(), Some("Scan cancelled"));
+    assert_eq!(&*fake.released.lock().unwrap(), b"0123");
+}
+
+#[test]
+fn inconclusive_file_reports_do_not_count_as_clean() {
+    for attributes in [
+        r#"{}"#,
+        r#"{"last_analysis_stats":{}}"#,
+        r#"{"last_analysis_stats":{"timeout":2,"type-unsupported":4}}"#,
+    ] {
+        let fake = Arc::new(FakeHttp::scripted(vec![json_response(
+            200,
+            &format!(r#"{{"data":{{"attributes":{attributes}}}}}"#),
+        )]));
+        let client = VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake).unwrap();
+        let temp = fixture_dir();
+        let path = temporary_file(&temp, "known", b"known");
+
+        let result = client.scan_file(path.to_str().unwrap(), &AtomicBool::new(false));
+
+        assert_eq!(result.status, VTScanStatus::Pending);
+        assert!(!result.is_clean());
+    }
+}
+
+#[test]
+fn post_upload_http_outcome_distinguishes_pending_from_rejected_access() {
+    for (http_status, expected) in [
+        (429, VTScanStatus::Pending),
+        (503, VTScanStatus::Pending),
+        (401, VTScanStatus::Error),
+        (403, VTScanStatus::Error),
+    ] {
+        let fake = Arc::new(FakeHttp::scripted(vec![
+            json_response(404, "{}"),
+            json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
+            json_response(http_status, "{}"),
+        ]));
+        let client =
+            VirusTotalClient::with_transport("a1", "http://fake/api/v3", fake.clone()).unwrap();
+        let temp = fixture_dir();
+        let path = temporary_file(&temp, "upload", b"0123456789ab");
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let hash = VirusTotalClient::calculate_sha256(&path, &cancelled).unwrap();
+
+        let result = client.scan_file_with_upload(path.to_str().unwrap(), &hash, &cancelled);
+
+        assert_eq!(result.status, expected);
+        if expected == VTScanStatus::Pending {
+            assert_eq!(
+                result.permalink.as_deref(),
+                Some(format!("https://www.virustotal.com/gui/file/{hash}").as_str())
+            );
+            assert_eq!(
+                result.error_message.as_deref(),
+                Some("VirusTotal received the file. Check its analysis status on VirusTotal.")
+            );
+        }
+        assert_eq!(fake.requests().len(), 3);
+    }
 }

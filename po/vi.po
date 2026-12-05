@@ -2260,9 +2260,38 @@ msgstr "Tệp đã thay đổi trong khi tính mã băm"
 msgid "File changed before upload"
 msgstr "Tệp đã thay đổi trước khi tải lên"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "Tệp đã thay đổi trong khi tải lên"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "Không đủ dung lượng đĩa cho bản sao riêng tư dùng để tải lên."
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "Không thể chuẩn bị bản sao riêng tư để tải lên."
+
+#. Translators: ID means identifier for the VirusTotal analysis.
+#: crates/clamui-core/src/virustotal.rs:893
+msgid "Upload response is missing an analysis ID"
+msgstr "Phản hồi tải lên thiếu mã phân tích"
+
+#: crates/clamui-core/src/virustotal.rs:899
+msgid "Could not retrieve the VirusTotal analysis"
+msgstr "Không thể lấy kết quả phân tích từ VirusTotal"
+
+#: crates/clamui-core/src/virustotal.rs:901
+msgid "Invalid VirusTotal analysis response"
+msgstr "Phản hồi phân tích của VirusTotal không hợp lệ"
+
+#: crates/clamui-core/src/virustotal.rs:903
+msgid "VirusTotal report is missing scan statistics"
+msgstr "Báo cáo của VirusTotal thiếu số liệu thống kê quét"
+
+#: crates/clamui-core/src/virustotal.rs:1016
+msgid "No VirusTotal engine returned a usable result."
+msgstr "Không có công cụ quét nào của VirusTotal trả về kết quả có thể sử dụng."
+
+#: crates/clamui-core/src/virustotal.rs:1018
+msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
+msgstr "VirusTotal đã nhận được tệp. Hãy kiểm tra trạng thái phân tích trên VirusTotal."
 
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
@@ -5483,12 +5512,21 @@ msgstr "Khóa API phải gồm đúng 64 ký tự thập lục phân"
 msgid "VirusTotal Scan"
 msgstr "Quét bằng VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:181
-msgid ""
-"VirusTotal uploads one file at a time. Only send files you are authorized to "
-"share."
-msgstr ""
-"VirusTotal tải lên từng tệp một. Chỉ gửi những tệp bạn được phép chia sẻ."
+#: desktop/src/pages/Scan.tsx:190
+msgid "ClamUI checks the file hash on VirusTotal first."
+msgstr "ClamUI kiểm tra mã băm của tệp trên VirusTotal trước."
+
+#: desktop/src/pages/Scan.tsx:194
+msgid "VirusTotal does not know this file. Upload it?"
+msgstr "VirusTotal chưa biết tệp này. Bạn có muốn tải lên không?"
+
+#: desktop/src/pages/Scan.tsx:195
+msgid "VirusTotal may share uploaded files with its premium customers."
+msgstr "VirusTotal có thể chia sẻ các tệp đã tải lên với khách hàng cao cấp."
+
+#: desktop/src/pages/Scan.tsx:197
+msgid "Upload"
+msgstr "Tải lên"
 
 #: desktop/src/pages/Scan.tsx:185
 msgid "API key available"

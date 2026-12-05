@@ -2145,9 +2145,38 @@ msgstr "文件在计算哈希值时发生了变化"
 msgid "File changed before upload"
 msgstr "文件在上传前已被修改"
 
-#: crates/clamui-core/src/virustotal.rs:832
-msgid "File changed during upload"
-msgstr "文件在上传过程中被修改"
+#: crates/clamui-core/src/virustotal.rs:1038
+msgid "Not enough disk space for the private upload copy."
+msgstr "磁盘空间不足，无法存放用于上传的私有副本。"
+
+#: crates/clamui-core/src/virustotal.rs:1040
+msgid "Cannot prepare the private upload copy."
+msgstr "无法准备供上传使用的私有副本。"
+
+#. Translators: ID means identifier for the VirusTotal analysis.
+#: crates/clamui-core/src/virustotal.rs:893
+msgid "Upload response is missing an analysis ID"
+msgstr "上传响应缺少分析 ID"
+
+#: crates/clamui-core/src/virustotal.rs:899
+msgid "Could not retrieve the VirusTotal analysis"
+msgstr "无法获取 VirusTotal 的分析结果"
+
+#: crates/clamui-core/src/virustotal.rs:901
+msgid "Invalid VirusTotal analysis response"
+msgstr "VirusTotal 的分析响应无效"
+
+#: crates/clamui-core/src/virustotal.rs:903
+msgid "VirusTotal report is missing scan statistics"
+msgstr "VirusTotal 报告缺少扫描统计信息"
+
+#: crates/clamui-core/src/virustotal.rs:1016
+msgid "No VirusTotal engine returned a usable result."
+msgstr "VirusTotal 的扫描引擎均未返回可用结果。"
+
+#: crates/clamui-core/src/virustotal.rs:1018
+msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
+msgstr "VirusTotal 已收到文件。请前往 VirusTotal 查看分析状态。"
 
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
@@ -5289,11 +5318,21 @@ msgstr "API 密钥必须由 64 个十六进制字符组成"
 msgid "VirusTotal Scan"
 msgstr "VirusTotal 扫描"
 
-#: desktop/src/pages/Scan.tsx:181
-msgid ""
-"VirusTotal uploads one file at a time. Only send files you are authorized to "
-"share."
-msgstr "VirusTotal 每次只能上传一个文件。请仅上传您有权共享的文件。"
+#: desktop/src/pages/Scan.tsx:190
+msgid "ClamUI checks the file hash on VirusTotal first."
+msgstr "ClamUI 会先在 VirusTotal 上查询文件的哈希值。"
+
+#: desktop/src/pages/Scan.tsx:194
+msgid "VirusTotal does not know this file. Upload it?"
+msgstr "VirusTotal 没有此文件的记录。要上传吗？"
+
+#: desktop/src/pages/Scan.tsx:195
+msgid "VirusTotal may share uploaded files with its premium customers."
+msgstr "VirusTotal 可能会与其高级订阅客户共享上传的文件。"
+
+#: desktop/src/pages/Scan.tsx:197
+msgid "Upload"
+msgstr "上传"
 
 #: desktop/src/pages/Scan.tsx:185
 msgid "API key available"
