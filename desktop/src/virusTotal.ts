@@ -47,6 +47,16 @@ export async function discardAfterCancel(cancelled: boolean, cancelRequest: Prom
   return cancelRequest ?? true;
 }
 
+/**
+ * Hands a finished scan result to the app, then closes the dialog only if it is
+ * still open. After a cancel that lost the race the user already closed it, and
+ * a second close would reset a dialog opened since.
+ */
+export function deliverScanResult<T>(result: T, isClosed: () => boolean, keep: (result: T) => void, close: () => void): void {
+  keep(result);
+  if (!isClosed()) close();
+}
+
 /** Returns the phase of a progress event for the scan `id`, or null for any other event. */
 export function virusTotalPhase(event: NativeEvent, id: string | null): VirusTotalPhase | null {
   if (id === null || event.event !== "virustotal-progress") return null;

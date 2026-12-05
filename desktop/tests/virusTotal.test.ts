@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { discardAfterCancel, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
+import { deliverScanResult, discardAfterCancel, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
 
 describe("noKeyAction", () => {
   test("a stored key always opens the scan dialog", () => {
@@ -87,5 +87,23 @@ describe("discardAfterCancel", () => {
 
   test("keeps the result when the scan finished before the cancel arrived", async () => {
     expect(await discardAfterCancel(true, Promise.resolve(false))).toBe(false);
+  });
+});
+
+describe("deliverScanResult", () => {
+  test("keeps the result and closes the open dialog", () => {
+    const kept: string[] = [];
+    let closes = 0;
+    deliverScanResult("result", () => false, (result) => kept.push(result), () => { closes += 1; });
+    expect(kept).toEqual(["result"]);
+    expect(closes).toBe(1);
+  });
+
+  test("keeps a late result without closing a dialog opened since", () => {
+    const kept: string[] = [];
+    let closes = 0;
+    deliverScanResult("late", () => true, (result) => kept.push(result), () => { closes += 1; });
+    expect(kept).toEqual(["late"]);
+    expect(closes).toBe(0);
   });
 });

@@ -10,7 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
-import { discardAfterCancel, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
+import { deliverScanResult, discardAfterCancel, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -185,9 +185,10 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
       const result = await request<Record<string, unknown>>("virustotal.scan", { id, path });
       // A cancel that lost the race against the finished scan keeps its result.
       if (await discardAfterCancel(cancelledRef.current, cancelRequestRef.current)) return;
-      resultStore.remember("virustotal", result);
-      window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: result }));
-      onClose();
+      deliverScanResult(result, () => closedRef.current, (kept) => {
+        resultStore.remember("virustotal", kept);
+        window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: kept }));
+      }, onClose);
     } catch (reason) {
       if (!cancelledRef.current) setError(String(reason));
     } finally {
@@ -235,7 +236,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     try {
       if (remember) await request("settings.update", { virustotal_remember_no_key_action: "open_website" });
       await openExternal(VT_UPLOAD_URL);
-      onClose();
+      if (!closedRef.current) onClose();
     } catch (reason) {
       setError(String(reason));
     } finally {
