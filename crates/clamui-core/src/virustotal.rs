@@ -114,7 +114,7 @@ impl VTScanResult {
     }
 
     pub fn is_clean(&self) -> bool {
-        matches!(self.status, VTScanStatus::Clean | VTScanStatus::NotFound)
+        self.status == VTScanStatus::Clean
     }
 
     pub fn has_threats(&self) -> bool {
@@ -413,14 +413,38 @@ impl VirusTotalClient {
             .calculate_sha256(cancelled)
     }
 
+    /// Look up the file's hash without uploading its contents.
     pub fn scan_file(
         &self,
         file_path: &str,
         cancelled: &std::sync::atomic::AtomicBool,
     ) -> VTScanResult {
+        self.scan_file_with_policy(file_path, UploadPolicy::LookupOnly, cancelled)
+    }
+
+    /// Permit upload after a lookup miss. An expected hash binds consent to the reviewed file.
+    pub fn scan_file_with_upload(
+        &self,
+        file_path: &str,
+        expected_sha256: Option<&str>,
+        cancelled: &std::sync::atomic::AtomicBool,
+    ) -> VTScanResult {
+        self.scan_file_with_policy(
+            file_path,
+            UploadPolicy::Allowed { expected_sha256 },
+            cancelled,
+        )
+    }
+
+    fn scan_file_with_policy(
+        &self,
+        file_path: &str,
+        upload: UploadPolicy<'_>,
+        cancelled: &std::sync::atomic::AtomicBool,
+    ) -> VTScanResult {
         let started = Instant::now();
         let mut result = match path_from_wire(file_path) {
-            Ok(path) => self.scan_file_inner(&path, file_path, cancelled),
+            Ok(path) => self.scan_file_inner(&path, file_path, upload, cancelled),
             Err(_) => VTScanResult::error(file_path, "", "Invalid file path"),
         };
         result.duration = started.elapsed().as_secs_f64();
@@ -431,6 +455,7 @@ impl VirusTotalClient {
         &self,
         path: &Path,
         file_path: &str,
+        upload: UploadPolicy<'_>,
         cancelled: &std::sync::atomic::AtomicBool,
     ) -> VTScanResult {
         if cancelled.load(Ordering::Relaxed) {
@@ -468,14 +493,24 @@ impl VirusTotalClient {
                 )
             }
         };
+        if let UploadPolicy::Allowed {
+            expected_sha256: Some(expected),
+        } = upload
+        {
+            if !sha256.eq_ignore_ascii_case(expected) {
+                return VTScanResult::error(file_path, &sha256, "File changed before upload");
+            }
+        }
+
         let mut result = self.check_file_hash(&sha256, cancelled);
-        result.file_path = file_path.into();
-        if result.status == VTScanStatus::NotFound {
+        if matches!(upload, UploadPolicy::Allowed { .. }) && result.status == VTScanStatus::NotFound
+        {
             if !file.unchanged() {
                 return VTScanResult::error(file_path, &sha256, "File changed before upload");
             }
-            result = self.upload_file(&file, file_path, &sha256, size, cancelled);
+            return self.upload_file(&file, file_path, &sha256, size, cancelled);
         }
+        result.file_path = file_path.into();
         result
     }
 
@@ -597,14 +632,11 @@ impl VirusTotalClient {
             .and_then(|value| value.get("data")?.get("id")?.as_str().map(str::to_owned));
         match analysis_id {
             Some(analysis_id) => self.poll_analysis(&analysis_id, file_path, sha256, cancelled),
-            None => {
-                if !interruptible_sleep(ANALYSIS_POLL_INTERVAL, cancelled) {
-                    return VTScanResult::error(file_path, sha256, "Scan cancelled");
-                }
-                let mut result = self.check_file_hash(sha256, cancelled);
-                result.file_path = file_path.into();
-                result
-            }
+            None => VTScanResult::error(
+                file_path,
+                sha256,
+                "Upload response is missing an analysis ID",
+            ),
         }
     }
 
@@ -626,61 +658,78 @@ impl VirusTotalClient {
                 timeout: VT_REQUEST_TIMEOUT,
                 body: HttpBody::Empty,
             };
-            match self.request(request, cancelled) {
-                Ok(response) if response.status == 200 => {
-                    let state = serde_json::from_slice::<Value>(&response.body)
-                        .ok()
-                        .and_then(|value| {
-                            value
-                                .get("data")?
-                                .get("attributes")?
-                                .get("status")?
-                                .as_str()
-                                .map(str::to_owned)
-                        });
-                    if state.as_deref() == Some("completed") {
-                        let mut result = self.check_file_hash(sha256, cancelled);
-                        result.file_path = file_path.into();
-                        return result;
-                    }
+            let response = match self.request(request, cancelled) {
+                Ok(response) if response.status == 200 => response,
+                Ok(_) => {
+                    return VTScanResult::error(
+                        file_path,
+                        sha256,
+                        "Could not retrieve the VirusTotal analysis",
+                    )
                 }
-                Ok(_) | Err(_) => {
-                    let mut result = self.check_file_hash(sha256, cancelled);
+                Err(failure) => return request_failure_result(file_path, sha256, failure),
+            };
+            let value = serde_json::from_slice::<Value>(&response.body).ok();
+            let attributes = value
+                .as_ref()
+                .and_then(|value| value.get("data")?.get("attributes"));
+            match attributes.and_then(|attributes| attributes.get("status")?.as_str()) {
+                Some("completed") => {
+                    let mut result = Self::parse_report(attributes, ReportKind::Analysis, sha256);
                     result.file_path = file_path.into();
                     return result;
+                }
+                Some("queued" | "in-progress") => {}
+                _ => {
+                    return VTScanResult::error(
+                        file_path,
+                        sha256,
+                        "Invalid VirusTotal analysis response",
+                    )
                 }
             }
             if !interruptible_sleep(ANALYSIS_POLL_INTERVAL, cancelled) {
                 return VTScanResult::error(file_path, sha256, "Scan cancelled");
             }
         }
-        let mut result = self.check_file_hash(sha256, cancelled);
-        result.file_path = file_path.into();
-        if result.status == VTScanStatus::NotFound {
-            result.status = VTScanStatus::Pending;
-            result.error_message = Some("Analysis still in progress".into());
-        }
-        result
+        VTScanResult::empty(VTScanStatus::Pending, file_path, sha256)
     }
 
     fn parse_file_report(&self, value: &Value, sha256: &str) -> VTScanResult {
-        let Some(attributes) = value.get("data").and_then(|data| data.get("attributes")) else {
+        let attributes = value.get("data").and_then(|data| data.get("attributes"));
+        Self::parse_report(attributes, ReportKind::File, sha256)
+    }
+
+    fn parse_report(attributes: Option<&Value>, kind: ReportKind, sha256: &str) -> VTScanResult {
+        let (stats_key, results_key, date_key) = match kind {
+            ReportKind::File => (
+                "last_analysis_stats",
+                "last_analysis_results",
+                "last_analysis_date",
+            ),
+            ReportKind::Analysis => ("stats", "results", "date"),
+        };
+        let Some(attributes) = attributes else {
             return VTScanResult::error(
                 "",
                 sha256,
                 "Malformed response: missing report attributes",
             );
         };
-        let stats = attributes
-            .get("last_analysis_stats")
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
+        let Some(stats) = attributes.get(stats_key).and_then(Value::as_object) else {
+            return VTScanResult::error("", sha256, "VirusTotal report is missing scan statistics");
+        };
         let malicious = stats.get("malicious").and_then(Value::as_u64).unwrap_or(0);
         let suspicious = stats.get("suspicious").and_then(Value::as_u64).unwrap_or(0);
-        let total_engines = stats.values().filter_map(Value::as_u64).sum();
+        let total_engines = stats
+            .values()
+            .filter_map(Value::as_u64)
+            .fold(0, u64::saturating_add);
+        if total_engines == 0 && matches!(kind, ReportKind::Analysis) {
+            return VTScanResult::error("", sha256, "VirusTotal report is missing scan statistics");
+        }
         let detection_details = attributes
-            .get("last_analysis_results")
+            .get(results_key)
             .and_then(Value::as_object)
             .map(|results| {
                 results
@@ -699,7 +748,7 @@ impl VirusTotalClient {
                     .collect()
             })
             .unwrap_or_default();
-        let detections = malicious + suspicious;
+        let detections = malicious.saturating_add(suspicious);
         VTScanResult {
             status: if detections > 0 {
                 VTScanStatus::Detected
@@ -712,7 +761,7 @@ impl VirusTotalClient {
             total_engines,
             detection_details,
             scan_date: attributes
-                .get("last_analysis_date")
+                .get(date_key)
                 .and_then(Value::as_i64)
                 .and_then(unix_timestamp_iso8601),
             permalink: Some(format!("https://www.virustotal.com/gui/file/{sha256}")),
@@ -794,6 +843,16 @@ impl VirusTotalClient {
     }
 }
 
+enum UploadPolicy<'a> {
+    LookupOnly,
+    Allowed { expected_sha256: Option<&'a str> },
+}
+
+enum ReportKind {
+    File,
+    Analysis,
+}
+
 #[derive(Debug, Clone, Copy)]
 enum RequestFailure {
     Cancelled,
@@ -830,6 +889,18 @@ fn localize_result(ctx: &Context, result: &mut VTScanResult) {
         tr(ctx, "File changed before upload")
     } else if message == "File changed during upload" {
         tr(ctx, "File changed during upload")
+    } else if message == "Upload response is missing an analysis ID" {
+        tr(
+            ctx,
+            // Translators: ID means identifier for the VirusTotal analysis.
+            "Upload response is missing an analysis ID",
+        )
+    } else if message == "Could not retrieve the VirusTotal analysis" {
+        tr(ctx, "Could not retrieve the VirusTotal analysis")
+    } else if message == "Invalid VirusTotal analysis response" {
+        tr(ctx, "Invalid VirusTotal analysis response")
+    } else if message == "VirusTotal report is missing scan statistics" {
+        tr(ctx, "VirusTotal report is missing scan statistics")
     } else {
         tr(ctx, &message)
     };
@@ -1013,6 +1084,22 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
         }
         "scan" => {
             let path = required_string(&args, "path")?;
+            let allow_upload = match args.get("allow_upload") {
+                None => false,
+                Some(Value::Bool(value)) => *value,
+                Some(_) => return Err("Invalid allow_upload argument".into()),
+            };
+            let expected_sha256 = match args.get("expected_sha256") {
+                None => None,
+                Some(Value::String(hash))
+                    if allow_upload
+                        && hash.len() == 64
+                        && hash.bytes().all(|byte| byte.is_ascii_hexdigit()) =>
+                {
+                    Some(hash.as_str())
+                }
+                Some(_) => return Err("Invalid expected_sha256 argument".into()),
+            };
             let id = args
                 .get("id")
                 .and_then(Value::as_str)
@@ -1023,7 +1110,12 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             let key = CredentialStore::new(ctx).get(Account::VirusTotalApiKey)?;
             let mut result = match key {
                 Some(key) => {
-                    VirusTotalClient::new_for_context(ctx, &key)?.scan_file(path, &job.cancelled)
+                    let client = VirusTotalClient::new_for_context(ctx, &key)?;
+                    if allow_upload {
+                        client.scan_file_with_upload(path, expected_sha256, &job.cancelled)
+                    } else {
+                        client.scan_file(path, &job.cancelled)
+                    }
                 }
                 None => VTScanResult::error(path, "", "API key not configured"),
             };

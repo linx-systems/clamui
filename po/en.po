@@ -2251,6 +2251,23 @@ msgstr "File changed before upload"
 msgid "File changed during upload"
 msgstr "File changed during upload"
 
+#. Translators: ID means identifier for the VirusTotal analysis.
+#: crates/clamui-core/src/virustotal.rs:893
+msgid "Upload response is missing an analysis ID"
+msgstr "Upload response is missing an analysis ID"
+
+#: crates/clamui-core/src/virustotal.rs:899
+msgid "Could not retrieve the VirusTotal analysis"
+msgstr "Could not retrieve the VirusTotal analysis"
+
+#: crates/clamui-core/src/virustotal.rs:901
+msgid "Invalid VirusTotal analysis response"
+msgstr "Invalid VirusTotal analysis response"
+
+#: crates/clamui-core/src/virustotal.rs:903
+msgid "VirusTotal report is missing scan statistics"
+msgstr "VirusTotal report is missing scan statistics"
+
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: Clean scan"
@@ -5470,13 +5487,21 @@ msgstr "API key must contain exactly 64 hexadecimal characters"
 msgid "VirusTotal Scan"
 msgstr "VirusTotal Scan"
 
-#: desktop/src/pages/Scan.tsx:181
-msgid ""
-"VirusTotal uploads one file at a time. Only send files you are authorized to "
-"share."
-msgstr ""
-"VirusTotal uploads one file at a time. Only send files you are authorized to "
-"share."
+#: desktop/src/pages/Scan.tsx:190
+msgid "ClamUI checks the file hash on VirusTotal first."
+msgstr "ClamUI checks the file hash on VirusTotal first."
+
+#: desktop/src/pages/Scan.tsx:194
+msgid "VirusTotal does not know this file. Upload it?"
+msgstr "VirusTotal does not know this file. Upload it?"
+
+#: desktop/src/pages/Scan.tsx:195
+msgid "VirusTotal may share uploaded files with its premium customers."
+msgstr "VirusTotal may share uploaded files with its premium customers."
+
+#: desktop/src/pages/Scan.tsx:197
+msgid "Upload"
+msgstr "Upload"
 
 #: desktop/src/pages/Scan.tsx:185
 msgid "API key available"

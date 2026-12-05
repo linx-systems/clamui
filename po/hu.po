@@ -2318,6 +2318,23 @@ msgstr "A fájl a feltöltés előtt megváltozott"
 msgid "File changed during upload"
 msgstr "A fájl a feltöltés közben megváltozott"
 
+#. Translators: ID means identifier for the VirusTotal analysis.
+#: crates/clamui-core/src/virustotal.rs:893
+msgid "Upload response is missing an analysis ID"
+msgstr "A feltöltési válaszból hiányzik az elemzés azonosítója"
+
+#: crates/clamui-core/src/virustotal.rs:899
+msgid "Could not retrieve the VirusTotal analysis"
+msgstr "Nem sikerült lekérni a VirusTotal-elemzést"
+
+#: crates/clamui-core/src/virustotal.rs:901
+msgid "Invalid VirusTotal analysis response"
+msgstr "Érvénytelen VirusTotal-elemzési válasz"
+
+#: crates/clamui-core/src/virustotal.rs:903
+msgid "VirusTotal report is missing scan statistics"
+msgstr "A VirusTotal jelentéséből hiányoznak a vizsgálati statisztikák"
+
 #: crates/clamui-core/src/virustotal.rs:841
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: tiszta vizsgálat"
@@ -5585,13 +5602,21 @@ msgstr "Az API-kulcsnak pontosan 64 hexadecimális karaktert kell tartalmaznia"
 msgid "VirusTotal Scan"
 msgstr "VirusTotal-vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:181
-msgid ""
-"VirusTotal uploads one file at a time. Only send files you are authorized to "
-"share."
-msgstr ""
-"A VirusTotal egyszerre egy fájlt tölt fel. Csak olyan fájlokat küldjön, "
-"amelyek megosztására jogosult."
+#: desktop/src/pages/Scan.tsx:190
+msgid "ClamUI checks the file hash on VirusTotal first."
+msgstr "A ClamUI először a fájl kivonatát ellenőrzi a VirusTotalon."
+
+#: desktop/src/pages/Scan.tsx:194
+msgid "VirusTotal does not know this file. Upload it?"
+msgstr "A VirusTotal nem ismeri ezt a fájlt. Feltölti?"
+
+#: desktop/src/pages/Scan.tsx:195
+msgid "VirusTotal may share uploaded files with its premium customers."
+msgstr "A VirusTotal megoszthatja a feltöltött fájlokat a prémium ügyfeleivel."
+
+#: desktop/src/pages/Scan.tsx:197
+msgid "Upload"
+msgstr "Feltöltés"
 
 #: desktop/src/pages/Scan.tsx:185
 msgid "API key available"

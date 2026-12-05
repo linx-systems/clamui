@@ -120,6 +120,7 @@ function historyStatusLabel(status: string): string {
   if (status === "warning") return _("Warning");
   if (status === "skipped") return _("Skipped");
   if (status === "unknown") return _("Unknown");
+  if (status === "pending") return _("Pending");
   return scanStatusLabel(status);
 }
 

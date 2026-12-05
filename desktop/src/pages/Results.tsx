@@ -214,6 +214,20 @@ function ScanResultPanel({ result }: { result: ScanResult }) {
 function VirusTotalPanel({ result }: { result: VTResult }) {
   const [shown, setShown] = useState(PAGE_SIZE);
   const [error, setError] = useState<string | null>(null);
+  let badge = "unknown";
+  switch (result.status) {
+    case "clean":
+      badge = "success";
+      break;
+    case "detected":
+    case "rate_limited":
+      badge = "warning";
+      break;
+    case "error":
+    case "file_too_large":
+      badge = "error";
+      break;
+  }
   const details = result.detection_details ?? [];
   const exportData = JSON.stringify(result, null, 2);
   const copyOrExport = async () => {
@@ -226,7 +240,7 @@ function VirusTotalPanel({ result }: { result: VTResult }) {
   };
 
   return <section className="results-summary grouped-list" aria-labelledby="virustotal-results-title">
-    <div className="group-row"><div className="row-copy"><div className="row"><h2 id="virustotal-results-title" className="row-title">{_("VirusTotal Results")}</h2><span className={`status-badge ${result.status === "detected" || result.status === "rate_limited" ? "warning" : result.status === "error" || result.status === "file_too_large" ? "error" : "success"}`}>{virusTotalStatusLabel(result.status)}</span></div><dl className="summary-list"><div><dt>{_("File")}</dt><dd><code className="path-value">{result.file_path}</code></dd></div>{result.sha256 && <div><dt>SHA256</dt><dd><code className="path-value">{result.sha256}</code></dd></div>}<div><dt>{_("Detections")}</dt><dd>{result.detections ?? 0}/{result.total_engines ?? 0}</dd></div>{result.scan_date && <div><dt>{_("Last scanned")}</dt><dd>{result.scan_date}</dd></div>}</dl></div><div className="actions"><button className="button" onClick={() => void copyOrExport()}><Icon name="copy" />{byteSize(exportData) > LARGE_COPY_BYTES ? _("Export JSON") : _("Copy JSON")}</button><button className="button" onClick={() => void copyText(result.file_path).catch((reason: unknown) => setError(String(reason)))}><Icon name="copy" />{_("Copy Path")}</button>{result.sha256 && <button className="button" onClick={() => void copyText(result.sha256!).catch((reason: unknown) => setError(String(reason)))}><Icon name="copy" />{_("Copy Hash")}</button>}{result.permalink && <button className="button primary" onClick={() => void openExternal(result.permalink!).catch((reason: unknown) => setError(String(reason)))}>{_("View on VirusTotal")}</button>}</div></div>
+    <div className="group-row"><div className="row-copy"><div className="row"><h2 id="virustotal-results-title" className="row-title">{_("VirusTotal Results")}</h2><span className={`status-badge ${badge}`}>{virusTotalStatusLabel(result.status)}</span></div><dl className="summary-list"><div><dt>{_("File")}</dt><dd><code className="path-value">{result.file_path}</code></dd></div>{result.sha256 && <div><dt>SHA256</dt><dd><code className="path-value">{result.sha256}</code></dd></div>}<div><dt>{_("Detections")}</dt><dd>{result.detections ?? 0}/{result.total_engines ?? 0}</dd></div>{result.scan_date && <div><dt>{_("Last scanned")}</dt><dd>{result.scan_date}</dd></div>}</dl></div><div className="actions"><button className="button" onClick={() => void copyOrExport()}><Icon name="copy" />{byteSize(exportData) > LARGE_COPY_BYTES ? _("Export JSON") : _("Copy JSON")}</button><button className="button" onClick={() => void copyText(result.file_path).catch((reason: unknown) => setError(String(reason)))}><Icon name="copy" />{_("Copy Path")}</button>{result.sha256 && <button className="button" onClick={() => void copyText(result.sha256!).catch((reason: unknown) => setError(String(reason)))}><Icon name="copy" />{_("Copy Hash")}</button>}{result.permalink && <button className="button primary" onClick={() => void openExternal(result.permalink!).catch((reason: unknown) => setError(String(reason)))}>{_("View on VirusTotal")}</button>}</div></div>
     {error && <p className="notice error" role="alert">{error}</p>}
     {result.error_message && <p className="notice error">{result.error_message}</p>}
     {details.length > 0 && <section className="grouped-list" aria-labelledby="detection-details-title"><h3 id="detection-details-title" className="section-heading">{_("Detection Details")}</h3>{details.length > PAGE_SIZE && <p className="notice warning">{_("Large result set: displaying detections in batches.")}</p>}{details.slice(0, shown).map((detail, index) => <div className="group-row" key={`${detail.engine_name}-${index}`}><strong>{detail.engine_name}</strong><span className="row-description">{detail.result || _("No result")}</span><span className={`status-badge ${detail.category === "malicious" ? "error" : detail.category === "suspicious" ? "warning" : ""}`}>{virusTotalCategoryLabel(detail.category)}</span></div>)}{shown < details.length && <button className="button" onClick={() => setShown((current) => current + PAGE_SIZE)}>{_("Show {count} more", { count: Math.min(PAGE_SIZE, details.length - shown) })}</button>}</section>}
