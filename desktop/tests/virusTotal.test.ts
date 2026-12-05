@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { deliverScanResult, dequeueVirusTotalPath, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
+import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, removeVirusTotalRequest, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
 
 describe("noKeyAction", () => {
   test("a stored key always opens the scan dialog", () => {
@@ -110,24 +110,31 @@ describe("deliverScanResult", () => {
 
 describe("VirusTotal dialog queue", () => {
   test("a second file waits until the first dialog closes", () => {
-    let queue = enqueueVirusTotalPath([], "/tmp/a");
-    queue = enqueueVirusTotalPath(queue, "/tmp/b");
-    expect(queue[0]).toBe("/tmp/a");
-    queue = dequeueVirusTotalPath(queue);
-    expect(queue).toEqual(["/tmp/b"]);
-    expect(dequeueVirusTotalPath(queue)).toEqual([]);
+    let queue = enqueueVirusTotalPath([], "/tmp/a", 1);
+    queue = enqueueVirusTotalPath(queue, "/tmp/b", 2);
+    expect(queue[0]).toEqual({ id: 1, path: "/tmp/a" });
+    queue = removeVirusTotalRequest(queue, 1);
+    expect(queue).toEqual([{ id: 2, path: "/tmp/b" }]);
   });
 
   test("a file already waiting is not queued twice", () => {
-    expect(enqueueVirusTotalPath(["/tmp/a", "/tmp/b"], "/tmp/a")).toEqual(["/tmp/a", "/tmp/b"]);
+    const queue = enqueueVirusTotalPath([{ id: 1, path: "/tmp/a" }], "/tmp/a", 2);
+    expect(queue).toEqual([{ id: 1, path: "/tmp/a" }]);
+  });
+
+  test("closing the first dialog twice keeps the second file", () => {
+    let queue = enqueueVirusTotalPath(enqueueVirusTotalPath([], "/tmp/a", 1), "/tmp/b", 2);
+    queue = removeVirusTotalRequest(queue, 1);
+    queue = removeVirusTotalRequest(queue, 1);
+    expect(queue).toEqual([{ id: 2, path: "/tmp/b" }]);
   });
 
   test("a late result of the first file does not close the second dialog", () => {
-    let queue = enqueueVirusTotalPath(enqueueVirusTotalPath([], "/tmp/a"), "/tmp/b");
+    let queue = enqueueVirusTotalPath(enqueueVirusTotalPath([], "/tmp/a", 1), "/tmp/b", 2);
     let firstClosed = false;
-    const closeFirst = () => { firstClosed = true; queue = dequeueVirusTotalPath(queue); };
+    const closeFirst = () => { firstClosed = true; queue = removeVirusTotalRequest(queue, 1); };
     closeFirst();
     deliverScanResult("late", () => firstClosed, () => undefined, closeFirst);
-    expect(queue).toEqual(["/tmp/b"]);
+    expect(queue).toEqual([{ id: 2, path: "/tmp/b" }]);
   });
 });

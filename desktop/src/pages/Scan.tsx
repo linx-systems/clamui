@@ -10,7 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
-import { deliverScanResult, dequeueVirusTotalPath, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase } from "../virusTotal";
+import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -188,7 +188,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
       deliverScanResult(result, () => closedRef.current, (kept) => {
         resultStore.remember("virustotal", kept);
         window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: kept }));
-      }, onClose);
+      }, close);
     } catch (reason) {
       if (!cancelledRef.current) setError(String(reason));
     } finally {
@@ -201,15 +201,22 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     }
   };
 
+  // Every close path goes through here, so the dialog closes at most once.
+  function close() {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    onClose();
+  }
+
   // Closing the dialog while a scan runs cancels it: the result would otherwise arrive with no dialog to show it.
   const cancelAndClose = () => {
-    closedRef.current = true;
+    if (closedRef.current) return;
     const id = scanIdRef.current;
     if (id) {
       cancelledRef.current = true;
       cancelRequestRef.current = cancelVirusTotalScan(id);
     }
-    onClose();
+    close();
   };
 
   const saveAndStart = async () => {
@@ -236,7 +243,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     try {
       if (remember) await request("settings.update", { virustotal_remember_no_key_action: "open_website" });
       await openExternal(VT_UPLOAD_URL);
-      if (!closedRef.current) onClose();
+      close();
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -278,13 +285,16 @@ export default function Scan() {
   const [result, setResult] = useState<ScanResult | null>(null);
   const [notice, setNotice] = useState<StatusNotice | null>(null);
   const [missingDatabase, setMissingDatabase] = useState(false);
-  const [vtQueue, setVtQueue] = useState<string[]>([]);
-  const vtPath = vtQueue[0] ?? null;
+  const [vtQueue, setVtQueue] = useState<VirusTotalRequest[]>([]);
+  const vtRequestId = useRef(0);
+  const vtRequest = vtQueue[0] ?? null;
   const [fullscreenDetails, setFullscreenDetails] = useState(false);
   const openVirusTotal = useCallback(async (path: string) => {
     const action = await virusTotalStartAction();
     if (action === "dialog") {
-      setVtQueue((queue) => enqueueVirusTotalPath(queue, path));
+      vtRequestId.current += 1;
+      const id = vtRequestId.current;
+      setVtQueue((queue) => enqueueVirusTotalPath(queue, path, id));
     } else if (action === "open_website") {
       try {
         await openExternal(VT_UPLOAD_URL);
@@ -647,7 +657,7 @@ export default function Scan() {
     {result && <><section className="scan-result-summary grouped-list" aria-labelledby="latest-scan-title"><div className="group-row"><div className="row-copy"><div className="row"><strong id="latest-scan-title">{_("Latest scan")}</strong><span className={`status-badge ${resultStatus}`}>{scanStatusLabel(result.status)}</span></div><p className="row-description inline-metadata"><span className="metadata-item">{ngettext("{count} file scanned", "{count} files scanned", result.scanned_files ?? 0, { count: result.scanned_files ?? 0 })}</span><span className="metadata-item">{ngettext("{count} threat", "{count} threats", result.infected_count ?? result.threat_details?.length ?? 0, { count: result.infected_count ?? result.threat_details?.length ?? 0 })}</span></p></div><div className="actions"><button className="button" onClick={() => navigate("results", { result })}>{_("View Results")}</button></div></div></section>{detailChunks.length > 0 && <details className="scan-details" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}><summary>{_("Details")}</summary>{detailsOpen && <><div className="actions details-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button><button className="button" onClick={() => setFullscreenDetails(true)}><Icon name="expand" />{_("Fullscreen")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></>}</details>}</>}
 
     {missingDatabase && <Modal title={_("Virus database is not available")} onClose={() => setMissingDatabase(false)}><p>{scanner?.database_error || scanner?.error || _("Update the database before starting a scan.")}</p><div className="dialog-actions"><button className="button primary" onClick={() => { setMissingDatabase(false); navigate("database"); }}>{_("Open Database Updates")}</button><button className="button" onClick={() => setMissingDatabase(false)}>{_("Cancel")}</button></div></Modal>}
-    {vtPath && <VirusTotalDialog key={vtPath} path={vtPath} onClose={() => setVtQueue(dequeueVirusTotalPath)} />}
+    {vtRequest && <VirusTotalDialog key={vtRequest.id} path={vtRequest.path} onClose={() => setVtQueue((queue) => removeVirusTotalRequest(queue, vtRequest.id))} />}
     {fullscreenDetails && result && detailChunks.length > 0 && <Modal title={_("Scan details")} onClose={() => setFullscreenDetails(false)} className="fullscreen-log"><div className="dialog-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></Modal>}
   </section>;
 }

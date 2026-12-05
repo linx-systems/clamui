@@ -57,19 +57,25 @@ export function deliverScanResult<T>(result: T, isClosed: () => boolean, keep: (
   if (!isClosed()) close();
 }
 
+/** One file waiting for, or shown in, the VirusTotal dialog. */
+export type VirusTotalRequest = { id: number; path: string };
+
 /**
  * Queues a file for the VirusTotal dialog. The dialog shows the first entry; a
  * file requested while it is open waits its turn instead of taking over a
  * dialog whose scan and cancel still belong to the earlier file. A file that is
  * already queued is not added twice.
  */
-export function enqueueVirusTotalPath(queue: readonly string[], path: string): string[] {
-  return queue.includes(path) ? [...queue] : [...queue, path];
+export function enqueueVirusTotalPath(queue: readonly VirusTotalRequest[], path: string, id: number): VirusTotalRequest[] {
+  return queue.some((entry) => entry.path === path) ? [...queue] : [...queue, { id, path }];
 }
 
-/** Drops the file whose dialog just closed, so the next queued file opens. */
-export function dequeueVirusTotalPath(queue: readonly string[]): string[] {
-  return queue.slice(1);
+/**
+ * Drops the entry whose dialog closed, so the next queued file opens. Removing
+ * by id makes a repeated close of the same dialog harmless to later entries.
+ */
+export function removeVirusTotalRequest(queue: readonly VirusTotalRequest[], id: number): VirusTotalRequest[] {
+  return queue.filter((entry) => entry.id !== id);
 }
 
 /** Returns the phase of a progress event for the scan `id`, or null for any other event. */
