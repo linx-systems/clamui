@@ -57,6 +57,21 @@ export function deliverScanResult<T>(result: T, isClosed: () => boolean, keep: (
   if (!isClosed()) close();
 }
 
+/**
+ * Queues a file for the VirusTotal dialog. The dialog shows the first entry; a
+ * file requested while it is open waits its turn instead of taking over a
+ * dialog whose scan and cancel still belong to the earlier file. A file that is
+ * already queued is not added twice.
+ */
+export function enqueueVirusTotalPath(queue: readonly string[], path: string): string[] {
+  return queue.includes(path) ? [...queue] : [...queue, path];
+}
+
+/** Drops the file whose dialog just closed, so the next queued file opens. */
+export function dequeueVirusTotalPath(queue: readonly string[]): string[] {
+  return queue.slice(1);
+}
+
 /** Returns the phase of a progress event for the scan `id`, or null for any other event. */
 export function virusTotalPhase(event: NativeEvent, id: string | null): VirusTotalPhase | null {
   if (id === null || event.event !== "virustotal-progress") return null;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { deliverScanResult, discardAfterCancel, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
+import { deliverScanResult, dequeueVirusTotalPath, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
 
 describe("noKeyAction", () => {
   test("a stored key always opens the scan dialog", () => {
@@ -105,5 +105,29 @@ describe("deliverScanResult", () => {
     deliverScanResult("late", () => true, (result) => kept.push(result), () => { closes += 1; });
     expect(kept).toEqual(["late"]);
     expect(closes).toBe(0);
+  });
+});
+
+describe("VirusTotal dialog queue", () => {
+  test("a second file waits until the first dialog closes", () => {
+    let queue = enqueueVirusTotalPath([], "/tmp/a");
+    queue = enqueueVirusTotalPath(queue, "/tmp/b");
+    expect(queue[0]).toBe("/tmp/a");
+    queue = dequeueVirusTotalPath(queue);
+    expect(queue).toEqual(["/tmp/b"]);
+    expect(dequeueVirusTotalPath(queue)).toEqual([]);
+  });
+
+  test("a file already waiting is not queued twice", () => {
+    expect(enqueueVirusTotalPath(["/tmp/a", "/tmp/b"], "/tmp/a")).toEqual(["/tmp/a", "/tmp/b"]);
+  });
+
+  test("a late result of the first file does not close the second dialog", () => {
+    let queue = enqueueVirusTotalPath(enqueueVirusTotalPath([], "/tmp/a"), "/tmp/b");
+    let firstClosed = false;
+    const closeFirst = () => { firstClosed = true; queue = dequeueVirusTotalPath(queue); };
+    closeFirst();
+    deliverScanResult("late", () => firstClosed, () => undefined, closeFirst);
+    expect(queue).toEqual(["/tmp/b"]);
   });
 });
