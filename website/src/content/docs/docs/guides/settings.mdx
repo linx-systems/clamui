@@ -1,0 +1,56 @@
+---
+title: Set preferences
+description: Find the right Preferences section and understand how changes are saved.
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+Open **Preferences** with `Ctrl+,`.
+
+## How saving works
+
+- **Behavior, Exclusions, Device Scan, VirusTotal, Debug** save immediately.
+- **Scheduled, Database, Scanner, On-Access** save when you leave the section, close Preferences, or click **Save** in the header. **Save** is enabled only while changes are pending.
+- Changes that touch host ClamAV files are batched into **one** administrator prompt.
+
+## Sections
+
+| Section | What you set |
+| --- | --- |
+| **Behavior** | Language, window and tray behavior, notifications, live progress, database update timeout, file-manager integration |
+| **Exclusions** | Global exclusions for every scan |
+| **Database** | Host `freshclam.conf`: mirrors, custom databases, proxy |
+| **Scanner** | Backend (Auto, Daemon, Clamscan) and host `clamd.conf` limits |
+| **Scheduled** | [Scheduled scans](/docs/guides/scheduling/) |
+| **Device Scan** | [Automatic scans of new mounts](/docs/guides/scanning/#removable-and-network-storage) |
+| **On-Access** | Real-time `clamonacc` monitoring settings in `clamd.conf` |
+| **VirusTotal** | API key and what to do when it is missing |
+| **Debug** | Log level, log export, system information for bug reports |
+
+Every key, default, and file location: [configuration reference](/docs/reference/configuration/).
+
+<Aside type="note" title="Host ClamAV settings">
+**Database**, **Scanner**, and **On-Access** write the host's `/etc/clamav` (or `/etc/clamd.d`) files, also from Flatpak. They need the [privileged helper](/docs/installation/#privileged-helper). Without it, saving fails and nothing on the host changes.
+</Aside>
+
+## Language
+
+**Behavior → Language**: **Automatic (System)** or one of `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, `zh_CN`. Restart ClamUI to apply; the notification after a change has a **Restart Now** button, which is declined while a scan, a virus definition update, or the privileged helper installation is running. If the new window does not report that it started, the current window stays open. Missing your language? [Translate ClamUI](/docs/contributing/translating/).
+
+## Database update timeout
+
+**Behavior → Database Updates → Update inactivity timeout (minutes)**: 1 to 1440, default 10. It counts minutes without any `freshclam` output, not total duration, and applies to manual and forced updates.
+
+## Global exclusions
+
+**Exclusions → Add Files / Add Folders**, or type an absolute file path or a pattern such as `*.tmp` and click **Add**. Typed paths are file exclusions; use **Add Folders** for directories. The checkbox disables an entry without deleting it.
+
+Preset exclusions skip `node_modules`, `.git`, `.venv`, `build`, `dist`, and `__pycache__` folders.
+
+## Safe defaults
+
+- Keep the **Auto** backend unless you need daemon-only scans.
+- Keep notifications on if you use scheduled scans.
+- Prefer narrow exclusions and finite archive limits.
+- On-Access needs `clamd`, a small include path (start with `~/Downloads`), and an exclusion for the scanner's own account to avoid loops. See [ClamAV On-Access Scanning](https://docs.clamav.net/manual/OnAccess.html).
+- VirusTotal keys go to the system keyring, not `settings.json`. A plaintext fallback needs your explicit consent. Only upload files you are allowed to share.

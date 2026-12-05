@@ -10,9 +10,11 @@ build = "build.rs"
 name = "clamui_core"
 path = "src/lib.rs"
 
+[features]
+fuzzing = []
+
 [dependencies]
 base64.workspace = true
-chrono.workspace = true
 clap.workspace = true
 signal-hook.workspace = true
 csv.workspace = true
@@ -21,8 +23,10 @@ gio.workspace = true
 glib.workspace = true
 globset.workspace = true
 hex.workspace = true
+iana-time-zone.workspace = true
 icu_casemap.workspace = true
 icu_locale_core.workspace = true
+jiff.workspace = true
 libc.workspace = true
 log.workspace = true
 percent-encoding.workspace = true

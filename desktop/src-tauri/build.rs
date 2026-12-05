@@ -8,9 +8,11 @@ fn main() {
             "open_external",
             "open_path",
             "app_close",
+            "app_restart",
             "startup_state",
             "frontend_ready",
             "frontend_report",
+            "show_window_menu",
         ]),
     ))
     .expect("failed to generate Tauri command bindings");

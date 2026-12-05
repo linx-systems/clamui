@@ -6,44 +6,57 @@
 
 A modern Linux desktop interface for ClamAV, built with Rust, Tauri, and a React frontend.
 
-[Website](https://clamui.com) · [Documentation](https://clamui.com/docs/) · [Issues](https://github.com/linx-systems/clamui/issues) · [Security](SECURITY.md)
+[Website](https://clamui.com) · [Documentation](https://clamui.com/docs/) · [Blog](https://clamui.com/blog/) · [Issues](https://github.com/linx-systems/clamui/issues) · [Security](SECURITY.md)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/linx-systems/clamui/badge)](https://scorecard.dev/viewer/?uri=github.com/linx-systems/clamui)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17243/badge)](https://www.bestpractices.dev/projects/17243)
+[![Translation status](https://hosted.weblate.org/widget/clamui/svg-badge.svg)](https://hosted.weblate.org/engage/clamui/)
 
 [![Flathub](https://flathub.org/api/badge?locale=en)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
 
+[![Flathub version](https://img.shields.io/flathub/v/io.github.linx_systems.ClamUI)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
+[![Flathub installs](https://img.shields.io/flathub/downloads/io.github.linx_systems.ClamUI?label=Flathub%20installs)](https://flathub.org/en/apps/io.github.linx_systems.ClamUI)
+
+<img src="screenshots/main_view.png" alt="ClamUI dashboard showing the scanner status, last scan time, files scanned, threats found and the latest scan result" width="720">
+
 </div>
 
-## ClamUI v0.6.0
+## Install
 
-v0.6.0 is a minor release. Download the native packages, AppImage, or Flatpak bundle for your architecture from [GitHub Releases](https://github.com/linx-systems/clamui/releases), and follow the [package-signing guide](https://clamui.com/docs/contributing/signing/) before installing native artifacts.
-
-Every package format uses **host** ClamAV. Install host `clamscan` and `freshclam`; daemon scans also require host `clamd` and `clamdscan`.
+ClamUI uses **host** ClamAV in every package format, so install that first:
 
 ```bash
-# Debian or Ubuntu
-sudo apt install clamav clamav-freshclam
+sudo apt install clamav clamav-freshclam      # Debian / Ubuntu
+sudo dnf install clamav clamav-freshclam      # Fedora
+sudo pacman -S clamav                         # Arch Linux
 ```
 
-Install the matching Debian application and helper pair for your architecture. Their asset patterns are `clamui_0.6.0_<debarch>.deb` and `clamui-privileged-helper_0.6.0_<debarch>.deb`:
+Then pick a package:
+
+| Your system | Get ClamUI |
+| --- | --- |
+| Most desktops | [Flathub](https://flathub.org/apps/io.github.linx_systems.ClamUI) |
+| Debian, Ubuntu, Mint, Pop!_OS | `.deb` app + helper pair from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
+| Any distro | `ClamUI-<version>-x86_64.AppImage` from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
+| Fedora | Flathub or AppImage, plus the helper RPM |
+| Arch Linux | `sudo pacman -S clamui` from the official [extra repository](https://archlinux.org/packages/extra/x86_64/clamui/) |
 
 ```bash
-DEB_ARCH="$(dpkg --print-architecture)"
-sudo apt install "./clamui_0.6.0_${DEB_ARCH}.deb" \
-  "./clamui-privileged-helper_0.6.0_${DEB_ARCH}.deb"
+flatpak install --user flathub io.github.linx_systems.ClamUI
 ```
 
-The v0.6.0 helper RPM asset names are `clamui-privileged-helper-0.6.0-1.x86_64.rpm` and `clamui-privileged-helper-0.6.0-1.aarch64.rpm`, each with a matching `.rpm.asc`. The x86_64 AppImage asset name is `ClamUI-0.6.0-x86_64.AppImage` (with `.zsync` metadata). The Flatpak bundle asset names are `clamui-x86_64.flatpak` and `clamui-aarch64.flatpak`.
+Verify downloads with the [package-signing guide](https://clamui.com/docs/contributing/signing/). Full steps for every distro: [installation](https://clamui.com/docs/installation/).
 
-Flathub is published separately; GitHub drafts and Flatpak bundles do not update the store. Check the store version with `flatpak remote-info --user flathub io.github.linx_systems.ClamUI` (use `--system` for a system remote).
+## Documentation
 
-For source development, clone `master`. The Rust/Tauri desktop uses WebKitGTK 4.1, GTK 3, a native StatusNotifierItem tray, and no Python application runtime. Protected host ClamAV configuration remains behind the version-matched `clamui-apply-preferences` helper and Polkit policy.
-
-- [Installation](https://clamui.com/docs/installation/)
 - [First scan](https://clamui.com/docs/getting-started/)
-- [User guides and troubleshooting](https://clamui.com/docs/)
-- [Development, architecture, and packaging](https://clamui.com/docs/contributing/development/)
+- [User guides](https://clamui.com/docs/)
+- [Troubleshooting](https://clamui.com/docs/troubleshooting/)
+- [Development and packaging](https://clamui.com/docs/contributing/development/) · [Contributing](CONTRIBUTING.md)
+
+## Community
+
+Questions, ideas, or just want to chat? Join the [Linx Systems Discord](https://discord.gg/TT4zvgksZC). Bugs and feature requests still go to [GitHub Issues](https://github.com/linx-systems/clamui/issues). To translate ClamUI into your language, join the project on [Weblate](https://hosted.weblate.org/engage/clamui/).
 
 ## License
 

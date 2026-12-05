@@ -6,6 +6,7 @@ use std::{
     io::{Cursor, Read, Write},
     os::unix::fs::PermissionsExt,
     path::Path,
+    process::Command,
 };
 use tempfile::TempDir;
 
@@ -137,6 +138,369 @@ fn save_migrates_legacy_history_and_never_persists_private_values() {
     assert!(!saved.to_string().contains("/another/private/path"));
     assert!(!saved.to_string().contains("secret-value"));
     assert!(saved.to_string().contains("Malware.Name"));
+}
+
+#[test]
+fn legacy_migration_preserves_chrono_numeric_timestamp_spellings() {
+    const CHILD: &str = "CLAMUI_NUMERIC_TIMESTAMPS_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        run_history_test_in_zone(
+            "legacy_migration_preserves_chrono_numeric_timestamp_spellings",
+            CHILD,
+            "UTC",
+        );
+        return;
+    }
+
+    let (_temp, context) = context();
+    let logs_dir = context.paths.data_dir.join("logs");
+    fs::create_dir_all(&logs_dir).expect("legacy log directory");
+    let timestamps = [
+        "2026-03-29T00:\u{a0}30:00",
+        "2026-3-29T1:2:3",
+        "\t2026- 3-\u{2003}29",
+    ];
+    for (index, timestamp) in timestamps.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        atomically_replace_json(
+            &logs_dir.join(format!("{id}.json")),
+            &history_entry(&id, timestamp, "scan", "legacy scan"),
+        );
+    }
+
+    let unrepresentable = ["+10000-02-29T00:00:00", "9999-12-31T23:59:59-01:00"];
+    for (index, timestamp) in unrepresentable.iter().enumerate() {
+        let id = format!("unrepresentable-{index}");
+        atomically_replace_json(
+            &logs_dir.join(format!("{id}.json")),
+            &history_entry(&id, timestamp, "scan", "legacy scan"),
+        );
+    }
+
+    let entries = logs::dispatch(&context, "list", json!({"limit": 10})).expect("legacy list");
+    for (index, timestamp) in unrepresentable.iter().enumerate() {
+        let stored: Value = serde_json::from_slice(
+            &fs::read(logs_dir.join(format!("unrepresentable-{index}.json"))).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(stored["timestamp"], *timestamp);
+    }
+    for (index, timestamp) in timestamps.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        let stored: Value =
+            serde_json::from_slice(&fs::read(logs_dir.join(format!("{id}.json"))).unwrap())
+                .unwrap();
+        assert_eq!(stored["timestamp"], *timestamp);
+        assert!(entries
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| { entry["id"] == id && entry["timestamp"] == *timestamp }));
+    }
+}
+
+fn run_history_test_in_zone(test: &str, child_flag: &str, zone: &str) {
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", test])
+        .env(child_flag, "1")
+        .env("TZ", zone)
+        .output()
+        .expect("run history test in child process");
+    assert!(
+        output.status.success(),
+        "TZ={zone}\n{}\n{}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+#[test]
+fn history_migrates_dst_boundaries_like_chrono() {
+    const CHILD: &str = "CLAMUI_DST_BOUNDARIES_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        for zone in [
+            "Europe/Berlin",
+            "right/Europe/Berlin",
+            "Australia/Lord_Howe",
+            "Pacific/Chatham",
+            "America/Santiago",
+            "America/Nuuk",
+            "Antarctica/Troll",
+            "STD0DST,M3.2.0/2,J365/24",
+            "STD0DST,M3.2.0/2,M3.4.0/2",
+            "LHST-10:30LHDT-11,M10.1.0,M4.1.0",
+            "EST5EDT,M3.2.0,M11.1.0",
+            "IST-1GMT0,M10.5.0,M3.5.0/1",
+            "Europe/Lisbon",
+        ] {
+            if zone.contains(',') || Path::new("/usr/share/zoneinfo").join(zone).is_file() {
+                run_history_test_in_zone(
+                    "history_migrates_dst_boundaries_like_chrono",
+                    CHILD,
+                    zone,
+                );
+            } else {
+                eprintln!("{zone} zoneinfo is unavailable");
+            }
+        }
+        return;
+    }
+
+    // Expected .single() results from Chrono 0.4.45, which compares whole seconds.
+    let zone = std::env::var("TZ").unwrap();
+    let cases: &[(&str, bool)] = match zone.as_str() {
+        "Australia/Lord_Howe" => &[
+            ("2024-10-06T01:59:59", true),
+            ("2024-10-06T02:00:00", true),
+            ("2024-10-06T02:00:01", false),
+            ("2040-10-07T01:59:59", true),
+            ("2040-10-07T02:00:00", false),
+            ("2040-10-07T02:00:00.999999999", false),
+            ("2040-10-07T02:00:01", false),
+        ],
+        "Pacific/Chatham" | "America/Santiago" | "America/Nuuk" | "Antarctica/Troll" => &[],
+        "STD0DST,M3.2.0/2,J365/24" => &[
+            ("2024-03-10T01:59:59", true),
+            ("2024-03-10T02:00:00", true),
+            ("2024-03-10T02:00:00.999999999", true),
+            ("2024-03-10T02:00:01", false),
+            ("2024-12-31T22:59:59", true),
+            ("2024-12-31T23:00:00", false),
+            ("2024-12-31T23:59:59", false),
+            ("2025-01-01T00:00:00", true),
+            ("2025-01-01T00:00:00.999", true),
+        ],
+        "STD0DST,M3.2.0/2,M3.4.0/2" => &[
+            ("2024-03-10T01:59:59", true),
+            ("2024-03-10T02:00:00", true),
+            ("2024-03-10T02:00:01", true),
+            ("2024-03-10T02:30:00", true),
+            ("2024-03-10T03:00:00", true),
+            ("2024-03-24T01:00:00", false),
+            ("2024-03-24T02:00:00", false),
+            ("2024-03-24T02:00:01", true),
+        ],
+        "LHST-10:30LHDT-11,M10.1.0,M4.1.0" => &[
+            ("2024-10-06T01:59:59", true),
+            ("2024-10-06T02:00:00", false),
+            ("2024-10-06T02:00:01", false),
+        ],
+        "EST5EDT,M3.2.0,M11.1.0" => &[
+            ("2024-03-10T01:59:59", true),
+            ("2024-03-10T02:00:00", true),
+            ("2024-03-10T02:00:00.999999999", true),
+            ("2024-03-10T02:00:01", false),
+        ],
+        "IST-1GMT0,M10.5.0,M3.5.0/1" => &[
+            ("2024-03-31T00:59:59", true),
+            ("2024-03-31T01:00:00", true),
+            ("2024-03-31T01:00:01", false),
+        ],
+        "Europe/Lisbon" => &[
+            ("1992-09-27T01:59:59", true),
+            ("1992-09-27T02:00:00", false),
+            ("1992-09-27T02:00:00.999999999", false),
+            ("1992-09-27T02:00:01", true),
+            ("1996-03-31T01:59:59", true),
+            ("1996-03-31T02:00:00", false),
+            ("1996-03-31T02:00:01", true),
+        ],
+        "right/Europe/Berlin" => &[
+            ("2024-03-31T02:00:26", true),
+            ("2024-03-31T02:00:27", true),
+            ("2024-03-31T02:00:27.999", true),
+            ("2024-03-31T02:00:28", false),
+            ("2024-03-31T03:00:26", false),
+            ("2024-03-31T03:00:27", true),
+            ("2024-03-31T03:00:28", true),
+            ("2024-10-27T02:00:26", true),
+            ("2024-10-27T02:00:27", false),
+            ("2024-10-27T02:00:28", false),
+            ("2024-10-27T03:00:26", false),
+            ("2024-10-27T03:00:27", false),
+            ("2024-10-27T03:00:27.999", false),
+            ("2024-10-27T03:00:28", true),
+        ],
+        "Europe/Berlin" => &[
+            ("2024-03-31T01:59:59", true),
+            ("2024-03-31T02:00:00", true),
+            ("2024-03-31T02:00:01", false),
+            ("2024-03-31T02:59:59", false),
+            ("2024-03-31T03:00:00", true),
+            ("2024-03-31T03:00:01", true),
+            ("2024-10-27T01:59:59", true),
+            ("2024-10-27T02:00:00", false),
+            ("2024-10-27T02:00:01", false),
+            ("2024-10-27T02:59:59", false),
+            ("2024-10-27T03:00:00", false),
+            ("2024-10-27T03:00:01", true),
+        ],
+        _ => panic!("unexpected test zone {zone}"),
+    };
+
+    // Some TZif distributions retain a final explicit transition at i32::MAX.
+    // Only assert that boundary when the host's file contains it.
+    let last_transition = match zone.as_str() {
+        "Australia/Lord_Howe" => Some("2038-01-19T14:14:07"),
+        "Pacific/Chatham" => Some("2038-01-19T16:59:07"),
+        "America/Santiago" => Some("2038-01-19T00:14:07"),
+        "America/Nuuk" => Some("2038-01-19T01:14:07"),
+        "Antarctica/Troll" => Some("2038-01-19T03:14:07"),
+        _ => None,
+    };
+    let mut cases = cases.to_vec();
+    if let Some(timestamp) = last_transition {
+        let tzif = fs::read(Path::new("/usr/share/zoneinfo").join(&zone)).unwrap();
+        let sentinel = i64::from(i32::MAX).to_be_bytes();
+        if tzif.windows(sentinel.len()).any(|bytes| bytes == sentinel) {
+            cases.push((timestamp, false));
+        }
+    }
+    if !cases.is_empty() {
+        assert_history_timestamps(&cases);
+    }
+}
+
+#[test]
+fn history_applies_tzif_footer_extensions_and_short_time_fields() {
+    const CHILD: &str = "CLAMUI_TZ_TRANSITION_GRAMMAR_TEST";
+    const TEST: &str = "history_applies_tzif_footer_extensions_and_short_time_fields";
+    // Each timestamp falls into the DST gap of its rule.
+    const FOOTER_RULES: [(&str, &str); 4] = [
+        ("-1", "2024-03-09T23:30:00"),
+        ("25", "2024-03-11T01:30:00"),
+        ("+2", "2024-03-10T02:30:00"),
+        ("2:3:4", "2024-03-10T02:30:00"),
+    ];
+    // Direct TZ values with signed or extended hours fall back to the system
+    // zone, so only rules that stay valid are checked here. The fallback is
+    // covered by the parser tests in common.rs.
+    const DIRECT_RULES: [&str; 2] = ["2:3:4", "2:03:4"];
+    const DIRECT_TIMESTAMP: &str = "2024-03-10T02:30:00";
+
+    if std::env::var_os(CHILD).is_none() {
+        let temp = TempDir::new().unwrap();
+        // Both TZif blocks contain STD and DST types and no explicit transitions.
+        let mut block = b"TZif3".to_vec();
+        block.extend_from_slice(&[0; 15]);
+        for count in [0_u32, 0, 0, 0, 2, 8] {
+            block.extend_from_slice(&count.to_be_bytes());
+        }
+        block.extend_from_slice(&0_i32.to_be_bytes());
+        block.extend_from_slice(&[0, 0]); // STD flag and abbreviation index
+        block.extend_from_slice(&3600_i32.to_be_bytes());
+        block.extend_from_slice(&[1, 4]); // DST flag and abbreviation index
+        block.extend_from_slice(b"STD\0DST\0");
+        let mut tzif = block.repeat(2);
+        let footer_start = tzif.len();
+
+        for (time, _) in FOOTER_RULES {
+            tzif.truncate(footer_start);
+            tzif.extend_from_slice(format!("\nSTD0DST,M3.2.0/{time},M11.1.0/2\n").as_bytes());
+            let path = temp.path().join(time);
+            fs::write(&path, &tzif).unwrap();
+            run_history_test_in_zone(TEST, CHILD, path.to_str().unwrap());
+        }
+        for time in DIRECT_RULES {
+            run_history_test_in_zone(TEST, CHILD, &format!("STD0DST,M3.2.0/{time},M11.1.0/2"));
+        }
+        return;
+    }
+
+    let setting = std::env::var("TZ").unwrap();
+    let timestamp = if Path::new(&setting).is_absolute() {
+        FOOTER_RULES
+            .iter()
+            .find(|(time, _)| Path::new(&setting).ends_with(time))
+            .expect("test rule")
+            .1
+    } else {
+        DIRECT_TIMESTAMP
+    };
+    assert_history_timestamps(&[(timestamp, false)]);
+}
+
+fn assert_history_timestamps(cases: &[(&str, bool)]) {
+    let (_temp, context) = context();
+    let logs_dir = context.paths.data_dir.join("logs");
+    fs::create_dir_all(&logs_dir).expect("legacy log directory");
+
+    for (index, (timestamp, _)) in cases.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        atomically_replace_json(
+            &logs_dir.join(format!("{id}.json")),
+            &history_entry(&id, timestamp, "scan", "/private/target"),
+        );
+    }
+
+    let output = Command::new(env!("CARGO_BIN_EXE_clamui-cli"))
+        .args(["history", "--json", "--limit", &cases.len().to_string()])
+        .env("HOME", &context.paths.home)
+        .env(
+            "XDG_CONFIG_HOME",
+            context.paths.config_dir.parent().unwrap(),
+        )
+        .env("XDG_DATA_HOME", context.paths.data_dir.parent().unwrap())
+        .output()
+        .expect("run history CLI");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let entries: Value = serde_json::from_slice(&output.stdout).expect("JSON history");
+    for (index, &(timestamp, accepted)) in cases.iter().enumerate() {
+        let id = format!("legacy-{index}");
+        let stored: Value =
+            serde_json::from_slice(&fs::read(logs_dir.join(format!("{id}.json"))).unwrap())
+                .unwrap();
+        assert_eq!(stored["timestamp"], timestamp);
+        assert!(!stored.to_string().contains("/private/target"));
+        let entry = entries
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["id"] == id)
+            .expect("migrated entry");
+        assert_eq!(entry["timestamp"] == timestamp, accepted, "{timestamp}");
+
+        let saved = logs::save(
+            &context,
+            json!({"type": "scan", "status": "success", "timestamp": timestamp}),
+        )
+        .expect("save scan history");
+        assert_eq!(saved["timestamp"] == timestamp, accepted, "{timestamp}");
+    }
+}
+
+#[test]
+fn statistics_uses_tzif_leap_correction_for_utc_scan_days() {
+    const CHILD: &str = "CLAMUI_TZIF_LEAP_STATISTICS_TEST";
+    const ZONE: &str = "right/America/Santiago";
+    if std::env::var_os(CHILD).is_none() {
+        if Path::new("/usr/share/zoneinfo").join(ZONE).is_file() {
+            run_history_test_in_zone(
+                "statistics_uses_tzif_leap_correction_for_utc_scan_days",
+                CHILD,
+                ZONE,
+            );
+        }
+        return;
+    }
+
+    let (_temp, context) = context();
+    let saved = logs::save(
+        &context,
+        json!({"type": "scan", "status": "clean", "timestamp": "2024-04-07T03:00:00Z"}),
+    )
+    .expect("save scan");
+    assert_eq!(saved["timestamp"], "2024-04-07T03:00:00Z");
+    let stats = logs::dispatch(&context, "statistics", json!({"timeframe": "all"}))
+        .expect("calculate scan statistics");
+    assert_eq!(
+        stats["trends"][0],
+        json!({"date": "2024-04-06", "scans": 1, "threats": 0})
+    );
 }
 
 #[test]
@@ -559,7 +923,7 @@ fn statistics_preserves_historical_localized_counts() {
     let (_temp, context) = context();
     let logs_dir = context.paths.data_dir.join("logs");
     fs::create_dir_all(&logs_dir).expect("logs directory");
-    let timestamp = chrono::Local::now().to_rfc3339();
+    let timestamp = jiff::Timestamp::now().to_string();
     for (index, details) in [
         "Scanned: 1 file, 0 directories",
         "Gescannt: 2 Dateien, 0 Verzeichnisse",
@@ -647,17 +1011,27 @@ fn statistics_preserves_historical_localized_counts() {
 
 #[test]
 fn statistics_respects_timeframe_boundaries_and_reports_real_trends() {
+    const CHILD: &str = "CLAMUI_STATISTICS_TIMEFRAME_TEST";
+    if std::env::var_os(CHILD).is_none() {
+        run_history_test_in_zone(
+            "statistics_respects_timeframe_boundaries_and_reports_real_trends",
+            CHILD,
+            "UTC",
+        );
+        return;
+    }
+
     let (_temp, context) = context();
-    let now = chrono::Local::now();
-    let manual_time = now - chrono::Duration::hours(11);
-    let scheduled_time = now - chrono::Duration::hours(5);
-    let old_time = now - chrono::Duration::days(8);
-    let future_time = now + chrono::Duration::days(2);
+    let now = jiff::Timestamp::now().to_zoned_datetime(jiff::tz::TimeZone::UTC);
+    let manual_time = &now - jiff::SignedDuration::from_hours(11);
+    let scheduled_time = &now - jiff::SignedDuration::from_hours(5);
+    let old_time = &now - jiff::SignedDuration::from_hours(8 * 24);
+    let future_time = &now + jiff::SignedDuration::from_hours(2 * 24);
     for (timestamp, status, scheduled, threats) in [
-        (manual_time.to_rfc3339(), "clean", false, 0),
-        (scheduled_time.to_rfc3339(), "infected", true, 2),
-        (old_time.to_rfc3339(), "error", false, 0),
-        (future_time.to_rfc3339(), "clean", false, 0),
+        (manual_time.timestamp().to_string(), "clean", false, 0),
+        (scheduled_time.timestamp().to_string(), "infected", true, 2),
+        (old_time.timestamp().to_string(), "error", false, 0),
+        (future_time.timestamp().to_string(), "clean", false, 0),
     ] {
         logs::save(&context, json!({
             "type":"scan", "timestamp":timestamp, "status":status, "scheduled":scheduled,
@@ -674,12 +1048,10 @@ fn statistics_respects_timeframe_boundaries_and_reports_real_trends() {
     assert_eq!(stats["scheduled_scans"], 1);
     assert_eq!(stats["manual_scans"], 1);
     let trends = stats["trends"].as_array().expect("trends");
-    let today = now.date_naive();
+    let today = now.date();
     let dates = [
-        (today - chrono::Duration::days(1))
-            .format("%Y-%m-%d")
-            .to_string(),
-        today.format("%Y-%m-%d").to_string(),
+        today.yesterday().expect("previous date").to_string(),
+        today.to_string(),
     ];
     assert_eq!(
         trends
@@ -693,12 +1065,14 @@ fn statistics_respects_timeframe_boundaries_and_reports_real_trends() {
             .iter()
             .find(|trend| trend["date"].as_str() == Some(date.as_str()))
             .expect("calendar trend bucket");
-        let bucket_date =
-            chrono::NaiveDate::parse_from_str(bucket["date"].as_str().expect("date"), "%Y-%m-%d")
-                .expect("calendar date");
-        let expected_scans = (manual_time.date_naive() == bucket_date) as u64
-            + (scheduled_time.date_naive() == bucket_date) as u64;
-        let expected_threats = if scheduled_time.date_naive() == bucket_date {
+        let bucket_date = bucket["date"]
+            .as_str()
+            .expect("date")
+            .parse::<jiff::civil::Date>()
+            .expect("calendar date");
+        let expected_scans = (manual_time.date() == bucket_date) as u64
+            + (scheduled_time.date() == bucket_date) as u64;
+        let expected_threats = if scheduled_time.date() == bucket_date {
             2
         } else {
             0

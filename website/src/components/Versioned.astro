@@ -1,0 +1,21 @@
+---
+/* Wraps docs content that names the current release. Write @VERSION@ where
+   the version goes: it is filled in at build time from the latest GitHub
+   release and refreshed in the browser if a newer release appears later. */
+import { getRelease, withVersion } from "../content/release";
+
+interface Props {
+  inline?: boolean;
+}
+
+const { inline = false } = Astro.props;
+const { version } = await getRelease();
+const html = withVersion(await Astro.slots.render("default"), version);
+const Tag = inline ? "span" : "div";
+---
+
+<Tag data-clamui-version={version} set:html={html} />
+
+<script>
+  import "../scripts/version-refresh";
+</script>

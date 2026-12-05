@@ -47,3 +47,13 @@ export function isConfigDraftDirty(document: Pick<ConfigDraftLike, "values" | "b
   if (!document) return false;
   return !valuesEqual(document.values, document.baseline) || document.path !== document.baselinePath;
 }
+
+/** Resolve a raw value using FreshClam's optparser.c string rules. */
+export function freshclamStringValue(raw: string): string | undefined {
+  const value = raw.replace(/^[ \t]+|[ \t\n]+$/g, "");
+  if (!value.startsWith('"')) return value || undefined;
+  // FreshClam ends a quoted argument at the last double quote. It retains
+  // everything in an unquoted argument, including any hash or inline comment.
+  const closingQuote = value.lastIndexOf('"');
+  return closingQuote > 1 ? value.slice(1, closingQuote) : undefined;
+}

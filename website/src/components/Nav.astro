@@ -1,9 +1,9 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
-import { getLatestRelease } from "../content/latest-release";
+import { getRelease } from "../content/release";
 import { REPORT_ISSUE_URL } from "../content/links";
 
-const release = await getLatestRelease();
+const release = await getRelease();
 ---
 
 <header class="sticky top-0 z-40 backdrop-blur-md bg-clam-slate-ink/70 border-b hairline">
@@ -22,8 +22,9 @@ const release = await getLatestRelease();
       <a
         href={release.url}
         rel="noopener"
+        data-clamui-version={release.version}
         title={`View ${release.tag} on GitHub`}
-        class="hidden sm:inline-flex items-center text-xs font-mono text-white/45 border border-white/10 rounded px-1.5 py-0.5 hover:text-white hover:border-clam-sage/50 hover:bg-white/[0.04] transition-colors"
+        class="hidden sm:inline-flex items-center text-xs font-mono text-white/60 border border-white/10 rounded px-1.5 py-0.5 hover:text-white hover:border-clam-mist/50 hover:bg-white/[0.04] transition-colors"
       >
         {release.tag}
       </a>
@@ -33,6 +34,7 @@ const release = await getLatestRelease();
       <a href="#features" class="px-3 py-2 rounded-md hover:text-white hover:bg-white/[0.04]">Features</a>
       <a href="#why" class="px-3 py-2 rounded-md hover:text-white hover:bg-white/[0.04]">Why Linux AV?</a>
       <a href="#install" class="px-3 py-2 rounded-md hover:text-white hover:bg-white/[0.04]">Install</a>
+      <a href="/blog/" class="px-3 py-2 rounded-md hover:text-white hover:bg-white/[0.04]">Blog</a>
       <a
         href="https://github.com/linx-systems/clamui"
         rel="noopener"
@@ -45,7 +47,7 @@ const release = await getLatestRelease();
     <div class="flex items-center gap-2">
       <a
         href="/docs/"
-        class="inline-flex items-center rounded-md px-2 py-1 text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clam-sage/60"
+        class="inline-flex items-center rounded-md px-2 py-1 text-sm font-medium text-white/80 transition-colors hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clam-mist/60"
       >
         <span class="sm:hidden">Docs</span>
         <span class="hidden sm:inline">Documentation</span>
@@ -68,3 +70,7 @@ const release = await getLatestRelease();
     </div>
   </div>
 </header>
+
+<script>
+  import "../scripts/version-refresh";
+</script>

@@ -1,5 +1,5 @@
 use crate::common::path_to_wire;
-use crate::scanner::{ScanResult, ScanStatus, ThreatDetail};
+use crate::scanner::{ScanResult, ScanStatus, ThreatDetail, DATABASE_READ_ERROR};
 use crate::threat::{categorize, classify_severity};
 use std::ffi::OsStr;
 use std::os::unix::ffi::OsStrExt;
@@ -111,6 +111,31 @@ pub fn interpret_daemon(
     )
 }
 
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn fuzz_scan_output(stdout: &[u8], stderr: &[u8], exit_code: i32) {
+    for backend in [
+        BackendEvidence::Clamscan,
+        BackendEvidence::Daemon { precounted: true },
+    ] {
+        let mut evidence = StreamEvidence::new(matches!(backend, BackendEvidence::Daemon { .. }));
+        // Preserve non-UTF-8 paths as the production stream reader does.
+        for (bytes, is_stdout) in [(stdout, true), (stderr, false)] {
+            for line in bytes.split(|byte| *byte == b'\n') {
+                evidence.observe(line, is_stdout, true);
+            }
+        }
+        let _ = evidence.finish(
+            backend,
+            "/scan",
+            String::from_utf8_lossy(stdout).into_owned(),
+            String::from_utf8_lossy(stderr).into_owned(),
+            exit_code,
+            (1, 0),
+        );
+    }
+}
+
 impl StreamEvidence {
     pub(crate) fn new(daemon: bool) -> Self {
         Self {
@@ -143,6 +168,10 @@ impl StreamEvidence {
                     self.total_errors = value.trim().parse().ok();
                 }
             }
+        }
+        if is_database_read_error(line) {
+            self.warnings.hard_errors.push((line.to_owned(), displayed));
+            return;
         }
         if let Some(path) = skipped_path(&decoded) {
             let path = wire_path(raw, &decoded, path);
@@ -394,6 +423,23 @@ fn genuine_error(line: &str) -> bool {
     line.ends_with(" ERROR") || line.starts_with("ERROR:") || line.starts_with("LibClamAV Error:")
 }
 
+fn is_database_read_error(line: &str) -> bool {
+    let Some(diagnostic) = line.strip_prefix("LibClamAV Error: ") else {
+        return false;
+    };
+    if let Some(reason) = diagnostic
+        .strip_prefix("cl_load: ")
+        .or_else(|| diagnostic.strip_prefix("cl_load(): "))
+    {
+        // ClamAV 1.4 uses cl_load(), while 1.5 uses cl_load.
+        return reason.starts_with("No such file or directory: ")
+            || reason.starts_with("Access denied for path: ");
+    }
+    diagnostic.starts_with("cli_load(): Can't open file ")
+        || diagnostic.starts_with("cli_loaddbdir: Can't open directory ")
+        || diagnostic.starts_with("cli_loaddbdir: No supported database files found in ")
+}
+
 fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
     let ScanEvidence {
         backend,
@@ -445,6 +491,11 @@ fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
         status = ScanStatus::Infected;
         warning_message = Some("Threats were detected, but details are unavailable.".into());
     } else if exit_code == 2 {
+        let database_read_failed = backend == BackendEvidence::Clamscan
+            && evidence
+                .hard_errors
+                .iter()
+                .any(|(line, _)| is_database_read_error(line));
         let positive = !evidence.skipped_files.is_empty()
             || !evidence.nonfatal_warnings.is_empty()
             || total_errors > 0;
@@ -456,7 +507,9 @@ fn interpret(scan: ScanEvidence<'_>) -> ScanResult {
         } else {
             scanned_files == 0
         };
-        if positive && evidence.hard_errors.is_empty() && !all_failed {
+        if database_read_failed {
+            error_message = Some(DATABASE_READ_ERROR.into());
+        } else if positive && evidence.hard_errors.is_empty() && !all_failed {
             status = ScanStatus::Clean;
             warning_message = if !evidence.skipped_files.is_empty() {
                 let count = evidence.skipped_files.len();

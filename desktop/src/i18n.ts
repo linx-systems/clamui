@@ -37,9 +37,15 @@ function translations(): Record<string, string[]> {
   return catalog?.messages ?? {};
 }
 
-/** Load the native-generated gettext catalog before React mounts. */
-export async function loadCatalog(): Promise<Catalog> {
-  const result = await request<unknown>("i18n.catalog");
+/**
+ * Load the native-generated gettext catalog before React mounts.
+ *
+ * `fetchCatalog` exists for tests, so they can feed a catalog without replacing the api module.
+ */
+export async function loadCatalog(
+  fetchCatalog: () => Promise<unknown> = () => request<unknown>("i18n.catalog"),
+): Promise<Catalog> {
+  const result = await fetchCatalog();
   if (!result || typeof result !== "object" || !("language" in result) || !("messages" in result)) {
     throw new Error("The translation catalog returned an invalid response");
   }
@@ -81,6 +87,11 @@ export async function loadCatalog(): Promise<Catalog> {
 
 export function activeCatalog(): Catalog | null {
   return catalog;
+}
+
+/** Test-only: forget the loaded catalog so a test file leaves no catalog behind for later files. */
+export function resetCatalogForTests(): void {
+  catalog = null;
 }
 
 export function _(message: string, values?: FormatValues): string {

@@ -3,28 +3,39 @@ title: Development and packaging
 description: Set up the Rust core, Tauri desktop, packages, tests, and docs site.
 ---
 
+| Part | Path |
+| --- | --- |
+| Headless Rust core and CLI | `crates/clamui-core` |
+| Tauri 2 desktop shell | `desktop/src-tauri` |
+| React/TypeScript frontend | `desktop/` |
+| Docs website (Starlight) | `website/` |
+
+Python is not a build or runtime dependency. The `v0.4.1` tag preserves the historical Python release; current work is on `master`.
+
 ## Prerequisites
 
-ClamUI has a headless Rust core (`crates/clamui-core`) and a Tauri 2 desktop (`desktop/src-tauri`) with a React/TypeScript frontend (`desktop/`). The desktop needs the Linux WebKitGTK **4.1** API and GTK 3 development libraries. Python is not an application build or runtime dependency.
+You need WebKitGTK **4.1** and GTK 3 development libraries, stable Rust from [rustup](https://rustup.rs/), and [Bun](https://bun.sh/).
 
-### Debian or Ubuntu
-
-```bash
+```bash title="Debian / Ubuntu"
 sudo apt update
 sudo apt install build-essential pkg-config libssl-dev libgtk-3-dev \
   libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev curl wget file \
   flatpak-builder
 ```
 
-Install current stable Rust with `rustup` and Bun using your distribution package manager or their official installers. Confirm the tools before continuing:
-
-```bash
-rustc --version
-cargo --version
-bun --version
+```bash title="Check the toolchain"
+rustc --version && cargo --version && bun --version
 ```
 
-The Flatpak recipes use the GNOME Platform/SDK 51 and build for the host's native Flatpak architecture (`x86_64` or `aarch64`). Add Flathub and install the SDK plus the extensions into the explicit user installation before a local build:
+```bash title="Get the source"
+git clone https://github.com/linx-systems/clamui.git
+cd clamui
+```
+
+<details>
+<summary>Flatpak SDK for local Flatpak builds</summary>
+
+The Flatpak recipes use GNOME Platform/SDK 51 and build for your native architecture (`x86_64` or `aarch64`):
 
 ```bash
 flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
@@ -33,15 +44,11 @@ flatpak install --user --arch="$(flatpak --default-arch)" flathub \
   org.freedesktop.Sdk.Extension.node24//26.08 \
   org.freedesktop.Sdk.Extension.rust-stable//26.08
 ```
+</details>
 
-The Rust/Tauri source is on `master`; the `v0.4.1` tag preserves the historical Python release. Clone `master`:
-
-```bash
-git clone https://github.com/linx-systems/clamui.git
-cd clamui
-```
-
-Native release artifacts must be built on the Ubuntu 22.04-compatible baseline used by CI to retain the intended glibc floor. A local build on a newer distribution does **not** establish that the artifact supports Ubuntu 22.04 or another older host.
+:::note[glibc baseline]
+Release artifacts are built on an Ubuntu 22.04-compatible baseline in CI. A local build on a newer distro does not prove it runs on Ubuntu 22.04.
+:::
 
 ## Work on the app
 
@@ -66,7 +73,7 @@ The `clamui` command preserves seven subcommands: `scan`, `quarantine`, `profile
 
 The CLI accepts conventional bundled scan flags and compatible attached `history` arguments. Use `--` before a target whose name looks like an option, for example `clamui scan -- --virustotal`; this keeps it a scan target rather than treating it as a flag.
 
-The installed command surface is:
+The [command-line reference](/docs/reference/cli/) explains how the installed binary chooses between CLI commands and graphical scans. Common commands:
 
 ```bash
 clamui scan /path/to/target
@@ -107,84 +114,66 @@ Use the Tauri/WebKit developer tools for frontend state and the terminal for Rus
 
 ### Data compatibility
 
-Work against the existing XDG layouts, never ad-hoc project-local data:
-
-```text
-$XDG_CONFIG_HOME/clamui/settings.json
-$XDG_CONFIG_HOME/clamui/profiles.json
-$XDG_DATA_HOME/clamui/logs/
-$XDG_DATA_HOME/clamui/quarantine.db
-$XDG_DATA_HOME/clamui/quarantine/
-$XDG_DATA_HOME/clamui/debug/
-```
-
-The Flatpak equivalents live beneath `~/.var/app/io.github.linx_systems.ClamUI/`. Preserve atomic settings writes, unknown settings keys, existing JSON/SQLite schemas, privacy migrations, restrictive file modes, and profile/import compatibility. The core must remain GTK-widget and Tauri independent so these behaviors also work through the CLI.
+Work against the real XDG layout ([locations](/docs/reference/configuration/#locations)), never project-local data. Preserve atomic settings writes, unknown keys, existing JSON/SQLite schemas, privacy migrations, restrictive file modes, and profile import compatibility. The core stays independent of GTK widgets and Tauri so everything also works through the CLI.
 
 ### Host and privilege boundaries
 
-ClamUI uses host `clamscan` and `freshclam`; daemon mode also uses host `clamd` and `clamdscan`. Under Flatpak, calls cross the explicit `flatpak-spawn --host` boundary. Do not bundle or emulate ClamAV.
-
-Protected configuration changes use the authenticated protocol-v4 helper at `/usr/bin/clamui-apply-preferences` and the `io.github.linx_systems.ClamUI.policy` polkit policy. Preserve its allowlists, `PKEXEC_UID` validation, exit codes, and compatibility with an already-installed helper. The helper is native Rust, not a Python wrapper. A Flatpak has no direct host-file access; its explicit missing-helper offer uses a verified published package and graphical Polkit authorization where supported: the Debian-family transaction or the Fedora DNF/Atomic transaction described in [installation](/docs/installation/#fedora-helper-rpm). Unavailable trust or authorization must fail without changes.
+- ClamUI uses host `clamscan`, `freshclam`, and for daemon mode `clamd`/`clamdscan`. Flatpak calls cross `flatpak-spawn --host`. Never bundle or emulate ClamAV.
+- Protected config changes go through the protocol-v4 helper `/usr/bin/clamui-apply-preferences` and the `io.github.linx_systems.ClamUI.policy` polkit policy. Keep its allowlists, `PKEXEC_UID` validation, exit codes, and compatibility with installed helpers.
+- Missing trust or authorization must fail without changes. User-facing behavior: [privileged helper](/docs/installation/#privileged-helper).
 
 ## Test before a pull request
 
-Use the [bug report or feature request forms](https://github.com/linx-systems/clamui/issues/new/choose) for issues, and summarize your changes and actual verification in the pull request template.
-
-Run the applicable checks from the repository root:
-
-```bash
+```bash title="Run from the repository root"
 bun run --cwd desktop check
-bun run --cwd desktop build
+bun run --cwd desktop build          # before clippy: Tauri embeds desktop/dist
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 ```
 
-Clippy compiles the production Tauri crate, whose `generate_context!` embeds `desktop/dist`; build the frozen frontend assets before running it.
+Beyond unit tests, exercise the real CLI: clean scan, [EICAR](https://www.eicar.org/download-anti-malware-testfile/), cancellation, `clamui-scheduled-scan --dry-run`, helper rejection, and CLI output compatibility. For desktop work, check startup, navigation, native dialogs, tray, and file-argument forwarding by hand.
 
-Exercise the real CLI and persisted compatibility fixtures in addition to unit tests. Test clean, EICAR, cancellation, scheduling dry-run, privileged-helper rejection, and compatible CLI output. For desktop work, manually verify Tauri startup, navigation, events, native dialogs, tray behavior, and file-argument forwarding.
+File issues with the [issue forms](https://github.com/linx-systems/clamui/issues/new/choose) and describe what you actually verified in the pull request template.
 
-Recorded migration evidence includes Rust workspace tests and strict Clippy, real Tauri/AppImage/Flatpak EICAR scans through the host bridge, prior XDG JSON/SQLite/keyring compatibility, and desktop copy/ZIP-export coverage. It is not a zero-regression guarantee and does not claim exercised protected host writes, VirusTotal uploads, physical-device hardware, Wayland, or an aarch64 build of the current migration revision.
+## Packaging
 
-## Packaging boundaries
+Packaging sources: [`debian/`](https://github.com/linx-systems/clamui/tree/master/debian), [`flathub/`](https://github.com/linx-systems/clamui/tree/master/flathub), [`appimage/`](https://github.com/linx-systems/clamui/tree/master/appimage), [`rpm/`](https://github.com/linx-systems/clamui/tree/master/rpm). Use their scripts rather than recreating package logic.
 
-ClamUI preserves Debian, Flatpak, and x86_64 AppImage distribution formats. The Rust/Tauri packaging sources on `master` live in [`debian/`](https://github.com/linx-systems/clamui/tree/master/debian), [`flathub/`](https://github.com/linx-systems/clamui/tree/master/flathub), [`appimage/`](https://github.com/linx-systems/clamui/tree/master/appimage), and [`rpm/`](https://github.com/linx-systems/clamui/tree/master/rpm). Use their checked-in manifests and scripts rather than recreating package logic locally.
+| Format | Output | Architectures |
+| --- | --- | --- |
+| Debian | App and helper `.deb` pair | amd64, arm64 |
+| Flatpak | Bundle or Flathub build | x86_64, aarch64 (a local build proves only your own) |
+| AppImage | `ClamUI-<VERSION>-x86_64.AppImage` + `.zsync` | x86_64 |
+| Fedora RPM | Helper only | x86_64, aarch64 |
 
-A Debian release is a version- and architecture-matched application/helper pair. Flatpak declares GNOME 51 and dependencies for `x86_64` and `aarch64`, but a local build validates only its native architecture. AppImage remains x86_64. Fedora RPMs are helper-only. Every format retains the host ClamAV boundary.
-
-Build with the maintained native packaging entry points:
-
-```bash
+```bash title="Debian and AppImage"
 ./debian/build-deb.sh
-# Package the three binaries built on the Ubuntu 22.04-compatible baseline.
+# Package binaries built on the Ubuntu 22.04-compatible baseline:
 CLAMUI_ARTIFACT_DIR=/absolute/path/to/ubuntu22/target/release ./debian/build-deb.sh dist
 UPDATE_INFORMATION='gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-x86_64.AppImage.zsync' ./appimage/build-appimage.sh
 ```
 
-### Fedora helper RPM packaging
+`CLAMUI_ARTIFACT_DIR` must contain executable `clamui`, `clamui-scheduled-scan`, and `clamui-apply-preferences` from the baseline build.
 
-```bash
+```bash title="Fedora helper RPM"
 ./rpm/build-privileged-helper-rpm.sh dist
 CLAMUI_ARTIFACT_DIR=/absolute/path/to/ubuntu22/target/release CLAMUI_RPM_ARCH=x86_64 ./rpm/build-privileged-helper-rpm.sh dist
 ```
 
-The scripts can produce local `x86_64` or `aarch64` helper artifacts when built for the matching target; they contain the Rust helper and canonical policy, not the GUI or ClamAV. A local RPM is unsigned and is not an eligible installer asset. Only a matching signed RPM published with its detached signature can be used by the in-app Fedora installer. The RPM builder requires Cargo, `readelf` from `binutils`, and the `rpm`/`rpmbuild` package tools; a local source compilation also needs the usual Rust C toolchain, `pkg-config`, and GLib development files. It builds only the helper, so it needs neither Python nor the Bun/Tauri GUI toolchain. `CLAMUI_ARTIFACT_DIR`, `CARGO_TARGET_DIR`, and `CARGO_BUILD_TARGET` select a prebuilt or nondefault Cargo artifact; `CLAMUI_RPM_ARCH` asserts `x86_64` or `aarch64` against the helper ELF.
-
-`debian/build-deb.sh` is the authoritative Debian entry point: it produces the application/helper pair and stages the policy and scheduled-scan payload. `CLAMUI_ARTIFACT_DIR` must contain executable `clamui`, `clamui-scheduled-scan`, and `clamui-apply-preferences` binaries from the baseline build. The AppImage build produces `ClamUI-<VERSION>-x86_64.AppImage` and its `.zsync` metadata.
+The RPM build needs Cargo, `readelf` (binutils), `rpm`/`rpmbuild`, and for source builds the Rust C toolchain, `pkg-config`, and GLib headers. A local RPM is unsigned: the in-app installer only accepts the signed published one. `CARGO_TARGET_DIR` and `CARGO_BUILD_TARGET` pick a non-default artifact; `CLAMUI_RPM_ARCH` asserts the helper's ELF architecture.
 
 ### Dependabot and Flatpak sources
 
-Dependabot checks Cargo, the desktop and website Bun projects, and GitHub Actions weekly. Minor and patch version updates are grouped per project; major updates and security updates remain separate.
+Dependabot checks Cargo, the desktop and website Bun projects, and GitHub Actions weekly; minor and patch updates are grouped per project. `desktop/bun.lock` is canonical; `desktop/yarn.lock` is only its export for Flatpak's offline source generator.
 
-`desktop/bun.lock` is the canonical desktop lockfile; `desktop/yarn.lock` is only its Bun-generated export for Flatpak's offline source generator. Eligible Cargo and desktop Dependabot pull requests automatically refresh the coupled lockfile export and Flatpak source JSON files; website and Actions updates do not need this refresh. The Dependabot branch must include current `master`; for an older pull request, comment `@dependabot rebase` first. If a refresh fails or an existing Dependabot pull request needs one, run **Dependabot source refresh** in GitHub Actions with its pull request number as `pr_number`, or use the command below, replacing `123` with that number:
+Cargo and desktop Dependabot PRs refresh the lockfile export and Flatpak sources automatically once the branch includes current `master` (comment `@dependabot rebase` on older PRs). To rerun it:
 
 ```bash
 gh workflow run dependabot-refresh.yml --ref master -f pr_number=123
 ```
 
-Review the generated changes and the verification workflow results on the pull request. For a manual local refresh, export the Yarn lockfile and regenerate both Flatpak source lists using the generator prerequisites described below:
-
-```bash
+```bash title="Refresh by hand"
 ( cd desktop && bun install --frozen-lockfile --yarn )
 scripts/generate-flatpak-sources.sh
 ```
@@ -193,7 +182,7 @@ scripts/generate-flatpak-sources.sh
 
 ### Local Flatpak checkout build
 
-`flathub/io.github.linx_systems.ClamUI.local.yml` is a developer checkout recipe. It uses `type: dir`, includes the working tree, and is not an immutable release manifest. Use a fresh directory under the checkout so the build target, Builder state, and exported repository are owned by you and on the same filesystem. This command neither installs nor replaces an existing Flatpak, and it does not delete an existing build directory:
+`flathub/io.github.linx_systems.ClamUI.local.yml` builds your working tree. It does not install or replace an existing Flatpak:
 
 ```bash
 mkdir -p target
@@ -205,23 +194,19 @@ flatpak-builder --user --arch="$(flatpak --default-arch)" \
   flathub/io.github.linx_systems.ClamUI.local.yml
 ```
 
-The checked-in `flathub/io.github.linx_systems.ClamUI.yml` currently has the same checkout-source form. It is useful for local development, but neither checkout YAML is the immutable manifest required for an official release.
+The checked-in `flathub/io.github.linx_systems.ClamUI.yml` uses the same checkout source and is not a release manifest either.
 
 ### Immutable Flatpak release packaging
 
-An official Rust Flatpak submission requires exactly three checked-in packaging inputs: a canonical YAML whose application source is a concrete public Git URL and full commit pin, `flathub/cargo-sources.json`, and `flathub/bun-sources.json`. `cargo-sources.json` derives from the settled `Cargo.lock`; `bun-sources.json` derives from the canonical `desktop/bun.lock` and its Bun-produced `desktop/yarn.lock` export. Do not hand-edit their checksums or retain legacy Python source JSON as a Rust packaging input.
+A release needs three inputs: a manifest pinned to a public Git URL and full commit, `flathub/cargo-sources.json` (from `Cargo.lock`), and `flathub/bun-sources.json` (from `desktop/bun.lock` via its Yarn export). Never hand-edit their checksums. Update one crate at a time with `cargo update -p <crate> --precise <version>`.
 
-When updating a Rust dependency, constrain the resolver to the intended package (for example, `cargo update -p <crate> --precise <version>`) before regenerating the Cargo source input. Do not refresh the whole Cargo graph merely to update one dependency.
+<details>
+<summary>Generate and build a release manifest</summary>
 
-The product lockfile remains `desktop/bun.lock`. After settling frontend dependencies, intentionally export its paired Yarn lockfile before generating Flatpak sources:
+Run from a clean checkout whose commit is already public. Needs `flatpak-cargo-generator.py` and `flatpak-node-generator` (Python 3.11+):
 
 ```bash
 ( cd desktop && bun install --frozen-lockfile --yarn )
-```
-
-Run the generator from a clean checkout whose intended source commit is already public and whose lockfiles match that commit. It requires `flatpak-cargo-generator.py` plus `flatpak-node-generator` (the node generator requires Python 3.11+):
-
-```bash
 release_commit="$(git rev-parse HEAD)"
 scripts/generate-flatpak-sources.sh \
   --release-url https://github.com/linx-systems/clamui.git \
@@ -229,9 +214,7 @@ scripts/generate-flatpak-sources.sh \
   --release-output flathub/io.github.linx_systems.ClamUI.release.yml
 ```
 
-This rewrites both checked-in source JSON files and writes the Git-pinned release manifest explicitly. Review all three files together: the generated manifest replaces the complete checkout `dir` source block, including its exclusions, with the URL and exact commit while retaining the other source entries and JSON includes. This produces GitHub Flatpak release packaging input and a candidate Flathub submission manifest; it does not update the live Flathub store.
-
-Build that generated manifest locally only in a fresh directory below the checkout, so Builder state, the build directory, and exported repository stay on the same filesystem and are owned by you:
+Review all three files together. Then build in a fresh directory:
 
 ```bash
 mkdir -p target
@@ -242,25 +225,22 @@ flatpak-builder --user --arch="$(flatpak --default-arch)" \
   "$flatpak_release_dir/build" \
   flathub/io.github.linx_systems.ClamUI.release.yml
 ```
+</details>
 
-This local build neither installs nor replaces an existing Flatpak, and it proves only the host architecture. Before a Flathub submission, independently complete the offline build and metadata/package validation for both `x86_64` and `aarch64`, then complete the Flathub review and publication process. GitHub release bundles and matching signed helper packages do not by themselves update Flathub; each store release goes through the separate [flathub/io.github.linx_systems.ClamUI](https://github.com/flathub/io.github.linx_systems.ClamUI) repository. The Flatpak workflow triggers on `master` pushes, pull requests targeting `master`, `v*` tags, manual dispatch, or a workflow call.
-
-Before publishing, inspect package payloads for the right architecture, native command names, helper/policy paths, and absence of a Python application runtime. Build compatibility still requires proof from the baseline environment and target package/OS; do not infer it from this development guide.
+A local build proves only your architecture. Before submitting, validate offline builds for both `x86_64` and `aarch64`. Store releases go through the separate [Flathub repository](https://github.com/flathub/io.github.linx_systems.ClamUI); GitHub release bundles do not update Flathub. Inspect payloads for the right architecture, command names, helper and policy paths, and no Python runtime.
 
 ## Write documentation
 
-The Starlight source is `website/src/content/docs/docs/`. Reuse the existing focused pages, use root-relative `/docs/.../` links, and keep the existing sidebar structure unless navigation truly changes. Root `README.md` and `CONTRIBUTING.md` are short discovery pointers; `CHANGELOG.md` and `RELEASE_NOTES.md` remain canonical release sources rendered by MDX imports.
+Docs live in `website/src/content/docs/docs/`. Use root-relative `/docs/.../` links, the existing sidebar, and [Starlight components](https://starlight.astro.build/components/using-components/) (rename a page to `.mdx` to use them). `README.md` and `CONTRIBUTING.md` stay short pointers; `CHANGELOG.md` and `RELEASE_NOTES.md` are rendered on the site.
 
-Website commands:
-
-```bash
+```bash title="Build the site"
 ( cd website && bun install --frozen-lockfile )
 bun run --cwd website check
 bun run --cwd website build
 ```
 
-Do not edit generated `website/public/` or `website/dist/`. Keep the active `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, and `zh_CN` gettext catalogs in `po/` and listed in `po/LINGUAS`; Rust build tooling and packaging export each catalog for the core and UI. Localized historical scan-summary recognition is embedded build data, not an archived catalog source, and catalog extraction, loading, and packaging have no Python runtime dependency. See [translation](/docs/contributing/translating/) for the catalog workflow.
+Do not edit generated `website/public/` or `website/dist/`. Catalog workflow: [translation](/docs/contributing/translating/).
 
 ## Update the application icon
 
-`icons/io.github.linx_systems.ClamUI.svg` is the source icon; `icons/io.github.linx_systems.ClamUI.png` is its checked-in 128×128 rendering. When the SVG changes, regenerate and commit both files once. Builds install the committed PNG and never convert it at runtime.
+`icons/io.github.linx_systems.ClamUI.svg` is the source; `icons/io.github.linx_systems.ClamUI.png` is its committed 128×128 rendering. Regenerate and commit both when the SVG changes.

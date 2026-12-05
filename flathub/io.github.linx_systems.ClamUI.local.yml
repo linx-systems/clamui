@@ -6,9 +6,11 @@ add-build-extensions:
   org.freedesktop.Sdk.Extension.node24:
     version: "26.08"
     directory: lib/sdk/node24
+    remove-after-build: true
   org.freedesktop.Sdk.Extension.rust-stable:
     version: "26.08"
     directory: lib/sdk/rust-stable
+    remove-after-build: true
 command: clamui
 # Local developer recipe: builds the checked-out Rust/Tauri source tree.
 finish-args:
@@ -53,6 +55,10 @@ modules:
       - install -Dm644 data/io.github.linx_systems.ClamUI.metainfo.xml /app/share/metainfo/io.github.linx_systems.ClamUI.metainfo.xml
       - install -Dm644 icons/io.github.linx_systems.ClamUI.svg /app/share/icons/hicolor/scalable/apps/io.github.linx_systems.ClamUI.svg
       - install -Dm644 icons/io.github.linx_systems.ClamUI.png /app/share/icons/hicolor/128x128/apps/io.github.linx_systems.ClamUI.png
+      # Hide host WOFF/WOFF2 fonts that fontconfig 2.17 lists without a family
+      # name; they hang WebKitGTK 2.54 (#361, WebKit bug 325185). Remove once
+      # the runtime ships a fixed WebKitGTK.
+      - install -Dm644 flathub/fontconfig-local.conf /app/etc/fonts/local.conf
       - install -d /app/share/clamui
       - cp -a crates/clamui-core/assets/integrations /app/share/clamui/integrations
       - find /app/share/clamui/integrations -type f -name '*.sh' -exec chmod 0755 '{}' +

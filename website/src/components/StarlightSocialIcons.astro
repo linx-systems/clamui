@@ -3,10 +3,23 @@ import Default from "@astrojs/starlight/components/SocialIcons.astro";
 import { REPORT_ISSUE_URL } from "../content/links";
 ---
 
+<a href="/" class="home-link">clamui.com</a>
 <a href={REPORT_ISSUE_URL} rel="noopener" class="report-issue">Report issue</a>
 <Default />
 
 <style>
+  .home-link {
+    white-space: nowrap;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    padding: 0.25rem 0.375rem;
+    margin-inline-end: 0.25rem;
+  }
+  .home-link:hover {
+    color: var(--sl-color-white);
+  }
   .report-issue {
     display: inline-flex;
     align-items: center;

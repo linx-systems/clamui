@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use super::{directory_regex, glob_regex, terminate_group, Exclusions};
-use crate::common::watched_host_command;
+use crate::common::watched_host_command_in_user_locale;
 use crate::AppResult;
 
 const COUNT_TIMEOUT: Duration = Duration::from_secs(30);
@@ -33,7 +33,9 @@ pub(super) fn count(
         return Err("Host file count needs an unambiguous starting path".into());
     }
 
-    let mut command = watched_host_command("find", &["-H".into()]);
+    // `find` prints only markers. Its glob and regex matching follows the
+    // locale, so keep the user's one as before the neutral host locale.
+    let mut command = watched_host_command_in_user_locale("find", &["-H".into()]);
     command
         .arg(path)
         .args(find_expression(recursive, exclusions));

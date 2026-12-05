@@ -1,16 +1,27 @@
 /* Starlight pages do not load the marketing Tailwind stylesheet or its reset. */
 :root {
-  --sl-font: Cantarell, Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --sl-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --sl-color-accent-low: #1d3826;
-  --sl-color-accent: #a8c9b0;
-  --sl-color-accent-high: #e0ede3;
+  /* Same font stacks and slate/sky palette as the marketing pages and the app. */
+  --sl-font: Inter, "Adwaita Sans", "Noto Sans", Cantarell, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sl-font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "Noto Sans Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --sl-color-accent-low: #15324a;
+  --sl-color-accent: #9cc8ea;
+  --sl-color-accent-high: #e2edf6;
+}
+
+/* Dark grays in the slate of the marketing site (#0f1721) instead of
+   Starlight's default blue-gray. */
+:root[data-theme="dark"] {
+  --sl-color-gray-3: hsl(213, 10%, 60%);
+  --sl-color-gray-4: hsl(213, 12%, 38%);
+  --sl-color-gray-5: hsl(213, 22%, 22%);
+  --sl-color-gray-6: hsl(213, 32%, 14%);
+  --sl-color-black: hsl(213, 38%, 9%);
 }
 
 :root[data-theme="light"] {
-  --sl-color-accent-low: #e0ede3;
-  --sl-color-accent: #3d7a4e;
-  --sl-color-accent-high: #2d5c3a;
+  --sl-color-accent-low: #e2edf6;
+  --sl-color-accent: #1d6ea5;
+  --sl-color-accent-high: #175a87;
 }
 
 .mermaid-diagram > svg {
@@ -29,8 +40,144 @@
   display: block;
 }
 
+/* Mermaid's dark theme puts its light grey edge labels on #585858, which is
+   4.43:1 and below the WCAG AA minimum of 4.5:1. Darken the label background.
+   The !important is needed because Mermaid scopes its own styles by element id. */
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .edgeLabel,
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .edgeLabel p {
+  background-color: #3a3a3a !important;
+}
+
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .labelBkg {
+  background-color: #3a3a3a !important;
+}
+
+.mermaid-diagram > svg[data-mermaid-theme="dark"] .edgeLabel rect {
+  fill: #3a3a3a !important;
+}
+
 @media (max-width: 25rem) {
   .site-title {
     font-size: var(--sl-text-base);
   }
+}
+
+/* Notes and tips carry no warning, so they use the brand sky instead of
+   Starlight's indigo and purple. Caution and danger keep orange and red. */
+.starlight-aside--note,
+.starlight-aside--tip {
+  --sl-color-asides-text-accent: var(--sl-color-accent-high);
+  --sl-color-asides-border: var(--sl-color-accent);
+  background-color: var(--sl-color-accent-low);
+}
+
+/* Blog post list: each preview is a card, so posts are clearly separated. */
+.sl-blog-posts {
+  gap: 1.25rem !important;
+}
+
+.sl-blog-posts > article.sl-blog-preview {
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.75rem;
+  background-color: var(--sl-color-bg-nav);
+  transition: border-color 0.15s ease;
+}
+
+.sl-blog-posts > article.sl-blog-preview:hover {
+  border-color: var(--sl-color-accent);
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-link {
+  margin-bottom: 0.5rem;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-title {
+  margin: 0;
+  font-size: var(--sl-text-2xl);
+  line-height: var(--sl-line-height-headings);
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-link:has(.sl-blog-cover) .sl-blog-preview-title {
+  margin-bottom: 1rem;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-cover {
+  margin: 0;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-cover-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 14rem;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+}
+
+/* Date, author and draft badge on one line. */
+.sl-blog-posts > article.sl-blog-preview .sl-blog-metadata {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  color: var(--sl-color-gray-3);
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-metadata-badges {
+  margin-top: 0;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-author-name {
+  font-size: var(--sl-text-sm);
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-excerpt {
+  margin: 0;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-footer {
+  padding-top: 1rem;
+  border-top: 1px solid var(--sl-color-gray-5);
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-excerpt > :last-child {
+  margin-bottom: 0;
+}
+
+/* The whole card opens the post: the title link stretches over it. Other links
+   in the card (author, tags, links in the excerpt) stay on top and clickable. */
+.sl-blog-posts > article.sl-blog-preview {
+  position: relative;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.sl-blog-posts > article.sl-blog-preview .sl-blog-metadata a,
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-excerpt a,
+.sl-blog-posts > article.sl-blog-preview .sl-blog-preview-footer a {
+  position: relative;
+  z-index: 1;
+}
+
+.sl-blog-posts > article.sl-blog-preview:hover .sl-blog-preview-title {
+  color: var(--sl-color-white);
+}
+
+.sl-blog-posts > article.sl-blog-preview:has(.sl-blog-preview-link:focus-visible) {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+/* Only drop the link's own ring where :has() draws the card ring instead. Browsers
+   without :has() discard this rule and keep the default link focus ring. */
+.sl-blog-posts > article.sl-blog-preview:has(.sl-blog-preview-link:focus-visible) .sl-blog-preview-link:focus-visible {
+  outline: none;
 }

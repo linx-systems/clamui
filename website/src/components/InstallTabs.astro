@@ -1,5 +1,8 @@
 ---
 import InstallTabGroup, { type Tab } from "./InstallTabGroup.astro";
+import { getRelease, withVersion } from "../content/release";
+
+const release = await getRelease();
 
 /* Step 1: ClamAV from the distribution. Package and service names were
    checked against each distribution's packaging (Debian, Fedora rawhide
@@ -96,12 +99,24 @@ const clamui: Tab[] = [
     id: "deb",
     label: "Debian / Ubuntu",
     sub: ".deb",
-    intro: "Download both v0.6.0 packages for your architecture from GitHub Releases, then install them together. The helper lets ClamUI change ClamAV settings with your administrator password.",
+    intro: "Download both v@VERSION@ packages for your architecture from GitHub Releases, then install them together. The helper lets ClamUI change ClamAV settings with your administrator password.",
     blocks: [
       {
-        code: "DEB_ARCH=\"$(dpkg --print-architecture)\"\nsudo apt install \"./clamui_0.6.0_${DEB_ARCH}.deb\" \\\n  \"./clamui-privileged-helper_0.6.0_${DEB_ARCH}.deb\"",
+        code: "DEB_ARCH=\"$(dpkg --print-architecture)\"\nsudo apt install \"./clamui_@VERSION@_${DEB_ARCH}.deb\" \\\n  \"./clamui-privileged-helper_@VERSION@_${DEB_ARCH}.deb\"",
       },
     ],
+  },
+  {
+    id: "arch-pkg",
+    label: "Arch Linux",
+    sub: "pacman",
+    intro: "ClamUI is in Arch Linux's official extra repository and updates with the rest of your system. The package includes the helper that lets ClamUI change ClamAV settings with your administrator password.",
+    blocks: [
+      {
+        code: "sudo pacman -S clamui",
+      },
+    ],
+    link: { href: "https://archlinux.org/packages/extra/x86_64/clamui/", label: "ClamUI package on archlinux.org" },
   },
   {
     id: "appimage",
@@ -110,7 +125,7 @@ const clamui: Tab[] = [
     intro: "A single file that runs without installing. Download it from GitHub Releases.",
     blocks: [
       {
-        code: "chmod +x ClamUI-0.6.0-x86_64.AppImage\n./ClamUI-0.6.0-x86_64.AppImage",
+        code: "chmod +x ClamUI-@VERSION@-x86_64.AppImage\n./ClamUI-@VERSION@-x86_64.AppImage",
       },
     ],
   },
@@ -138,13 +153,16 @@ const clamui: Tab[] = [
   },
 ];
 
-const releaseUrl = "https://github.com/linx-systems/clamui/releases/tag/v0.6.0";
+/* Fill in the release version from the latest GitHub release. */
+for (const tab of clamui) {
+  if (tab.intro) tab.intro = withVersion(tab.intro, release.version);
+  for (const block of tab.blocks) block.code = withVersion(block.code, release.version);
+}
 ---
 
-<section id="install" class="container-tight py-20 sm:py-28">
+<section id="install" class="container-tight py-20 sm:py-28" data-clamui-version={release.version}>
   <div class="max-w-2xl">
-    <span class="eyebrow">Get it running</span>
-    <h2 class="mt-3 section-title">Install</h2>
+    <h2 class="section-title">Install</h2>
     <p class="mt-4 lede">
       Two steps. ClamUI is the interface; the virus scanner itself is ClamAV from your
       distribution, so it gets security updates like the rest of your system.
@@ -154,7 +172,7 @@ const releaseUrl = "https://github.com/linx-systems/clamui/releases/tag/v0.6.0";
   <ol class="mt-10 space-y-12">
     <li>
       <div class="flex items-start gap-4 mb-5">
-        <span class="grid place-items-center w-8 h-8 rounded-full bg-clam-forest/15 border border-clam-forest/25 text-clam-sage font-mono text-sm shrink-0" aria-hidden="true">1</span>
+        <span class="grid place-items-center w-8 h-8 rounded-full bg-clam-accent/15 border border-clam-accent/25 text-clam-mist font-mono text-sm shrink-0" aria-hidden="true">1</span>
         <div>
           <h3 class="text-lg font-semibold text-white">Install ClamAV</h3>
           <p class="text-sm text-white/60 mt-1">
@@ -167,12 +185,12 @@ const releaseUrl = "https://github.com/linx-systems/clamui/releases/tag/v0.6.0";
 
     <li>
       <div class="flex items-start gap-4 mb-5">
-        <span class="grid place-items-center w-8 h-8 rounded-full bg-clam-forest/15 border border-clam-forest/25 text-clam-sage font-mono text-sm shrink-0" aria-hidden="true">2</span>
+        <span class="grid place-items-center w-8 h-8 rounded-full bg-clam-accent/15 border border-clam-accent/25 text-clam-mist font-mono text-sm shrink-0" aria-hidden="true">2</span>
         <div>
           <h3 class="text-lg font-semibold text-white">Install ClamUI</h3>
           <p class="text-sm text-white/60 mt-1">
             Flathub is the easiest choice on every distribution. Downloads for the other formats are on
-            <a href={releaseUrl} rel="noopener" class="text-clam-sage hover:text-white transition-colors">GitHub Releases (v0.6.0)</a>.
+            <a href={release.url} rel="noopener" class="text-clam-mist hover:text-white transition-colors">GitHub Releases (v{release.version})</a>.
           </p>
         </div>
       </div>
@@ -180,7 +198,7 @@ const releaseUrl = "https://github.com/linx-systems/clamui/releases/tag/v0.6.0";
     </li>
 
     <li class="flex items-start gap-4">
-      <span class="grid place-items-center w-8 h-8 rounded-full bg-clam-forest/15 border border-clam-forest/25 text-clam-sage font-mono text-sm shrink-0" aria-hidden="true">3</span>
+      <span class="grid place-items-center w-8 h-8 rounded-full bg-clam-accent/15 border border-clam-accent/25 text-clam-mist font-mono text-sm shrink-0" aria-hidden="true">3</span>
       <div>
         <h3 class="text-lg font-semibold text-white">Open ClamUI</h3>
         <p class="text-sm text-white/60 mt-1 max-w-2xl">
@@ -193,7 +211,7 @@ const releaseUrl = "https://github.com/linx-systems/clamui/releases/tag/v0.6.0";
   </ol>
 
   <div class="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/50">
-    <a href="/docs/installation/" class="text-clam-sage hover:text-white transition-colors">
+    <a href="/docs/installation/" class="text-clam-mist hover:text-white transition-colors">
       Full installation guide
     </a>
     <a href="/docs/reference/scan-backends/" class="hover:text-white transition-colors">
@@ -204,3 +222,7 @@ const releaseUrl = "https://github.com/linx-systems/clamui/releases/tag/v0.6.0";
     </a>
   </div>
 </section>
+
+<script>
+  import "../scripts/version-refresh";
+</script>

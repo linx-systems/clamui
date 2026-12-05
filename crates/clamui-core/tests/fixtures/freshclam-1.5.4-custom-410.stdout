@@ -1,0 +1,17 @@
+Retrieving http://127.0.0.1:44177/test-path-key/test-filename.ndb?token=test-query-token
+downloadFile: Download source:      http://127.0.0.1:44177/test-path-key/test-filename.ndb?token=test-query-token
+downloadFile: Download destination: /tmp/tmpaqp7_qi7/tmp.2d021a3bd5/clamav-436ed4f58c38903c2eb340b92ccb53f6.tmp
+*   Trying 127.0.0.1:44177...
+* Connected to 127.0.0.1 (127.0.0.1) port 44177
+> GET /test-path-key/test-filename.ndb?token=test-query-token HTTP/1.1
+Host: 127.0.0.1:44177
+User-Agent: ClamAV/1.5.4 (OS: Linux, ARCH: x86_64, CPU: x86_64, UUID: 00000000-0000-0000-0000-000000000000)
+Accept: */*
+Connection: close
+
+* HTTP 1.0, assume close after body
+< HTTP/1.0 410 Gone
+< Server: BaseHTTP/0.6 Python/3.12.3
+< Date: Mon, 30 Nov 2026 12:05:15 GMT
+* Closing connection
+Update failed for custom database URL: http://127.0.0.1:44177/test-path-key/test-filename.ndb?token=test-query-token

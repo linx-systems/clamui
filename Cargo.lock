@@ -643,10 +643,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
  "serde",
- "wasm-bindgen",
  "windows-link",
 ]
 
@@ -662,7 +660,7 @@ dependencies = [
 
 [[package]]
 name = "clamui"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "base64 0.23.1",
  "clamui-core",
@@ -678,6 +676,7 @@ dependencies = [
  "tauri-plugin-clipboard-manager",
  "tauri-plugin-notification",
  "tauri-plugin-single-instance",
+ "tempfile",
  "tokio",
  "url",
  "zbus 6.5.0",
@@ -685,10 +684,9 @@ dependencies = [
 
 [[package]]
 name = "clamui-core"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "base64 0.23.1",
- "chrono",
  "clap",
  "csv",
  "fs2",
@@ -696,8 +694,10 @@ dependencies = [
  "glib 0.22.11",
  "globset",
  "hex",
+ "iana-time-zone",
  "icu_casemap",
  "icu_locale_core",
+ "jiff 1.0.3",
  "libc",
  "log",
  "percent-encoding",
@@ -4212,9 +4212,9 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
 name = "secret-service"
-version = "5.2.0"
+version = "6.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5107b24b91445dd2aa449a258a1807b63240942157292354dc5bfdbeb8bc6db8"
+checksum = "02ce5a46d499a2841b922de2d0f11f190efe0013dbd3b9d0fd0fc2bf5a0c24d8"
 dependencies = [
  "aes",
  "cbc",
@@ -4223,10 +4223,10 @@ dependencies = [
  "hkdf",
  "hybrid-array",
  "num",
- "once_cell",
  "serde",
  "sha2 0.11.2",
- "zbus 5.19.0",
+ "zbus 6.5.0",
+ "zruntime",
 ]
 
 [[package]]

@@ -1,8 +1,8 @@
 use serde_json::{json, Value};
-use std::{fs, path::Path, time::Instant};
+use std::{ffi::OsStr, fs, path::Path, time::Instant};
 
 use crate::{
-    common::{atomic_write, expand_path, sanitize_line},
+    common::{atomic_write, expand_path, parse_naive_timestamp, parse_rfc3339, sanitize_line},
     dispatch,
     headless::HeadlessContext,
     i18n, Context,
@@ -14,23 +14,24 @@ macro_rules! tr {
     };
 }
 /// Returns whether arguments select the headless CLI route. `args` excludes argv0.
-pub fn is_cli(args: &[String]) -> bool {
-    matches!(
-        args.first().map(String::as_str),
+pub fn is_cli(args: &[impl AsRef<OsStr>]) -> bool {
+    is_cli_in(args, Path::new("."))
+}
+
+fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
+    match args.first().and_then(|argument| argument.as_ref().to_str()) {
+        Some("--help" | "-h" | "--version" | "-V") => true,
         Some(
-            "scan"
-                | "quarantine"
-                | "profile"
-                | "status"
-                | "history"
-                | "help"
-                | "install-privileged-helper"
-                | "--help"
-                | "-h"
-                | "--version"
-                | "-V"
-        )
-    )
+            command @ ("scan"
+            | "quarantine"
+            | "profile"
+            | "status"
+            | "history"
+            | "help"
+            | "install-privileged-helper"),
+        ) => args.len() > 1 || !cwd.join(command).exists(),
+        _ => false,
+    }
 }
 
 /// Runs the ClamUI headless CLI. `args` excludes argv0.
@@ -158,6 +159,21 @@ fn print_root_help(ctx: Option<&Context>) {
             ctx,
             // Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are command syntax.
             "  clamui <command> [args]   Run a CLI command\n"
+        )
+    );
+    println!(
+        "{}",
+        tr(
+            ctx,
+            // Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
+            "  clamui --open <path>...  Open paths in the graphical interface\n  clamui -- <path>...      Same as --open\n",
+        )
+    );
+    println!(
+        "{}\n",
+        tr(
+            ctx,
+            "An existing file or directory in the current directory takes precedence over a subcommand of the same name only when no other arguments follow.",
         )
     );
     println!("{}", tr(ctx, "Commands:"));
@@ -1774,13 +1790,11 @@ fn format_timestamp(timestamp: Option<&str>) -> String {
     let Some(timestamp) = timestamp else {
         return "N/A".to_owned();
     };
-    chrono::DateTime::parse_from_rfc3339(timestamp)
-        .map(|parsed| parsed.format("%Y-%m-%d %H:%M").to_string())
-        .or_else(|_| {
-            chrono::NaiveDateTime::parse_from_str(timestamp, "%Y-%m-%dT%H:%M:%S%.f")
-                .map(|parsed| parsed.format("%Y-%m-%d %H:%M").to_string())
-        })
-        .unwrap_or_else(|_| timestamp.to_owned())
+    parse_rfc3339(timestamp)
+        .map(|parsed| parsed.datetime())
+        .or_else(|| parse_naive_timestamp(timestamp))
+        .map(|parsed| parsed.strftime("%Y-%m-%d %H:%M").to_string())
+        .unwrap_or_else(|| timestamp.to_owned())
 }
 
 fn print_table(headers: &[String], rows: &[Vec<String>]) {
@@ -1821,4 +1835,49 @@ fn print_table(headers: &[String], rows: &[Vec<String>]) {
 
 fn round_hundredths(value: f64) -> f64 {
     (value * 100.0).round() / 100.0
+}
+
+#[cfg(test)]
+mod routing_tests {
+    use super::*;
+
+    #[test]
+    fn existing_entry_takes_precedence_only_over_bare_subcommand() {
+        let cwd = tempfile::tempdir().unwrap();
+        assert!(is_cli_in(&["scan", "target"], cwd.path()));
+        fs::create_dir(cwd.path().join("scan")).unwrap();
+        assert!(!is_cli_in(&["scan"], cwd.path()));
+        assert!(is_cli_in(&["scan", "target"], cwd.path()));
+        fs::write(cwd.path().join("status"), "").unwrap();
+        assert!(!is_cli_in(&["status"], cwd.path()));
+        assert!(is_cli_in(&["status", "--json"], cwd.path()));
+    }
+
+    #[test]
+    fn gui_path_markers_never_select_cli() {
+        let cwd = tempfile::tempdir().unwrap();
+        for marker in ["--open", "--"] {
+            assert!(!is_cli_in(&[marker, "scan"], cwd.path()));
+        }
+        fs::write(cwd.path().join("--help"), "").unwrap();
+        assert!(is_cli_in(&["--help"], cwd.path()));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_timestamp;
+
+    #[test]
+    fn history_formats_legacy_naive_timestamps() {
+        assert_eq!(
+            format_timestamp(Some("2026-3-29T1:\u{a0}2:3")),
+            "2026-03-29 01:02"
+        );
+        assert_eq!(format_timestamp(Some("2026-3-29")), "2026-3-29");
+        assert_eq!(
+            format_timestamp(Some("2026-3-29T1:2:3Z")),
+            "2026-3-29T1:2:3Z"
+        );
+    }
 }
