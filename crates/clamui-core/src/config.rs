@@ -1,6 +1,5 @@
-use crate::common::{atomic_write, is_flatpak, Context};
+use crate::common::{atomic_write, is_flatpak, local_now, Context};
 use crate::{host, AppResult};
-use chrono::Local;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -257,6 +256,15 @@ impl ConfigDocument {
     }
 }
 
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn fuzz_config_round_trip(bytes: &[u8]) {
+    let document = ConfigDocument::parse(bytes);
+    let reparsed = ConfigDocument::parse(document.serialize().as_bytes());
+    assert_eq!(document.values, reparsed.values);
+    assert_eq!(document.key_order, reparsed.key_order);
+}
+
 #[derive(Debug)]
 struct Proposal {
     kind: ConfigKind,
@@ -490,6 +498,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
         }
     }
 
+    let mut privileged_write_failed = false;
     if !direct_failed && !protected.is_empty() {
         let staged = protected
             .iter()
@@ -505,6 +514,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
                     if result.applied_paths.iter().any(|applied| applied == path) {
                         outcomes[index].written = true;
                     } else {
+                        privileged_write_failed = true;
                         let error = result
                             .failures
                             .iter()
@@ -519,6 +529,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
                 }
             }
             Err(error) => {
+                privileged_write_failed = true;
                 for index in protected {
                     outcomes[index].error = Some(error.clone());
                     failures.push(failure(
@@ -679,6 +690,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
 
     let mut response = json!({
         "status": status,
+        "privileged_write_failed": privileged_write_failed,
         "durable_groups": durable_groups,
         "failures": failures,
         "configs": outcomes.iter().map(ConfigOutcome::value).collect::<Vec<_>>(),
@@ -814,7 +826,7 @@ fn detected_path(kind: ConfigKind) -> Option<String> {
     }
 }
 
-fn read_config_bytes(ctx: &Context, path: &Path) -> AppResult<Vec<u8>> {
+pub(crate) fn read_config_bytes(ctx: &Context, path: &Path) -> AppResult<Vec<u8>> {
     let read = if is_flatpak() && is_system_path(path) {
         host::read_host_bytes(path.to_string_lossy().as_ref())
     } else {
@@ -860,7 +872,7 @@ fn backup_config(path: &Path) {
     {
         return;
     }
-    let suffix = Local::now().format("%Y%m%d_%H%M%S");
+    let suffix = local_now().strftime("%Y%m%d_%H%M%S");
     let backup = path.with_extension(format!("bak.{suffix}"));
     let _ = fs::copy(path, backup);
 }

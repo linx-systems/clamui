@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" font-family="Inter, 'Noto Sans', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1a27"/>
+      <stop offset="1" stop-color="#16324b"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="400" fill="url(#bg)"/>
+  <rect width="1200" height="400" fill="url(#grid)"/>
+  <!-- ClamUI logo -->
+  <g transform="translate(64 96) scale(1.25)">
+    <rect x="8" y="8" width="112" height="112" rx="24" fill="#2c3e50"/>
+    <path fill="#ffffff" d="M30,30 L98,30 C102,30 108,50 105,70 C100,95 64,115 64,115 C64,115 28,95 23,70 C20,50 26,30 30,30 Z"/>
+    <g transform="translate(27 35) scale(0.7)">
+      <path fill="#3498db" d="M10,20 C10,20 0,45 10,70 C15,85 30,95 50,95 C75,95 95,75 100,55 C105,35 90,15 70,5 C50,-5 25,0 10,20 Z"/>
+      <g fill="none" stroke="#2980b9" stroke-width="4" stroke-linecap="round">
+        <path d="M25,15 C40,5 70,10 85,30"/>
+        <path d="M18,45 C30,40 60,40 90,55"/>
+        <path d="M20,75 C35,85 65,85 85,70"/>
+      </g>
+      <path fill="none" stroke="#2c3e50" stroke-width="3" stroke-linecap="round" d="M12,24 C8,45 8,55 12,70"/>
+    </g>
+  </g>
+  <text x="250" y="190" font-size="56" font-weight="700" fill="#ffffff">ClamUI</text>
+  <text x="252" y="232" font-size="24" fill="#9cc8ea" letter-spacing="4">BLOG</text>
+  <rect x="252" y="252" width="64" height="5" rx="2.5" fill="#3498db"/>
+  <!-- freshclam -> signature database -> scanner -> file (equal gaps, equal arrows) -->
+  <g stroke="#3498db" stroke-width="3" stroke-linecap="round">
+    <path d="M690 200H752M878 200H940"/>
+  </g>
+  <g fill="#3498db"><path d="M750 192l12 8l-12 8z"/><path d="M938 192l12 8l-12 8z"/></g>
+  <g font-size="20" font-weight="600" fill="#e2edf6" text-anchor="middle">
+    <!-- update cloud -->
+    <g transform="translate(600 200)">
+      <path d="M-50 30h96a30 30 0 0 0 0 -60a42 42 0 0 0 -80 -8a34 34 0 0 0 -16 68z" fill="#1b2a3a" stroke="#9cc8ea" stroke-width="3"/>
+      <path d="M0 -8v26M-10 8l10 10l10 -10" fill="none" stroke="#9cc8ea" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <text y="100">freshclam</text>
+    </g>
+    <!-- database -->
+    <g transform="translate(820 200)">
+      <path d="M-44 -40v80c0 10 20 18 44 18s44 -8 44 -18v-80" fill="#1b2a3a" stroke="#9cc8ea" stroke-width="3"/>
+      <ellipse cy="-40" rx="44" ry="16" fill="#22384d" stroke="#9cc8ea" stroke-width="3"/>
+      <path d="M-44 -20c0 10 20 18 44 18s44 -8 44 -18M-44 0c0 10 20 18 44 18s44 -8 44 -18M-44 20c0 10 20 18 44 18s44 -8 44 -18" fill="none" stroke="#9cc8ea" stroke-opacity="0.5" stroke-width="2"/>
+      <text y="100">signatures</text>
+    </g>
+    <!-- file under the magnifier -->
+    <g transform="translate(1004 200)">
+      <path d="M-40 -56h52l28 28v84h-80z" fill="#1b2a3a" stroke="#9cc8ea" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M12 -56v28h28" fill="none" stroke="#9cc8ea" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-26 -16h40M-26 0h52M-26 16h30" stroke="#9cc8ea" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="30" cy="30" r="26" fill="#1d4f78" stroke="#3498db" stroke-width="4"/>
+      <path d="M49 49l22 22" stroke="#3498db" stroke-width="8" stroke-linecap="round"/>
+      <path d="M20 30l7 7l13 -14" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text y="100">clamscan · clamd</text>
+    </g>
+  </g>
+</svg>

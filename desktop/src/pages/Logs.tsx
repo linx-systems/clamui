@@ -117,6 +117,7 @@ function StatusBadge({ status, label = scanStatusLabel(status) }: { status: stri
 function historyStatusLabel(status: string): string {
   if (status === "success") return _("Success");
   if (status === "up_to_date") return _("Up to date");
+  if (status === "warning") return _("Warning");
   if (status === "skipped") return _("Skipped");
   if (status === "unknown") return _("Unknown");
   return scanStatusLabel(status);
@@ -127,8 +128,8 @@ function HistoryLogStatusIndicator({ status }: { status: string }) {
     ? "success"
     : ["infected", "error"].includes(status)
       ? "error"
-      : "info";
-  const icon = kind === "success" ? "check-circle" : kind === "error" ? "audit" : "minus-circle";
+      : status === "warning" ? "warning" : "info";
+  const icon = kind === "success" ? "check-circle" : kind === "info" ? "minus-circle" : "audit";
   const label = historyStatusLabel(status);
   return <span aria-label={label} className={`status-badge ${kind} log-status-icon`} role="img" title={label}><Icon name={icon} /></span>;
 }
@@ -373,7 +374,7 @@ export default function Logs({ active }: { active: boolean }) {
             {loading ? <p className="muted">{_("Loading logs…")}</p> : entries.length === 0 ? <p className="empty-state">{_("No historical logs yet.")}</p> : <>
               <div className="log-list" role="list">
                 {displayed.map((entry) => <button type="button" role="listitem" className={`group-row log-row ${selected?.id === entry.id ? "selected" : ""}`} key={entry.id} onClick={() => void selectEntry(entry)}>
-                  <span className="log-row-copy"><strong className="row-title">{entry.summary}</strong><span className="row-description inline-metadata"><span className="metadata-item">{formatDate(entry.timestamp)}</span><span className="metadata-item">{scanStatusLabel(entry.status)}</span>{entry.path && <span className="metadata-item">{entry.path}</span>}</span></span><HistoryLogStatusIndicator status={entry.status} />
+                  <span className="log-row-copy"><strong className="row-title">{entry.summary}</strong><span className="row-description inline-metadata"><span className="metadata-item">{formatDate(entry.timestamp)}</span><span className="metadata-item">{historyStatusLabel(entry.status)}</span>{entry.path && <span className="metadata-item">{entry.path}</span>}</span></span><HistoryLogStatusIndicator status={entry.status} />
                 </button>)}
               </div>
               <div className="logs-pagination">

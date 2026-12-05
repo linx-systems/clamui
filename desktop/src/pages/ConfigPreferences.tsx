@@ -2,11 +2,13 @@ import { forwardRef, type ReactNode, useCallback, useEffect, useId, useImperativ
 
 import { notify, openExternal, openPaths, request } from "../api";
 import { cloneValues, isConfigDirty, mergeAuthorizedConfig, type ConfigDocument, type ConfigValues, valuesEqual } from "../configAuthorize";
+import { freshclamStringValue } from "../configDraft";
 import { type ManualConfiguration, useConfigurationRecovery } from "../ConfigurationRecovery";
-import { isHelperTrustError } from "../helperTrustError";
+import { recheckHelperAfterSave } from "../helperTrustError";
 import { Icon } from "../Icon";
 import { _ } from "../i18n";
 import { addNewestFirst, moveEntry, parseListDraft } from "../pathList";
+import { NumberStepper } from "../NumberStepper";
 import { type ConfigProposal, isDocumentPending, partitionByElevation, pendingProposals } from "../savePlan";
 
 type ConfigKind = ConfigDocument["kind"];
@@ -53,6 +55,7 @@ type Schedule = {
 type ApplyResult = {
   status: "applied" | "partially_applied" | "failed" | "no_changes";
   manual_configurations: readonly ManualConfiguration[];
+  privileged_write_failed?: boolean;
   durable_groups?: string[];
   failures?: Array<{ group: string; message: string; path?: string }>;
   configs?: Array<{ kind: ConfigKind; path: string; changed: boolean; written: boolean; error?: string }>;
@@ -219,7 +222,7 @@ function NumberField({ label, field, value: currentValue, min, max, onChange, no
   const id = fieldId(field);
   return <label className="field field-control" htmlFor={id}>
     <span>{label}</span>
-    <input id={id} type="number" min={min} max={max} step="1" value={currentValue} onChange={(event) => onChange(Number(event.target.value))} />
+    <NumberStepper id={id} min={min} max={max} step="1" value={currentValue} onChange={(event) => onChange(Number(event.target.value))} />
     {note && <small className="muted">{note}</small>}
   </label>;
 }
@@ -344,9 +347,38 @@ function parseCustomUrls(raw: string): string[] {
   return parsed;
 }
 
-function CustomUrlListField({ values, onChange }: { values: string[]; onChange: (next: string[]) => void }) {
+const NO_CUSTOM_URLS: string[] = [];
+
+function CustomUrlListField({ values, onChange, failedSourceFingerprint }: {
+  values: string[];
+  onChange: (next: string[]) => void;
+  failedSourceFingerprint?: string;
+}) {
   const urlId = useId();
   const [draft, setDraft] = useState("");
+  const [failedSource, setFailedSource] = useState<{ fingerprint: string; url: string }>();
+  const failedSourceMark = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!failedSourceFingerprint || !globalThis.crypto?.subtle) return;
+    let active = true;
+    const encoder = new TextEncoder();
+    void Promise.all(values.map(async (url) => {
+      const source = freshclamStringValue(url);
+      if (source === undefined) return undefined;
+      const hash = await crypto.subtle.digest("SHA-256", encoder.encode(source));
+      const fingerprint = Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      return fingerprint === failedSourceFingerprint ? { fingerprint, url } : undefined;
+    })).then((sources) => {
+      if (active) setFailedSource(sources.find((source) => source !== undefined));
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [failedSourceFingerprint, values]);
+
+  useEffect(() => {
+    failedSourceMark.current?.scrollIntoView({ block: "nearest" });
+  }, [failedSource]);
+
   const add = () => {
     const candidates = parseCustomUrls(draft);
     if (candidates.length === 0) {
@@ -365,7 +397,9 @@ function CustomUrlListField({ values, onChange }: { values: string[]; onChange: 
   return <div className="signature-url-editor">
     {values.length > 0 && <ul className="signature-url-list" aria-label={_("Custom Signature Databases")}>
       {values.map((item, index) => <li className="signature-url-row" key={item}>
-        <code id={`${urlId}-${index}`} className="monospace signature-url-value">{item}</code>
+        <code id={`${urlId}-${index}`} className="monospace signature-url-value">{
+          failedSource?.fingerprint === failedSourceFingerprint && failedSource?.url === item ? <mark ref={failedSourceMark}>{item}</mark> : item
+        }</code>
         <button className="button signature-url-remove" type="button" aria-describedby={`${urlId}-${index}`} onClick={() => onChange(values.filter((valueItem) => valueItem !== item))}><Icon name="trash" />{_("Remove")}</button>
       </li>)}
     </ul>}
@@ -387,12 +421,13 @@ export type ConfigPreferencesHandle = { flush: (mode: "direct" | "full") => Prom
 
 export type ConfigPreferencesProps = {
   section: string;
+  failedSourceFingerprint?: string;
   onDirtyChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   onReportChange?: (report: SaveReport, manualConfigurations: readonly ManualConfiguration[]) => void;
 };
 
-const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesProps>(function ConfigPreferences({ section, onDirtyChange, onBusyChange, onReportChange }, ref) {
+const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesProps>(function ConfigPreferences({ section, failedSourceFingerprint, onDirtyChange, onBusyChange, onReportChange }, ref) {
   const { clear: clearConfigurationRecovery, helperFailed } = useConfigurationRecovery();
   const [freshclam, setFreshclam] = useState<ConfigDocument | null>(null);
   const [clamd, setClamd] = useState<ConfigDocument | null>(null);
@@ -735,9 +770,6 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
           .map((config) => ({ context: config.path, rawError: config.error })),
         ...(result.schedule?.error ? [{ context: "schedule", rawError: result.schedule.error }] : []),
       ];
-      const helperFailure = tone === "warning" || tone === "error"
-        ? diagnostics.find(({ rawError }) => isHelperTrustError(rawError))?.rawError
-        : undefined;
       const technicalDetails = diagnostics
         .map(({ context, rawError }) => `${context}: ${rawError}`)
         .filter((failure, index, allFailures) => allFailures.indexOf(failure) === index)
@@ -758,7 +790,12 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         const message = _("Some changes could not be applied.");
         setManualConfigurations(recoveryConfigurations);
         setReport({ tone, message, ...(technicalDetails ? { technicalDetails } : {}) });
-        if (helperFailure) {
+        const helperFailure = await recheckHelperAfterSave(
+          result.privileged_write_failed === true,
+          diagnostics.map(({ rawError }) => rawError),
+          () => request("privileged.status"),
+        );
+        if (isCurrentAttempt() && helperFailure) {
           helperFailed(helperFailure, recoveryConfigurations);
         }
       }
@@ -841,7 +878,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
           // Translators: Suggested is a button label; use its translation. Keep InterServer unchanged.
           "Suggested adds three InterServer databases to this draft. They are saved automatically when you leave this section.",
         )}</p>
-        <CustomUrlListField values={freshclamValues.DatabaseCustomURL ?? []} onChange={(next) => updateConfig("freshclam", (values) => valuesForMany(values, "DatabaseCustomURL", next))} />
+        <CustomUrlListField failedSourceFingerprint={failedSourceFingerprint} values={freshclamValues.DatabaseCustomURL ?? NO_CUSTOM_URLS} onChange={(next) => updateConfig("freshclam", (values) => valuesForMany(values, "DatabaseCustomURL", next))} />
       </section>
       <section className="preference-section form-section signature-providers" aria-labelledby="signature-providers-title">
         <h3 id="signature-providers-title" className="section-heading">{_("Signature Providers")}</h3>

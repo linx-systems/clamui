@@ -1,6 +1,5 @@
-use crate::common::{host_command, is_flatpak, Context};
+use crate::common::{host_app_command, host_command, is_flatpak, local_now, Context};
 use crate::{host, i18n, logs, quarantine, scanner, AppResult};
-use chrono::Local;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
 use std::env;
@@ -1283,7 +1282,13 @@ impl ScheduledOptions {
     }
 }
 fn scheduled_log(message: &str, _verbose_only: bool) {
-    eprintln!("[{}] {message}", Local::now().format("%Y-%m-%d %H:%M:%S"));
+    eprintln!("[{}] {message}", local_now().strftime("%Y-%m-%d %H:%M:%S"));
+}
+
+/// notify-send converts its arguments from the locale's codeset, so it needs
+/// the user's locale for translated, non-ASCII text.
+fn notify_send_command(args: &[String]) -> std::process::Command {
+    host_app_command("notify-send", args)
 }
 
 fn notify(title: &str, body: &str, urgency: &str) -> AppResult<()> {
@@ -1314,7 +1319,7 @@ fn notify(title: &str, body: &str, urgency: &str) -> AppResult<()> {
     args.push(format!("--icon={icon}"));
     args.push(title.to_owned());
     args.push(body.to_owned());
-    let mut child = host_command("notify-send", &args)
+    let mut child = notify_send_command(&args)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
@@ -1381,7 +1386,7 @@ fn value_strings(
 
 #[cfg(test)]
 mod tests {
-    use super::battery_skip_details;
+    use super::{battery_skip_details, notify_send_command};
     use crate::common::{Context, Paths};
     use std::fs;
     use std::time::{SystemTime, UNIX_EPOCH};
@@ -1403,6 +1408,10 @@ mod tests {
             data_dir: root.join("data/clamui"),
         })
         .expect("context");
+        // The assertions below compare English text; keep the host locale out of it.
+        context
+            .update_settings(serde_json::json!({"language": "en"}))
+            .expect("set test language");
         let observed_details = battery_skip_details(&context, Some(57.0));
         assert!(
             observed_details.contains("57%"),
@@ -1416,5 +1425,20 @@ mod tests {
 
         drop(context);
         fs::remove_dir_all(root).expect("temporary root cleanup");
+    }
+
+    #[test]
+    fn notifications_keep_the_user_locale_for_translated_text() {
+        let command = notify_send_command(&["Überprüfung abgeschlossen".to_owned()]);
+        let locale_overrides = command
+            .get_envs()
+            .filter(|(name, _)| *name == "LC_ALL" || *name == "LANGUAGE")
+            .count();
+        let locale_args = command
+            .get_args()
+            .filter(|arg| arg.to_string_lossy().starts_with("--env=L"))
+            .count();
+        assert_eq!(locale_overrides, 0);
+        assert_eq!(locale_args, 0);
     }
 }

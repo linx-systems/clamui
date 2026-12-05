@@ -3,7 +3,14 @@ title: Use the system tray
 description: Run ClamUI in the background when the desktop supports SNI.
 ---
 
-ClamUI's tray is optional. It uses an in-process, pure-Rust StatusNotifierItem and DBusMenu implementation. It does not run the retired Python tray subprocess and does not require a GTK or `libdbusmenu` tray binding. KDE Plasma, Cinnamon, MATE, and Budgie generally provide an SNI watcher; GNOME requires [AppIndicator Support](https://extensions.gnome.org/extension/615/appindicator-support/) or another compatible watcher.
+The tray is optional. It needs a StatusNotifierItem (SNI) host on your desktop:
+
+| Desktop | Tray support |
+| --- | --- |
+| KDE Plasma, Cinnamon, MATE, Budgie | Built in |
+| GNOME | Install [AppIndicator Support](https://extensions.gnome.org/extension/615/appindicator-support/) |
+
+The tray is built into ClamUI itself, so no GTK or `libdbusmenu` tray library is needed.
 
 ## Configure behavior
 
@@ -11,16 +18,29 @@ In **Preferences → Behavior**:
 
 - **When closing window:** choose minimize to tray, quit, or ask. Without a tray, closing quits.
 - **Start in System Tray:** hides ordinary launches after the native SNI item is accepted. Launches with a scan target stay visible.
-- `minimize_to_tray` is a JSON-only setting for the window-manager minimize button.
+
+For direct JSON edits, see [`close_behavior` and `start_minimized`](/docs/reference/configuration/#general).
 
 Verify that your desktop actually shows the icon before relying on background startup. A tray failure does not prevent normal GUI use.
 
 ## Tray actions
 
-Right-click the icon to show/hide the window, run Quick Scan or Full Scan, select a saved profile, update definitions, or quit. The normal protected state uses ClamUI's bundled official logo, so source, AppImage, Flatpak, and Debian installs do not depend on a host icon-theme asset. Temporary warning, scanning, and threat states retain their desktop status indicators. Scans continue when the window is hidden; quitting cancels them.
+Right-click the icon to:
+
+- show or hide the window
+- run **Quick Scan** or **Full Scan**, or pick a saved profile
+- update definitions
+- **Quit** (this cancels running scans; hiding the window does not)
+
+The icon is ClamUI's own logo in every package format. Warning, scanning, and threat states use your desktop's status icons.
 
 ## Autostart
 
-Enable **Start in System Tray**, then create a user autostart entry if you want launch-on-login. Keep path scans separate: passing a file or folder deliberately opens the window.
+Enable **Start in System Tray**, then add ClamUI to your desktop's autostart list. For a native install you can copy its desktop entry:
 
-For design, native event handling, lifecycle, and security limits, see [Rust/Tauri desktop and tray architecture](/docs/contributing/architecture/).
+```bash title="Start ClamUI at login"
+mkdir -p ~/.config/autostart
+cp /usr/share/applications/io.github.linx_systems.ClamUI.desktop ~/.config/autostart/
+```
+
+A launch with a file or folder always opens the window. Tray not showing? See [troubleshooting](/docs/troubleshooting/#file-manager-action-or-tray-icon-is-absent). Internals: [architecture](/docs/contributing/architecture/).

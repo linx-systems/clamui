@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isConfigDraftDirty, valuesEqual } from "../src/configDraft";
+import { freshclamStringValue, isConfigDraftDirty, valuesEqual } from "../src/configDraft";
 
 describe("valuesEqual", () => {
   test("treats identical key/value maps as equal regardless of key order", () => {
@@ -63,4 +63,13 @@ describe("isConfigDraftDirty", () => {
   test("a null document is never dirty", () => {
     expect(isConfigDraftDirty(null)).toBe(false);
   });
+});
+
+test("matches FreshClam arguments without altering the stored value", () => {
+  const url = "https://example.test/signatures.ndb?token=example#fragment";
+  expect(freshclamStringValue(`  "${url}" # comment`)).toBe(url);
+  expect(freshclamStringValue(`  ${url} # comment  `)).toBe(`${url} # comment`);
+  expect(freshclamStringValue('"file:///tmp/my rules.ndb"')).toBe("file:///tmp/my rules.ndb");
+  expect(freshclamStringValue('"')).toBeUndefined();
+  expect(freshclamStringValue('"" # empty')).toBeUndefined();
 });

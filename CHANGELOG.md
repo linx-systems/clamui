@@ -2,6 +2,50 @@
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-04
+
+### Added
+
+- The notification shown after changing the language now has a **Restart Now** button that restarts ClamUI and applies the new language. The old window stays open until the restarted ClamUI confirms its start, a failed start leaves it untouched, and a restart is refused while a scan, a virus definition update, or a privileged-helper installation is running. The notice shown after toggling the system title bar offers the same button. (#400, #428, #432)
+- The tray icon now shows a busy state while a scan or a database update runs: a spinner badge (static when the desktop disables animations), a tooltip with the operation, target and progress, and a "Scanning..." or "Updating..." menu entry that opens the matching page. A later failure never hides a reported threat. (#411, #454)
+- ClamUI now draws its own minimize, maximize and close buttons in the header bar, and a right-click on an empty header bar opens the window manager menu. **Behavior > Window Behavior > Use System Title Bar** switches back to the system title bar; it is on by default on KDE Plasma and tiling window managers. (#397, #409)
+- The Network page has two selectable layouts, a table and a view grouped by program, with plain-language reachability and service names, the interface scope, the capture time, and VirusTotal lookups for public IPs only. **Show all processes (administrator)** takes one authorized snapshot of the sockets. (#448)
+- Added Device Auto-Scan diagnostics to the debug log: mount signals and the first reason a device was skipped, without mount paths, volume names or UUIDs. (#405, #412)
+- Added a CLI reference with examples to the documentation.
+
+### Fixed
+
+- The Flatpak window no longer stays blank on hosts with WOFF/WOFF2 fonts (for example `fonts-katex`). fontconfig 2.17 in the GNOME 51 runtime lists them without a family name, which hangs WebKitGTK 2.54 (WebKit bug 325185); the Flatpak now hides them from fontconfig. (#361, #475)
+- Existing files and folders named like CLI subcommands now open in the graphical scan view. Use `clamui --open` or `clamui --` to pass paths explicitly. (#379)
+- Flatpak daemon scans no longer fail with "Not a regular file" for files whose names contain line breaks or whose paths are very long on systems where AppArmor confines clamd (Debian, Ubuntu). ClamUI retries such files as a stream and reports files larger than `StreamMaxLength` as skipped instead of scanning them only partly. In daemon scans, exclusion rules copied from a `file://` path that ClamUI shows for names that are not valid UTF-8 now exclude that file or folder. (#451, #455)
+- Standalone scans with an unreadable ClamAV database now say so and point to read access through the system's ClamAV configuration or the daemon backend, instead of ending with "No files could be scanned." (#172, #426)
+- A failed FreshClam custom signature update now names the failing source and links to its row in the configuration editor, with URL credentials, paths, query parameters and proxy secrets redacted. Manual and forced updates no longer write to the host log, and a rate limit no longer discards the live databases. (#306, #427)
+- FreshClam configuration discovery now looks under the FreshClam installation prefix before distribution paths when `clamconf` is unavailable, and forced updates read `DatabaseDirectory` after authorization so root-only configurations work. (#430)
+- Updates through the running freshclam service are no longer reported as completed when the service did not update the database. A stale database (older than three days) waits up to 60 seconds for a newer daily version and otherwise shows a warning with the database age and a pointer to the service log. (#458)
+- After a failed or partial protected save, ClamUI checks the helper version again and, when the installed helper does not match the application, offers the existing installer. (#401, #404)
+- Host commands whose output ClamUI parses now run with a neutral locale that `LANGUAGE` cannot override, also from the Flatpak. German desktops no longer see the UFW status reported as "could not be inspected safely". (#421, #424)
+- Direct `TZ` rules that end on day 365 in common years, or use signed or over-24-hour transition times, resolve like before the move to `jiff`. History and statistics timestamps keep their local time. (#431, #429, #453)
+- Selection lists and number fields no longer use the grey native WebKitGTK look, and focus outlines appear only around text entry and for keyboard focus, so closely spaced controls no longer show overlapping rings and buttons no longer keep a ring after mouse use. (#396, #399, #402, #406, #410)
+- The app and the website share one brand palette that follows the icon colors, with WCAG AA contrast for text and focus rings and the system accent color on the active sidebar item. (#457)
+
+### Changed
+
+- Replaced the header bar's menu button with an About button that opens the About dialog directly. Preferences stay in the sidebar, and `Ctrl+,` and `Ctrl+Q` keep working. (#398, #403)
+- `clamui-core` now uses `jiff` instead of `chrono`. Stored and displayed dates stay byte-identical; only hand-edited timestamps differ (leap seconds fold to `:59`, years are limited to -9999..9999). (#415, #425)
+- Updated `secret-service` to 6.0.0, `@babel/parser` to 8.1.3, and `@astrojs/starlight` on the website. (#417, #449, #462)
+- Flatpak recipes remove the build-only Node and Rust SDK extensions after the build, so Flathub installs no longer download them (about 2 GB). (#395)
+
+### Removed
+
+- Removed the unused tray-minimize preference. Use **When closing window** or **Start in System Tray** to configure tray behavior. (#379, #393)
+
+### Maintenance
+
+- Added CI checks: cargo-fuzz for the ClamAV parsers, `cargo-deny` for Cargo dependencies, gitleaks for secrets in the git history, zizmor for workflows, axe-core accessibility checks for the website and the desktop UI, and Lighthouse budgets for the website. (#391, #440, #443, #445, #446, #442)
+- Every release now publishes a CycloneDX SBOM, and the repository is REUSE compliant. (#441, #444)
+- Isolated frontend test mocks and pinned the language used by firewall tests. (#422, #423)
+- Website: added a blog with comments, share buttons and SEO basics, a Weblate link for translators, a README screenshot with Flathub badges and Arch Linux install instructions, and improved contrast on small screens. (#460, #461, #465, #459, #452)
+
 ## [0.6.1] - 2026-11-28
 
 ### Added
@@ -260,7 +304,9 @@
 - Hardened privileged configuration writes with canonical helper and destination validation that fails closed.
 - Built scheduled scan commands from tokens and sanitized AppImage environments for every host helper.
 
-[Unreleased]: https://github.com/linx-systems/clamui/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/linx-systems/clamui/compare/v0.6.2...HEAD
+
+[0.6.2]: https://github.com/linx-systems/clamui/compare/v0.6.1...v0.6.2
 
 [0.6.1]: https://github.com/linx-systems/clamui/compare/v0.6.0...v0.6.1
 

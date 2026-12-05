@@ -7,6 +7,11 @@ on:
       - "website/**"
       - ".github/workflows/website.yml"
       - "scripts/check-built-links.py"
+      - "scripts/axe-support.mjs"
+  # Weekly Lighthouse run against the current master build, plus manual runs.
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,6 +30,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -57,3 +64,14 @@ jobs:
 
       - name: Verify Starlight search index
         run: test -f website/dist/pagefind/pagefind.js
+
+      - name: Run Lighthouse CI on the built site
+        working-directory: website
+        run: |
+          CHROME_PATH="$(node -e "import('playwright').then((p) => console.log(p.chromium.executablePath()))")"
+          export CHROME_PATH
+          bunx --no-install lhci autorun --config=lighthouserc.cjs
+
+      - name: Check accessibility with axe-core
+        working-directory: website
+        run: bun run a11y

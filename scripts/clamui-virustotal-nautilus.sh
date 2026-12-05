@@ -52,8 +52,12 @@ else
     # Fallback: try to use positional arguments
     if [[ $# -gt 0 ]]; then
         log "Using positional argument: $1"
-        log "Launching: clamui --virustotal \"$1\""
-        clamui --virustotal "$1" 2>&1 | tee -a "$LOG_FILE"
+        case "$1" in
+            /*|file:*) file="$1" ;;
+            *) file="$PWD/$1" ;;
+        esac
+        log "Launching: clamui --virustotal $file"
+        clamui --virustotal "$file" 2>&1 | tee -a "$LOG_FILE"
         log "clamui exited with code: $?"
     else
         log "ERROR: No files provided (neither env var nor arguments)"

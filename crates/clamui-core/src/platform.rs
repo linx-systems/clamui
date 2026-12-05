@@ -22,7 +22,7 @@ use serde::Serialize;
 use serde_json::{json, Value};
 
 use crate::{
-    common::{host_command, is_flatpak, Context},
+    common::{host_app_command, host_command, is_flatpak, Context},
     AppResult,
 };
 
@@ -101,12 +101,25 @@ pub struct DeviceScanPolicy {
 
 impl DeviceScanPolicy {
     pub fn permits(&self, info: &MountInfo) -> bool {
-        self.enabled
-            && self.allowed_types.contains(&info.device_type)
-            && (self.max_size_gb == 0
-                || info.size_bytes == 0
-                || info.size_bytes <= self.max_size_gb.saturating_mul(1024 * 1024 * 1024))
-            && !(self.skip_on_battery && self.on_battery)
+        self.check(info).is_ok()
+    }
+
+    fn check(&self, info: &MountInfo) -> Result<(), &'static str> {
+        if !self.enabled {
+            return Err("auto-scan disabled");
+        }
+        if !self.allowed_types.contains(&info.device_type) {
+            return Err("device type not allowed");
+        }
+        if self.max_size_gb != 0
+            && info.size_bytes > self.max_size_gb.saturating_mul(1024 * 1024 * 1024)
+        {
+            return Err("device exceeds size limit");
+        }
+        if self.skip_on_battery && self.on_battery {
+            return Err("running on battery power");
+        }
+        Ok(())
     }
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -819,7 +832,8 @@ fn remove_assets(paths: &IntegrationPaths, assets: &[IntegrationAsset]) -> AppRe
 fn refresh_dolphin_cache() {
     for program in ["kbuildsycoca6", "kbuildsycoca5"] {
         let args = vec!["--noincremental".to_owned()];
-        let Ok(mut child) = host_command(program, &args)
+        // KDE builds one service cache per language; keep the user's.
+        let Ok(mut child) = host_app_command(program, &args)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -946,18 +960,32 @@ impl MonitorShared {
         }
     }
 
+    fn debug(&self, message: &str) {
+        let _ = crate::logs::write_debug(&self.ctx, "DEBUG", "device-monitor", message);
+    }
+
+    fn log_skip(&self, reason: &str, info: &MountInfo) {
+        let device_type = device_type_name(info.device_type);
+        self.debug(&format!(
+            "auto-scan skipped: {reason} (device type {device_type})"
+        ));
+    }
+
     fn on_added(self: &Arc<Self>, mount: gio::Mount) {
+        self.debug("mount-added received");
         let info = mount_info(&mount);
         self.ctx.emit("device-added", mount_event(&info));
-        if info.mount_point.is_empty() || !self.should_scan(&info) {
-            return;
+        match self.check_new_mount(&info) {
+            Ok(()) => self.schedule(info, self.delay()),
+            Err(reason) => self.log_skip(reason, &info),
         }
-        self.schedule(info, self.delay());
     }
 
     fn on_removed(self: &Arc<Self>, mount: gio::Mount) {
+        self.debug("mount-removed received");
         let info = mount_info(&mount);
         if info.mount_point.is_empty() {
+            self.debug("mount removal ignored: no local mount path");
             return;
         }
         let mut cancel_id = None;
@@ -984,10 +1012,8 @@ impl MonitorShared {
         self.ctx.emit("device-removed", mount_event(&info));
     }
 
-    fn policy_permits(&self, info: &MountInfo) -> bool {
-        let Ok(settings) = self.ctx.settings() else {
-            return false;
-        };
+    fn check_policy(&self, info: &MountInfo) -> Result<(), &'static str> {
+        let settings = self.ctx.settings().map_err(|_| "settings unavailable")?;
         let allowed_types = settings
             .get("device_auto_scan_types")
             .and_then(Value::as_array)
@@ -1009,24 +1035,31 @@ impl MonitorShared {
             skip_on_battery: setting_bool(&settings, "device_auto_scan_skip_on_battery", true),
             on_battery: crate::host::on_battery(),
         }
-        .permits(info)
+        .check(info)
     }
 
-    fn should_scan(&self, info: &MountInfo) -> bool {
-        if !self.policy_permits(info) {
-            return false;
+    fn check_new_mount(&self, info: &MountInfo) -> Result<(), &'static str> {
+        if info.mount_point.is_empty() {
+            return Err("no local mount path");
         }
+        self.check_policy(info)?;
         let mut state = self.state.lock().expect("monitor state poisoned");
         state
             .recent
             .retain(|_, when| when.elapsed() <= RECENTLY_SCANNED_TTL);
-        !state.recent.contains_key(&info.mount_point)
-            && !state.active.contains_key(&info.mount_point)
-            && !state
+        if state.recent.contains_key(&info.mount_point) {
+            return Err("mount scanned recently");
+        }
+        if state.active.contains_key(&info.mount_point)
+            || state
                 .queued
                 .iter()
                 .any(|entry| entry.info.mount_point == info.mount_point)
-            && !state.delayed.contains_key(&info.mount_point)
+            || state.delayed.contains_key(&info.mount_point)
+        {
+            return Err("mount already scheduled or scanning");
+        }
+        Ok(())
     }
 
     fn delay(&self) -> Duration {
@@ -1083,7 +1116,11 @@ impl MonitorShared {
     }
 
     fn start_or_queue(self: &Arc<Self>, entry: ScanEntry) {
-        if self.stopped.load(Ordering::Acquire) || !self.policy_permits(&entry.info) {
+        if self.stopped.load(Ordering::Acquire) {
+            return;
+        }
+        if let Err(reason) = self.check_policy(&entry.info) {
+            self.log_skip(reason, &entry.info);
             return;
         }
         let mount_point = entry.info.mount_point.clone();
@@ -1401,6 +1438,36 @@ pub fn start_monitor(ctx: Context) -> AppResult<MonitorHandle> {
 mod monitor_lifecycle_tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn policy_explains_each_rejection() {
+        let mut policy = DeviceScanPolicy {
+            enabled: true,
+            allowed_types: vec![DeviceType::Removable, DeviceType::External],
+            max_size_gb: 1,
+            skip_on_battery: true,
+            on_battery: false,
+        };
+        let mut info = MountInfo {
+            mount_point: "/media/user/device".to_owned(),
+            device_name: "Test volume".to_owned(),
+            device_type: DeviceType::Network,
+            volume_uuid: String::new(),
+            size_bytes: 1 << 30,
+        };
+        assert_eq!(policy.check(&info), Err("device type not allowed"));
+        info.device_type = DeviceType::Removable;
+        assert_eq!(policy.check(&info), Ok(()));
+        info.size_bytes += 1;
+        assert_eq!(policy.check(&info), Err("device exceeds size limit"));
+        policy.max_size_gb = 0;
+        policy.on_battery = true;
+        assert_eq!(policy.check(&info), Err("running on battery power"));
+        policy.skip_on_battery = false;
+        assert_eq!(policy.check(&info), Ok(()));
+        policy.enabled = false;
+        assert_eq!(policy.check(&info), Err("auto-scan disabled"));
+    }
 
     #[test]
     fn public_handle_stop_waits_for_active_registered_worker() {

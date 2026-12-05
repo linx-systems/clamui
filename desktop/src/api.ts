@@ -105,14 +105,46 @@ export async function onEvent(
   }
 }
 
-/** Show an in-app notification. Native OS delivery applies its own preferences. */
-export function notify(message: string, type: NotificationType = "info"): void {
+/**
+ * An optional button on a notification, for example "Restart Now". An
+ * asynchronous action keeps the notification, with its buttons disabled, until
+ * it settles; it resolves to `false` when the notification should stay.
+ */
+export type NotificationAction = { label: string; onClick: () => void | Promise<boolean | void> };
+
+/**
+ * Show an in-app notification. Native OS delivery applies its own preferences.
+ * A notification with an action stays until it is used or dismissed.
+ */
+export function notify(message: string, type: NotificationType = "info", action?: NotificationAction): void {
   if (!message.trim()) {
     return;
   }
-  window.dispatchEvent(new CustomEvent("clamui-notify", { detail: { message, type } }));
+  window.dispatchEvent(new CustomEvent("clamui-notify", { detail: { message, type, action } }));
 }
 
+/**
+ * Ask the shell to restart ClamUI; it saves pending preferences first.
+ * Resolves to `false` when the restart was refused or failed.
+ */
+export function requestRestart(): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.dispatchEvent(new CustomEvent("clamui-restart-request", { detail: { settle: resolve } }));
+  });
+}
+
+/** Errors the native runtime returns when a restart would interrupt a job. */
+export const RESTART_BLOCKED_BY_SCAN = "scan_active";
+export const RESTART_BLOCKED_BY_UPDATE = "update_active";
+export const RESTART_BLOCKED_BY_HELPER_INSTALL = "helper_install_active";
+export const RESTART_BLOCKED_BY_JOBS = "restart_jobs_active";
+export const RESTART_UNCONFIRMED = "start_unconfirmed";
+export const RESTART_FLATPAK_TARGET_UNKNOWN = "flatpak_target_unknown";
+
+/** Start a fresh instance and exit this one. Refused while a scan, update or helper installation runs. */
+export async function restartApplication(): Promise<void> {
+  await invoke<void>("app_restart");
+}
 
 /** Ask the shell to switch pages without coupling pages to App. */
 export function navigate(page: string, args: Record<string, unknown> = {}): void {
@@ -213,14 +245,28 @@ export type StartupState = {
   version: string;
   active_jobs?: string[];
   accent?: string;
+  system_titlebar: boolean;
+  system_titlebar_default: boolean;
 };
 
 export function startupState(): Promise<StartupState> {
   return invoke<StartupState>("startup_state");
 }
 
+/**
+ * Opens the window manager's menu for the secondary click at this position,
+ * given as fractions of the viewport's width and height.
+ */
+export function showWindowMenu(x: number, y: number): Promise<void> {
+  return invoke<void>("show_window_menu", { x, y });
+}
+
 export type NetworkEndpoint = {
   address: string;
+  /** The bare IP address, without any `%scope` suffix. */
+  ip: string;
+  /** The interface scope (for example `lo` or `virbr0`), shown beside the IP. */
+  scope: string | null;
   port: number | null;
   virustotal_url: string | null;
 };
@@ -237,7 +283,18 @@ export type NetworkSocket = {
   local: NetworkEndpoint;
   remote: NetworkEndpoint | null;
   processes: NetworkProcess[];
+  /** Who can reach the socket: other hosts, only this computer, or an established peer. */
+  reachability: NetworkReachability;
+  /** A well-known service name such as "DNS"; never translated. */
+  service: string | null;
+  /**
+   * Port that identifies the socket: the local port of a listener, and for a
+   * connection the port that `service` names, otherwise the peer's port.
+   */
+  port: number | null;
 };
+
+export type NetworkReachability = "network" | "local" | "connection";
 
 export type NetworkSnapshot = {
   status: "available" | "partial" | "unavailable";
@@ -246,9 +303,22 @@ export type NetworkSnapshot = {
   unparsed_lines: number;
   limited: boolean;
   message: string | null;
+  /** Whether this snapshot was captured with administrator rights. */
+  privileged: boolean;
+  /** Whether an administrator snapshot can be requested on this system. */
+  privileged_available: boolean;
+  privileged_unavailable_reason: string | null;
 };
 
 /** Request one current local socket snapshot with no filters or process arguments. */
 export function networkSnapshot(): Promise<unknown> {
   return request("network.snapshot", {});
+}
+
+/**
+ * Request one socket snapshot with administrator rights. The system asks for
+ * authorization; the response is `{cancelled: true}` when the person declines.
+ */
+export function networkSnapshotPrivileged(): Promise<unknown> {
+  return request("network.snapshot_privileged", {});
 }

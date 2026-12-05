@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 
 import clamuiLogo from "./assets/clamui-logo.svg";
-import { applyAccentColor } from "./accentColor";
+import { applyAccentColor, followColorScheme } from "./accentColor";
 import {
   closeApplication,
   credits as loadCredits,
@@ -10,6 +10,8 @@ import {
   openExternal,
   openPaths,
   request,
+  RESTART_BLOCKED_BY_SCAN,
+  restartApplication,
   startupState,
   type NativeEvent,
   type Credits,
@@ -20,11 +22,19 @@ import {
   type ManualConfiguration,
 } from "./ConfigurationRecovery";
 import { HelperTrustErrorDialog } from "./HelperTrustErrorDialog";
-import { helperTrustFailure, isHelperTrustError } from "./helperTrustError";
+import {
+  helperStatusFrom,
+  helperTrustFailure,
+  isHelperTrustError,
+  type HelperSaveFailure,
+  type HelperStatus,
+} from "./helperTrustError";
 import { Icon, type IconName } from "./Icon";
 import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
 import { Modal } from "./Modal";
+import { isRestartRefusal, restartFailureMessage } from "./restart";
+import { runToastAction, toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
 import type { PageId } from "./pageId";
 import Audit from "./pages/Audit";
 import Components from "./pages/Components";
@@ -38,18 +48,15 @@ import Quarantine from "./pages/Quarantine";
 import Results from "./pages/Results";
 import Scan from "./pages/Scan";
 import Statistics from "./pages/Statistics";
+import { useHeaderbarContextMenu, useHeaderbarDrag, WindowControls } from "./WindowControls";
+
+function reportWindowError(error: unknown): void {
+  notify(error instanceof Error ? error.message : String(error), "error");
+}
 
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
-type Toast = { id: number; message: string; type: "success" | "error" | "info" | "warning" };
+type Toast = ToastRequest & { id: number; pending?: boolean };
 type StartupInfo = { version: string; trayAvailable: boolean };
-type HelperStatus = {
-  version: string;
-  detail: string | null;
-  installed: boolean;
-  installable: boolean;
-  needsOnboarding: boolean;
-};
-
 const pageComponents: Record<Exclude<PageId, "database" | "dashboard" | "preferences">, ComponentType<{ active: boolean }>> = {
   scan: Scan,
   logs: Logs,
@@ -194,36 +201,13 @@ function toastClass(type: Toast["type"]): string {
   }
 }
 
-function helperStatusFrom(value: unknown): HelperStatus | null {
-  if (
-    typeof value !== "object" ||
-    value === null ||
-    !("version" in value) ||
-    typeof value.version !== "string" ||
-    !("installed" in value) ||
-    typeof value.installed !== "boolean" ||
-    !("installable" in value) ||
-    typeof value.installable !== "boolean" ||
-    !("needs_onboarding" in value) ||
-    typeof value.needs_onboarding !== "boolean"
-  ) {
-    return null;
-  }
-  return {
-    version: value.version,
-    detail: "detail" in value && typeof value.detail === "string" ? value.detail : null,
-    installed: value.installed,
-    installable: value.installable,
-    needsOnboarding: value.needs_onboarding,
-  };
-}
-
 export default function App(): ReactNode {
   const [activePage, setActivePage] = useState<PageId>("dashboard");
   const activePageRef = useRef<PageId>("dashboard");
   const [previousPage, setPreviousPage] = useState<Exclude<PageId, "preferences">>("dashboard");
   const [mountedPages, setMountedPages] = useState<Set<PageId>>(() => new Set(INITIAL_MOUNTED_PAGES));
   const preferencesRef = useRef<PreferencesHandle>(null);
+  const [customSourceRequest, setCustomSourceRequest] = useState<{ fingerprint: string }>();
   const [preferencesSaveStatus, setPreferencesSaveStatus] = useState<{ dirty: boolean; busy: boolean }>({ dirty: false, busy: false });
   const flushPreferencesBeforeClose = useCallback(async (): Promise<void> => {
     if (activePageRef.current !== "preferences") return;
@@ -236,7 +220,7 @@ export default function App(): ReactNode {
     }
   }, []);
   const [toasts, setToasts] = useState<Toast[]>([]);
-  const [helperTrustError, setHelperTrustError] = useState<string | null>(null);
+  const [helperTrustError, setHelperTrustError] = useState<{ rawError: string; status?: HelperStatus | null } | null>(null);
   const [recoveryConfigurations, setRecoveryConfigurations] = useState<readonly ManualConfiguration[] | null>(null);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
@@ -249,12 +233,14 @@ export default function App(): ReactNode {
   const [scanJobId, setScanJobId] = useState<string | null>(null);
   const scanJobIdRef = useRef<string | null>(null);
   const helperInstallInFlightRef = useRef(false);
-  const [openMenu, setOpenMenu] = useState<"application" | "targets" | null>(null);
+  const [openMenu, setOpenMenu] = useState<"targets" | null>(null);
   const targetMenuRef = useRef<HTMLDivElement>(null);
-  const applicationMenuRef = useRef<HTMLDivElement>(null);
   const targetMenuButtonRef = useRef<HTMLButtonElement>(null);
-  const applicationMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [startupInfo, setStartupInfo] = useState<StartupInfo>({ version: "", trayAvailable: false });
+  // null until the runtime reports which title bar the window uses.
+  const [systemTitlebar, setSystemTitlebar] = useState<boolean | null>(null);
+  const [contentScrolled, setContentScrolled] = useState(false);
+  const pageScrollRef = useRef<HTMLDivElement>(null);
   const [rememberCloseChoice, setRememberCloseChoice] = useState(false);
   const [closeIntent, setCloseIntent] = useState<"window" | "quit">("window");
   const [updateStartRequest, setUpdateStartRequest] = useState(0);
@@ -272,34 +258,71 @@ export default function App(): ReactNode {
     setRecoveryConfigurations(configurations);
     setRecoveryOpen(true);
   }, []);
-  const helperFailedWithConfiguration = useCallback((rawError: string, configurations: readonly ManualConfiguration[]): void => {
+  const helperFailedWithConfiguration = useCallback((failure: HelperSaveFailure, configurations: readonly ManualConfiguration[]): void => {
     setHelperError(null);
     setHelperStatus(null);
     setOnboardingOpen(false);
     setRecoveryConfigurations(configurations.length > 0 ? configurations : null);
     setRecoveryOpen(false);
-    setHelperTrustError(rawError);
+    setHelperTrustError(failure);
   }, []);
   const configurationRecoveryActions = useMemo(() => ({
     open: openConfigurationRecovery,
     helperFailed: helperFailedWithConfiguration,
     clear: clearConfigurationRecovery,
   }), [clearConfigurationRecovery, helperFailedWithConfiguration, openConfigurationRecovery]);
-  const showToast = useCallback((message: string, type: Toast["type"]): void => {
+  const dismissToast = useCallback((id: number): void => {
+    setToasts((current) => current.filter((item) => item.id !== id));
+  }, []);
+  const showToast = useCallback((request: ToastRequest): void => {
+    const { message, type, action } = request;
     if (type === "error" && isHelperTrustError(message)) {
       setHelperError(null);
       setHelperStatus(null);
       setOnboardingOpen(false);
       clearConfigurationRecovery();
-      setHelperTrustError(message);
+      setHelperTrustError({ rawError: message });
       return;
     }
-    const toast = { id: Date.now() + Math.floor(Math.random() * 1000), message, type };
-    setToasts((current) => [...current, toast]);
-    window.setTimeout(() => {
-      setToasts((current) => current.filter((item) => item.id !== toast.id));
-    }, 6000);
-  }, [clearConfigurationRecovery]);
+    const toast: Toast = { id: Date.now() + Math.floor(Math.random() * 1000), message, type, action };
+    // A repeated action toast (the language changed twice) replaces its predecessor.
+    setToasts((current) => [...current.filter((item) => !(action && item.action && item.message === message)), toast]);
+    const timeout = toastTimeout(request);
+    if (timeout !== null) {
+      window.setTimeout(() => dismissToast(toast.id), timeout);
+    }
+  }, [clearConfigurationRecovery, dismissToast]);
+
+  /** Resolves to false when the restart was refused or failed and this window stays. */
+  const restartNow = useCallback(async (): Promise<boolean> => {
+    if (scanJobIdRef.current) {
+      notify(restartFailureMessage(RESTART_BLOCKED_BY_SCAN), "warning");
+      return false;
+    }
+    try {
+      await flushPreferencesBeforeClose();
+      await restartApplication();
+      return true;
+    } catch (error) {
+      notify(restartFailureMessage(error), isRestartRefusal(error) ? "warning" : "error");
+      return false;
+    }
+  }, [flushPreferencesBeforeClose]);
+
+  const runAction = useCallback(async (toast: Toast): Promise<void> => {
+    if (!toast.action) {
+      return;
+    }
+    const setPending = (pending: boolean): void => {
+      setToasts((current) => current.map((item) => item.id === toast.id ? { ...item, pending } : item));
+    };
+    setPending(true);
+    if (await runToastAction(toast.action)) {
+      dismissToast(toast.id);
+    } else {
+      setPending(false);
+    }
+  }, [dismissToast]);
 
   const openAbout = useCallback((): void => {
     setAboutCredits(null);
@@ -319,8 +342,9 @@ export default function App(): ReactNode {
 
   const selectPage = useCallback((page: PageId, args: Record<string, unknown> = {}): void => {
     const currentPage = activePageRef.current;
-    if (page === "preferences" && currentPage !== "preferences") {
-      setPreviousPage(currentPage);
+    if (page === "preferences") {
+      if (currentPage !== "preferences") setPreviousPage(currentPage);
+      setCustomSourceRequest(typeof args.customSource === "string" ? { fingerprint: args.customSource } : undefined);
     }
     activePageRef.current = page;
     setMountedPages((current) => {
@@ -380,15 +404,15 @@ export default function App(): ReactNode {
     setUpdateStartRequest((current) => current + 1);
   }, [selectPage]);
 
-  const focusMenuItem = useCallback((menu: "application" | "targets", index: number): void => {
-    const root = menu === "targets" ? targetMenuRef.current : applicationMenuRef.current;
+  const focusMenuItem = useCallback((menu: "targets", index: number): void => {
+    const root = targetMenuRef.current;
     const items = root ? Array.from(root.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')) : [];
     if (items.length > 0) {
       items[(index + items.length) % items.length]?.focus();
     }
   }, []);
 
-  const openMenuWithFocus = useCallback((menu: "application" | "targets", index = 0): void => {
+  const openMenuWithFocus = useCallback((menu: "targets", index = 0): void => {
     setOpenMenu(menu);
     window.requestAnimationFrame(() => focusMenuItem(menu, index));
   }, [focusMenuItem]);
@@ -441,13 +465,13 @@ export default function App(): ReactNode {
     selectPage("scan", { quickScan: true });
   }, [selectPage]);
 
-  const handleMenuKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>, menu: "application" | "targets"): void => {
+  const handleMenuKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>, menu: "targets"): void => {
     const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
     const currentIndex = items.indexOf(document.activeElement as HTMLButtonElement);
     if (event.key === "Escape") {
       event.preventDefault();
       setOpenMenu(null);
-      (menu === "targets" ? targetMenuButtonRef : applicationMenuButtonRef).current?.focus();
+      targetMenuButtonRef.current?.focus();
       return;
     }
     if (event.key === "Home") {
@@ -507,8 +531,10 @@ export default function App(): ReactNode {
     setOnboardingOpen(false);
   }, [helperStatus]);
 
+  useEffect(() => followColorScheme(), []);
+
   useEffect(() => {
-    if (!helperTrustError || helperTrustFailure(helperTrustError) !== "missing") {
+    if (!helperTrustError || helperTrustError.status !== undefined || helperTrustFailure(helperTrustError.rawError) !== "missing") {
       return;
     }
     let disposed = false;
@@ -554,11 +580,7 @@ export default function App(): ReactNode {
       return;
     }
     const closeOnOutsidePointer = (event: PointerEvent): void => {
-      if (
-        event.target instanceof Node &&
-        !targetMenuRef.current?.contains(event.target) &&
-        !applicationMenuRef.current?.contains(event.target)
-      ) {
+      if (event.target instanceof Node && !targetMenuRef.current?.contains(event.target)) {
         setOpenMenu(null);
       }
     };
@@ -577,22 +599,17 @@ export default function App(): ReactNode {
       }
     };
     const onToast = (event: Event): void => {
-      if (
-        !(event instanceof CustomEvent) ||
-        typeof event.detail !== "object" ||
-        event.detail === null ||
-        !("message" in event.detail) ||
-        !("type" in event.detail)
-      ) {
-        return;
+      const request = event instanceof CustomEvent ? toastRequestFrom(event.detail) : null;
+      if (request) {
+        showToast(request);
       }
-      const { message, type } = event.detail;
-      if (
-        typeof message === "string" &&
-        (type === "success" || type === "error" || type === "info" || type === "warning")
-      ) {
-        showToast(message, type);
-      }
+    };
+    const onRestartRequest = (event: Event): void => {
+      const detail: unknown = event instanceof CustomEvent ? event.detail : null;
+      const settle = typeof detail === "object" && detail !== null && "settle" in detail && typeof detail.settle === "function"
+        ? detail.settle as (restarted: boolean) => void
+        : null;
+      void restartNow().then((restarted) => settle?.(restarted));
     };
     const onScanState = (event: Event): void => {
       if (
@@ -611,13 +628,15 @@ export default function App(): ReactNode {
 
     window.addEventListener("clamui-navigate", onNavigate);
     window.addEventListener("clamui-notify", onToast);
+    window.addEventListener("clamui-restart-request", onRestartRequest);
     window.addEventListener("clamui-scan-state", onScanState);
     return () => {
       window.removeEventListener("clamui-navigate", onNavigate);
       window.removeEventListener("clamui-notify", onToast);
+      window.removeEventListener("clamui-restart-request", onRestartRequest);
       window.removeEventListener("clamui-scan-state", onScanState);
     };
-  }, [selectPage, showToast]);
+  }, [restartNow, selectPage, showToast]);
 
   useEffect(() => {
     let disposed = false;
@@ -635,6 +654,14 @@ export default function App(): ReactNode {
       }
       if (event.event === "start-update") {
         startUpdate();
+        return;
+      }
+      if (event.event === "show-scan") {
+        selectPage("scan");
+        return;
+      }
+      if (event.event === "show-update") {
+        selectPage("database");
         return;
       }
       if (
@@ -753,9 +780,15 @@ export default function App(): ReactNode {
       })
       .catch((error: unknown) => notify(error instanceof Error ? error.message : String(error), "error"));
 
+    const startup = startupState();
+    // The window controls must not wait for the slower helper status below.
+    void startup.then((state) => {
+      if (!disposed) setSystemTitlebar(state.system_titlebar === true);
+    }).catch(() => undefined);
+
     void (async () => {
       const [startupResult, settingsResult, helperResult] = await Promise.allSettled([
-        startupState(),
+        startup,
         request<unknown>("settings.get"),
         request<unknown>("privileged.status"),
       ]);
@@ -819,7 +852,7 @@ export default function App(): ReactNode {
           if (openMenu) {
             event.preventDefault();
             setOpenMenu(null);
-            (openMenu === "targets" ? targetMenuButtonRef : applicationMenuButtonRef).current?.focus();
+            targetMenuButtonRef.current?.focus();
             return;
           }
           setAboutOpen(false);
@@ -870,7 +903,7 @@ export default function App(): ReactNode {
       if (page === "database") {
         return (
           <section className="content-page" key={page} hidden={!selected} aria-hidden={!selected} aria-label={pageLabel(page)}>
-            <Database startRequest={updateStartRequest} />
+            <Database startRequest={updateStartRequest} onOpenCustomSources={(fingerprint) => selectPage("preferences", { customSource: fingerprint })} />
           </section>
         );
       }
@@ -884,7 +917,7 @@ export default function App(): ReactNode {
       if (page === "preferences") {
         return (
           <section className="content-page" key={page} hidden={!selected} aria-hidden={!selected} aria-label={pageLabel(page)}>
-            <Preferences ref={preferencesRef} active={selected} onSaveStatusChange={setPreferencesSaveStatus} />
+            <Preferences ref={preferencesRef} active={selected} onSaveStatusChange={setPreferencesSaveStatus} customSourceRequest={customSourceRequest} />
           </section>
         );
       }
@@ -895,15 +928,21 @@ export default function App(): ReactNode {
         </section>
       );
     });
-  }, [activePage, mountedPages, scanJobId, updateStartRequest]);
+  }, [activePage, customSourceRequest, mountedPages, scanJobId, selectPage, updateStartRequest]);
+
+  useEffect(() => {
+    setContentScrolled((pageScrollRef.current?.scrollTop ?? 0) > 0);
+  }, [activePage]);
+  const onHeaderbarMouseDown = useHeaderbarDrag(systemTitlebar === false, reportWindowError);
+  const onHeaderbarContextMenu = useHeaderbarContextMenu(systemTitlebar === false, reportWindowError);
 
   const catalog = activeCatalog();
   const translatorCredits = aboutCredits?.translator_credits?.trim();
   const preferencesOpen = activePage === "preferences";
 
   return (
-    <div className={`app-shell${preferencesOpen ? " preferences-shell" : ""}`}>
-      <header className="headerbar">
+    <div className={`app-shell${preferencesOpen ? " preferences-shell" : ""}${contentScrolled ? " content-scrolled" : ""}${systemTitlebar === false ? " client-decorations" : ""}`}>
+      <header className="headerbar" onMouseDown={onHeaderbarMouseDown} onContextMenu={onHeaderbarContextMenu}>
         {preferencesOpen ? (
           <div className="header-title">
             <button className="button back-button" type="button" onClick={() => selectPage(previousPage)}>
@@ -974,56 +1013,18 @@ export default function App(): ReactNode {
               <Icon name="bolt" className="header-action-icon" />
               <span className="header-action-label">{_("Scan System (Quick Scan)")}</span>
             </button>
-            <div className="application-menu" ref={applicationMenuRef}>
-              <button
-                className="button icon-button"
-                type="button"
-                ref={applicationMenuButtonRef}
-                aria-label={_("Menu")}
-                title={_("Menu")}
-                aria-haspopup="menu"
-                aria-expanded={openMenu === "application"}
-                aria-controls="application-menu"
-                onClick={() => openMenu === "application" ? setOpenMenu(null) : openMenuWithFocus("application")}
-                onKeyDown={(event) => {
-                  if (event.key === "ArrowDown") {
-                    event.preventDefault();
-                    openMenuWithFocus("application");
-                  }
-                }}
-              >
-                <Icon name="menu" />
-              </button>
-              {openMenu === "application" ? (
-                <div
-                  className="menu-items"
-                  id="application-menu"
-                  role="menu"
-                  aria-label={_("Application menu")}
-                  onKeyDown={(event) => handleMenuKeyDown(event, "application")}
-                  onBlur={(event) => {
-                    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-                      setOpenMenu(null);
-                    }
-                  }}
-                >
-                  <button className="menu-item" role="menuitem" type="button" onClick={() => { setOpenMenu(null); selectPage("preferences"); }}>
-                    <Icon name="settings" />
-                    {_("Preferences")}
-                  </button>
-                  <button className="menu-item" role="menuitem" type="button" onClick={() => { setOpenMenu(null); openAbout(); }}>
-                    <Icon name="info" />
-                    {_("About")}
-                  </button>
-                  <button className="menu-item" role="menuitem" type="button" onClick={() => { setOpenMenu(null); void requestQuit(); }}>
-                    <Icon name="close" />
-                    {_("Quit")}
-                  </button>
-                </div>
-              ) : null}
-            </div>
+            <button
+              className="button icon-button"
+              type="button"
+              aria-label={_("About")}
+              title={_("About")}
+              onClick={openAbout}
+            >
+              <Icon name="info" />
+            </button>
           </div>
         ) : null}
+        {systemTitlebar === false ? <WindowControls onError={reportWindowError} /> : null}
       </header>
         <aside className="sidebar" aria-label={_("Main navigation")}>
           <div className="brand" aria-label="ClamUI"><img className="brand-mark" src={clamuiLogo} alt="" aria-hidden="true" /><span className="brand-name">ClamUI</span></div>
@@ -1056,18 +1057,24 @@ export default function App(): ReactNode {
       <ConfigurationRecoveryProvider actions={configurationRecoveryActions}>
         <main className="main-content">
           {activity ? <div className="activity-banner notice" role="status"><span>{activity}</span><button className="button" type="button" onClick={() => setActivity(null)}>{_("Dismiss")}</button></div> : null}
-          <div className="page-scroll">{renderedPages}</div>
+          <div className="page-scroll" ref={pageScrollRef} onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 0)}>{renderedPages}</div>
         </main>
       </ConfigurationRecoveryProvider>
       <div className="toast-region" role="status" aria-live="polite">
-        {toasts.map((toast) => <div className={toastClass(toast.type)} key={toast.id}>{toast.message}</div>)}
+        {toasts.map((toast) => <div className={toastClass(toast.type)} key={toast.id}>
+          {toast.message}
+          {toast.action ? <div className="toast-actions" aria-busy={toast.pending ? true : undefined}>
+            <button className="button primary" type="button" disabled={toast.pending} onClick={() => { void runAction(toast); }}>{toast.action.label}</button>
+            <button className="button" type="button" disabled={toast.pending} onClick={() => dismissToast(toast.id)}>{_("Dismiss")}</button>
+          </div> : null}
+        </div>)}
       </div>
       {recoveryOpen && recoveryConfigurations ? <ConfigurationRecoveryDialog
         configurations={recoveryConfigurations}
         onClose={() => setRecoveryOpen(false)}
       /> : helperTrustError ? <HelperTrustErrorDialog
-        rawError={helperTrustError}
-        canInstall={helperStatus?.installed === false && helperStatus.installable === true}
+        rawError={helperTrustError.rawError}
+        status={helperTrustError.status === undefined ? helperStatus : helperTrustError.status}
         installing={helperInstalling}
         installError={helperError}
         onInstall={() => void installHelper()}

@@ -1,7 +1,7 @@
 import { type ReactNode } from "react";
 
 import { notify, openExternal } from "./api";
-import { helperTrustFailure } from "./helperTrustError";
+import { helperTrustFailure, type HelperStatus } from "./helperTrustError";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
 import { Modal } from "./Modal";
@@ -11,7 +11,7 @@ const REPAIR_GUIDE_URL = "https://clamui.com/docs/troubleshooting/#privileged-he
 
 type HelperTrustErrorDialogProps = {
   rawError: string;
-  canInstall: boolean;
+  status: HelperStatus | null;
   installing: boolean;
   installError: string | null;
   onInstall: () => void;
@@ -21,7 +21,7 @@ type HelperTrustErrorDialogProps = {
 
 export function HelperTrustErrorDialog({
   rawError,
-  canInstall,
+  status,
   installing,
   installError,
   onInstall,
@@ -30,7 +30,25 @@ export function HelperTrustErrorDialog({
 }: HelperTrustErrorDialogProps): ReactNode {
   const failure = helperTrustFailure(rawError);
   const missing = failure === "missing";
-  const canOfferInstall = missing && canInstall;
+  const mismatch = failure === "untrusted" ? null : status?.mismatchedInstalledVersion;
+  const untrusted = !mismatch && !missing;
+  const canOfferInstall = !untrusted && status?.installed === false && status.installable;
+  let description: string;
+  if (mismatch) {
+    description = _("The installed privileged helper does not match this ClamUI release.");
+  } else if (missing) {
+    description = _("ClamUI could not save protected settings because its system helper is not installed.");
+  } else {
+    description = _("ClamUI blocked this operation because its system helper is missing or is not securely installed.");
+  }
+
+  let installLabel = mismatch ? _("Update Helper") : _("Install Helper");
+  if (installing) {
+    installLabel = _("Installing…");
+  } else if (installError) {
+    installLabel = _("Try Again");
+  }
+
   const openRepairGuide = (): void => {
     void openExternal(REPAIR_GUIDE_URL).catch((error: unknown) => {
       notify(_("Could not open documentation: {error}", { error: String(error) }), "error");
@@ -42,12 +60,14 @@ export function HelperTrustErrorDialog({
       <div className="helper-trust-error-intro">
         <Icon name="warning" className="helper-trust-error-icon" />
         <div>
-          <p>{missing
-            ? _("ClamUI could not save protected settings because its system helper is not installed.")
-            : _("ClamUI blocked this operation because its system helper is missing or is not securely installed.")}</p>
+          <p>{description}</p>
           <p>{_("The helper provides administrator-authorized access to protected ClamAV settings.")}</p>
         </div>
       </div>
+      {mismatch && status ? <p>{_("Installed helper version: {installed}. Expected version: {expected}.", {
+        installed: mismatch,
+        expected: status.version,
+      })}</p> : null}
       {canOfferInstall ? <>
         <p>{_("Installing the helper requires administrator authorization.")}</p>
         <p>{_(
@@ -59,15 +79,15 @@ export function HelperTrustErrorDialog({
         <strong>{_("Helper location")}</strong>
         <code>{HELPER_PATH}</code>
       </div>
-      {!missing && <p className="helper-trust-error-requirement">{_("The helper must be an executable file owned by root, not a symbolic link, and other users must not be able to change it.")}</p>}
+      {untrusted && <p className="helper-trust-error-requirement">{_("The helper must be an executable file owned by root, not a symbolic link, and other users must not be able to change it.")}</p>}
       <h3>{_("How to fix it")}</h3>
       <ol className="helper-trust-error-steps">
-        <li>{missing
+        <li>{!untrusted
           ? _("Install the matching helper from the same trusted ClamUI release.")
           : _("Reinstall the matching helper from the same trusted ClamUI release.")}</li>
         <li>{_("Then return to Preferences and repeat the action.")}</li>
       </ol>
-      {!missing && <p className="helper-trust-error-caution"><Icon name="shield" />{_("Do not change the permissions of an unknown executable to bypass this check.")}</p>}
+      {untrusted && <p className="helper-trust-error-caution"><Icon name="shield" />{_("Do not change the permissions of an unknown executable to bypass this check.")}</p>}
       <details className="helper-trust-error-details">
         <summary tabIndex={0}><Icon name="chevron-down" />{_("Technical details")}</summary>
         <pre>{rawError}</pre>
@@ -81,7 +101,7 @@ export function HelperTrustErrorDialog({
         // Translators: This button opens the failed native configuration snapshot.
         "See Configuration",
       )}</button> : null}
-      {canOfferInstall ? <button className="button primary" type="button" disabled={installing} onClick={onInstall}>{installing ? _("Installing…") : installError ? _("Try Again") : _("Install Helper")}</button> : null}
+      {canOfferInstall ? <button className="button primary" type="button" disabled={installing} onClick={onInstall}>{installLabel}</button> : null}
       <button className="button primary" type="button" disabled={installing} onClick={onClose}>{_("Close")}</button>
     </div>
   </Modal>;

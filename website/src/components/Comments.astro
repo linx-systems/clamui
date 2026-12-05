@@ -1,0 +1,66 @@
+---
+// giscus comments backed by GitHub Discussions in linx-systems/clamui-blog-comments.
+// The widget is bundled from the giscus package, so the page only needs
+// frame-src https://giscus.app, no third-party script.
+---
+
+<section class="comments" aria-labelledby="comments-heading">
+  <h2 id="comments-heading">Comments</h2>
+  <p class="comments-note">
+    Comments use <a href="https://giscus.app" rel="noopener">giscus</a> and a GitHub account. They
+    are stored as GitHub Discussions in
+    <a href="https://github.com/linx-systems/clamui-blog-comments/discussions" rel="noopener">linx-systems/clamui-blog-comments</a>.
+  </p>
+  <giscus-widget
+    repo="linx-systems/clamui-blog-comments"
+    repoid="R_kgDOWFn58Q"
+    category="Announcements"
+    categoryid="DIC_kwDOWFn58c4DMk6P"
+    mapping="pathname"
+    strict="1"
+    reactionsenabled="1"
+    emitmetadata="0"
+    inputposition="top"
+    theme="light"
+    lang="en"
+    loading="lazy"></giscus-widget>
+</section>
+
+<script>
+  import "giscus";
+
+  // Starlight resolves "auto" to light or dark on <html data-theme>. Follow it,
+  // also when the reader switches themes while the widget is open.
+  const root = document.documentElement;
+  const sync = () => {
+    const theme = root.dataset.theme === "dark" ? "dark" : "light";
+    for (const widget of document.querySelectorAll("giscus-widget")) {
+      if (widget.getAttribute("theme") !== theme) widget.setAttribute("theme", theme);
+    }
+  };
+  sync();
+  new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+</script>
+
+<style>
+  .comments {
+    margin-block-start: 3rem;
+    padding-block-start: 1.5rem;
+    border-block-start: 1px solid var(--sl-color-hairline);
+  }
+  .comments h2 {
+    font-size: var(--sl-text-h3);
+    color: var(--sl-color-white);
+  }
+  .comments-note {
+    margin-block: 0.5rem 1.25rem;
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-2);
+  }
+  .comments-note a {
+    color: var(--sl-color-text-accent);
+  }
+  .comments-note a:hover {
+    color: var(--sl-color-white);
+  }
+</style>

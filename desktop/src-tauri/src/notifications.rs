@@ -133,6 +133,14 @@ fn notification_for(
                 .and_then(Value::as_u64)
                 .unwrap_or(0);
             let (title, body) = match (status, method, count) {
+                ("success", "service_signal", _)
+                    if result.get("service_confirmed").and_then(Value::as_bool) == Some(true) =>
+                {
+                    (
+                        tr("Database Updated"),
+                        tr("The freshclam service updated the virus database."),
+                    )
+                }
                 ("success", "service_signal", _) => (
                     tr("Database Update Requested"),
                     tr("Freshclam service was signalled to check for updates"),
@@ -150,6 +158,22 @@ fn notification_for(
                 ("up_to_date", _, _) => (
                     tr("Database Up to Date"),
                     tr("Virus definitions are already current"),
+                ),
+                ("warning", "service_signal", _) => (
+                    tr("Database Update Not Confirmed"),
+                    result
+                        .get("error_message")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_owned(),
+                ),
+                ("warning", _, _) => (
+                    if count > 0 {
+                        tr("Database Updated")
+                    } else {
+                        tr("Rate limited")
+                    },
+                    tr("Database update completed with rate limit warnings"),
                 ),
                 ("cancelled", _, _) => (
                     tr("Database Update Cancelled"),
@@ -199,5 +223,64 @@ fn notification_for(
             false,
         )),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use clamui_core::common::Paths;
+
+    #[test]
+    fn unconfirmed_service_update_is_not_reported_as_rate_limited() {
+        let temp = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(Paths {
+            home: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        ctx.update_settings(json!({ "language": "en" })).unwrap();
+        let data = json!({
+            "result": {
+                "status": "warning",
+                "update_method": "service_signal",
+                "databases_updated": 0,
+                "error_message": "The virus database is still 9 days old.",
+            }
+        });
+        let (_, title, body, _, _) = notification_for(&ctx, "update-complete", &data).unwrap();
+        assert_eq!(title, "Database Update Not Confirmed");
+        assert_eq!(body, "The virus database is still 9 days old.");
+    }
+
+    #[test]
+    fn rate_limited_update_title_reflects_whether_any_databases_changed() {
+        let temp = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(Paths {
+            home: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        for (language, warning, updated) in [
+            ("en", "Rate limited", "Database Updated"),
+            ("de", "Ratenbegrenzung erreicht", "Datenbank aktualisiert"),
+        ] {
+            ctx.update_settings(json!({ "language": language }))
+                .unwrap();
+            for (count, title) in [(0, warning), (1, updated)] {
+                let data = json!({
+                    "result": {
+                        "status": "warning",
+                        "update_method": "manual",
+                        "databases_updated": count,
+                    }
+                });
+                let (_, actual_title, _, _, _) =
+                    notification_for(&ctx, "update-complete", &data).unwrap();
+                assert_eq!(actual_title, title);
+            }
+        }
     }
 }

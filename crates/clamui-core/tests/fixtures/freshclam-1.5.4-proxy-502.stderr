@@ -1,0 +1,6 @@
+WARNING: Mon Nov 30 15:05:35 2026 -> DNS Update Info disabled. Falling back to HTTP mode.
+ERROR: Mon Nov 30 15:05:35 2026 -> downloadFile: Unexpected response (502) from http://mirror.example/daily.cvd (Proxy: test-proxy-user:test-proxy-pass@127.0.0.1:46859)
+ERROR: Mon Nov 30 15:05:35 2026 -> Can't download daily.cvd from http://mirror.example/daily.cvd
+ERROR: Mon Nov 30 15:05:35 2026 -> Update failed for database: daily
+ERROR: Database update process failed: HTTP GET failed
+ERROR: Update failed.

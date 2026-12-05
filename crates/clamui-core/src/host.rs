@@ -16,7 +16,11 @@ const CLAMD_CONFIGS: [&str; 3] = [
     "/etc/clamd.d/scan.conf",
     "/etc/clamd.conf",
 ];
-const FRESHCLAM_CONFIGS: [&str; 2] = ["/etc/clamav/freshclam.conf", "/etc/freshclam.conf"];
+pub(crate) const FRESHCLAM_CONFIGS: [&str; 3] = [
+    "/etc/clamav/freshclam.conf",
+    "/etc/freshclam.conf",
+    "/usr/local/etc/freshclam.conf",
+];
 
 // `find` emits timestamp-only records, but the capture remains bounded rather
 // than allowing an unexpected host directory to allocate unbounded memory.
@@ -212,11 +216,14 @@ pub fn is_legacy_flatpak_config(path: &str, name: &str) -> bool {
             .unwrap_or(false)
 }
 
+pub(crate) fn configured_freshclam_conf_path(configured: Option<&str>) -> Option<&str> {
+    configured.filter(|path| {
+        !is_legacy_flatpak_config(path, "freshclam.conf") && config_file_exists(path)
+    })
+}
+
 pub fn resolve_freshclam_conf_path(configured: Option<&str>) -> Option<String> {
-    configured
-        .filter(|path| {
-            !is_legacy_flatpak_config(path, "freshclam.conf") && config_file_exists(path)
-        })
+    configured_freshclam_conf_path(configured)
         .map(str::to_owned)
         .or_else(detect_freshclam_conf_path)
 }
@@ -614,7 +621,26 @@ fn parse_database_timestamp(timestamp: &str) -> AppResult<Option<u64>> {
 }
 
 pub fn database_status(config_path: Option<&str>) -> Value {
-    let probe = database_available(config_path, true);
+    database_status_from_probe(database_available(config_path, true))
+}
+
+pub(crate) fn database_status_in_dir(dir: &str) -> Value {
+    let (available, detail) = match database_in_dir(dir, true) {
+        Ok(true) => (true, None),
+        Ok(false) => (
+            false,
+            Some(format!("No virus database files found in {dir}")),
+        ),
+        Err(error) => (false, Some(error)),
+    };
+    database_status_from_probe(Probe {
+        available,
+        detail,
+        path: Some(dir.to_owned()),
+    })
+}
+
+fn database_status_from_probe(probe: Probe) -> Value {
     if !probe.available {
         return json!({"available": false, "detail": probe.detail, "path": probe.path, "age_days": Value::Null, "updated_at": Value::Null});
     }
@@ -622,7 +648,7 @@ pub fn database_status(config_path: Option<&str>) -> Value {
         return json!({"available": true, "detail": probe.detail, "path": Value::Null, "age_days": Value::Null, "updated_at": Value::Null});
     };
     let newest = if is_flatpak() {
-        let script = "find \"$1\" -maxdepth 1 -type f \\( -iname '*.cvd' -o -iname '*.cld' -o -iname '*.cud' \\) -printf '%T@ %p\\n' | sort -nr | head -n 1";
+        let script = "find -H \"$1\" -maxdepth 1 -type f \\( -iname '*.cvd' -o -iname '*.cld' -o -iname '*.cud' \\) -printf '%T@ %p\\n' | sort -nr | head -n 1";
         run_host(
             "sh",
             &[
@@ -673,8 +699,9 @@ pub fn database_status(config_path: Option<&str>) -> Value {
                 .map(|duration| duration.as_secs() as i64)
                 .unwrap_or(timestamp);
             let age_days = ((now - timestamp).max(0) as f64 / 86_400.0).floor() as u64;
-            let updated_at = chrono::DateTime::<chrono::Utc>::from_timestamp(timestamp, 0)
-                .map(|time| time.to_rfc3339());
+            let updated_at = jiff::Timestamp::new(timestamp, 0).ok().map(|time| {
+                crate::common::format_rfc3339(&time.to_zoned_datetime(jiff::tz::TimeZone::UTC))
+            });
             json!({"available": true, "detail": probe.detail, "path": path, "age_days": age_days, "updated_at": updated_at})
         }
         None => {

@@ -1,0 +1,42 @@
+name: REUSE
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older run. Runs on master
+# and manual runs are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# No path filter: any new file can bring its own SPDX tags, and the lint takes
+# a few seconds.
+jobs:
+  lint:
+    name: reuse lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installed from hash-pinned requirements instead of fsfe/reuse-action,
+      # whose Docker image is referenced by a mutable tag.
+      - name: Install reuse
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reuse"
+          "$RUNNER_TEMP/reuse/bin/pip" install --quiet --require-hashes --no-deps --only-binary=:all: \
+            -r .github/reuse/requirements.txt
+
+      - name: Check REUSE compliance
+        run: |
+          "$RUNNER_TEMP/reuse/bin/reuse" lint
