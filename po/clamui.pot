@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-05 23:12+0100\n"
+"POT-Creation-Date: 2026-12-05 23:15+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2146,10 +2146,12 @@ msgid "VirusTotal: Threats detected"
 msgstr ""
 
 #: crates/clamui-core/src/virustotal.rs:923
+#: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Rate limit exceeded"
 msgstr ""
 
 #: crates/clamui-core/src/virustotal.rs:924
+#: desktop/src-tauri/src/notifications.rs:201
 msgid "VirusTotal: Analysis pending"
 msgstr ""
 
@@ -2158,10 +2160,12 @@ msgid "VirusTotal: File not previously analyzed"
 msgstr ""
 
 #: crates/clamui-core/src/virustotal.rs:929
+#: desktop/src-tauri/src/notifications.rs:203
 msgid "VirusTotal: File too large for upload"
 msgstr ""
 
 #: crates/clamui-core/src/virustotal.rs:930
+#: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: Scan error"
 msgstr ""
 
@@ -2226,19 +2230,19 @@ msgstr ""
 msgid "Database Update Failed"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:199
+#: desktop/src-tauri/src/notifications.rs:200
 msgid "VirusTotal Analysis Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:206
+#: desktop/src-tauri/src/notifications.rs:217
 msgid "Scanning Device"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:213
+#: desktop/src-tauri/src/notifications.rs:224
 msgid "Device Scan Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/notifications.rs:220
+#: desktop/src-tauri/src/notifications.rs:231
 msgid "Security Audit Complete"
 msgstr ""
 
