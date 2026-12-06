@@ -6721,7 +6721,7 @@ msgstr "Söker efter filen på VirusTotal…"
 
 #: desktop/src/virusTotal.ts:131
 msgid "Waiting for the VirusTotal rate limit…"
-msgstr "Väntar på VirusTotals hastighetsbegränsning…"
+msgstr "Väntar tills nästa förfrågan till VirusTotal kan skickas…"
 
 #: desktop/src/virusTotal.ts:133
 msgid "Uploading the file to VirusTotal…"
