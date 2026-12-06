@@ -6201,7 +6201,7 @@ msgstr "Förfrågningar per dag"
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Counted across restarts."
-msgstr "Räknas även över omstarter."
+msgstr "Räkningen behålls vid omstart."
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Information"
