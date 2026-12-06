@@ -8,15 +8,15 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-04-27 19:42-0400\n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Spanish <https://hosted.weblate.org/projects/clamui/app/es/>\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.9\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -112,8 +112,7 @@ msgstr "No hay ningún servicio de programación disponible en este sistema"
 
 #: crates/clamui-core/src/audit.rs:571
 msgid "Scheduled scans require a systemd user session or cron"
-msgstr ""
-"Los análisis programados requieren una sesión de usuario systemd o cron"
+msgstr "Los análisis programados requieren una sesión de usuario systemd o cron"
 
 #: crates/clamui-core/src/audit.rs:782
 msgid "Open Ports"
@@ -1516,8 +1515,7 @@ msgstr ""
 
 #: crates/clamui-core/src/host_probe.rs:147
 msgid "The administrator command timed out."
-msgstr ""
-"El comando con privilegios de administrador superó el tiempo de espera."
+msgstr "El comando con privilegios de administrador superó el tiempo de espera."
 
 #: crates/clamui-core/src/host_probe.rs:150
 msgid "The administrator command failed or was stopped."
@@ -2628,8 +2626,7 @@ msgstr "No se pudo abrir el enlace"
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
 msgid "Scan in progress — wait for it to finish before changing targets"
-msgstr ""
-"Análisis en curso — espere a que finalice antes de cambiar los destinos"
+msgstr "Análisis en curso — espere a que finalice antes de cambiar los destinos"
 
 #: desktop/src/App.tsx:503
 msgid "The privileged-helper installation returned an invalid status."
@@ -3680,8 +3677,8 @@ msgid ""
 msgstr ""
 "Al seleccionar un archivo, la ruta se mantiene en esta propuesta pendiente, "
 "que se valida y guarda automáticamente al salir de esta sección. La "
-"autorización solo se solicita cuando elige explícitamente «Autorizar "
-"lectura»."
+"autorización solo se solicita cuando elige explícitamente «Autorizar lectura"
+"»."
 
 #: desktop/src/pages/ConfigPreferences.tsx:297
 #: desktop/src/pages/ConfigPreferences.tsx:414
@@ -4593,8 +4590,7 @@ msgstr "No se pudieron copiar los registros del demonio"
 msgid "Historical logs were cleared with {count} cleanup failure."
 msgid_plural "Historical logs were cleared with {count} cleanup failures."
 msgstr[0] "Se borraron los registros históricos con {count} error de limpieza."
-msgstr[1] ""
-"Se borraron los registros históricos con {count} errores de limpieza."
+msgstr[1] "Se borraron los registros históricos con {count} errores de limpieza."
 
 #: desktop/src/pages/Logs.tsx:353
 msgid "Historical logs cleared."
@@ -5101,8 +5097,7 @@ msgstr "Perfiles de análisis"
 
 #: desktop/src/pages/Profiles.tsx:226
 msgid "Save targets, exclusions, and scan options for reuse."
-msgstr ""
-"Guarde destinos, exclusiones y opciones de análisis para reutilizarlos."
+msgstr "Guarde destinos, exclusiones y opciones de análisis para reutilizarlos."
 
 #: desktop/src/pages/Profiles.tsx:226
 msgid "Import"
@@ -5624,8 +5619,7 @@ msgstr "Sin resultados"
 
 #: desktop/src/pages/Results.tsx:300
 msgid "Review scan findings and take action on detected threats."
-msgstr ""
-"Revise los hallazgos del análisis y actúe ante las amenazas detectadas."
+msgstr "Revise los hallazgos del análisis y actúe ante las amenazas detectadas."
 
 #: desktop/src/pages/Results.tsx:300
 msgid "Back to Scan"
@@ -5764,8 +5758,7 @@ msgstr ""
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
-msgstr[0] ""
-"VirusTotal analiza un archivo a la vez; se ignoró {count} selección."
+msgstr[0] "VirusTotal analiza un archivo a la vez; se ignoró {count} selección."
 msgstr[1] ""
 "VirusTotal analiza un archivo a la vez; se ignoraron {count} selecciones."
 
@@ -6820,111 +6813,3 @@ msgstr "Esperando el análisis de VirusTotal…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Iniciando el análisis de VirusTotal…"
-
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "Análisis de VirusTotal completado"
-
-#~ msgid "File changed during upload"
-#~ msgstr "El archivo cambió durante la carga"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "VirusTotal carga un archivo cada vez. Envíe solo archivos que esté "
-#~ "autorizado a compartir."
-
-#~ msgid "Listening and bound"
-#~ msgstr "En escucha y vinculado"
-
-#~ msgid "Connection"
-#~ msgstr "Conexión"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "Los informes de VirusTotal no están disponibles para direcciones "
-#~ "privadas, especiales, de ámbito limitado o con comodines."
-
-#~ msgid "No remote address observed"
-#~ msgstr "No se observó ninguna dirección remota"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "No hay ninguna dirección remota disponible para copiar."
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "Buscar dirección, puerto, proceso o PID"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "La propiedad del proceso depende de los permisos del sistema. Que la "
-#~ "información del proceso no esté disponible no significa que ningún "
-#~ "proceso sea propietario del socket."
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "Seleccionar un archivo conserva la ruta en esta propuesta pendiente. "
-#~ "Guardar y aplicar la guarda solo después de que la propuesta completa sea "
-#~ "válida. La autorización solo se solicita cuando elige explícitamente "
-#~ "Autorizar lectura."
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr ""
-#~ "La selección del archivo de configuración está pendiente de Guardar y "
-#~ "aplicar."
-
-#~ msgid "No changes to apply."
-#~ msgstr "No hay cambios que aplicar."
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "Configuración guardada y aplicada."
-
-#~ msgid "Saved groups"
-#~ msgstr "Grupos guardados"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "Sugerido añade tres bases de datos de InterServer a este borrador. Aún es "
-#~ "necesario Guardar y aplicar."
-
-#~ msgid "Save & Apply"
-#~ msgstr "Guardar y aplicar"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "Aplicar configuración"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "Todos los formularios editados se recopilan al hacer clic en Guardar y "
-#~ "aplicar. Cada archivo configurado se valida antes de realizar cualquier "
-#~ "escritura o solicitud de autorización."
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "Los cambios del analizador y del análisis en acceso comparten una única "
-#~ "propuesta de clamd.conf; ningún formulario puede sobrescribir los cambios "
-#~ "no guardados del otro."
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster — no detectado (opcional)"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster — no se pudo sondear"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "Se superó el recuento estimado de archivos"
