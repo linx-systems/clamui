@@ -31,6 +31,9 @@ const ANALYSIS_MAX_WAIT: Duration = Duration::from_secs(120);
 /// Requests of the last 24 hours, shared by every ClamUI process of the user.
 const DAILY_QUOTA_FILE: &str = "virustotal-quota.json";
 const DAILY_QUOTA_LOCK_FILE: &str = "virustotal-quota.lock";
+/// Marks a minute slot as booked but not yet sent: it lies in the future, so it
+/// cannot expire while the daily count waits for another process.
+const PENDING_SLOT_HOLD: Duration = Duration::from_secs(24 * 60 * 60);
 const DAILY_LIMIT_REACHED: &str =
     "Daily VirusTotal request limit reached. Try again later or raise the limit in Preferences.";
 
@@ -1238,11 +1241,14 @@ impl VirusTotalClient {
                 if self.limits.per_minute == 0
                     || history.minute_requests.len() < self.limits.per_minute
                 {
-                    history.minute_requests.push(now);
-                    Ok(now)
+                    let pending = now + PENDING_SLOT_HOLD;
+                    history.minute_requests.push(pending);
+                    Ok(pending)
                 } else {
-                    Err(VT_RATE_LIMIT_WINDOW
-                        .saturating_sub(now.duration_since(history.minute_requests[0])))
+                    let oldest = history.minute_requests.iter().min().copied();
+                    Err(oldest.map_or(Duration::ZERO, |oldest| {
+                        VT_RATE_LIMIT_WINDOW.saturating_sub(now.duration_since(oldest))
+                    }))
                 }
             };
             match slot {
@@ -1251,11 +1257,13 @@ impl VirusTotalClient {
                     // scans, cancellation and deadlines are not held up by another process.
                     let daily = self.daily_budget(true, cancelled, deadline);
                     if !matches!(daily, Ok(true)) {
-                        self.release_minute_slot(slot);
+                        self.release_minute_slot(slot, None);
                     }
                     if !daily? {
                         return Err(RequestFailure::DailyLimit);
                     }
+                    // The minute window starts when the request is sent.
+                    self.release_minute_slot(slot, Some(Instant::now()));
                     if waited {
                         self.report_rate_limit(false);
                     }
@@ -1272,10 +1280,16 @@ impl VirusTotalClient {
         }
     }
 
-    fn release_minute_slot(&self, slot: Instant) {
+    /// Drops a pending minute slot, or with `sent` turns it into a sent request.
+    fn release_minute_slot(&self, slot: Instant, sent: Option<Instant>) {
         if let Ok(mut history) = self.limiter.history.lock() {
             if let Some(index) = history.minute_requests.iter().rposition(|t| *t == slot) {
-                history.minute_requests.remove(index);
+                match sent {
+                    Some(sent) => history.minute_requests[index] = sent,
+                    None => {
+                        history.minute_requests.remove(index);
+                    }
+                }
             }
         }
     }
@@ -1341,7 +1355,8 @@ enum QuotaError {
 /// Minute buckets keep the file small for any limit; a request expires up to
 /// one minute early, which is well within VirusTotal's own accounting.
 /// A missing or unparsable file starts empty; any other read error leaves the
-/// file untouched.
+/// file untouched. A check without `reserve` reads without the lock, since the
+/// file is only ever replaced whole, so it never waits for another process.
 fn daily_quota(
     path: &Path,
     per_day: usize,
@@ -1350,6 +1365,9 @@ fn daily_quota(
     proceed: &dyn Fn() -> Result<(), RequestFailure>,
 ) -> Result<bool, QuotaError> {
     let directory = path.parent().ok_or(QuotaError::Unavailable)?;
+    if !reserve {
+        return quota_allows(path, per_day, now, false);
+    }
     std::fs::create_dir_all(directory).map_err(|_| QuotaError::Unavailable)?;
     let lock = OpenOptions::new()
         .read(true)
@@ -1371,43 +1389,52 @@ fn daily_quota(
             Err(_) => return Err(QuotaError::Unavailable),
         }
     }
-    let result = (|| {
-        proceed().map_err(QuotaError::Aborted)?;
-        let minute = now
-            .duration_since(UNIX_EPOCH)
-            .map_err(|_| QuotaError::Unavailable)?
-            .as_secs()
-            / 60;
-        let window = VT_DAILY_RATE_LIMIT_WINDOW.as_secs() / 60;
-        let mut quota = match std::fs::read(path) {
-            Ok(bytes) => serde_json::from_slice::<DailyQuota>(&bytes).unwrap_or_default(),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => DailyQuota::default(),
-            Err(_) => return Err(QuotaError::Unavailable),
-        };
-        // A clock that moved backwards must not keep old requests forever.
-        quota
-            .minutes
-            .retain(|(start, _)| minute.abs_diff(*start) < window);
-        let used = quota
-            .minutes
-            .iter()
-            .fold(0u64, |total, (_, count)| total.saturating_add(*count));
-        if per_day != 0 && used >= per_day as u64 {
-            return Ok(false);
-        }
-        if reserve {
-            match quota.minutes.iter_mut().find(|(start, _)| *start == minute) {
-                Some((_, count)) => *count = count.saturating_add(1),
-                None => quota.minutes.push((minute, 1)),
-            }
-            let bytes = serde_json::to_vec(&quota).map_err(|_| QuotaError::Unavailable)?;
-            crate::common::atomic_write(path, &bytes, 0o600)
-                .map_err(|_| QuotaError::Unavailable)?;
-        }
-        Ok(true)
-    })();
+    let result = proceed()
+        .map_err(QuotaError::Aborted)
+        .and_then(|()| quota_allows(path, per_day, now, true));
     let _ = fs2::FileExt::unlock(&lock);
     result
+}
+
+/// Counts the requests in the quota file and, with `reserve`, records one if
+/// the budget allows it. Writing needs the caller to hold the quota lock.
+fn quota_allows(
+    path: &Path,
+    per_day: usize,
+    now: SystemTime,
+    reserve: bool,
+) -> Result<bool, QuotaError> {
+    let minute = now
+        .duration_since(UNIX_EPOCH)
+        .map_err(|_| QuotaError::Unavailable)?
+        .as_secs()
+        / 60;
+    let window = VT_DAILY_RATE_LIMIT_WINDOW.as_secs() / 60;
+    let mut quota = match std::fs::read(path) {
+        Ok(bytes) => serde_json::from_slice::<DailyQuota>(&bytes).unwrap_or_default(),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => DailyQuota::default(),
+        Err(_) => return Err(QuotaError::Unavailable),
+    };
+    // A clock that moved backwards must not keep old requests forever.
+    quota
+        .minutes
+        .retain(|(start, _)| minute.abs_diff(*start) < window);
+    let used = quota
+        .minutes
+        .iter()
+        .fold(0u64, |total, (_, count)| total.saturating_add(*count));
+    if per_day != 0 && used >= per_day as u64 {
+        return Ok(false);
+    }
+    if reserve {
+        match quota.minutes.iter_mut().find(|(start, _)| *start == minute) {
+            Some((_, count)) => *count = count.saturating_add(1),
+            None => quota.minutes.push((minute, 1)),
+        }
+        let bytes = serde_json::to_vec(&quota).map_err(|_| QuotaError::Unavailable)?;
+        crate::common::atomic_write(path, &bytes, 0o600).map_err(|_| QuotaError::Unavailable)?;
+    }
+    Ok(true)
 }
 
 enum UploadPolicy<'a> {
@@ -2220,6 +2247,62 @@ mod tests {
             .unwrap()
             .minute_requests
             .is_empty());
+    }
+
+    #[test]
+    fn a_minute_slot_stays_booked_while_the_daily_count_waits() {
+        let directory = tempfile::tempdir().unwrap();
+        let quota = directory.path().join(DAILY_QUOTA_FILE);
+        let holder = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(directory.path().join(DAILY_QUOTA_LOCK_FILE))
+            .unwrap();
+        fs2::FileExt::lock_exclusive(&holder).unwrap();
+
+        let client = Arc::new(
+            VirusTotalClient::with_transport(
+                "key",
+                "http://fake/api/v3",
+                Arc::new(TimeoutTransport::default()),
+            )
+            .unwrap()
+            .with_rate_limits(
+                VtRateLimits {
+                    per_minute: 1,
+                    per_day: 10,
+                },
+                Some(quota),
+            ),
+        );
+        let waiting = {
+            let client = Arc::clone(&client);
+            thread::spawn(move || client.wait_for_rate_limit(&AtomicBool::new(false), None))
+        };
+        let slots = || {
+            client
+                .limiter
+                .history
+                .lock()
+                .unwrap()
+                .minute_requests
+                .clone()
+        };
+        let booked = Instant::now() + Duration::from_secs(5);
+        while slots().is_empty() {
+            assert!(Instant::now() < booked, "no minute slot was booked");
+            thread::sleep(Duration::from_millis(5));
+        }
+        // Booked but not sent: it must outlive any minute window.
+        assert!(slots()[0] > Instant::now() + VT_RATE_LIMIT_WINDOW);
+
+        fs2::FileExt::unlock(&holder).unwrap();
+        waiting.join().unwrap().unwrap();
+        let sent = slots();
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0] <= Instant::now());
     }
 
     struct TimeoutThenOk {
