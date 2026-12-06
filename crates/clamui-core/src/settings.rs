@@ -30,6 +30,37 @@ pub(crate) fn update_inactivity_timeout_minutes(settings: &Value) -> u64 {
         .unwrap_or(DEFAULT_UPDATE_INACTIVITY_TIMEOUT_MINUTES)
 }
 
+const VIRUSTOTAL_REQUESTS_PER_MINUTE_KEY: &str = "virustotal_requests_per_minute";
+const VIRUSTOTAL_REQUESTS_PER_DAY_KEY: &str = "virustotal_requests_per_day";
+const DEFAULT_VIRUSTOTAL_REQUESTS_PER_MINUTE: u64 = 4;
+const DEFAULT_VIRUSTOTAL_REQUESTS_PER_DAY: u64 = 500;
+const MAX_VIRUSTOTAL_REQUESTS_PER_MINUTE: u64 = 10_000;
+const MAX_VIRUSTOTAL_REQUESTS_PER_DAY: u64 = 10_000_000;
+
+/// The configured VirusTotal request budget as (per minute, per day). Zero
+/// means no local limit; invalid values fall back to the free tier.
+pub(crate) fn virustotal_rate_limits(settings: &Value) -> (u64, u64) {
+    let limit = |key: &str, max: u64, default: u64| {
+        settings
+            .get(key)
+            .and_then(Value::as_u64)
+            .filter(|value| *value <= max)
+            .unwrap_or(default)
+    };
+    (
+        limit(
+            VIRUSTOTAL_REQUESTS_PER_MINUTE_KEY,
+            MAX_VIRUSTOTAL_REQUESTS_PER_MINUTE,
+            DEFAULT_VIRUSTOTAL_REQUESTS_PER_MINUTE,
+        ),
+        limit(
+            VIRUSTOTAL_REQUESTS_PER_DAY_KEY,
+            MAX_VIRUSTOTAL_REQUESTS_PER_DAY,
+            DEFAULT_VIRUSTOTAL_REQUESTS_PER_DAY,
+        ),
+    )
+}
+
 pub fn dispatch(ctx: &crate::common::Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "get" => Ok(frontend_settings(ctx.settings()?)),
@@ -114,6 +145,8 @@ pub fn default_settings() -> Value {
         "virustotal_api_key": null,
         "allow_plaintext_api_key_fallback": false,
         "virustotal_remember_no_key_action": "none",
+        "virustotal_requests_per_minute": DEFAULT_VIRUSTOTAL_REQUESTS_PER_MINUTE,
+        "virustotal_requests_per_day": DEFAULT_VIRUSTOTAL_REQUESTS_PER_DAY,
         "debug_log_level": "WARNING",
         "debug_log_max_size_mb": 5,
         "debug_log_max_files": 3,
@@ -241,15 +274,25 @@ fn read_unlocked(paths: &Paths) -> AppResult<(Value, bool)> {
     let before = merged.get("exclusion_patterns").cloned();
     let timeout_before = merged.get(UPDATE_INACTIVITY_TIMEOUT_KEY).cloned();
     let network_view_before = merged.get(NETWORK_VIEW_KEY).cloned();
+    let virustotal_limits_before = (
+        merged.get(VIRUSTOTAL_REQUESTS_PER_MINUTE_KEY).cloned(),
+        merged.get(VIRUSTOTAL_REQUESTS_PER_DAY_KEY).cloned(),
+    );
     normalize_settings(&mut merged);
     let normalized = before.as_ref() != merged.get("exclusion_patterns")
         || timeout_before.as_ref() != merged.get(UPDATE_INACTIVITY_TIMEOUT_KEY)
-        || network_view_before.as_ref() != merged.get(NETWORK_VIEW_KEY);
+        || network_view_before.as_ref() != merged.get(NETWORK_VIEW_KEY)
+        || virustotal_limits_before
+            != (
+                merged.get(VIRUSTOTAL_REQUESTS_PER_MINUTE_KEY).cloned(),
+                merged.get(VIRUSTOTAL_REQUESTS_PER_DAY_KEY).cloned(),
+            );
     Ok((merged, normalized))
 }
 
 fn normalize_settings(settings: &mut Value) {
     let timeout = update_inactivity_timeout_minutes(settings);
+    let (requests_per_minute, requests_per_day) = virustotal_rate_limits(settings);
     let Some(object) = settings.as_object_mut() else {
         return;
     };
@@ -276,6 +319,14 @@ fn normalize_settings(settings: &mut Value) {
     object.insert(
         UPDATE_INACTIVITY_TIMEOUT_KEY.to_owned(),
         Value::from(timeout),
+    );
+    object.insert(
+        VIRUSTOTAL_REQUESTS_PER_MINUTE_KEY.to_owned(),
+        Value::from(requests_per_minute),
+    );
+    object.insert(
+        VIRUSTOTAL_REQUESTS_PER_DAY_KEY.to_owned(),
+        Value::from(requests_per_day),
     );
 }
 
@@ -459,6 +510,43 @@ mod tests {
         assert!(saved.get(RETIRED_TRAY_KEY).is_none());
         assert_eq!(saved["future_setting"], legacy["future_setting"]);
         assert_eq!(saved["start_minimized"], true);
+    }
+
+    #[test]
+    fn virustotal_rate_limits_default_to_the_free_tier_and_reject_invalid_values() {
+        let temp = TempDir::new().expect("temporary directory");
+        let paths = paths(&temp);
+        let settings = read(&paths).expect("read defaults");
+        assert_eq!(settings["virustotal_requests_per_minute"], 4);
+        assert_eq!(settings["virustotal_requests_per_day"], 500);
+        assert_eq!(virustotal_rate_limits(&settings), (4, 500));
+
+        let premium = update(
+            &paths,
+            json!({"virustotal_requests_per_minute": 0, "virustotal_requests_per_day": 30000}),
+        )
+        .expect("save limits");
+        assert_eq!(virustotal_rate_limits(&premium), (0, 30000));
+
+        for invalid in [
+            json!(-1),
+            json!(1.5),
+            json!("10"),
+            json!(null),
+            json!(20_000_000),
+        ] {
+            let settings = update(
+                &paths,
+                json!({
+                    "virustotal_requests_per_minute": invalid.clone(),
+                    "virustotal_requests_per_day": invalid,
+                }),
+            )
+            .expect("save invalid limits");
+            assert_eq!(virustotal_rate_limits(&settings), (4, 500));
+            assert_eq!(settings["virustotal_requests_per_minute"], 4);
+            assert_eq!(settings["virustotal_requests_per_day"], 500);
+        }
     }
 
     #[test]
