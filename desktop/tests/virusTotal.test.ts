@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, removeVirusTotalRequest, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
+import { afterListening, deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, removeVirusTotalRequest, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
 
 describe("noKeyAction", () => {
   test("a stored key always opens the scan dialog", () => {
@@ -136,5 +136,24 @@ describe("VirusTotal dialog queue", () => {
     closeFirst();
     deliverScanResult("late", () => firstClosed, () => undefined, closeFirst);
     expect(queue).toEqual([{ id: 2, path: "/tmp/b" }]);
+  });
+});
+
+describe("afterListening", () => {
+  test("the scan request waits until the progress listener is registered", async () => {
+    const order: string[] = [];
+    let register!: () => void;
+    const listening = new Promise<void>((resolve) => { register = () => { order.push("listening"); resolve(); }; });
+    const sent = afterListening(listening).then(() => order.push("scan sent"));
+    await Promise.resolve();
+    expect(order).toEqual([]);
+    register();
+    await sent;
+    expect(order).toEqual(["listening", "scan sent"]);
+  });
+
+  test("a listener that failed to register does not block the scan", async () => {
+    await expect(afterListening(Promise.reject(new Error("no event bus")))).resolves.toBeUndefined();
+    await expect(afterListening(null)).resolves.toBeUndefined();
   });
 });

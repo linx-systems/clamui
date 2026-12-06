@@ -10,7 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
-import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
+import { afterListening, deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -158,21 +158,25 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   const cancelledRef = useRef(false);
   const cancelRequestRef = useRef<Promise<boolean> | null>(null);
   const closedRef = useRef(false);
+  const listeningRef = useRef<Promise<() => void> | null>(null);
 
   useEffect(() => {
     void request<{ present?: boolean; masked?: string }>("virustotal.key_status").then(setKeyStatus).catch((reason: unknown) => setError(String(reason)));
   }, []);
 
+  // Subscribed once on mount; start() waits for it, so the first progress event of a scan is never missed.
   useEffect(() => {
-    if (!scanId) return;
     const unlisten = onEvent((event) => {
       const next = virusTotalPhase(event, scanIdRef.current);
       if (next && !cancelledRef.current) setPhase(next);
     });
-    return () => void unlisten.then((dispose) => dispose());
-  }, [scanId]);
+    listeningRef.current = unlisten;
+    return () => void unlisten.then((dispose) => dispose()).catch(() => undefined);
+  }, []);
 
   const start = async (expectedSha256?: string) => {
+    if (closedRef.current) return;
+    await afterListening(listeningRef.current);
     if (closedRef.current) return;
     const id = `vt-${crypto.randomUUID()}`;
     scanIdRef.current = id;

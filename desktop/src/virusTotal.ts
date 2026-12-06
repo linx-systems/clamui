@@ -38,6 +38,15 @@ export async function saveKeyThenScan(
 }
 
 /**
+ * Waits until the progress listener is registered before the scan request goes
+ * out, so the first phase the core reports is not lost. A listener that failed
+ * to register does not block the scan; it only means no progress is shown.
+ */
+export async function afterListening(listening: Promise<unknown> | null): Promise<void> {
+  await listening?.catch(() => undefined);
+}
+
+/**
  * Whether a scan result that arrived must be dropped because the user cancelled.
  * A cancel the core answered with `cancelled: false` lost the race against the
  * finished scan, so that result still counts.
