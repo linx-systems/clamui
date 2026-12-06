@@ -1,9 +1,10 @@
 use clamui_core::{
-    common::Context,
+    common::{sanitize_line, Context},
     i18n::{translate, translate_plural},
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::path::Path;
 use std::sync::{
     atomic::{AtomicI32, Ordering},
     Mutex,
@@ -196,21 +197,39 @@ fn notification_for(
         }
         "virustotal-complete" => {
             let result = data.get("result").unwrap_or(data);
+            let count = |key| result.get(key).and_then(Value::as_u64).unwrap_or(0);
+            let (detections, total) = (count("detections"), count("total_engines"));
             let title = match result.get("status").and_then(Value::as_str)? {
-                "clean" | "detected" => tr("VirusTotal Analysis Complete"),
+                "clean" => tr("VirusTotal: Clean scan"),
+                "detected" if detections > 0 && total > 0 => {
+                    tr("VirusTotal: {detections}/{total} engines detected threats")
+                        .replace("{detections}", &detections.to_string())
+                        .replace("{total}", &total.to_string())
+                }
+                "detected" => tr("VirusTotal: Threats detected"),
                 "pending" => tr("VirusTotal: Analysis pending"),
                 "rate_limited" => tr("VirusTotal: Rate limit exceeded"),
                 "file_too_large" => tr("VirusTotal: File too large for upload"),
                 "error" => tr("VirusTotal: Scan error"),
+                // Unknown files wait for the upload consent in the open dialog.
                 _ => return None,
             };
-            Some((
-                "virustotal-scan-complete",
-                title,
-                String::new(),
-                "show-scan",
-                false,
-            ))
+            let file_name = result
+                .get("file_path")
+                .and_then(Value::as_str)
+                .and_then(|path| Path::new(path).file_name())
+                .map(|name| sanitize_line(&name.to_string_lossy()));
+            let message = result
+                .get("error_message")
+                .and_then(Value::as_str)
+                .map(sanitize_line);
+            let body = file_name
+                .into_iter()
+                .chain(message)
+                .filter(|line| !line.trim().is_empty())
+                .collect::<Vec<_>>()
+                .join("\n");
+            Some(("virustotal-scan-complete", title, body, "show-scan", false))
         }
         "device-scan-start" => Some((
             "device-scan-started",
@@ -256,8 +275,8 @@ mod tests {
         for (status, expected) in [
             ("not_found", None),
             ("pending", Some("VirusTotal: Analysis pending")),
-            ("clean", Some("VirusTotal Analysis Complete")),
-            ("detected", Some("VirusTotal Analysis Complete")),
+            ("clean", Some("VirusTotal: Clean scan")),
+            ("detected", Some("VirusTotal: Threats detected")),
             ("error", Some("VirusTotal: Scan error")),
         ] {
             let data = json!({"result": {"status": status}});
@@ -265,6 +284,45 @@ mod tests {
                 .map(|(_, title, _, _, _)| title);
             assert_eq!(title.as_deref(), expected, "status: {status}");
         }
+    }
+
+    #[test]
+    fn virustotal_notification_names_the_file_and_its_result() {
+        let temp = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(Paths {
+            home: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        ctx.update_settings(json!({ "language": "en" })).unwrap();
+
+        let detected = json!({"id": "vt-1", "result": {
+            "status": "detected",
+            "file_path": "/home/user/Downloads/setup.exe",
+            "detections": 3,
+            "total_engines": 70,
+            "error_message": null,
+        }});
+        let (_, title, body, _, _) =
+            notification_for(&ctx, "virustotal-complete", &detected).unwrap();
+        assert_eq!(title, "VirusTotal: 3/70 engines detected threats");
+        assert_eq!(body, "setup.exe");
+
+        let clean = json!({"result": {"status": "clean", "file_path": "/tmp/report.pdf"}});
+        let (_, title, body, _, _) = notification_for(&ctx, "virustotal-complete", &clean).unwrap();
+        assert_eq!(title, "VirusTotal: Clean scan");
+        assert_eq!(body, "report.pdf");
+
+        let failed = json!({"result": {
+            "status": "error",
+            "file_path": "/tmp/report.pdf",
+            "error_message": "Network connection failed after retries",
+        }});
+        let (_, title, body, _, _) =
+            notification_for(&ctx, "virustotal-complete", &failed).unwrap();
+        assert_eq!(title, "VirusTotal: Scan error");
+        assert_eq!(body, "report.pdf\nNetwork connection failed after retries");
     }
 
     #[test]
