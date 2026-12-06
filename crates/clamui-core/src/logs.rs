@@ -141,7 +141,8 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 ///
 /// The established fields remain compatible with the Python implementation:
 /// `{id,timestamp,type,status,summary,details,path,duration,scheduled}`.
-/// Scan entries also retain optional structured `scanned_files` and `infected_count` values.
+/// Scan entries also retain optional structured `scanned_files` and `infected_count` values,
+/// and VirusTotal entries the scanned file's `file_name` and `sha256`.
 /// `path` is always persisted as null, even when callers provide it.
 pub fn save(ctx: &Context, entry: Value) -> AppResult<Value> {
     let raw = entry
@@ -201,6 +202,7 @@ pub fn save(ctx: &Context, entry: Value) -> AppResult<Value> {
     if let Some(infected_count) = infected_count {
         stored["infected_count"] = json!(infected_count);
     }
+    retain_virustotal_identity(&log_type, raw, &mut stored);
     let dir = logs_dir(ctx);
     fs::create_dir_all(&dir).map_err(|error| format!("creating log directory: {error}"))?;
     migrate_logs(ctx, &dir)?;
@@ -738,7 +740,33 @@ fn sanitize_entry(raw: &Value) -> AppResult<(Value, bool)> {
     if let Some(infected_count) = infected_count {
         entry["infected_count"] = json!(infected_count);
     }
+    retain_virustotal_identity(&log_type, object, &mut entry);
     Ok((entry, generated_timestamp))
+}
+
+/// Keeps which file a VirusTotal entry is about without storing where it lives:
+/// only a bare file name (no directory) and a well-formed SHA-256 survive.
+/// The hash is a structured field because free text redacts hex runs as secrets.
+fn retain_virustotal_identity(log_type: &str, raw: &Map<String, Value>, entry: &mut Value) {
+    if log_type != "virustotal" {
+        return;
+    }
+    if let Some(name) = raw
+        .get("file_name")
+        .and_then(Value::as_str)
+        .filter(|name| !name.contains(['/', '\\']) && name.chars().count() <= 255)
+        .map(private_line)
+        .filter(|name| !name.trim().is_empty())
+    {
+        entry["file_name"] = json!(name);
+    }
+    if let Some(sha256) = raw
+        .get("sha256")
+        .and_then(Value::as_str)
+        .filter(|hash| hash.len() == 64 && hash.bytes().all(|byte| byte.is_ascii_hexdigit()))
+    {
+        entry["sha256"] = json!(sha256.to_ascii_lowercase());
+    }
 }
 
 fn migrate_logs(ctx: &Context, dir: &Path) -> AppResult<()> {
@@ -1927,6 +1955,40 @@ mod tests {
     use super::*;
     use crate::common::resolve_time_zone;
     use jiff::civil::date;
+
+    #[test]
+    fn only_virustotal_entries_keep_a_bare_file_name_and_valid_hash() {
+        let directory = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(crate::common::Paths {
+            home: directory.path().to_owned(),
+            config_dir: directory.path().join("config"),
+            data_dir: directory.path().join("data"),
+        })
+        .unwrap();
+        let hash = "AB".repeat(32);
+        let saved = save(
+            &ctx,
+            json!({"type": "virustotal", "status": "clean", "summary": "s",
+                   "path": "/home/user/a.exe", "file_name": "a.exe", "sha256": hash}),
+        )
+        .unwrap();
+        assert_eq!(saved["file_name"], "a.exe");
+        assert_eq!(saved["sha256"], "ab".repeat(32));
+        assert_eq!(saved["path"], Value::Null);
+        let reread = get(&ctx, &json!({"id": saved["id"]})).unwrap();
+        assert_eq!(reread["file_name"], "a.exe");
+        assert_eq!(reread["sha256"], "ab".repeat(32));
+
+        for entry in [
+            json!({"type": "virustotal", "file_name": "/home/user/a.exe", "sha256": "z".repeat(64)}),
+            json!({"type": "virustotal", "file_name": "dir\\a.exe", "sha256": "ab".repeat(16)}),
+            json!({"type": "scan", "file_name": "a.exe", "sha256": "ab".repeat(32)}),
+        ] {
+            let saved = save(&ctx, entry).unwrap();
+            assert!(saved.get("file_name").is_none(), "{saved}");
+            assert!(saved.get("sha256").is_none(), "{saved}");
+        }
+    }
 
     #[test]
     fn parse_time_interprets_offset_and_historical_local_formats() {
