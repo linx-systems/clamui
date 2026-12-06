@@ -1,10 +1,9 @@
 use clamui_core::{
-    common::{sanitize_line, Context},
+    common::{path_from_wire, sanitize_line, Context},
     i18n::{translate, translate_plural},
 };
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::path::Path;
 use std::sync::{
     atomic::{AtomicI32, Ordering},
     Mutex,
@@ -217,8 +216,11 @@ fn notification_for(
             let file_name = result
                 .get("file_path")
                 .and_then(Value::as_str)
-                .and_then(|path| Path::new(path).file_name())
-                .map(|name| sanitize_line(&name.to_string_lossy()));
+                .and_then(|wire| path_from_wire(wire).ok())
+                .and_then(|path| {
+                    path.file_name()
+                        .map(|name| sanitize_line(&name.to_string_lossy()))
+                });
             let message = result
                 .get("error_message")
                 .and_then(Value::as_str)
@@ -313,6 +315,11 @@ mod tests {
         let (_, title, body, _, _) = notification_for(&ctx, "virustotal-complete", &clean).unwrap();
         assert_eq!(title, "VirusTotal: Clean scan");
         assert_eq!(body, "report.pdf");
+
+        // A file URI is decoded first, so encoded separators never leak a directory.
+        let uri = json!({"result": {"status": "clean", "file_path": "file:///home/user/secret%2Fmy%20report.pdf"}});
+        let (_, _, body, _, _) = notification_for(&ctx, "virustotal-complete", &uri).unwrap();
+        assert_eq!(body, "my report.pdf");
 
         let failed = json!({"result": {
             "status": "error",

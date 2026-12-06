@@ -1340,9 +1340,9 @@ fn save_log(ctx: &Context, result: &VTScanResult) {
             "details": details.join("\n"),
             // History never stores directories; the file name and hash identify the scan.
             "path": Value::Null,
-            "file_name": Path::new(&result.file_path)
-                .file_name()
-                .map(|name| name.to_string_lossy()),
+            "file_name": path_from_wire(&result.file_path)
+                .ok()
+                .and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned())),
             "sha256": (!result.sha256.is_empty()).then_some(&result.sha256),
             "duration": result.duration,
             "scheduled": false,
@@ -1865,7 +1865,8 @@ mod tests {
         let (context, _events) = recording_context(&directory);
         let scan = register_scan(&context, "vt-history").expect("scan");
         let mut result = clean_result();
-        result.file_path = "/home/user/Downloads/setup.exe".into();
+        // A file URI with an encoded separator must still yield only the file name.
+        result.file_path = "file:///home/user/Down%2Floads%2Fsetup.exe".into();
         finish_scan(&context, "vt-history", "", &scan.outcome, result).expect("finish");
 
         let entries = crate::logs::dispatch(&context, "list", json!({})).expect("list");
@@ -1874,7 +1875,8 @@ mod tests {
         assert_eq!(entry["file_name"], "setup.exe");
         assert_eq!(entry["sha256"], "ab".repeat(32));
         assert_eq!(entry["path"], Value::Null);
-        assert!(!entry.to_string().contains("/home/user/Downloads"));
+        assert!(!entry.to_string().contains("home/user"));
+        assert!(!entry.to_string().contains("Down"));
     }
 
     #[test]
