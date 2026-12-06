@@ -1347,15 +1347,23 @@ impl VirusTotalClient {
         deadline: Option<Instant>,
     ) -> Result<HttpResponse, RequestFailure> {
         for attempt in 0..VT_MAX_RETRIES {
-            // Every attempt can reach VirusTotal and count against the key's quota.
-            self.wait_for_rate_limit(cancelled, deadline)?;
             let mut attempt_request = request.clone();
-            let prepared = self.transport.prepare(
+            // Settle the proxy route first: a failed lookup never reaches VirusTotal, so it
+            // must not spend a minute slot or a unit of the daily quota.
+            let response = match self.transport.prepare(
                 &request.url,
                 request.timeout.min(remaining_time(cancelled, deadline)?),
-            );
-            attempt_request.timeout = request.timeout.min(remaining_time(cancelled, deadline)?);
-            let response = prepared.and_then(|()| self.transport.execute(attempt_request));
+            ) {
+                Ok(()) => {
+                    // Every attempt past this point can reach VirusTotal and count against the
+                    // key's quota.
+                    self.wait_for_rate_limit(cancelled, deadline)?;
+                    attempt_request.timeout =
+                        request.timeout.min(remaining_time(cancelled, deadline)?);
+                    self.transport.execute(attempt_request)
+                }
+                Err(error) => Err(error),
+            };
             // Keep a response that already arrived: a verdict received right at the deadline,
             // or an upload VirusTotal accepted while the user cancelled, must not be hidden.
             if response.is_err() {
@@ -2594,6 +2602,55 @@ mod tests {
             stored.minutes.iter().map(|(_, count)| count).sum::<u64>(),
             2
         );
+    }
+
+    struct UnsupportedProxy {
+        sent: AtomicU64,
+    }
+
+    impl HttpTransport for UnsupportedProxy {
+        fn prepare(&self, _url: &str, _limit: Duration) -> Result<(), TransportError> {
+            Err(TransportError::ProxyUnsupported)
+        }
+
+        fn execute(&self, _request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            self.sent.fetch_add(1, Ordering::SeqCst);
+            Err(TransportError::Other)
+        }
+    }
+
+    #[test]
+    fn a_failed_proxy_lookup_spends_no_quota() {
+        let directory = tempfile::tempdir().unwrap();
+        let quota = directory.path().join(DAILY_QUOTA_FILE);
+        let transport = Arc::new(UnsupportedProxy {
+            sent: AtomicU64::new(0),
+        });
+        let client =
+            VirusTotalClient::with_transport("key", "http://fake/api/v3", transport.clone())
+                .unwrap()
+                .with_rate_limits(
+                    VtRateLimits {
+                        per_minute: 1,
+                        per_day: 10,
+                    },
+                    Some(quota.clone()),
+                );
+        let request = HttpRequest {
+            method: HttpMethod::Get,
+            url: "http://fake/api/v3/files/x".into(),
+            timeout: Duration::from_secs(1),
+            body: HttpBody::Empty,
+        };
+        for _ in 0..2 {
+            let result = client.request(request.clone(), &AtomicBool::new(false));
+            assert!(
+                matches!(result, Err(RequestFailure::ProxyUnsupported)),
+                "{result:?}"
+            );
+        }
+        assert_eq!(transport.sent.load(Ordering::SeqCst), 0);
+        assert!(!quota.exists(), "the daily count must stay untouched");
     }
 
     #[test]
