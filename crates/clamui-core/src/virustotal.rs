@@ -28,6 +28,7 @@ pub const VT_MAX_RETRIES: usize = 3;
 const VT_RETRY_BASE_DELAY: Duration = Duration::from_secs(2);
 const ANALYSIS_POLL_INTERVAL: Duration = Duration::from_secs(5);
 const ANALYSIS_MAX_WAIT: Duration = Duration::from_secs(120);
+const CONNECTION_FAILED: &str = "Could not connect to VirusTotal. If your network requires a proxy, set it in the system proxy settings or in HTTPS_PROXY.";
 
 struct RateLimiter {
     history: Mutex<RateLimitHistory>,
@@ -583,14 +584,57 @@ struct ReqwestTransport {
 impl ReqwestTransport {
     fn new(api_key: &str) -> AppResult<Self> {
         let api_key = HeaderValue::from_str(api_key).map_err(|_| "Invalid API key")?;
-        let client = Client::builder()
-            // Never inherit HTTP(S)_PROXY, ALL_PROXY, or REQUESTS_CA_BUNDLE.
-            .no_proxy()
-            .use_rustls_tls()
+        // reqwest applies HTTPS_PROXY, ALL_PROXY and NO_PROXY itself. Without them, follow
+        // the desktop proxy (GNOME settings, or the proxy portal inside Flatpak).
+        // TLS still ends at VirusTotal and only trusts the bundled web roots, so a proxy
+        // tunnels the API key but cannot read it.
+        let mut builder = Client::builder().use_rustls_tls();
+        if !environment_proxy_configured() {
+            if let Some(proxy) = desktop_proxy(VT_API_BASE) {
+                builder = builder.proxy(proxy);
+            }
+        }
+        let client = builder
             .build()
             .map_err(|_| "Unable to initialize VirusTotal connection")?;
         Ok(Self { client, api_key })
     }
+}
+
+/// The variables reqwest reads for HTTPS requests.
+fn environment_proxy_configured() -> bool {
+    ["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"]
+        .into_iter()
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+}
+
+fn desktop_proxy(url: &str) -> Option<reqwest::Proxy> {
+    use gio::prelude::ProxyResolverExt;
+    let resolver = gio::ProxyResolver::default();
+    if !resolver.is_supported() {
+        return None;
+    }
+    let uris = resolver.lookup(url, None::<&gio::Cancellable>).ok()?;
+    let proxy = preferred_http_proxy(uris.iter().map(|uri| uri.as_str()))?;
+    reqwest::Proxy::https(proxy).ok()
+}
+
+/// Takes the first usable entry of a resolver answer in its order of preference:
+/// `direct://` means no proxy; SOCKS entries are skipped because the client has no
+/// SOCKS support.
+fn preferred_http_proxy<'a>(uris: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+    for uri in uris {
+        let Some((scheme, _)) = uri.split_once("://") else {
+            continue;
+        };
+        if scheme.eq_ignore_ascii_case("direct") {
+            return None;
+        }
+        if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") {
+            return Some(uri);
+        }
+    }
+    None
 }
 fn classify_transport_error(error: reqwest::Error, method: HttpMethod) -> TransportError {
     if error.is_timeout() {
@@ -1270,6 +1314,12 @@ fn localize_result(ctx: &Context, result: &mut VTScanResult) {
         tr(ctx, "Could not retrieve the VirusTotal analysis")
     } else if message == "Invalid VirusTotal analysis response" {
         tr(ctx, "Invalid VirusTotal analysis response")
+    } else if message == CONNECTION_FAILED {
+        tr(
+            ctx,
+            // Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+            "Could not connect to VirusTotal. If your network requires a proxy, set it in the system proxy settings or in HTTPS_PROXY.",
+        )
     } else if message == "VirusTotal report is missing scan statistics" {
         tr(ctx, "VirusTotal report is missing scan statistics")
     } else if message == "No VirusTotal engine returned a usable result." {
@@ -1359,9 +1409,7 @@ fn request_failure_result(file_path: &str, sha256: &str, failure: RequestFailure
         RequestFailure::Deadline | RequestFailure::Timeout => {
             VTScanResult::error(file_path, sha256, "Request timed out after retries")
         }
-        RequestFailure::Connection => {
-            VTScanResult::error(file_path, sha256, "Network connection failed after retries")
-        }
+        RequestFailure::Connection => VTScanResult::error(file_path, sha256, CONNECTION_FAILED),
         RequestFailure::Other => VTScanResult::error(file_path, sha256, "Request failed"),
     }
 }
@@ -1851,6 +1899,42 @@ mod tests {
 
     fn cancel(context: &Context, id: &str) -> Value {
         dispatch(context, "cancel", json!({ "id": id })).expect("cancel")["cancelled"].clone()
+    }
+
+    #[test]
+    fn desktop_proxy_answer_is_used_in_order_of_preference() {
+        assert_eq!(preferred_http_proxy(["direct://"]), None);
+        assert_eq!(
+            preferred_http_proxy(["http://proxy.example:3128", "direct://"]),
+            Some("http://proxy.example:3128")
+        );
+        assert_eq!(
+            preferred_http_proxy(["socks5://proxy.example:1080", "https://proxy.example"]),
+            Some("https://proxy.example")
+        );
+        assert_eq!(
+            preferred_http_proxy(["direct://", "http://proxy.example"]),
+            None
+        );
+        assert_eq!(preferred_http_proxy(["socks5://proxy.example:1080"]), None);
+        assert_eq!(
+            preferred_http_proxy(["garbage", "http://proxy"]),
+            Some("http://proxy")
+        );
+    }
+
+    #[test]
+    fn connection_failure_mentions_the_proxy() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, _events) = recording_context(&directory);
+        context
+            .update_settings(json!({ "language": "en" }))
+            .expect("language");
+        let mut result = request_failure_result("/tmp/a", "", RequestFailure::Connection);
+        localize_result(&context, &mut result);
+        let message = result.error_message.expect("message");
+        assert!(message.contains("proxy"), "{message}");
+        assert!(message.contains("HTTPS_PROXY"), "{message}");
     }
 
     #[test]
