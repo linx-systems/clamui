@@ -35,7 +35,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-06 12:04+0100\n"
+"POT-Creation-Date: 2026-12-06 13:16+0100\n"
 "PO-Revision-Date: 2026-11-03 21:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -1546,7 +1546,7 @@ msgid_plural "{count} seconds"
 msgstr[0] "{count} giây"
 
 #: crates/clamui-core/src/logs.rs:1477
-#: desktop/src-tauri/src/notifications.rs:108
+#: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr "Quét hoàn tất"
 
@@ -1556,12 +1556,12 @@ msgid_plural "Found {count} threats{suffix}"
 msgstr[0] "Tìm thấy {count} mối đe dọa{suffix}"
 
 #: crates/clamui-core/src/logs.rs:1495
-#: desktop/src-tauri/src/notifications.rs:110
+#: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr "Đã hủy quét"
 
 #: crates/clamui-core/src/logs.rs:1498
-#: desktop/src-tauri/src/notifications.rs:112
+#: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr "Lỗi quét"
 
@@ -2124,7 +2124,7 @@ msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
 #: crates/clamui-core/src/updater.rs:1216
-#: desktop/src-tauri/src/notifications.rs:142
+#: desktop/src-tauri/src/notifications.rs:141
 msgid "The freshclam service updated the virus database."
 msgstr "Dịch vụ freshclam đã cập nhật cơ sở dữ liệu virus."
 
@@ -2219,7 +2219,7 @@ msgid "Database update completed — Already up to date"
 msgstr "Cập nhật cơ sở dữ liệu đã hoàn tất — đã là phiên bản mới nhất"
 
 #: crates/clamui-core/src/updater.rs:1923
-#: desktop/src-tauri/src/notifications.rs:177
+#: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr "Đã cập nhật cơ sở dữ liệu với cảnh báo giới hạn yêu cầu"
 
@@ -2297,27 +2297,27 @@ msgstr ""
 "VirusTotal."
 
 #: crates/clamui-core/src/virustotal.rs:1291
-#: desktop/src-tauri/src/notifications.rs:203
+#: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: Kết quả quét sạch"
 
 #: crates/clamui-core/src/virustotal.rs:1294
-#: desktop/src-tauri/src/notifications.rs:205
+#: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} công cụ phát hiện mối đe dọa"
 
 #: crates/clamui-core/src/virustotal.rs:1301
-#: desktop/src-tauri/src/notifications.rs:209
+#: desktop/src-tauri/src/notifications.rs:208
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: Phát hiện mối đe dọa"
 
 #: crates/clamui-core/src/virustotal.rs:1302
-#: desktop/src-tauri/src/notifications.rs:211
+#: desktop/src-tauri/src/notifications.rs:210
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: Bị giới hạn tạm thời"
 
 #: crates/clamui-core/src/virustotal.rs:1303
-#: desktop/src-tauri/src/notifications.rs:210
+#: desktop/src-tauri/src/notifications.rs:209
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: Đang chờ phân tích"
 
@@ -2326,12 +2326,12 @@ msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: Tệp chưa từng được phân tích"
 
 #: crates/clamui-core/src/virustotal.rs:1308
-#: desktop/src-tauri/src/notifications.rs:212
+#: desktop/src-tauri/src/notifications.rs:211
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: Tệp quá lớn để tải lên"
 
 #: crates/clamui-core/src/virustotal.rs:1309
-#: desktop/src-tauri/src/notifications.rs:213
+#: desktop/src-tauri/src/notifications.rs:212
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: Lỗi quét"
 
@@ -2348,62 +2348,62 @@ msgstr "Lỗi: {error}"
 msgid "API key saved"
 msgstr "Đã lưu khóa API"
 
-#: desktop/src-tauri/src/notifications.rs:109
+#: desktop/src-tauri/src/notifications.rs:108
 msgid "Threats Detected!"
 msgstr "Phát hiện mối đe dọa!"
 
-#: desktop/src-tauri/src/notifications.rs:141
-#: desktop/src-tauri/src/notifications.rs:150
-#: desktop/src-tauri/src/notifications.rs:173
+#: desktop/src-tauri/src/notifications.rs:140
+#: desktop/src-tauri/src/notifications.rs:149
+#: desktop/src-tauri/src/notifications.rs:172
 msgid "Database Updated"
 msgstr "Đã cập nhật cơ sở dữ liệu"
 
-#: desktop/src-tauri/src/notifications.rs:146
+#: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Đã yêu cầu cập nhật cơ sở dữ liệu"
 
-#: desktop/src-tauri/src/notifications.rs:147
+#: desktop/src-tauri/src/notifications.rs:146
 msgid "Freshclam service was signalled to check for updates"
 msgstr "Đã gửi tín hiệu để dịch vụ freshclam kiểm tra bản cập nhật"
 
-#: desktop/src-tauri/src/notifications.rs:151
+#: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
 msgid_plural "{count} virus databases were updated"
 msgstr[0] "Đã cập nhật {count} cơ sở dữ liệu virus"
 
-#: desktop/src-tauri/src/notifications.rs:160
+#: desktop/src-tauri/src/notifications.rs:159
 msgid "Database Up to Date"
 msgstr "Cơ sở dữ liệu đã là phiên bản mới nhất"
 
-#: desktop/src-tauri/src/notifications.rs:161
+#: desktop/src-tauri/src/notifications.rs:160
 msgid "Virus definitions are already current"
 msgstr "Cơ sở dữ liệu virus đã được cập nhật đầy đủ"
 
-#: desktop/src-tauri/src/notifications.rs:164
+#: desktop/src-tauri/src/notifications.rs:163
 msgid "Database Update Not Confirmed"
 msgstr "Chưa xác nhận cập nhật cơ sở dữ liệu"
 
-#: desktop/src-tauri/src/notifications.rs:175
+#: desktop/src-tauri/src/notifications.rs:174
 msgid "Rate limited"
 msgstr "Bị giới hạn tạm thời"
 
-#: desktop/src-tauri/src/notifications.rs:180
+#: desktop/src-tauri/src/notifications.rs:179
 msgid "Database Update Cancelled"
 msgstr "Đã hủy cập nhật cơ sở dữ liệu"
 
-#: desktop/src-tauri/src/notifications.rs:188
+#: desktop/src-tauri/src/notifications.rs:187
 msgid "Database Update Failed"
 msgstr "Cập nhật cơ sở dữ liệu thất bại"
 
-#: desktop/src-tauri/src/notifications.rs:236
+#: desktop/src-tauri/src/notifications.rs:238
 msgid "Scanning Device"
 msgstr "Đang quét thiết bị"
 
-#: desktop/src-tauri/src/notifications.rs:243
+#: desktop/src-tauri/src/notifications.rs:245
 msgid "Device Scan Complete"
 msgstr "Đã quét xong thiết bị"
 
-#: desktop/src-tauri/src/notifications.rs:250
+#: desktop/src-tauri/src/notifications.rs:252
 msgid "Security Audit Complete"
 msgstr "Đã hoàn tất kiểm tra bảo mật"
 

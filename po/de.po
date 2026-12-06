@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-06 12:04+0100\n"
+"POT-Creation-Date: 2026-12-06 13:16+0100\n"
 "PO-Revision-Date: 2026-10-20 10:21+0200\n"
 "Last-Translator: ClamUI Contributors\n"
 "Language-Team: German\n"
@@ -1568,7 +1568,7 @@ msgstr[0] "{count} Sekunde"
 msgstr[1] "{count} Sekunden"
 
 #: crates/clamui-core/src/logs.rs:1477
-#: desktop/src-tauri/src/notifications.rs:108
+#: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr "Scan abgeschlossen"
 
@@ -1579,12 +1579,12 @@ msgstr[0] "  {count} Bedrohung gefunden{suffix}"
 msgstr[1] "  {count} Bedrohungen gefunden{suffix}"
 
 #: crates/clamui-core/src/logs.rs:1495
-#: desktop/src-tauri/src/notifications.rs:110
+#: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr "Scan abgebrochen"
 
 #: crates/clamui-core/src/logs.rs:1498
-#: desktop/src-tauri/src/notifications.rs:112
+#: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr "Scan-Fehler"
 
@@ -2191,7 +2191,7 @@ msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
 #: crates/clamui-core/src/updater.rs:1216
-#: desktop/src-tauri/src/notifications.rs:142
+#: desktop/src-tauri/src/notifications.rs:141
 msgid "The freshclam service updated the virus database."
 msgstr "Der freshclam-Dienst hat die Virendatenbank aktualisiert."
 
@@ -2298,7 +2298,7 @@ msgid "Database update completed — Already up to date"
 msgstr "Datenbankaktualisierung abgeschlossen – bereits aktuell"
 
 #: crates/clamui-core/src/updater.rs:1923
-#: desktop/src-tauri/src/notifications.rs:177
+#: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 "Datenbankaktualisierung mit Warnungen zur Abrufbegrenzung abgeschlossen"
@@ -2378,27 +2378,27 @@ msgstr ""
 "VirusTotal."
 
 #: crates/clamui-core/src/virustotal.rs:1291
-#: desktop/src-tauri/src/notifications.rs:203
+#: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: Scan ohne Fund"
 
 #: crates/clamui-core/src/virustotal.rs:1294
-#: desktop/src-tauri/src/notifications.rs:205
+#: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} Engines haben Bedrohungen erkannt"
 
 #: crates/clamui-core/src/virustotal.rs:1301
-#: desktop/src-tauri/src/notifications.rs:209
+#: desktop/src-tauri/src/notifications.rs:208
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: Bedrohungen erkannt"
 
 #: crates/clamui-core/src/virustotal.rs:1302
-#: desktop/src-tauri/src/notifications.rs:211
+#: desktop/src-tauri/src/notifications.rs:210
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: Ratenbegrenzung überschritten"
 
 #: crates/clamui-core/src/virustotal.rs:1303
-#: desktop/src-tauri/src/notifications.rs:210
+#: desktop/src-tauri/src/notifications.rs:209
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: Analyse ausstehend"
 
@@ -2407,12 +2407,12 @@ msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: Datei wurde zuvor nicht analysiert"
 
 #: crates/clamui-core/src/virustotal.rs:1308
-#: desktop/src-tauri/src/notifications.rs:212
+#: desktop/src-tauri/src/notifications.rs:211
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: Datei ist für den Upload zu groß"
 
 #: crates/clamui-core/src/virustotal.rs:1309
-#: desktop/src-tauri/src/notifications.rs:213
+#: desktop/src-tauri/src/notifications.rs:212
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: Scan-Fehler"
 
@@ -2429,64 +2429,64 @@ msgstr "Fehler: {error}"
 msgid "API key saved"
 msgstr "API-Schlüssel gespeichert"
 
-#: desktop/src-tauri/src/notifications.rs:109
+#: desktop/src-tauri/src/notifications.rs:108
 msgid "Threats Detected!"
 msgstr "Bedrohungen erkannt!"
 
-#: desktop/src-tauri/src/notifications.rs:141
-#: desktop/src-tauri/src/notifications.rs:150
-#: desktop/src-tauri/src/notifications.rs:173
+#: desktop/src-tauri/src/notifications.rs:140
+#: desktop/src-tauri/src/notifications.rs:149
+#: desktop/src-tauri/src/notifications.rs:172
 msgid "Database Updated"
 msgstr "Datenbank aktualisiert"
 
-#: desktop/src-tauri/src/notifications.rs:146
+#: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Datenbankaktualisierung angefordert"
 
-#: desktop/src-tauri/src/notifications.rs:147
+#: desktop/src-tauri/src/notifications.rs:146
 msgid "Freshclam service was signalled to check for updates"
 msgstr ""
 "Der freshclam-Dienst wurde aufgefordert, nach Aktualisierungen zu suchen"
 
-#: desktop/src-tauri/src/notifications.rs:151
+#: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
 msgid_plural "{count} virus databases were updated"
 msgstr[0] "{count} Virendatenbank wurde erfolgreich aktualisiert"
 msgstr[1] "{count} Virendatenbanken wurden erfolgreich aktualisiert"
 
-#: desktop/src-tauri/src/notifications.rs:160
+#: desktop/src-tauri/src/notifications.rs:159
 msgid "Database Up to Date"
 msgstr "Datenbank ist aktuell"
 
-#: desktop/src-tauri/src/notifications.rs:161
+#: desktop/src-tauri/src/notifications.rs:160
 msgid "Virus definitions are already current"
 msgstr "Virendefinitionen sind bereits aktuell"
 
-#: desktop/src-tauri/src/notifications.rs:164
+#: desktop/src-tauri/src/notifications.rs:163
 msgid "Database Update Not Confirmed"
 msgstr "Datenbankaktualisierung nicht bestätigt"
 
-#: desktop/src-tauri/src/notifications.rs:175
+#: desktop/src-tauri/src/notifications.rs:174
 msgid "Rate limited"
 msgstr "Ratenbegrenzung erreicht"
 
-#: desktop/src-tauri/src/notifications.rs:180
+#: desktop/src-tauri/src/notifications.rs:179
 msgid "Database Update Cancelled"
 msgstr "Datenbankaktualisierung abgebrochen"
 
-#: desktop/src-tauri/src/notifications.rs:188
+#: desktop/src-tauri/src/notifications.rs:187
 msgid "Database Update Failed"
 msgstr "Datenbankaktualisierung fehlgeschlagen"
 
-#: desktop/src-tauri/src/notifications.rs:236
+#: desktop/src-tauri/src/notifications.rs:238
 msgid "Scanning Device"
 msgstr "Gerät wird gescannt"
 
-#: desktop/src-tauri/src/notifications.rs:243
+#: desktop/src-tauri/src/notifications.rs:245
 msgid "Device Scan Complete"
 msgstr "Gerätescan abgeschlossen"
 
-#: desktop/src-tauri/src/notifications.rs:250
+#: desktop/src-tauri/src/notifications.rs:252
 msgid "Security Audit Complete"
 msgstr "Sicherheitsprüfung abgeschlossen"
 
