@@ -4,6 +4,11 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    ignore:
+      # secret-service 6 uses zbus 6, which breaks the keyring inside Flatpak
+      # with xdg-dbus-proxy < 0.1.6 (#494). Revisit once those proxies are gone.
+      - dependency-name: "secret-service"
+        update-types: ["version-update:semver-major"]
     groups:
       cargo-minor-patch:
         applies-to: version-updates

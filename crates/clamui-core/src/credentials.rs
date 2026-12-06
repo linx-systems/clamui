@@ -109,14 +109,14 @@ impl CredentialStore {
     }
 
     pub fn get(&self, account: Account) -> AppResult<Option<String>> {
-        match keyring_get(account) {
+        match keyring_get(&self.ctx, account) {
             Ok(Some(secret)) => Ok(Some(secret)),
             Ok(None) | Err(_) => self.fallback_get(account),
         }
     }
 
     pub fn status(&self, account: Account) -> AppResult<CredentialInfo> {
-        match keyring_get(account) {
+        match keyring_get(&self.ctx, account) {
             Ok(Some(secret)) => Ok(CredentialInfo {
                 present: true,
                 backend: CredentialBackend::Keyring,
@@ -145,7 +145,7 @@ impl CredentialStore {
             validate_virustotal_api_key(secret)?;
         }
 
-        match keyring_set(account, secret) {
+        match keyring_set(&self.ctx, account, secret) {
             Ok(()) => Ok(CredentialWrite {
                 backend: CredentialBackend::Keyring,
                 warning: None,
@@ -170,7 +170,7 @@ impl CredentialStore {
     /// Delete is deliberately best-effort per backing store, but a settings
     /// write error remains visible because a plaintext secret could remain.
     pub fn delete(&self, account: Account) -> AppResult<bool> {
-        let keyring_deleted = keyring_delete(account).unwrap_or(false);
+        let keyring_deleted = keyring_delete(&self.ctx, account).unwrap_or(false);
         let fallback_deleted = self.clear_fallback(account)?;
         Ok(keyring_deleted || fallback_deleted)
     }
@@ -229,17 +229,32 @@ impl CredentialStore {
     }
 }
 
-fn keyring_get(account: Account) -> Result<Option<String>, KeyringFailure> {
-    let service =
-        SecretService::connect(EncryptionType::Dh).map_err(|_| KeyringFailure::Unavailable)?;
+/// Records why the Secret Service failed, so "keyring unavailable" has a cause
+/// in clamui.log. The errors name D-Bus failures, never the stored secret, and
+/// `write_debug` still redacts paths and key-like values.
+fn unavailable(ctx: &Context, step: &str, error: impl std::fmt::Display) -> KeyringFailure {
+    let _ = crate::logs::write_debug(
+        ctx,
+        "WARNING",
+        "clamui-core.credentials",
+        &format!("Secret Service {step} failed: {error}"),
+    );
+    KeyringFailure::Unavailable
+}
+
+fn keyring_get(ctx: &Context, account: Account) -> Result<Option<String>, KeyringFailure> {
+    let service = SecretService::connect(EncryptionType::Dh)
+        .map_err(|error| unavailable(ctx, "connect", error))?;
     let items = service
         .search_items(attributes(account))
-        .map_err(|_| KeyringFailure::Unavailable)?;
+        .map_err(|error| unavailable(ctx, "search", error))?;
     if let Some(item) = items.unlocked.first() {
-        let secret = item.get_secret().map_err(|_| KeyringFailure::Unavailable)?;
+        let secret = item
+            .get_secret()
+            .map_err(|error| unavailable(ctx, "read", error))?;
         return String::from_utf8(secret)
             .map(Some)
-            .map_err(|_| KeyringFailure::Unavailable);
+            .map_err(|_| unavailable(ctx, "read", "stored value is not UTF-8"));
     }
     if !items.locked.is_empty() {
         return Err(KeyringFailure::Locked);
@@ -247,15 +262,15 @@ fn keyring_get(account: Account) -> Result<Option<String>, KeyringFailure> {
     Ok(None)
 }
 
-fn keyring_set(account: Account, secret: &str) -> Result<(), KeyringFailure> {
-    let service =
-        SecretService::connect(EncryptionType::Dh).map_err(|_| KeyringFailure::Unavailable)?;
+fn keyring_set(ctx: &Context, account: Account, secret: &str) -> Result<(), KeyringFailure> {
+    let service = SecretService::connect(EncryptionType::Dh)
+        .map_err(|error| unavailable(ctx, "connect", error))?;
     let collection = service
         .get_default_collection()
-        .map_err(|_| KeyringFailure::Unavailable)?;
+        .map_err(|error| unavailable(ctx, "default collection", error))?;
     if collection
         .is_locked()
-        .map_err(|_| KeyringFailure::Unavailable)?
+        .map_err(|error| unavailable(ctx, "lock state", error))?
     {
         return Err(KeyringFailure::Locked);
     }
@@ -268,21 +283,22 @@ fn keyring_set(account: Account, secret: &str) -> Result<(), KeyringFailure> {
             "text/plain",
         )
         .map(|_| ())
-        .map_err(|_| KeyringFailure::Unavailable)
+        .map_err(|error| unavailable(ctx, "store", error))
 }
 
-fn keyring_delete(account: Account) -> Result<bool, KeyringFailure> {
-    let service =
-        SecretService::connect(EncryptionType::Dh).map_err(|_| KeyringFailure::Unavailable)?;
+fn keyring_delete(ctx: &Context, account: Account) -> Result<bool, KeyringFailure> {
+    let service = SecretService::connect(EncryptionType::Dh)
+        .map_err(|error| unavailable(ctx, "connect", error))?;
     let items = service
         .search_items(attributes(account))
-        .map_err(|_| KeyringFailure::Unavailable)?;
+        .map_err(|error| unavailable(ctx, "search", error))?;
     if !items.locked.is_empty() {
         return Err(KeyringFailure::Locked);
     }
     let mut deleted = false;
     for item in items.unlocked {
-        item.delete().map_err(|_| KeyringFailure::Unavailable)?;
+        item.delete()
+            .map_err(|error| unavailable(ctx, "delete", error))?;
         deleted = true;
     }
     Ok(deleted)
@@ -298,4 +314,31 @@ pub fn set_portmaster_token(ctx: &Context, token: &str) -> AppResult<CredentialW
 
 pub fn delete_portmaster_token(ctx: &Context) -> AppResult<bool> {
     CredentialStore::new(ctx).delete(Account::PortmasterApiToken)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keyring_failure_cause_reaches_the_debug_log_without_paths() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let ctx = Context::with_paths(crate::common::Paths {
+            home: directory.path().to_path_buf(),
+            config_dir: directory.path().join("config"),
+            data_dir: directory.path().join("data"),
+        })
+        .expect("context");
+
+        let failure = unavailable(
+            &ctx,
+            "connect",
+            "D-Bus handshake failed: Unexpected EOF during handshake at /run/flatpak/bus",
+        );
+
+        assert_eq!(failure, KeyringFailure::Unavailable);
+        let log = std::fs::read_to_string(directory.path().join("data/debug/clamui.log"))
+            .expect("debug log");
+        assert!(log.contains("WARNING - clamui-core.credentials - Secret Service connect failed: D-Bus handshake failed: Unexpected EOF during handshake at [REDACTED_PATH]"), "{log}");
+    }
 }
