@@ -7,15 +7,16 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-09-13 09:59+0200\n"
-"Last-Translator: Kálmán „KAMI” Szalai <kami911@gmail.com>\n"
-"Language-Team: Hungarian\n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Hungarian <https://hosted.weblate.org/projects/clamui/app/hu/>"
+"\n"
 "Language: hu\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.4.2\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -1380,8 +1381,7 @@ msgstr "Nem menthetők az ütemezett vizsgálat beállításai: {error}"
 
 #: crates/clamui-core/src/config.rs:643 crates/clamui-core/src/config.rs:652
 msgid "Failed to apply scheduled scan configuration: {error}"
-msgstr ""
-"Nem sikerült alkalmazni az ütemezett vizsgálat konfigurációját: {error}"
+msgstr "Nem sikerült alkalmazni az ütemezett vizsgálat konfigurációját: {error}"
 
 #: crates/clamui-core/src/config.rs:727
 msgid "Configuration path appears more than once: {path}"
@@ -1692,8 +1692,8 @@ msgid ""
 "{operation}. Exit code: {code}. Details: {detail}"
 msgstr ""
 "A jogosultságokkal rendelkező segéd nem tudott használni egy szükséges "
-"rendszereszközt a következő művelet során: {operation}. Kilépési kód: "
-"{code}. Részletek: {detail}"
+"rendszereszközt a következő művelet során: {operation}. Kilépési kód: {code}"
+". Részletek: {detail}"
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
 #: crates/clamui-core/src/privileged.rs:1240
@@ -1918,8 +1918,8 @@ msgid ""
 "group), or use the ClamAV daemon backend."
 msgstr ""
 "A ClamAV nem tudta beolvasni a vírusadatbázisát. Ellenőrizze, hogy az "
-"adatbázisfájlok léteznek-e, és van-e olvasási jogosultsága (például a "
-"„clamav” csoport tagjaként), vagy használja a ClamAV démonját a vizsgálathoz."
+"adatbázisfájlok léteznek-e, és van-e olvasási jogosultsága (például a „clamav"
+"” csoport tagjaként), vagy használja a ClamAV démonját a vizsgálathoz."
 
 #: crates/clamui-core/src/scanner.rs:2681
 msgid "No files could be scanned"
@@ -3482,8 +3482,7 @@ msgstr "A clamd a ClamAV démona a gyorsabb vizsgálatokhoz."
 #. Translators: Keep freshclam unchanged; it is the database-updater command name.
 #: desktop/src/pages/Components.tsx:120
 msgid "After installation, update virus definitions with freshclam."
-msgstr ""
-"Telepítés után frissítse a vírusdefiníciókat a freshclam használatával."
+msgstr "Telepítés után frissítse a vírusdefiníciókat a freshclam használatával."
 
 #. Translators: Keep the embedded shell commands and service name unchanged.
 #: desktop/src/pages/Components.tsx:125
@@ -5073,8 +5072,7 @@ msgstr "Vizsgálati profilok"
 
 #: desktop/src/pages/Profiles.tsx:226
 msgid "Save targets, exclusions, and scan options for reuse."
-msgstr ""
-"Célok, kizárások és vizsgálati beállítások mentése későbbi használatra."
+msgstr "Célok, kizárások és vizsgálati beállítások mentése későbbi használatra."
 
 #: desktop/src/pages/Profiles.tsx:226
 msgid "Import"
@@ -6703,8 +6701,7 @@ msgstr "Részletes vizsgálati előzmények megtekintése"
 
 #: desktop/src/profilePresentation.ts:30
 msgid "Fast scan of the Downloads folder for quick threat detection"
-msgstr ""
-"A Letöltések mappa gyors vizsgálata a fenyegetések gyors felismeréséhez"
+msgstr "A Letöltések mappa gyors vizsgálata a fenyegetések gyors felismeréséhez"
 
 #: desktop/src/profilePresentation.ts:34
 msgid "Comprehensive system-wide scan of all accessible directories"
@@ -6780,110 +6777,3 @@ msgstr "Várakozás a VirusTotal elemzésére…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "VirusTotal-vizsgálat indítása…"
-
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "VirusTotal-elemzés befejezve"
-
-#~ msgid "File changed during upload"
-#~ msgstr "A fájl a feltöltés közben megváltozott"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "A VirusTotal egyszerre egy fájlt tölt fel. Csak olyan fájlokat küldjön, "
-#~ "amelyek megosztására jogosult."
-
-#~ msgid "Listening and bound"
-#~ msgstr "Figyelő és kötött"
-
-#~ msgid "Connection"
-#~ msgstr "Kapcsolat"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "A VirusTotal-jelentések nem érhetők el privát, speciális, hatókörrel "
-#~ "rendelkező vagy helyettesítő karakteres címekhez."
-
-#~ msgid "No remote address observed"
-#~ msgstr "Nem észleltünk távoli címet"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "Nincs másolható távoli cím."
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "Cím, port, folyamat vagy PID keresése"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "A folyamat tulajdonjoga a rendszerjogosultságoktól függ. A nem elérhető "
-#~ "folyamatadatok nem jelentik azt, hogy egyetlen folyamat sem birtokolja a "
-#~ "socketet."
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "A fájl kiválasztása az elérési utat ebben a függő javaslatban tartja. A "
-#~ "Mentés és alkalmazás csak akkor menti véglegesen, ha a teljes javaslat "
-#~ "érvényes. Engedélykérés csak akkor történik, ha kifejezetten az Olvasás "
-#~ "engedélyezése lehetőséget választja."
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr ""
-#~ "A konfigurációs fájl kiválasztása a Mentés és alkalmazás műveletre vár."
-
-#~ msgid "No changes to apply."
-#~ msgstr "Nincsenek alkalmazandó módosítások."
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "A konfiguráció mentve és alkalmazva."
-
-#~ msgid "Saved groups"
-#~ msgstr "Mentett csoportok"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "A Javasolt hozzáadja a három InterServer adatbázist ehhez a tervezethez. "
-#~ "A Mentés és alkalmazás továbbra is szükséges."
-
-#~ msgid "Save & Apply"
-#~ msgstr "Mentés és alkalmazás"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "Konfiguráció alkalmazása"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "Minden szerkesztett űrlap rögzítésre kerül, amikor a Mentés és alkalmazás "
-#~ "gombra kattint. Minden konfigurált fájl ellenőrzésre kerül minden írási "
-#~ "vagy jogosultságkérési művelet előtt."
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "A vizsgáló és a hozzáféréskori vizsgálat módosításai egy clamd.conf-"
-#~ "javaslatban osztoznak; egyik űrlap sem írhatja felül a másik különálló "
-#~ "módosításait."
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster — nem található (opcionális)"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster — nem ellenőrizhető"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "A becsült fájlszám túllépve"
