@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-02 17:56+0100\n"
-"PO-Revision-Date: 2026-12-06 07:07+0000\n"
+"PO-Revision-Date: 2026-12-06 07:11+0000\n"
 "Last-Translator: Daniel Nylander "
 "<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/clamui/app/sv/>\n"
@@ -515,7 +515,7 @@ msgstr ""
 
 #: crates/clamui-core/src/audit/firewall.rs:412
 msgid "Firewalld"
-msgstr "Firewalld"
+msgstr "firewalld"
 
 #: crates/clamui-core/src/audit/firewall.rs:414
 msgid ""
@@ -670,7 +670,7 @@ msgstr "Öppna Gufw"
 
 #: crates/clamui-core/src/audit/firewall.rs:781
 msgid "Firewall Config"
-msgstr "Firewall Config"
+msgstr "Brandväggskonfiguration"
 
 #: crates/clamui-core/src/audit/firewall.rs:787
 msgid "Firewall Config is available."
@@ -5256,11 +5256,11 @@ msgstr "Utpressningsprogram"
 
 #: desktop/src/pages/Results.tsx:43
 msgid "Rootkit"
-msgstr "Rootkit"
+msgstr "rootkit"
 
 #: desktop/src/pages/Results.tsx:44
 msgid "Trojan"
-msgstr "Trojan"
+msgstr "trojan"
 
 #: desktop/src/pages/Results.tsx:45
 msgid "Worm"
