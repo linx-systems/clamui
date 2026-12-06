@@ -194,13 +194,24 @@ fn notification_for(
             };
             Some(("update-complete", title, body, "show-update", false))
         }
-        "virustotal-complete" => Some((
-            "virustotal-scan-complete",
-            tr("VirusTotal Analysis Complete"),
-            String::new(),
-            "show-scan",
-            false,
-        )),
+        "virustotal-complete" => {
+            let result = data.get("result").unwrap_or(data);
+            let title = match result.get("status").and_then(Value::as_str)? {
+                "clean" | "detected" => tr("VirusTotal Analysis Complete"),
+                "pending" => tr("VirusTotal: Analysis pending"),
+                "rate_limited" => tr("VirusTotal: Rate limit exceeded"),
+                "file_too_large" => tr("VirusTotal: File too large for upload"),
+                "error" => tr("VirusTotal: Scan error"),
+                _ => return None,
+            };
+            Some((
+                "virustotal-scan-complete",
+                title,
+                String::new(),
+                "show-scan",
+                false,
+            ))
+        }
         "device-scan-start" => Some((
             "device-scan-started",
             tr("Scanning Device"),
@@ -230,6 +241,31 @@ fn notification_for(
 mod tests {
     use super::*;
     use clamui_core::common::Paths;
+
+    #[test]
+    fn virustotal_notifies_only_with_the_actual_analysis_outcome() {
+        let temp = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(Paths {
+            home: temp.path().to_owned(),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        ctx.update_settings(json!({ "language": "en" })).unwrap();
+
+        for (status, expected) in [
+            ("not_found", None),
+            ("pending", Some("VirusTotal: Analysis pending")),
+            ("clean", Some("VirusTotal Analysis Complete")),
+            ("detected", Some("VirusTotal Analysis Complete")),
+            ("error", Some("VirusTotal: Scan error")),
+        ] {
+            let data = json!({"result": {"status": status}});
+            let title = notification_for(&ctx, "virustotal-complete", &data)
+                .map(|(_, title, _, _, _)| title);
+            assert_eq!(title.as_deref(), expected, "status: {status}");
+        }
+    }
 
     #[test]
     fn unconfirmed_service_update_is_not_reported_as_rate_limited() {

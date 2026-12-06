@@ -125,6 +125,7 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   const [keyStatus, setKeyStatus] = useState<{ present?: boolean; masked?: string } | null>(null);
   const [key, setKey] = useState("");
   const [remember, setRemember] = useState(false);
+  const [uploadHash, setUploadHash] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -132,14 +133,22 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
     void request<{ present?: boolean; masked?: string }>("virustotal.key_status").then(setKeyStatus).catch((reason: unknown) => setError(String(reason)));
   }, []);
 
-  const start = async () => {
+  const start = async (expectedSha256?: string) => {
     setBusy(true);
     setError(null);
     try {
-      const result = await request<Record<string, unknown>>("virustotal.scan", { id: `vt-${crypto.randomUUID()}`, path });
+      const result = await request<{ status: string; sha256: string }>("virustotal.scan", {
+        id: `vt-${crypto.randomUUID()}`,
+        path,
+        ...(expectedSha256 === undefined ? {} : { allow_upload: true, expected_sha256: expectedSha256 }),
+      });
       resultStore.remember("virustotal", result);
       window.dispatchEvent(new CustomEvent("clamui-vt-result", { detail: result }));
-      onClose();
+      if (result.status === "not_found") {
+        setUploadHash(result.sha256);
+      } else {
+        onClose();
+      }
     } catch (reason) {
       setError(String(reason));
     } finally {
@@ -178,10 +187,17 @@ function VirusTotalDialog({ path, onClose }: { path: string; onClose: () => void
   };
 
   return <Modal title={_("VirusTotal Scan")} onClose={onClose}>
-    <p>{_("VirusTotal uploads one file at a time. Only send files you are authorized to share.")}</p>
+    {uploadHash === null && <p>{_("ClamUI checks the file hash on VirusTotal first.")}</p>}
     <p className="monospace">{path}</p>
     {error && <p className="error" role="alert">{error}</p>}
-    {keyStatus?.present ? <>
+    {uploadHash !== null ? <>
+      <p>{_("VirusTotal does not know this file. Upload it?")}</p>
+      <p className="notice warning">{_("VirusTotal may share uploaded files with its premium customers.")}</p>
+      <div className="dialog-actions">
+        <button className="button primary" onClick={() => void start(uploadHash)} disabled={busy}>{busy ? _("Scanning…") : _("Upload")}</button>
+        <button className="button" onClick={onClose} disabled={busy}>{_("Cancel")}</button>
+      </div>
+    </> : keyStatus?.present ? <>
       <p className="muted">{_("API key available")}{keyStatus.masked ? ` (${keyStatus.masked})` : ""}</p>
       <button className="button primary" onClick={() => void start()} disabled={busy}>{busy ? _("Scanning…") : _("Scan with VirusTotal")}</button>
     </> : <>
@@ -560,7 +576,7 @@ export default function Scan() {
     {result && <><section className="scan-result-summary grouped-list" aria-labelledby="latest-scan-title"><div className="group-row"><div className="row-copy"><div className="row"><strong id="latest-scan-title">{_("Latest scan")}</strong><span className={`status-badge ${resultStatus}`}>{scanStatusLabel(result.status)}</span></div><p className="row-description inline-metadata"><span className="metadata-item">{ngettext("{count} file scanned", "{count} files scanned", result.scanned_files ?? 0, { count: result.scanned_files ?? 0 })}</span><span className="metadata-item">{ngettext("{count} threat", "{count} threats", result.infected_count ?? result.threat_details?.length ?? 0, { count: result.infected_count ?? result.threat_details?.length ?? 0 })}</span></p></div><div className="actions"><button className="button" onClick={() => navigate("results", { result })}>{_("View Results")}</button></div></div></section>{detailChunks.length > 0 && <details className="scan-details" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}><summary>{_("Details")}</summary>{detailsOpen && <><div className="actions details-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button><button className="button" onClick={() => setFullscreenDetails(true)}><Icon name="expand" />{_("Fullscreen")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></>}</details>}</>}
 
     {missingDatabase && <Modal title={_("Virus database is not available")} onClose={() => setMissingDatabase(false)}><p>{scanner?.database_error || scanner?.error || _("Update the database before starting a scan.")}</p><div className="dialog-actions"><button className="button primary" onClick={() => { setMissingDatabase(false); navigate("database"); }}>{_("Open Database Updates")}</button><button className="button" onClick={() => setMissingDatabase(false)}>{_("Cancel")}</button></div></Modal>}
-    {vtPath && <VirusTotalDialog path={vtPath} onClose={() => setVtPath(null)} />}
+    {vtPath && <VirusTotalDialog key={vtPath} path={vtPath} onClose={() => setVtPath((current) => current === vtPath ? null : current)} />}
     {fullscreenDetails && result && detailChunks.length > 0 && <Modal title={_("Scan details")} onClose={() => setFullscreenDetails(false)} className="fullscreen-log"><div className="dialog-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></Modal>}
   </section>;
 }
