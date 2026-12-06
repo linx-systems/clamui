@@ -655,7 +655,11 @@ impl ReqwestTransport {
         if let Some(client) = clients.get(&proxy) {
             return Ok(client.clone());
         }
-        let mut builder = Client::builder().use_rustls_tls();
+        // A redirect would keep the API key and skip the proxy decision for its
+        // target, and VirusTotal does not redirect API calls.
+        let mut builder = Client::builder()
+            .use_rustls_tls()
+            .redirect(reqwest::redirect::Policy::none());
         if let Some(proxy) = &proxy {
             builder = builder.proxy(reqwest::Proxy::all(proxy).map_err(|_| TransportError::Other)?);
         } else if !self.environment_proxy {
@@ -748,12 +752,19 @@ fn classify_transport_error(error: reqwest::Error, method: HttpMethod) -> Transp
 
 impl HttpTransport for ReqwestTransport {
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        let started = Instant::now();
         let client = self.client_for(&request.url, request.timeout)?;
+        // The proxy lookup spends part of the request's time budget.
+        let timeout = request
+            .timeout
+            .checked_sub(started.elapsed())
+            .filter(|left| !left.is_zero())
+            .ok_or(TransportError::Timeout)?;
         let builder = match request.method {
             HttpMethod::Get => client.get(&request.url),
             HttpMethod::Post => client.post(&request.url),
         }
-        .timeout(request.timeout)
+        .timeout(timeout)
         .header("x-apikey", self.api_key.clone());
 
         let builder = match request.body {
@@ -2067,6 +2078,46 @@ mod tests {
 
         let result = request_failure_result("/tmp/a", "", RequestFailure::ProxyUnsupported);
         assert_eq!(result.error_message.as_deref(), Some(PROXY_UNSUPPORTED));
+    }
+
+    #[test]
+    fn redirects_are_not_followed() {
+        use std::io::{BufRead, BufReader};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let mut requests = Vec::new();
+            listener.set_nonblocking(false).unwrap();
+            for stream in listener.incoming().take(1) {
+                let mut stream = stream.unwrap();
+                let mut line = String::new();
+                BufReader::new(&stream).read_line(&mut line).unwrap();
+                requests.push(line);
+                stream
+                    .write_all(
+                        b"HTTP/1.1 302 Found\r\nLocation: /elsewhere\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    )
+                    .unwrap();
+            }
+            requests
+        });
+        let origin = format!("http://{address}");
+        let transport = ReqwestTransport {
+            api_key: HeaderValue::from_static("key"),
+            environment_proxy: false,
+            routes: Mutex::new(HashMap::from([(origin.clone(), ProxyRoute::Direct)])),
+            clients: Mutex::new(HashMap::new()),
+        };
+        let response = transport
+            .execute(HttpRequest {
+                method: HttpMethod::Get,
+                url: format!("{origin}/api/v3/files/x"),
+                timeout: Duration::from_secs(5),
+                body: HttpBody::Empty,
+            })
+            .unwrap();
+        assert_eq!(response.status, 302);
+        assert_eq!(server.join().unwrap().len(), 1);
     }
 
     #[test]
