@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { afterListening, deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, removeVirusTotalRequest, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
+import { afterListening, deliverScanResult, startOnce, discardAfterCancel, enqueueVirusTotalPath, removeVirusTotalRequest, noKeyAction, saveKeyThenScan, virusTotalPhase, virusTotalPhaseLabel } from "../src/virusTotal";
 
 describe("noKeyAction", () => {
   test("a stored key always opens the scan dialog", () => {
@@ -155,5 +155,47 @@ describe("afterListening", () => {
   test("a listener that failed to register does not block the scan", async () => {
     await expect(afterListening(Promise.reject(new Error("no event bus")))).resolves.toBeUndefined();
     await expect(afterListening(null)).resolves.toBeUndefined();
+  });
+});
+
+describe("startOnce", () => {
+  const delayed = () => {
+    let register!: () => void;
+    const listening = new Promise<void>((resolve) => { register = resolve; });
+    return { listening, register };
+  };
+
+  test("a second click while the listener registers does not start a second scan", async () => {
+    const lock = { current: false };
+    const { listening, register } = delayed();
+    const sent: string[] = [];
+    const first = startOnce(lock, listening, () => false, async () => { sent.push("first"); });
+    const second = startOnce(lock, listening, () => false, async () => { sent.push("second"); });
+    expect(await second).toBe(false);
+    expect(sent).toEqual([]);
+    register();
+    expect(await first).toBe(true);
+    expect(sent).toEqual(["first"]);
+    expect(lock.current).toBe(false);
+  });
+
+  test("closing the dialog while the listener registers starts nothing", async () => {
+    const lock = { current: false };
+    const { listening, register } = delayed();
+    let closed = false;
+    let ran = false;
+    const started = startOnce(lock, listening, () => closed, async () => { ran = true; });
+    closed = true;
+    register();
+    expect(await started).toBe(false);
+    expect(ran).toBe(false);
+    expect(lock.current).toBe(false);
+  });
+
+  test("a finished or failed scan releases the lock for the next start", async () => {
+    const lock = { current: false };
+    await expect(startOnce(lock, null, () => false, async () => { throw new Error("scan failed"); })).rejects.toThrow("scan failed");
+    expect(lock.current).toBe(false);
+    expect(await startOnce(lock, null, () => false, async () => undefined)).toBe(true);
   });
 });

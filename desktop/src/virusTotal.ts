@@ -47,6 +47,30 @@ export async function afterListening(listening: Promise<unknown> | null): Promis
 }
 
 /**
+ * Starts a scan at most once at a time. The lock is taken synchronously, before
+ * waiting for the progress listener, so a second click during that wait cannot
+ * start a second scan whose id would replace the first one's. Returns whether
+ * `run` was called.
+ */
+export async function startOnce(
+  lock: { current: boolean },
+  listening: Promise<unknown> | null,
+  isClosed: () => boolean,
+  run: () => Promise<void>,
+): Promise<boolean> {
+  if (lock.current || isClosed()) return false;
+  lock.current = true;
+  try {
+    await afterListening(listening);
+    if (isClosed()) return false;
+    await run();
+    return true;
+  } finally {
+    lock.current = false;
+  }
+}
+
+/**
  * Whether a scan result that arrived must be dropped because the user cancelled.
  * A cancel the core answered with `cancelled: false` lost the race against the
  * finished scan, so that result still counts.
