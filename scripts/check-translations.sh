@@ -5,7 +5,8 @@
 #   1. POT and catalog syntax plus gettext format-string consistency.
 #   2. Every active catalog has exact compiled coverage, complete plural forms,
 #      and preserved named brace placeholders.
-#   3. LINGUAS names exactly the shipped catalog set.
+#   3. po/en.po (source language) exists and LINGUAS names exactly the other
+#      shipped catalogs, as Weblate's LINGUAS add-on maintains it.
 #   4. Generated MO files are not committed.
 
 set -euo pipefail
@@ -16,7 +17,14 @@ cd "$PROJECT_ROOT"
 
 LINGUAS="po/LINGUAS"
 POT="po/clamui.pot"
-EXPECTED_ACTIVE_CODES=(de en es fr hu it nb pt_BR vi zh_CN)
+SOURCE_LANGUAGE="en"
+# Translations that must stay shipped. New languages may be added on top once
+# build.rs knows their display name.
+REQUIRED_TRANSLATIONS=(de es fr hu it nb pt_BR vi zh_CN)
+mapfile -t SUPPORTED_CODES < <(
+    sed -n '/^fn language_name/,/^}/p' crates/clamui-core/build.rs \
+        | sed -n 's/^ *"\([A-Za-z_]*\)" => .*/\1/p'
+)
 ERRORS=0
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
@@ -24,7 +32,19 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 mapfile -t PO_FILES < <(find po/ -maxdepth 1 -type f -name "*.po" -printf '%f\n' | sort)
 LINGUAS_CODES=()
 if [ -f "$LINGUAS" ]; then
-    mapfile -t LINGUAS_CODES < <(grep -v '^#' "$LINGUAS" | grep -v '^$' | tr -s ' ' '\n' | sort)
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%%#*}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [ -z "$line" ] && continue
+        if [[ "$line" =~ [[:space:]] ]]; then
+            echo "::error file=$LINGUAS::List one language code per line: '$line'"
+            ERRORS=$((ERRORS + 1))
+            continue
+        fi
+        LINGUAS_CODES+=("$line")
+    done < "$LINGUAS"
+    mapfile -t LINGUAS_CODES < <(printf '%s\n' "${LINGUAS_CODES[@]}" | grep -v '^$' | sort)
 else
     echo "::error file=$LINGUAS::Missing active locale manifest"
     ERRORS=$((ERRORS + 1))
@@ -53,19 +73,36 @@ elif ! msgfmt -c --check-format -o /dev/null "$POT"; then
 fi
 
 echo "Checking active locale manifest..."
-if [ "${#LINGUAS_CODES[@]}" -ne "${#EXPECTED_ACTIVE_CODES[@]}" ]; then
-    echo "::error file=$LINGUAS::Expected supported locales: ${EXPECTED_ACTIVE_CODES[*]}"
+if [ ! -f "po/${SOURCE_LANGUAGE}.po" ]; then
+    echo "::error file=po/${SOURCE_LANGUAGE}.po::Missing source-language catalog"
     ERRORS=$((ERRORS + 1))
 fi
-for language in "${EXPECTED_ACTIVE_CODES[@]}"; do
+if [[ " ${LINGUAS_CODES[*]} " == *" $SOURCE_LANGUAGE "* ]]; then
+    echo "::error file=$LINGUAS::Source language '$SOURCE_LANGUAGE' must not be listed in LINGUAS"
+    ERRORS=$((ERRORS + 1))
+fi
+mapfile -t DUPLICATE_CODES < <(printf '%s\n' "${LINGUAS_CODES[@]}" | uniq -d)
+for language in "${DUPLICATE_CODES[@]}"; do
+    [ -n "$language" ] || continue
+    echo "::error file=$LINGUAS::Language '$language' is listed more than once"
+    ERRORS=$((ERRORS + 1))
+done
+for language in "${REQUIRED_TRANSLATIONS[@]}"; do
     if [[ " ${LINGUAS_CODES[*]} " != *" $language "* ]]; then
         echo "::error file=$LINGUAS::Missing supported locale '$language'"
+        ERRORS=$((ERRORS + 1))
+    fi
+done
+for language in "${LINGUAS_CODES[@]}"; do
+    if [ "$language" != "$SOURCE_LANGUAGE" ] && [[ " ${SUPPORTED_CODES[*]} " != *" $language "* ]]; then
+        echo "::error file=$LINGUAS::Language '$language' needs a display name in crates/clamui-core/build.rs and a date format in crates/clamui-core/src/i18n.rs"
         ERRORS=$((ERRORS + 1))
     fi
 done
 
 for po in "${PO_FILES[@]}"; do
     language="${po%.po}"
+    [ "$language" = "$SOURCE_LANGUAGE" ] && continue
     if [[ " ${LINGUAS_CODES[*]} " != *" $language "* ]]; then
         echo "::error file=$LINGUAS::Active catalog '$po' is not listed in LINGUAS"
         ERRORS=$((ERRORS + 1))

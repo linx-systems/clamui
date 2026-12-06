@@ -18,10 +18,11 @@ Translations are GNU gettext catalogs in [`po/`](https://github.com/linx-systems
 | File | Role |
 | --- | --- |
 | `po/clamui.pot` | Source template |
-| `po/LINGUAS` | Active languages; everything listed here ships |
+| `po/en.po` | English source-language catalog; always ships |
+| `po/LINGUAS` | Shipped translations; everything listed here ships. Weblate keeps it in sync and never lists `en` |
 | `po/<LANG>.po` | One translation |
 
-Shipped languages: German (`de`), English (`en`), Spanish (`es`), French (`fr`), Hungarian (`hu`), Italian (`it`), Norwegian Bokmål (`nb`), Brazilian Portuguese (`pt_BR`), Vietnamese (`vi`), Simplified Chinese (`zh_CN`). The build compiles every listed catalog for the core and UI; do not commit `.mo` files or build output.
+Shipped languages: German (`de`), English (`en`), Spanish (`es`), French (`fr`), Hungarian (`hu`), Italian (`it`), Norwegian Bokmål (`nb`), Brazilian Portuguese (`pt_BR`), Vietnamese (`vi`), Simplified Chinese (`zh_CN`). The build compiles `po/en.po` and every catalog listed in `po/LINGUAS` for the core and UI; do not commit `.mo` files or build output.
 
 ## Install gettext
 
@@ -82,7 +83,9 @@ sudo zypper install gettext-tools
 msginit --input=po/clamui.pot --output-file=po/<LANG>.po --locale=<LANG>
 ```
 
-Add `<LANG>` to `po/LINGUAS` only once every entry, including plural forms, is translated: listing it makes it a shipped, selectable language. Submit `po/<LANG>.po` and `po/LINGUAS` together.
+Add `<LANG>` to `po/LINGUAS` only once every entry, including plural forms, is translated: listing it makes it a shipped, selectable language. Submit `po/<LANG>.po` and `po/LINGUAS` together. Weblate adds the code itself; its pull request passes the checks once the catalog is complete.
+
+A language ClamUI has not shipped before also needs its display name in `crates/clamui-core/build.rs` and its date format in `crates/clamui-core/src/i18n.rs`; a maintainer adds both if you translate on Weblate. Prepared so far: Swedish (`sv`).
 
 ## Translation rules
 

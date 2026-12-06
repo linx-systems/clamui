@@ -30,13 +30,7 @@ fn main() {
     println!("cargo:rerun-if-changed={}", linguas.display());
     println!("cargo:rerun-if-changed=src/historical_summary.rs");
 
-    let codes = fs::read_to_string(&linguas)
-        .expect("read po/LINGUAS")
-        .lines()
-        .map(|line| line.split('#').next().unwrap_or_default().trim())
-        .filter(|code| !code.is_empty())
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
+    let codes = catalog_codes(&fs::read_to_string(&linguas).expect("read po/LINGUAS"));
 
     let mut generated = String::from("static HISTORICAL_SUMMARY_TEMPLATES: &[CatalogEntry] = &[\n");
     for (key, forms) in historical_summary::TEMPLATES {
@@ -280,6 +274,29 @@ fn rust_string(value: &str) -> String {
     format!("{value:?}")
 }
 
+/// English is the source language: `po/en.po` always ships, while `po/LINGUAS`
+/// lists only translations, as Weblate's LINGUAS add-on maintains it.
+fn catalog_codes(linguas: &str) -> Vec<String> {
+    let mut codes = vec![SOURCE_LANGUAGE.to_owned()];
+    for code in linguas
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default().trim())
+        .filter(|code| !code.is_empty())
+    {
+        if code == SOURCE_LANGUAGE {
+            panic!("po/LINGUAS must not list the source language {SOURCE_LANGUAGE}");
+        }
+        if codes.iter().any(|known| known == code) {
+            panic!("po/LINGUAS lists {code} more than once");
+        }
+        codes.push(code.to_owned());
+    }
+    codes.sort();
+    codes
+}
+
+const SOURCE_LANGUAGE: &str = "en";
+
 fn language_name(code: &str) -> &'static str {
     match code {
         "de" => "Deutsch",
@@ -290,6 +307,7 @@ fn language_name(code: &str) -> &'static str {
         "it" => "Italiano",
         "nb" => "Norsk bokmål",
         "pt_BR" => "Português (Brasil)",
+        "sv" => "Svenska",
         "vi" => "Tiếng Việt",
         "zh_CN" => "简体中文",
         _ => panic!("unsupported catalog language in po/LINGUAS: {code}"),
