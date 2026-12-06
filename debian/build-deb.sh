@@ -181,6 +181,12 @@ stage_locales() {
 
     # English is the source language: po/en.po always ships and LINGUAS lists
     # only the translations.
+    local manifest
+    if ! manifest="$(cat "$linguas")"; then
+        log_error "Locale manifest could not be read: $linguas"
+        return 1
+    fi
+
     while IFS= read -r language || [ -n "$language" ]; do
         language="${language%%#*}"
         language="${language//[[:space:]]/}"
@@ -194,7 +200,8 @@ stage_locales() {
         install -d -m 0755 "$destination"
         msgfmt --output-file="$destination/clamui.mo" "$source"
         chmod 0644 "$destination/clamui.mo"
-    done < <(echo en; cat "$linguas")
+    done <<< "en
+$manifest"
 }
 
 stage_required_file() {

@@ -67,15 +67,19 @@ pub(crate) fn format_local_date_time(ctx: &Context, timestamp: &ZonedDateTime) -
 }
 
 fn date_time_format(code: &str) -> &'static str {
-    match code {
+    locale_date_time_format(code).unwrap_or("%Y-%m-%d, %H:%M %:z")
+}
+
+fn locale_date_time_format(code: &str) -> Option<&'static str> {
+    Some(match code {
         "de" | "nb" => "%d.%m.%Y, %H:%M %:z",
         "en" => "%Y-%m-%d, %H:%M %:z",
         "es" | "fr" | "it" | "pt_BR" | "vi" => "%d/%m/%Y, %H:%M %:z",
         "hu" => "%Y.%m.%d. %H:%M %:z",
         "sv" => "%Y-%m-%d %H:%M %:z",
         "zh_CN" => "%Y/%m/%d %H:%M %:z",
-        _ => "%Y-%m-%d, %H:%M %:z",
-    }
+        _ => return None,
+    })
 }
 
 /// Visit active translations of a plural message.
@@ -333,7 +337,7 @@ fn resolve_catalog_code(locale: &str) -> Option<&'static str> {
 mod tests {
     use super::{
         catalog, catalog_for_locale, date_time_format, format_local_date_time,
-        localized_plural_form, plural_form_index, resolve_catalog_code,
+        locale_date_time_format, localized_plural_form, plural_form_index, resolve_catalog_code,
         translate_plural_from_catalog, CatalogDefinition, CatalogEntry, CATALOGS,
     };
     use crate::common::parse_rfc3339;
@@ -432,13 +436,11 @@ mod tests {
     }
 
     #[test]
-    fn every_shipped_translation_has_an_explicit_date_format() {
-        let fallback = date_time_format("");
-        for definition in CATALOGS.iter().filter(|catalog| catalog.code != "en") {
-            assert_ne!(
-                date_time_format(definition.code),
-                fallback,
-                "{} needs a date format in date_time_format",
+    fn every_shipped_catalog_has_an_explicit_date_format() {
+        for definition in CATALOGS {
+            assert!(
+                locale_date_time_format(definition.code).is_some(),
+                "{} needs a date format in locale_date_time_format",
                 definition.code,
             );
         }
