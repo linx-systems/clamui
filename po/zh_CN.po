@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-06 12:12+0100\n"
+"POT-Creation-Date: 2026-12-06 12:33+0100\n"
 "PO-Revision-Date: 2026-07-22 21:29+0800\n"
 "Last-Translator: Markson Hosben <marksonhosben@proton.me>\n"
 "Language-Team: Chinese <>\n"
@@ -2125,49 +2125,49 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr "无法读取 FreshClam 配置文件。"
 
-#: crates/clamui-core/src/virustotal.rs:1292
+#: crates/clamui-core/src/virustotal.rs:1394
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "文件过大（{size} MB），上限为 {max} MB"
 
-#: crates/clamui-core/src/virustotal.rs:1296
+#: crates/clamui-core/src/virustotal.rs:1398
 msgid "Invalid file path"
 msgstr "文件路径无效"
 
-#: crates/clamui-core/src/virustotal.rs:1298
+#: crates/clamui-core/src/virustotal.rs:1400
 msgid "Path is not a regular file"
 msgstr "路径指向的不是普通文件"
 
-#: crates/clamui-core/src/virustotal.rs:1300
+#: crates/clamui-core/src/virustotal.rs:1402
 msgid "File changed while hashing"
 msgstr "文件在计算哈希值时发生了变化"
 
-#: crates/clamui-core/src/virustotal.rs:1302
+#: crates/clamui-core/src/virustotal.rs:1404
 msgid "File changed before upload"
 msgstr "文件在上传前已被修改"
 
-#: crates/clamui-core/src/virustotal.rs:1304
+#: crates/clamui-core/src/virustotal.rs:1406
 msgid "Not enough disk space for the private upload copy."
 msgstr "磁盘空间不足，无法存放用于上传的私有副本。"
 
-#: crates/clamui-core/src/virustotal.rs:1306
+#: crates/clamui-core/src/virustotal.rs:1408
 msgid "Cannot prepare the private upload copy."
 msgstr "无法准备供上传使用的私有副本。"
 
 #. Translators: ID means identifier for the VirusTotal analysis.
-#: crates/clamui-core/src/virustotal.rs:1308
+#: crates/clamui-core/src/virustotal.rs:1410
 msgid "Upload response is missing an analysis ID"
 msgstr "上传响应缺少分析 ID"
 
-#: crates/clamui-core/src/virustotal.rs:1314
+#: crates/clamui-core/src/virustotal.rs:1416
 msgid "Could not retrieve the VirusTotal analysis"
 msgstr "无法获取 VirusTotal 的分析结果"
 
-#: crates/clamui-core/src/virustotal.rs:1316
+#: crates/clamui-core/src/virustotal.rs:1418
 msgid "Invalid VirusTotal analysis response"
 msgstr "VirusTotal 的分析响应无效"
 
 #. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
-#: crates/clamui-core/src/virustotal.rs:1318
+#: crates/clamui-core/src/virustotal.rs:1420
 msgid ""
 "Could not connect to VirusTotal. If your network requires a proxy, set it in "
 "the system proxy settings or in HTTPS_PROXY."
@@ -2175,64 +2175,73 @@ msgstr ""
 "无法连接到 VirusTotal。如果您的网络需要代理，请在系统代理设置或 HTTPS_PROXY "
 "中进行设置。"
 
-#: crates/clamui-core/src/virustotal.rs:1324
+#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+#: crates/clamui-core/src/virustotal.rs:1426
+msgid ""
+"The system proxy settings only offer a SOCKS proxy, which VirusTotal lookups "
+"cannot use. Configure an HTTP proxy or set HTTPS_PROXY."
+msgstr ""
+"系统代理设置只提供 SOCKS 代理，VirusTotal 查询无法使用它。请配置 HTTP 代理或"
+"设置 HTTPS_PROXY。"
+
+#: crates/clamui-core/src/virustotal.rs:1432
 msgid "VirusTotal report is missing scan statistics"
 msgstr "VirusTotal 报告缺少扫描统计信息"
 
-#: crates/clamui-core/src/virustotal.rs:1326
+#: crates/clamui-core/src/virustotal.rs:1434
 msgid "No VirusTotal engine returned a usable result."
 msgstr "VirusTotal 的扫描引擎均未返回可用结果。"
 
-#: crates/clamui-core/src/virustotal.rs:1328
+#: crates/clamui-core/src/virustotal.rs:1436
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr "VirusTotal 已收到文件。请前往 VirusTotal 查看分析状态。"
 
-#: crates/clamui-core/src/virustotal.rs:1340
+#: crates/clamui-core/src/virustotal.rs:1448
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal：扫描未发现威胁"
 
-#: crates/clamui-core/src/virustotal.rs:1343
+#: crates/clamui-core/src/virustotal.rs:1451
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal：{detections}/{total} 个引擎检测到威胁"
 
-#: crates/clamui-core/src/virustotal.rs:1350
+#: crates/clamui-core/src/virustotal.rs:1458
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal：检测到威胁"
 
-#: crates/clamui-core/src/virustotal.rs:1351
+#: crates/clamui-core/src/virustotal.rs:1459
 #: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal：已超出请求频率限制"
 
-#: crates/clamui-core/src/virustotal.rs:1352
+#: crates/clamui-core/src/virustotal.rs:1460
 #: desktop/src-tauri/src/notifications.rs:201
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal：等待分析"
 
-#: crates/clamui-core/src/virustotal.rs:1355
+#: crates/clamui-core/src/virustotal.rs:1463
 msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal：此前未分析过此文件"
 
-#: crates/clamui-core/src/virustotal.rs:1357
+#: crates/clamui-core/src/virustotal.rs:1465
 #: desktop/src-tauri/src/notifications.rs:203
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal：文件过大，无法上传"
 
-#: crates/clamui-core/src/virustotal.rs:1358
+#: crates/clamui-core/src/virustotal.rs:1466
 #: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal：扫描出错"
 
-#: crates/clamui-core/src/virustotal.rs:1363
+#: crates/clamui-core/src/virustotal.rs:1471
 msgid "Detections: {detections}/{total}"
 msgstr "检出数：{detections}/{total}"
 
-#: crates/clamui-core/src/virustotal.rs:1380
+#: crates/clamui-core/src/virustotal.rs:1488
 msgid "Error: {error}"
 msgstr "错误：{error}"
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1559
+#: crates/clamui-core/src/virustotal.rs:1670
 msgid "API key saved"
 msgstr "API 密钥已保存"
 

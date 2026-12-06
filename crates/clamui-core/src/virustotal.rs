@@ -29,6 +29,9 @@ const VT_RETRY_BASE_DELAY: Duration = Duration::from_secs(2);
 const ANALYSIS_POLL_INTERVAL: Duration = Duration::from_secs(5);
 const ANALYSIS_MAX_WAIT: Duration = Duration::from_secs(120);
 const CONNECTION_FAILED: &str = "Could not connect to VirusTotal. If your network requires a proxy, set it in the system proxy settings or in HTTPS_PROXY.";
+const PROXY_UNSUPPORTED: &str = "The system proxy settings only offer a SOCKS proxy, which VirusTotal lookups cannot use. Configure an HTTP proxy or set HTTPS_PROXY.";
+/// Upper bound for asking the desktop which proxy to use (PAC scripts, the portal).
+const PROXY_LOOKUP_TIMEOUT: Duration = Duration::from_secs(10);
 
 struct RateLimiter {
     history: Mutex<RateLimitHistory>,
@@ -567,6 +570,8 @@ pub struct HttpResponse {
 pub enum TransportError {
     Timeout,
     Connection,
+    /// The configured proxy uses a protocol the client cannot speak.
+    ProxyUnsupported,
     Other,
 }
 
@@ -577,27 +582,88 @@ pub trait HttpTransport: Send + Sync {
 }
 
 struct ReqwestTransport {
-    client: Client,
     api_key: HeaderValue,
+    /// HTTPS_PROXY or ALL_PROXY is set; reqwest then routes every request itself.
+    environment_proxy: bool,
+    /// Desktop proxy decision per scheme, host and port, so an upload URL on another
+    /// host gets its own answer.
+    routes: Mutex<HashMap<String, ProxyRoute>>,
+    /// One client per route: `None` connects directly or uses the environment.
+    clients: Mutex<HashMap<Option<String>, Client>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ProxyRoute {
+    Direct,
+    Http(String),
+    /// The desktop asks for a proxy this client cannot speak; never fall back to direct.
+    Unsupported,
 }
 
 impl ReqwestTransport {
     fn new(api_key: &str) -> AppResult<Self> {
         let api_key = HeaderValue::from_str(api_key).map_err(|_| "Invalid API key")?;
-        // reqwest applies HTTPS_PROXY, ALL_PROXY and NO_PROXY itself. Without them, follow
-        // the desktop proxy (GNOME settings, or the proxy portal inside Flatpak).
-        // TLS still ends at VirusTotal and only trusts the bundled web roots, so a proxy
-        // tunnels the API key but cannot read it.
-        let mut builder = Client::builder().use_rustls_tls();
-        if !environment_proxy_configured() {
-            if let Some(proxy) = desktop_proxy(VT_API_BASE) {
-                builder = builder.proxy(proxy);
-            }
-        }
-        let client = builder
-            .build()
+        let transport = Self {
+            api_key,
+            environment_proxy: environment_proxy_configured(),
+            routes: Mutex::new(HashMap::new()),
+            clients: Mutex::new(HashMap::new()),
+        };
+        transport
+            .client(None)
             .map_err(|_| "Unable to initialize VirusTotal connection")?;
-        Ok(Self { client, api_key })
+        Ok(transport)
+    }
+
+    // reqwest applies HTTPS_PROXY, ALL_PROXY and NO_PROXY itself. Without them, follow
+    // the desktop proxy (GNOME settings, or the proxy portal inside Flatpak).
+    // TLS still ends at VirusTotal and only trusts the bundled web roots, so a proxy
+    // tunnels the API key but cannot read it.
+    fn client_for(&self, url: &str, limit: Duration) -> Result<Client, TransportError> {
+        if self.environment_proxy {
+            return self.client(None);
+        }
+        let origin = reqwest::Url::parse(url)
+            .map(|url| url.origin().ascii_serialization())
+            .map_err(|_| TransportError::Other)?;
+        let cached = self
+            .routes
+            .lock()
+            .map_err(|_| TransportError::Other)?
+            .get(&origin)
+            .cloned();
+        let route = match cached {
+            Some(route) => route,
+            None => {
+                let route = desktop_route(url, limit.min(PROXY_LOOKUP_TIMEOUT))?;
+                self.routes
+                    .lock()
+                    .map_err(|_| TransportError::Other)?
+                    .insert(origin, route.clone());
+                route
+            }
+        };
+        match route {
+            ProxyRoute::Direct => self.client(None),
+            ProxyRoute::Http(proxy) => self.client(Some(proxy)),
+            ProxyRoute::Unsupported => Err(TransportError::ProxyUnsupported),
+        }
+    }
+
+    fn client(&self, proxy: Option<String>) -> Result<Client, TransportError> {
+        let mut clients = self.clients.lock().map_err(|_| TransportError::Other)?;
+        if let Some(client) = clients.get(&proxy) {
+            return Ok(client.clone());
+        }
+        let mut builder = Client::builder().use_rustls_tls();
+        if let Some(proxy) = &proxy {
+            builder = builder.proxy(reqwest::Proxy::all(proxy).map_err(|_| TransportError::Other)?);
+        } else if !self.environment_proxy {
+            builder = builder.no_proxy();
+        }
+        let client = builder.build().map_err(|_| TransportError::Other)?;
+        clients.insert(proxy, client.clone());
+        Ok(client)
     }
 }
 
@@ -608,34 +674,65 @@ fn environment_proxy_configured() -> bool {
         .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
 }
 
-fn desktop_proxy(url: &str) -> Option<reqwest::Proxy> {
-    use gio::prelude::ProxyResolverExt;
-    let resolver = gio::ProxyResolver::default();
-    if !resolver.is_supported() {
-        return None;
+/// Asks the desktop proxy resolver on a helper thread, so a stuck PAC script or
+/// portal call ends after `limit` (the request timeout, itself capped by the scan
+/// deadline). A failed or late answer is a connection failure, never a direct
+/// connection.
+fn desktop_route(url: &str, limit: Duration) -> Result<ProxyRoute, TransportError> {
+    let cancellable = gio::Cancellable::new();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    let url = url.to_owned();
+    let worker_cancellable = cancellable.clone();
+    thread::Builder::new()
+        .name("clamui-proxy-lookup".into())
+        .spawn(move || {
+            use gio::prelude::ProxyResolverExt;
+            let resolver = gio::ProxyResolver::default();
+            let answer = if resolver.is_supported() {
+                resolver
+                    .lookup(&url, Some(&worker_cancellable))
+                    .map(|uris| uris.iter().map(ToString::to_string).collect())
+                    .map_err(|_| ())
+            } else {
+                Ok(Vec::new())
+            };
+            let _ = sender.send(answer);
+        })
+        .map_err(|_| TransportError::Other)?;
+    match receiver.recv_timeout(limit) {
+        Ok(Ok(uris)) => Ok(proxy_route(uris.iter().map(String::as_str))),
+        Ok(Err(())) => Err(TransportError::Connection),
+        Err(_) => {
+            gio::prelude::CancellableExt::cancel(&cancellable);
+            Err(TransportError::Connection)
+        }
     }
-    let uris = resolver.lookup(url, None::<&gio::Cancellable>).ok()?;
-    let proxy = preferred_http_proxy(uris.iter().map(|uri| uri.as_str()))?;
-    reqwest::Proxy::https(proxy).ok()
 }
 
-/// Takes the first usable entry of a resolver answer in its order of preference:
-/// `direct://` means no proxy; SOCKS entries are skipped because the client has no
-/// SOCKS support.
-fn preferred_http_proxy<'a>(uris: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
+/// Reads a resolver answer in its order of preference: the first `direct://` or
+/// HTTP(S) entry wins. SOCKS entries are skipped because the client has no SOCKS
+/// support; an answer with no usable entry must not silently go direct.
+fn proxy_route<'a>(uris: impl IntoIterator<Item = &'a str>) -> ProxyRoute {
+    let mut any = false;
     for uri in uris {
+        any = true;
         let Some((scheme, _)) = uri.split_once("://") else {
             continue;
         };
         if scheme.eq_ignore_ascii_case("direct") {
-            return None;
+            return ProxyRoute::Direct;
         }
         if scheme.eq_ignore_ascii_case("http") || scheme.eq_ignore_ascii_case("https") {
-            return Some(uri);
+            return ProxyRoute::Http(uri.to_owned());
         }
     }
-    None
+    if any {
+        ProxyRoute::Unsupported
+    } else {
+        ProxyRoute::Direct
+    }
 }
+
 fn classify_transport_error(error: reqwest::Error, method: HttpMethod) -> TransportError {
     if error.is_timeout() {
         TransportError::Timeout
@@ -651,9 +748,10 @@ fn classify_transport_error(error: reqwest::Error, method: HttpMethod) -> Transp
 
 impl HttpTransport for ReqwestTransport {
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
+        let client = self.client_for(&request.url, request.timeout)?;
         let builder = match request.method {
-            HttpMethod::Get => self.client.get(&request.url),
-            HttpMethod::Post => self.client.post(&request.url),
+            HttpMethod::Get => client.get(&request.url),
+            HttpMethod::Post => client.post(&request.url),
         }
         .timeout(request.timeout)
         .header("x-apikey", self.api_key.clone());
@@ -1193,6 +1291,9 @@ impl VirusTotalClient {
                     return Err(RequestFailure::Connection);
                 }
                 Err(TransportError::Other) => return Err(RequestFailure::Other),
+                Err(TransportError::ProxyUnsupported) => {
+                    return Err(RequestFailure::ProxyUnsupported)
+                }
                 Err(TransportError::Timeout | TransportError::Connection) => {
                     let delay = VT_RETRY_BASE_DELAY.saturating_mul(1u32 << attempt);
                     wait_with_deadline(delay, cancelled, deadline)?;
@@ -1274,6 +1375,7 @@ enum RequestFailure {
     Permission,
     Timeout,
     Connection,
+    ProxyUnsupported,
     Other,
 }
 
@@ -1319,6 +1421,12 @@ fn localize_result(ctx: &Context, result: &mut VTScanResult) {
             ctx,
             // Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
             "Could not connect to VirusTotal. If your network requires a proxy, set it in the system proxy settings or in HTTPS_PROXY.",
+        )
+    } else if message == PROXY_UNSUPPORTED {
+        tr(
+            ctx,
+            // Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+            "The system proxy settings only offer a SOCKS proxy, which VirusTotal lookups cannot use. Configure an HTTP proxy or set HTTPS_PROXY.",
         )
     } else if message == "VirusTotal report is missing scan statistics" {
         tr(ctx, "VirusTotal report is missing scan statistics")
@@ -1410,6 +1518,9 @@ fn request_failure_result(file_path: &str, sha256: &str, failure: RequestFailure
             VTScanResult::error(file_path, sha256, "Request timed out after retries")
         }
         RequestFailure::Connection => VTScanResult::error(file_path, sha256, CONNECTION_FAILED),
+        RequestFailure::ProxyUnsupported => {
+            VTScanResult::error(file_path, sha256, PROXY_UNSUPPORTED)
+        }
         RequestFailure::Other => VTScanResult::error(file_path, sha256, "Request failed"),
     }
 }
@@ -1903,24 +2014,59 @@ mod tests {
 
     #[test]
     fn desktop_proxy_answer_is_used_in_order_of_preference() {
-        assert_eq!(preferred_http_proxy(["direct://"]), None);
+        let http = |uri: &str| ProxyRoute::Http(uri.to_owned());
+        assert_eq!(proxy_route(["direct://"]), ProxyRoute::Direct);
         assert_eq!(
-            preferred_http_proxy(["http://proxy.example:3128", "direct://"]),
-            Some("http://proxy.example:3128")
+            proxy_route(["http://proxy.example:3128", "direct://"]),
+            http("http://proxy.example:3128")
         );
         assert_eq!(
-            preferred_http_proxy(["socks5://proxy.example:1080", "https://proxy.example"]),
-            Some("https://proxy.example")
+            proxy_route(["socks5://proxy.example:1080", "https://proxy.example"]),
+            http("https://proxy.example")
         );
         assert_eq!(
-            preferred_http_proxy(["direct://", "http://proxy.example"]),
-            None
+            proxy_route(["direct://", "http://proxy.example"]),
+            ProxyRoute::Direct
         );
-        assert_eq!(preferred_http_proxy(["socks5://proxy.example:1080"]), None);
         assert_eq!(
-            preferred_http_proxy(["garbage", "http://proxy"]),
-            Some("http://proxy")
+            proxy_route(["garbage", "http://proxy"]),
+            http("http://proxy")
         );
+        assert_eq!(proxy_route(Vec::<&str>::new()), ProxyRoute::Direct);
+    }
+
+    #[test]
+    fn a_socks_only_desktop_proxy_is_never_bypassed() {
+        assert_eq!(
+            proxy_route(["socks5://proxy.example:1080"]),
+            ProxyRoute::Unsupported
+        );
+        assert_eq!(proxy_route(["garbage"]), ProxyRoute::Unsupported);
+
+        let api_key = HeaderValue::from_static("key");
+        let transport = ReqwestTransport {
+            api_key,
+            environment_proxy: false,
+            routes: Mutex::new(HashMap::from([(
+                "https://www.virustotal.com".to_owned(),
+                ProxyRoute::Unsupported,
+            )])),
+            clients: Mutex::new(HashMap::new()),
+        };
+        let request = HttpRequest {
+            method: HttpMethod::Get,
+            url: "https://www.virustotal.com/api/v3/files/x".into(),
+            timeout: Duration::from_secs(1),
+            body: HttpBody::Empty,
+        };
+        assert_eq!(
+            transport.execute(request).unwrap_err(),
+            TransportError::ProxyUnsupported
+        );
+        assert!(transport.clients.lock().unwrap().is_empty());
+
+        let result = request_failure_result("/tmp/a", "", RequestFailure::ProxyUnsupported);
+        assert_eq!(result.error_message.as_deref(), Some(PROXY_UNSUPPORTED));
     }
 
     #[test]
