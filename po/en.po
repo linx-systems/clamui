@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-06 13:16+0100\n"
+"POT-Creation-Date: 2026-12-06 13:38+0100\n"
 "PO-Revision-Date: 2026-10-20 10:21+0200\n"
 "Last-Translator: ClamUI Contributors\n"
 "Language-Team: English\n"
@@ -2227,108 +2227,116 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr "Cannot read the FreshClam configuration file."
 
-#: crates/clamui-core/src/virustotal.rs:1249
+#: crates/clamui-core/src/virustotal.rs:1479
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "File too large ({size}MB). Maximum size is {max}MB"
 
-#: crates/clamui-core/src/virustotal.rs:1253
+#: crates/clamui-core/src/virustotal.rs:1483
+msgid ""
+"Daily VirusTotal request limit reached. Try again later or raise the limit "
+"in Preferences."
+msgstr ""
+"Daily VirusTotal request limit reached. Try again later or raise the limit "
+"in Preferences."
+
+#: crates/clamui-core/src/virustotal.rs:1488
 msgid "Invalid file path"
 msgstr "Invalid file path"
 
-#: crates/clamui-core/src/virustotal.rs:1255
+#: crates/clamui-core/src/virustotal.rs:1490
 msgid "Path is not a regular file"
 msgstr "Path is not a regular file"
 
-#: crates/clamui-core/src/virustotal.rs:1257
+#: crates/clamui-core/src/virustotal.rs:1492
 msgid "File changed while hashing"
 msgstr "File changed while hashing"
 
-#: crates/clamui-core/src/virustotal.rs:1259
+#: crates/clamui-core/src/virustotal.rs:1494
 msgid "File changed before upload"
 msgstr "File changed before upload"
 
-#: crates/clamui-core/src/virustotal.rs:1261
+#: crates/clamui-core/src/virustotal.rs:1496
 msgid "Not enough disk space for the private upload copy."
 msgstr "Not enough disk space for the private upload copy."
 
-#: crates/clamui-core/src/virustotal.rs:1263
+#: crates/clamui-core/src/virustotal.rs:1498
 msgid "Cannot prepare the private upload copy."
 msgstr "Cannot prepare the private upload copy."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
-#: crates/clamui-core/src/virustotal.rs:1265
+#: crates/clamui-core/src/virustotal.rs:1500
 msgid "Upload response is missing an analysis ID"
 msgstr "Upload response is missing an analysis ID"
 
-#: crates/clamui-core/src/virustotal.rs:1271
+#: crates/clamui-core/src/virustotal.rs:1506
 msgid "Could not retrieve the VirusTotal analysis"
 msgstr "Could not retrieve the VirusTotal analysis"
 
-#: crates/clamui-core/src/virustotal.rs:1273
+#: crates/clamui-core/src/virustotal.rs:1508
 msgid "Invalid VirusTotal analysis response"
 msgstr "Invalid VirusTotal analysis response"
 
-#: crates/clamui-core/src/virustotal.rs:1275
+#: crates/clamui-core/src/virustotal.rs:1510
 msgid "VirusTotal report is missing scan statistics"
 msgstr "VirusTotal report is missing scan statistics"
 
-#: crates/clamui-core/src/virustotal.rs:1277
+#: crates/clamui-core/src/virustotal.rs:1512
 msgid "No VirusTotal engine returned a usable result."
 msgstr "No VirusTotal engine returned a usable result."
 
-#: crates/clamui-core/src/virustotal.rs:1279
+#: crates/clamui-core/src/virustotal.rs:1514
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr "VirusTotal received the file. Check its analysis status on VirusTotal."
 
-#: crates/clamui-core/src/virustotal.rs:1291
+#: crates/clamui-core/src/virustotal.rs:1526
 #: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: Clean scan"
 
-#: crates/clamui-core/src/virustotal.rs:1294
+#: crates/clamui-core/src/virustotal.rs:1529
 #: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} engines detected threats"
 
-#: crates/clamui-core/src/virustotal.rs:1301
+#: crates/clamui-core/src/virustotal.rs:1536
 #: desktop/src-tauri/src/notifications.rs:208
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: Threats detected"
 
-#: crates/clamui-core/src/virustotal.rs:1302
+#: crates/clamui-core/src/virustotal.rs:1537
 #: desktop/src-tauri/src/notifications.rs:210
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: Rate limit exceeded"
 
-#: crates/clamui-core/src/virustotal.rs:1303
+#: crates/clamui-core/src/virustotal.rs:1538
 #: desktop/src-tauri/src/notifications.rs:209
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: Analysis pending"
 
-#: crates/clamui-core/src/virustotal.rs:1306
+#: crates/clamui-core/src/virustotal.rs:1541
 msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: File not previously analyzed"
 
-#: crates/clamui-core/src/virustotal.rs:1308
+#: crates/clamui-core/src/virustotal.rs:1543
 #: desktop/src-tauri/src/notifications.rs:211
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: File too large for upload"
 
-#: crates/clamui-core/src/virustotal.rs:1309
+#: crates/clamui-core/src/virustotal.rs:1544
 #: desktop/src-tauri/src/notifications.rs:212
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: Scan error"
 
-#: crates/clamui-core/src/virustotal.rs:1314
+#: crates/clamui-core/src/virustotal.rs:1549
 msgid "Detections: {detections}/{total}"
 msgstr "Detections: {detections}/{total}"
 
-#: crates/clamui-core/src/virustotal.rs:1331
+#: crates/clamui-core/src/virustotal.rs:1566
 msgid "Error: {error}"
 msgstr "Error: {error}"
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1517
+#: crates/clamui-core/src/virustotal.rs:1757
 msgid "API key saved"
 msgstr "API key saved"
 
@@ -2664,8 +2672,8 @@ msgstr "Remember my choice"
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:280
 #: desktop/src/pages/Scan.tsx:286 desktop/src/pages/Scan.tsx:685
-#: desktop/src/pages/SettingsPreferences.tsx:393
-#: desktop/src/pages/SettingsPreferences.tsx:482
+#: desktop/src/pages/SettingsPreferences.tsx:398
+#: desktop/src/pages/SettingsPreferences.tsx:487
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -2976,8 +2984,8 @@ msgstr "Cancelled"
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
 #: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
-#: desktop/src/pages/SettingsPreferences.tsx:456
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:461
+#: desktop/src/pages/SettingsPreferences.tsx:485
 #: desktop/src/pages/Statistics.tsx:142
 msgid "Unknown"
 msgstr "Unknown"
@@ -3296,7 +3304,7 @@ msgstr "Could not copy command: {error}"
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:398 desktop/src/pages/Logs.tsx:423
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
 msgstr "Copy"
 
@@ -4063,7 +4071,7 @@ msgstr ""
 "without saving it as an explicit target."
 
 #: desktop/src/pages/ConfigPreferences.tsx:984
-#: desktop/src/pages/SettingsPreferences.tsx:371
+#: desktop/src/pages/SettingsPreferences.tsx:375
 msgid "Skip on Battery"
 msgstr "Skip on Battery"
 
@@ -4475,8 +4483,8 @@ msgstr "Previous scan and update operations"
 
 #: desktop/src/pages/Logs.tsx:377 desktop/src/pages/Logs.tsx:410
 #: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
-#: desktop/src/pages/SettingsPreferences.tsx:393
-#: desktop/src/pages/SettingsPreferences.tsx:475
+#: desktop/src/pages/SettingsPreferences.tsx:398
+#: desktop/src/pages/SettingsPreferences.tsx:480
 #: desktop/src/pages/Statistics.tsx:234
 msgid "Refresh"
 msgstr "Refresh"
@@ -4705,8 +4713,8 @@ msgstr "Refreshing…"
 
 #: desktop/src/pages/Network.tsx:402 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:66
-#: desktop/src/pages/SettingsPreferences.tsx:472
-#: desktop/src/pages/SettingsPreferences.tsx:475
+#: desktop/src/pages/SettingsPreferences.tsx:477
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Loading…"
 msgstr "Loading…"
 
@@ -4796,7 +4804,7 @@ msgid "Opening…"
 msgstr "Opening…"
 
 #: desktop/src/pages/Preferences.tsx:14
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Behavior"
 msgstr "Behavior"
 
@@ -4978,7 +4986,7 @@ msgstr "Duplicate"
 
 #: desktop/src/pages/Profiles.tsx:237 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Quarantine.tsx:307 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Delete"
 msgstr "Delete"
 
@@ -5531,7 +5539,7 @@ msgstr "API key available"
 msgid "Scan with VirusTotal"
 msgstr "Scan with VirusTotal"
 
-#: desktop/src/pages/Scan.tsx:292 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Scan.tsx:292 desktop/src/pages/SettingsPreferences.tsx:398
 msgid "API Key"
 msgstr "API Key"
 
@@ -5928,80 +5936,80 @@ msgstr "/path/to/exclude or *.tmp"
 msgid "Remove {pattern}"
 msgstr "Remove {pattern}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "General"
 msgstr "General"
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Automatically scan storage devices when they are connected."
 msgstr "Automatically scan storage devices when they are connected."
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Enable Device Auto-Scan"
 msgstr "Enable Device Auto-Scan"
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Device Types"
 msgstr "Device Types"
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Select which kinds of mounted devices may be scanned."
 msgstr "Select which kinds of mounted devices may be scanned."
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Options"
 msgstr "Options"
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Max Device Size (GB)"
 msgstr "Max Device Size (GB)"
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "0 means no size limit; devices larger than 10,000 GB are not accepted."
 msgstr "0 means no size limit; devices larger than 10,000 GB are not accepted."
 
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Scan Delay (seconds)"
 msgstr "Scan Delay (seconds)"
 
 #. Translators: The en dash marks the inclusive 0–60-second delay range; use your language's usual range typography.
-#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Wait after mounting before scanning (0–60 seconds)."
 msgstr "Wait after mounting before scanning (0–60 seconds)."
 
-#: desktop/src/pages/SettingsPreferences.tsx:371
+#: desktop/src/pages/SettingsPreferences.tsx:375
 msgid "Auto-Quarantine Threats"
 msgstr "Auto-Quarantine Threats"
 
-#: desktop/src/pages/SettingsPreferences.tsx:371
+#: desktop/src/pages/SettingsPreferences.tsx:375
 msgid "Notifications"
 msgstr "Notifications"
 
-#: desktop/src/pages/SettingsPreferences.tsx:371
+#: desktop/src/pages/SettingsPreferences.tsx:375
 msgid "Show desktop notifications for device scan events."
 msgstr "Show desktop notifications for device scan events."
 
-#: desktop/src/pages/SettingsPreferences.tsx:371
+#: desktop/src/pages/SettingsPreferences.tsx:375
 msgid "Desktop notifications are globally disabled in Behavior."
 msgstr "Desktop notifications are globally disabled in Behavior."
 
-#: desktop/src/pages/SettingsPreferences.tsx:384
+#: desktop/src/pages/SettingsPreferences.tsx:388
 msgid "VirusTotal API keys must be exactly 64 hexadecimal characters"
 msgstr "VirusTotal API keys must be exactly 64 hexadecimal characters"
 
-#: desktop/src/pages/SettingsPreferences.tsx:386
+#: desktop/src/pages/SettingsPreferences.tsx:390
 msgid "Unable to save the API key"
 msgstr "Unable to save the API key"
 
-#: desktop/src/pages/SettingsPreferences.tsx:390
+#: desktop/src/pages/SettingsPreferences.tsx:394
 msgid "API key deleted"
 msgstr "API key deleted"
 
-#: desktop/src/pages/SettingsPreferences.tsx:390
+#: desktop/src/pages/SettingsPreferences.tsx:394
 msgid "Unable to delete the API key"
 msgstr "Unable to delete the API key"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid ""
 "Keys are stored in the operating system keyring or the explicitly enabled "
 "compatibility fallback; they are never returned to the interface."
@@ -6009,63 +6017,87 @@ msgstr ""
 "Keys are stored in the operating system keyring or the explicitly enabled "
 "compatibility fallback; they are never returned to the interface."
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Configured ({masked}) using {backend}"
 msgstr "Configured ({masked}) using {backend}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "masked"
 msgstr "masked"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Keyring is locked"
 msgstr "Keyring is locked"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Keyring unavailable"
 msgstr "Keyring unavailable"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Not configured"
 msgstr "Not configured"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Exactly 64 hexadecimal characters."
 msgstr "Exactly 64 hexadecimal characters."
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Save Key"
 msgstr "Save Key"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Get a free API key"
 msgstr "Get a free API key"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Delete Key"
 msgstr "Delete Key"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "When API key is missing"
 msgstr "When API key is missing"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Always ask"
 msgstr "Always ask"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Open VirusTotal website"
 msgstr "Open VirusTotal website"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Show notification only"
 msgstr "Show notification only"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
+msgid "Request Limits"
+msgstr "Request Limits"
+
+#: desktop/src/pages/SettingsPreferences.tsx:398
+msgid ""
+"The defaults match the free tier. Raise them if your API key allows more "
+"requests; 0 turns a limit off and leaves throttling to VirusTotal."
+msgstr ""
+"The defaults match the free tier. Raise them if your API key allows more "
+"requests; 0 turns a limit off and leaves throttling to VirusTotal."
+
+#: desktop/src/pages/SettingsPreferences.tsx:398
+msgid "Requests per Minute"
+msgstr "Requests per Minute"
+
+#: desktop/src/pages/SettingsPreferences.tsx:398
+msgid "Requests per Day"
+msgstr "Requests per Day"
+
+#: desktop/src/pages/SettingsPreferences.tsx:398
+msgid "Counted across restarts."
+msgstr "Counted across restarts."
+
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Information"
 msgstr "Information"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid ""
 "Free tier: 4 requests per minute, 500 per day. Files up to 650 MB can be "
 "scanned."
@@ -6073,11 +6105,11 @@ msgstr ""
 "Free tier: 4 requests per minute, 500 per day. Files up to 650 MB can be "
 "scanned."
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Delete VirusTotal API key"
 msgstr "Delete VirusTotal API key"
 
-#: desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/SettingsPreferences.tsx:398
 msgid ""
 "This removes the key from secure storage. You will need to enter it again to "
 "use VirusTotal scanning."
@@ -6085,189 +6117,189 @@ msgstr ""
 "This removes the key from secure storage. You will need to enter it again to "
 "use VirusTotal scanning."
 
-#: desktop/src/pages/SettingsPreferences.tsx:401
+#: desktop/src/pages/SettingsPreferences.tsx:406
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] "{count} file"
 msgstr[1] "{count} files"
 
-#: desktop/src/pages/SettingsPreferences.tsx:408
+#: desktop/src/pages/SettingsPreferences.tsx:413
 msgid "Unable to read debug logs: {error}"
 msgstr "Unable to read debug logs: {error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:416
+#: desktop/src/pages/SettingsPreferences.tsx:421
 msgid "Unable to read system information: {error}"
 msgstr "Unable to read system information: {error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:423
+#: desktop/src/pages/SettingsPreferences.tsx:428
 msgid "ZIP archives"
 msgstr "ZIP archives"
 
-#: desktop/src/pages/SettingsPreferences.tsx:424
+#: desktop/src/pages/SettingsPreferences.tsx:429
 msgid "All files"
 msgstr "All files"
 
-#: desktop/src/pages/SettingsPreferences.tsx:426
+#: desktop/src/pages/SettingsPreferences.tsx:431
 msgid "Logs exported successfully"
 msgstr "Logs exported successfully"
 
-#: desktop/src/pages/SettingsPreferences.tsx:428
+#: desktop/src/pages/SettingsPreferences.tsx:433
 msgid "Unable to export logs: {error}"
 msgstr "Unable to export logs: {error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:440
+#: desktop/src/pages/SettingsPreferences.tsx:445
 msgid "{count} log file cleared"
 msgid_plural "{count} log files cleared"
 msgstr[0] "{count} log file cleared"
 msgstr[1] "{count} log files cleared"
 
-#: desktop/src/pages/SettingsPreferences.tsx:443
+#: desktop/src/pages/SettingsPreferences.tsx:448
 msgid "Unable to clear logs: {error}"
 msgstr "Unable to clear logs: {error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:450
+#: desktop/src/pages/SettingsPreferences.tsx:455
 msgid "ClamUI System Information"
 msgstr "ClamUI System Information"
 
-#: desktop/src/pages/SettingsPreferences.tsx:452
+#: desktop/src/pages/SettingsPreferences.tsx:457
 msgid "Installation Type: {value}"
 msgstr "Installation Type: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:453
+#: desktop/src/pages/SettingsPreferences.tsx:458
 msgid "Distribution: {value}"
 msgstr "Distribution: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:454
+#: desktop/src/pages/SettingsPreferences.tsx:459
 msgid "Desktop Environment: {value}"
 msgstr "Desktop Environment: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:455
+#: desktop/src/pages/SettingsPreferences.tsx:460
 msgid "Rust Runtime: {value}"
 msgstr "Rust Runtime: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:456
+#: desktop/src/pages/SettingsPreferences.tsx:461
 msgid "Tauri Runtime: {value}"
 msgstr "Tauri Runtime: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:457
+#: desktop/src/pages/SettingsPreferences.tsx:462
 msgid "Platform: {value}"
 msgstr "Platform: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:458
+#: desktop/src/pages/SettingsPreferences.tsx:463
 msgid "Architecture: {value}"
 msgstr "Architecture: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:459
+#: desktop/src/pages/SettingsPreferences.tsx:464
 msgid "Version: {value}"
 msgstr "Version: {value}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:463
+#: desktop/src/pages/SettingsPreferences.tsx:468
 msgid "System information copied to clipboard"
 msgstr "System information copied to clipboard"
 
-#: desktop/src/pages/SettingsPreferences.tsx:465
+#: desktop/src/pages/SettingsPreferences.tsx:470
 msgid "Unable to copy system information: {error}"
 msgstr "Unable to copy system information: {error}"
 
-#: desktop/src/pages/SettingsPreferences.tsx:470
+#: desktop/src/pages/SettingsPreferences.tsx:475
 msgid "Logging Settings"
 msgstr "Logging Settings"
 
-#: desktop/src/pages/SettingsPreferences.tsx:470
+#: desktop/src/pages/SettingsPreferences.tsx:475
 msgid "Higher levels produce more detailed logs and apply immediately."
 msgstr "Higher levels produce more detailed logs and apply immediately."
 
-#: desktop/src/pages/SettingsPreferences.tsx:471
+#: desktop/src/pages/SettingsPreferences.tsx:476
 msgid "Log Level"
 msgstr "Log Level"
 
-#: desktop/src/pages/SettingsPreferences.tsx:472
+#: desktop/src/pages/SettingsPreferences.tsx:477
 msgid "Log File Location"
 msgstr "Log File Location"
 
-#: desktop/src/pages/SettingsPreferences.tsx:474
+#: desktop/src/pages/SettingsPreferences.tsx:479
 msgid "Log Management"
 msgstr "Log Management"
 
-#: desktop/src/pages/SettingsPreferences.tsx:474
+#: desktop/src/pages/SettingsPreferences.tsx:479
 msgid ""
 "Export a ZIP archive for support or permanently clear the application logs."
 msgstr ""
 "Export a ZIP archive for support or permanently clear the application logs."
 
-#: desktop/src/pages/SettingsPreferences.tsx:475
+#: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Current Log Size"
 msgstr "Current Log Size"
 
-#: desktop/src/pages/SettingsPreferences.tsx:476
+#: desktop/src/pages/SettingsPreferences.tsx:481
 msgid "Export Logs"
 msgstr "Export Logs"
 
-#: desktop/src/pages/SettingsPreferences.tsx:476
+#: desktop/src/pages/SettingsPreferences.tsx:481
 msgid "Save all sanitized debug logs to a ZIP archive."
 msgstr "Save all sanitized debug logs to a ZIP archive."
 
-#: desktop/src/pages/SettingsPreferences.tsx:477
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Clear Logs"
 msgstr "Clear Logs"
 
-#: desktop/src/pages/SettingsPreferences.tsx:477
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "This permanently deletes all debug log files."
 msgstr "This permanently deletes all debug log files."
 
-#: desktop/src/pages/SettingsPreferences.tsx:477
+#: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Clear"
 msgstr "Clear"
 
-#: desktop/src/pages/SettingsPreferences.tsx:479
+#: desktop/src/pages/SettingsPreferences.tsx:484
 msgid "System Information"
 msgstr "System Information"
 
-#: desktop/src/pages/SettingsPreferences.tsx:479
+#: desktop/src/pages/SettingsPreferences.tsx:484
 msgid "Useful for troubleshooting and bug reports."
 msgstr "Useful for troubleshooting and bug reports."
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Installation Type"
 msgstr "Installation Type"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Distribution"
 msgstr "Distribution"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Desktop Environment"
 msgstr "Desktop Environment"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Rust Runtime"
 msgstr "Rust Runtime"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Tauri Runtime"
 msgstr "Tauri Runtime"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Platform"
 msgstr "Platform"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy System Info"
 msgstr "Copy System Info"
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy all system information to the clipboard."
 msgstr "Copy all system information to the clipboard."
 
-#: desktop/src/pages/SettingsPreferences.tsx:480
+#: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Loading system information…"
 msgstr "Loading system information…"
 
-#: desktop/src/pages/SettingsPreferences.tsx:482
+#: desktop/src/pages/SettingsPreferences.tsx:487
 msgid "Clear logs"
 msgstr "Clear logs"
 
-#: desktop/src/pages/SettingsPreferences.tsx:482
+#: desktop/src/pages/SettingsPreferences.tsx:487
 msgid ""
 "This permanently deletes {count} log file totaling {size}. This action "
 "cannot be undone."
@@ -6281,7 +6313,7 @@ msgstr[1] ""
 "This permanently deletes {count} log files totaling {size}. This action "
 "cannot be undone."
 
-#: desktop/src/pages/SettingsPreferences.tsx:482
+#: desktop/src/pages/SettingsPreferences.tsx:487
 msgid "Delete Logs"
 msgstr "Delete Logs"
 
