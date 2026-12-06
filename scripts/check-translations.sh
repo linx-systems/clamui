@@ -32,7 +32,19 @@ trap 'rm -rf "$TMP_DIR"' EXIT
 mapfile -t PO_FILES < <(find po/ -maxdepth 1 -type f -name "*.po" -printf '%f\n' | sort)
 LINGUAS_CODES=()
 if [ -f "$LINGUAS" ]; then
-    mapfile -t LINGUAS_CODES < <(sed 's/#.*//' "$LINGUAS" | tr -s '[:space:]' '\n' | grep -v '^$' | sort)
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%%#*}"
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [ -z "$line" ] && continue
+        if [[ "$line" =~ [[:space:]] ]]; then
+            echo "::error file=$LINGUAS::List one language code per line: '$line'"
+            ERRORS=$((ERRORS + 1))
+            continue
+        fi
+        LINGUAS_CODES+=("$line")
+    done < "$LINGUAS"
+    mapfile -t LINGUAS_CODES < <(printf '%s\n' "${LINGUAS_CODES[@]}" | grep -v '^$' | sort)
 else
     echo "::error file=$LINGUAS::Missing active locale manifest"
     ERRORS=$((ERRORS + 1))
