@@ -804,7 +804,7 @@ impl Replacement {
                 && block_on_with_timeout(
                     bus.request_name_with_flags(
                         name.as_str(),
-                        zbus::fdo::RequestNameFlags::DO_NOT_QUEUE,
+                        zbus::fdo::RequestNameFlags::DoNotQueue.into(),
                     ),
                     remaining(self.deadline).min(BUS_CALL_TIMEOUT),
                 )
@@ -831,7 +831,7 @@ impl Replacement {
                         .await?;
                     bus.request_name_with_flags(
                         name.as_str(),
-                        zbus::fdo::RequestNameFlags::DO_NOT_QUEUE,
+                        zbus::fdo::RequestNameFlags::DoNotQueue.into(),
                     )
                     .await
                 },
@@ -922,7 +922,10 @@ fn application_name_owners(
             let proxy = zbus::fdo::DBusProxy::new(bus).await?;
             let mut owners = [None, None];
             for (name, owner) in APPLICATION_BUS_NAMES.into_iter().zip(&mut owners) {
-                *owner = match proxy.get_name_owner(name.try_into()?).await {
+                *owner = match proxy
+                    .get_name_owner(name.try_into().map_err(zbus::Error::from)?)
+                    .await
+                {
                     Ok(owner) => Some(owner),
                     Err(zbus::fdo::Error::NameHasNoOwner(_)) => None,
                     Err(error) => return Err(error),
@@ -1646,7 +1649,11 @@ flatpak-version=1.18.6
 
         fn connect(&self) -> zbus::Connection {
             block_on_with_timeout(
-                zbus::connection::Builder::address(self.address.trim()).build(),
+                async {
+                    zbus::connection::Builder::address(self.address.trim())?
+                        .build()
+                        .await
+                },
                 Duration::from_secs(5),
             )
             .unwrap()
@@ -1692,7 +1699,7 @@ flatpak-version=1.18.6
             old.request_name(SINGLE_INSTANCE_NAME).await.unwrap();
             // Queue the next instance so ownership changes without a gap.
             let reply = other
-                .request_name_with_flags(SINGLE_INSTANCE_NAME, zbus::fdo::RequestNameFlags::empty())
+                .request_name_with_flags(SINGLE_INSTANCE_NAME, enumflags2::BitFlags::empty())
                 .await
                 .unwrap();
             assert_eq!(reply, zbus::fdo::RequestNameReply::InQueue);

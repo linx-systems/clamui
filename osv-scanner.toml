@@ -37,19 +37,19 @@ reason = "Alias of RUSTSEC-2024-0429, see above. Both IDs are listed because OSV
 
 # zbus family: zvariant, zvariant_derive and zbus_names 5.x/4.x are marked
 # unmaintained because they were merged into zbus 6. The consumers still on
-# zbus 5.19 are ksni, secret-service, tauri-plugin-notification and
-# tauri-plugin-single-instance. secret-service stays on 5.x on purpose: 6.x uses
-# zbus 6, which fails the D-Bus handshake with xdg-dbus-proxy < 0.1.6 inside
-# Flatpak (#494). `cargo update` finds nothing newer inside their semver ranges,
+# zbus 5.19 are ClamUI itself, ksni, secret-service, notify-rust and the Tauri
+# notification and single-instance plugins. ClamUI, secret-service 5.x and
+# notify-rust 4.18 stay on zbus 5 on purpose: zbus 6 fails the D-Bus handshake
+# with xdg-dbus-proxy < 0.1.6 inside Flatpak (#494). `cargo update` finds nothing newer inside their semver ranges,
 # so the fix has to come from those crates. Removal is tracked in
 # https://github.com/linx-systems/clamui/issues/416.
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0370"
-reason = "Informational 'unmaintained' notice for zvariant (merged into zbus 6). No vulnerability. Pulled in by zbus 5.19 through ksni, secret-service 5 (kept for Flatpak, linx-systems/clamui#494) and two Tauri plugins; cargo update finds no newer compatible release. Remove once those crates move to zbus 6 (linx-systems/clamui#416)."
+reason = "Informational 'unmaintained' notice for zvariant (merged into zbus 6). No vulnerability. Pulled in by zbus 5.19, which ClamUI, secret-service 5 and notify-rust 4.18 keep for Flatpak (linx-systems/clamui#494), and by ksni and two Tauri plugins; cargo update finds no newer compatible release. Remove once those crates move to zbus 6 (linx-systems/clamui#416)."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0371"
-reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370; waits on ksni, secret-service and the Tauri plugins moving to zbus 6."
+reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370; waits on #494 and on ksni and the Tauri plugins moving to zbus 6."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"

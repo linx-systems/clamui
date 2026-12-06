@@ -9,9 +9,15 @@ updates:
       # with xdg-dbus-proxy < 0.1.6 (#494). Revisit once those proxies are gone.
       - dependency-name: "secret-service"
         update-types: ["version-update:semver-major"]
-      # clamui-core matches secret-service's zbus 5 errors directly.
+      # zbus 6 drops the same Flatpak workaround for the desktop crate
+      # (accent color, restart) and clamui-core matches secret-service's
+      # zbus 5 errors directly. deny.toml rejects zbus 6 as well.
       - dependency-name: "zbus"
         update-types: ["version-update:semver-major"]
+      # notify-rust 4.19 moved to zbus 6, which breaks notifications inside
+      # Flatpak with xdg-dbus-proxy < 0.1.6 (#494).
+      - dependency-name: "notify-rust"
+        versions: [">=4.19.0"]
     groups:
       cargo-minor-patch:
         applies-to: version-updates
