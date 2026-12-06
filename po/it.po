@@ -8,14 +8,15 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-04-03 19:20+0200\n"
-"Last-Translator: Albano Battistella\n"
-"Language-Team: Italian\n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/clamui/app/it/>\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -1346,10 +1347,8 @@ msgstr "Riepilogo"
 #: crates/clamui-core/src/cli.rs:1694
 msgid "Showing {shown} of {total} entry. Use --limit to see more."
 msgid_plural "Showing {shown} of {total} entries. Use --limit to see more."
-msgstr[0] ""
-"Visualizzata {shown} voce su {total}. Usa --limit per vederne altre."
-msgstr[1] ""
-"Visualizzate {shown} voci su {total}. Usa --limit per vederne altre."
+msgstr[0] "Visualizzata {shown} voce su {total}. Usa --limit per vederne altre."
+msgstr[1] "Visualizzate {shown} voci su {total}. Usa --limit per vederne altre."
 
 #. Translators: Keep `clamui install-privileged-helper` unchanged; it is the CLI command.
 #: crates/clamui-core/src/cli.rs:1729
@@ -1513,8 +1512,7 @@ msgstr ""
 
 #: crates/clamui-core/src/host_probe.rs:147
 msgid "The administrator command timed out."
-msgstr ""
-"Il comando con privilegi di amministratore ha superato il tempo limite."
+msgstr "Il comando con privilegi di amministratore ha superato il tempo limite."
 
 #: crates/clamui-core/src/host_probe.rs:150
 msgid "The administrator command failed or was stopped."
@@ -1721,8 +1719,7 @@ msgstr "Applicazione della configurazione"
 #. Translators: keep {message}; it is the complete preceding helper error.
 #: crates/clamui-core/src/privileged.rs:1316
 msgid "{message} One or more earlier replacements may have succeeded."
-msgstr ""
-"{message} Una o più sostituzioni precedenti potrebbero essere riuscite."
+msgstr "{message} Una o più sostituzioni precedenti potrebbero essere riuscite."
 
 #: crates/clamui-core/src/privileged.rs:1558
 msgid "Reading configuration"
@@ -3062,8 +3059,7 @@ msgstr "Riprova"
 
 #: desktop/src/api.ts:76
 msgid "The contributor credits response was invalid."
-msgstr ""
-"La risposta relativa ai riconoscimenti dei contributori non era valida."
+msgstr "La risposta relativa ai riconoscimenti dei contributori non era valida."
 
 #: desktop/src/api.ts:217
 msgid "Enter a valid HTTP(S) address"
@@ -3261,8 +3257,7 @@ msgstr "L'autorizzazione Portmaster non è stata concessa."
 #. Translators: Keep UFW unchanged; it is a tool name.
 #: desktop/src/pages/Audit.tsx:477
 msgid "UFW status authorization was cancelled."
-msgstr ""
-"L’autorizzazione per il controllo dello stato di UFW è stata annullata."
+msgstr "L’autorizzazione per il controllo dello stato di UFW è stata annullata."
 
 #. Translators: Keep UFW unchanged; it is a tool name.
 #: desktop/src/pages/Audit.tsx:485
@@ -4093,8 +4088,7 @@ msgstr "Nega in caso di errore"
 
 #: desktop/src/pages/ConfigPreferences.tsx:954
 msgid "Block file access if scanning fails or encounters an error."
-msgstr ""
-"Blocca l’accesso ai file se la scansione fallisce o incontra un errore."
+msgstr "Blocca l’accesso ai file se la scansione fallisce o incontra un errore."
 
 #: desktop/src/pages/ConfigPreferences.tsx:955
 msgid "Disable DDD"
@@ -4917,8 +4911,7 @@ msgstr "Per programma"
 
 #: desktop/src/pages/Network.tsx:437
 msgid "No socket records could be read from this snapshot."
-msgstr ""
-"Non è stato possibile leggere alcun record socket da questa istantanea."
+msgstr "Non è stato possibile leggere alcun record socket da questa istantanea."
 
 #: desktop/src/pages/Network.tsx:437
 msgid "No network sockets were found in this snapshot."
@@ -5580,8 +5573,7 @@ msgstr[1] "Spostare {count} file rilevati in quarantena?"
 
 #: desktop/src/pages/Results.tsx:210
 msgid "This removes each original file from its current location."
-msgstr ""
-"Questa operazione rimuove ogni file originale dalla posizione corrente."
+msgstr "Questa operazione rimuove ogni file originale dalla posizione corrente."
 
 #: desktop/src/pages/Results.tsx:210
 msgid "Quarantining…"
@@ -6823,110 +6815,3 @@ msgstr "In attesa dell’analisi di VirusTotal…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Avvio della scansione VirusTotal…"
-
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "Analisi VirusTotal completata"
-
-#~ msgid "File changed during upload"
-#~ msgstr "Il file è stato modificato durante il caricamento"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "VirusTotal carica un file alla volta. Inviare solo file che si è "
-#~ "autorizzati a condividere."
-
-#~ msgid "Listening and bound"
-#~ msgstr "In ascolto e associato"
-
-#~ msgid "Connection"
-#~ msgstr "Connessione"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "I rapporti VirusTotal non sono disponibili per indirizzi privati, "
-#~ "speciali, con ambito o con caratteri jolly."
-
-#~ msgid "No remote address observed"
-#~ msgstr "Nessun indirizzo remoto rilevato"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "Non è disponibile alcun indirizzo remoto da copiare."
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "Cerca indirizzo, porta, processo o PID"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "La proprietà del processo dipende dai permessi di sistema. Informazioni "
-#~ "sul processo non disponibili non significano che nessun processo possieda "
-#~ "il socket."
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "La selezione di un file mantiene il percorso in questa proposta in "
-#~ "sospeso. Salva e applica lo rende permanente solo dopo che la proposta "
-#~ "completa è valida. L'autorizzazione viene richiesta solo quando scegli "
-#~ "esplicitamente Autorizza lettura."
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr ""
-#~ "La selezione del file di configurazione è in attesa di Salva e applica."
-
-#~ msgid "No changes to apply."
-#~ msgstr "Nessuna modifica da applicare."
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "Configurazione salvata e applicata."
-
-#~ msgid "Saved groups"
-#~ msgstr "Gruppi salvati"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "Suggerito aggiunge tre database InterServer a questa bozza. È comunque "
-#~ "necessario Salva e applica."
-
-#~ msgid "Save & Apply"
-#~ msgstr "Salva e applica"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "Applica configurazione"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "Tutti i moduli modificati vengono acquisiti nel momento in cui fai clic "
-#~ "su Salva e applica. Ogni file configurato viene convalidato prima di "
-#~ "qualsiasi scrittura o richiesta di autorizzazione."
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "Le modifiche dello scanner e della scansione all'accesso condividono "
-#~ "un'unica proposta per clamd.conf; nessun modulo può sovrascrivere le "
-#~ "modifiche non salvate dell'altro."
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster — non rilevato (facoltativo)"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster — impossibile eseguire il rilevamento"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "Conteggio stimato dei file superato"
