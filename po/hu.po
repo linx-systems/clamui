@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-06 09:37+0100\n"
+"POT-Creation-Date: 2026-12-06 13:16+0100\n"
 "PO-Revision-Date: 2026-09-13 09:59+0200\n"
 "Last-Translator: Kálmán „KAMI” Szalai <kami911@gmail.com>\n"
 "Language-Team: Hungarian\n"
@@ -1033,7 +1033,7 @@ msgstr ""
 "\n"
 "Karanténba helyezés sikertelen:"
 
-#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1462
+#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1490
 msgid "Threats Detected"
 msgstr "Fenyegetés észlelve"
 
@@ -1073,7 +1073,7 @@ msgstr "Használat: clamui quarantine delete ID"
 msgid "No quarantined files."
 msgstr "Nincs karanténba helyezett fájl."
 
-#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1146
+#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1174
 msgid "ID"
 msgstr "Azonosító"
 
@@ -1323,15 +1323,15 @@ msgstr "Nem sikerült betölteni az előzményeket: {error}"
 msgid "No scan history found."
 msgstr "Nem található vizsgálati előzmény."
 
-#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1156
+#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1184
 msgid "Type"
 msgstr "Típus"
 
-#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1161
+#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1189
 msgid "Status"
 msgstr "Állapot"
 
-#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1180
+#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1208
 msgid "Summary"
 msgstr "Összegzés"
 
@@ -1524,66 +1524,66 @@ msgstr ""
 "A rendszergazdai engedélyezést megszakították, vagy a rendszerparancs nem "
 "indult el."
 
-#: crates/clamui-core/src/logs.rs:1139
+#: crates/clamui-core/src/logs.rs:1167
 msgid "SCAN LOG"
 msgstr "VIZSGÁLATI NAPLÓ"
 
-#: crates/clamui-core/src/logs.rs:1141
+#: crates/clamui-core/src/logs.rs:1169
 msgid "UPDATE LOG"
 msgstr "FRISSÍTÉSI NAPLÓ"
 
-#: crates/clamui-core/src/logs.rs:1151
+#: crates/clamui-core/src/logs.rs:1179
 msgid "Timestamp"
 msgstr "Időbélyeg"
 
-#: crates/clamui-core/src/logs.rs:1166
+#: crates/clamui-core/src/logs.rs:1194
 msgid "Duration"
 msgstr "Időtartam"
 
-#: crates/clamui-core/src/logs.rs:1174
+#: crates/clamui-core/src/logs.rs:1202
 msgid "Full Output"
 msgstr "Teljes kimenet"
 
-#: crates/clamui-core/src/logs.rs:1205
+#: crates/clamui-core/src/logs.rs:1233
 msgid "{count} second"
 msgid_plural "{count} seconds"
 msgstr[0] "{count} másodperc"
 msgstr[1] "{count} másodperc"
 
-#: crates/clamui-core/src/logs.rs:1449
+#: crates/clamui-core/src/logs.rs:1477
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr "Vizsgálat befejezve"
 
-#: crates/clamui-core/src/logs.rs:1452
+#: crates/clamui-core/src/logs.rs:1480
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] "Talált fenyegetés: {count}{suffix}"
 msgstr[1] "Talált fenyegetések: {count}{suffix}"
 
-#: crates/clamui-core/src/logs.rs:1467
+#: crates/clamui-core/src/logs.rs:1495
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr "Vizsgálat megszakítva"
 
-#: crates/clamui-core/src/logs.rs:1470
+#: crates/clamui-core/src/logs.rs:1498
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr "Vizsgálati hiba"
 
-#: crates/clamui-core/src/logs.rs:1481
+#: crates/clamui-core/src/logs.rs:1509
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] "Megvizsgálva: {count} fájl"
 msgstr[1] "Megvizsgálva: {count} fájl"
 
-#: crates/clamui-core/src/logs.rs:1488
+#: crates/clamui-core/src/logs.rs:1516
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] "{count} könyvtár"
 msgstr[1] "{count} könyvtár"
 
-#: crates/clamui-core/src/logs.rs:1499
+#: crates/clamui-core/src/logs.rs:1527
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] "Talált fenyegetés: {count}"
@@ -2294,107 +2294,110 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr "A FreshClam konfigurációs fájlja nem olvasható."
 
-#: crates/clamui-core/src/virustotal.rs:1248
+#: crates/clamui-core/src/virustotal.rs:1249
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "A fájl túl nagy ({size} MB). A megengedett legnagyobb méret {max} MB"
 
-#: crates/clamui-core/src/virustotal.rs:1252
+#: crates/clamui-core/src/virustotal.rs:1253
 msgid "Invalid file path"
 msgstr "Érvénytelen fájlelérési út"
 
-#: crates/clamui-core/src/virustotal.rs:1254
+#: crates/clamui-core/src/virustotal.rs:1255
 msgid "Path is not a regular file"
 msgstr "Az elérési út nem szabályos fájl"
 
-#: crates/clamui-core/src/virustotal.rs:1256
+#: crates/clamui-core/src/virustotal.rs:1257
 msgid "File changed while hashing"
 msgstr "A fájl a hash kiszámítása közben megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:1258
+#: crates/clamui-core/src/virustotal.rs:1259
 msgid "File changed before upload"
 msgstr "A fájl a feltöltés előtt megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:1260
+#: crates/clamui-core/src/virustotal.rs:1261
 msgid "Not enough disk space for the private upload copy."
 msgstr "Nincs elég lemezterület a feltöltéshez szükséges privát másolathoz."
 
-#: crates/clamui-core/src/virustotal.rs:1262
+#: crates/clamui-core/src/virustotal.rs:1263
 msgid "Cannot prepare the private upload copy."
 msgstr "Nem sikerült előkészíteni a feltöltéshez szükséges privát másolatot."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
-#: crates/clamui-core/src/virustotal.rs:1264
+#: crates/clamui-core/src/virustotal.rs:1265
 msgid "Upload response is missing an analysis ID"
 msgstr "A feltöltési válaszból hiányzik az elemzés azonosítója"
 
-#: crates/clamui-core/src/virustotal.rs:1270
+#: crates/clamui-core/src/virustotal.rs:1271
 msgid "Could not retrieve the VirusTotal analysis"
 msgstr "Nem sikerült lekérni a VirusTotal-elemzést"
 
-#: crates/clamui-core/src/virustotal.rs:1272
+#: crates/clamui-core/src/virustotal.rs:1273
 msgid "Invalid VirusTotal analysis response"
 msgstr "Érvénytelen VirusTotal-elemzési válasz"
 
-#: crates/clamui-core/src/virustotal.rs:1274
+#: crates/clamui-core/src/virustotal.rs:1275
 msgid "VirusTotal report is missing scan statistics"
 msgstr "A VirusTotal jelentéséből hiányoznak a vizsgálati statisztikák"
 
-#: crates/clamui-core/src/virustotal.rs:1276
+#: crates/clamui-core/src/virustotal.rs:1277
 msgid "No VirusTotal engine returned a usable result."
 msgstr "Egyik VirusTotal-motor sem adott használható eredményt."
 
-#: crates/clamui-core/src/virustotal.rs:1278
+#: crates/clamui-core/src/virustotal.rs:1279
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr ""
 "A VirusTotal megkapta a fájlt. Ellenőrizze az elemzés állapotát a "
 "VirusTotalon."
 
-#: crates/clamui-core/src/virustotal.rs:1290
+#: crates/clamui-core/src/virustotal.rs:1291
+#: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: tiszta vizsgálat"
 
-#: crates/clamui-core/src/virustotal.rs:1293
+#: crates/clamui-core/src/virustotal.rs:1294
+#: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} motor fenyegetést észlelt"
 
-#: crates/clamui-core/src/virustotal.rs:1300
+#: crates/clamui-core/src/virustotal.rs:1301
+#: desktop/src-tauri/src/notifications.rs:208
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: fenyegetések észlelve"
 
-#: crates/clamui-core/src/virustotal.rs:1301
-#: desktop/src-tauri/src/notifications.rs:202
+#: crates/clamui-core/src/virustotal.rs:1302
+#: desktop/src-tauri/src/notifications.rs:210
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: sebességkorlát túllépve"
 
-#: crates/clamui-core/src/virustotal.rs:1302
-#: desktop/src-tauri/src/notifications.rs:201
+#: crates/clamui-core/src/virustotal.rs:1303
+#: desktop/src-tauri/src/notifications.rs:209
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: elemzés folyamatban"
 
-#: crates/clamui-core/src/virustotal.rs:1305
+#: crates/clamui-core/src/virustotal.rs:1306
 msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: a fájl korábban nem volt elemezve"
 
-#: crates/clamui-core/src/virustotal.rs:1307
-#: desktop/src-tauri/src/notifications.rs:203
+#: crates/clamui-core/src/virustotal.rs:1308
+#: desktop/src-tauri/src/notifications.rs:211
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: a fájl túl nagy a feltöltéshez"
 
-#: crates/clamui-core/src/virustotal.rs:1308
-#: desktop/src-tauri/src/notifications.rs:204
+#: crates/clamui-core/src/virustotal.rs:1309
+#: desktop/src-tauri/src/notifications.rs:212
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: vizsgálati hiba"
 
-#: crates/clamui-core/src/virustotal.rs:1313
+#: crates/clamui-core/src/virustotal.rs:1314
 msgid "Detections: {detections}/{total}"
 msgstr "Észlelések: {detections}/{total}"
 
-#: crates/clamui-core/src/virustotal.rs:1330
+#: crates/clamui-core/src/virustotal.rs:1331
 msgid "Error: {error}"
 msgstr "Hiba: {error}"
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1511
+#: crates/clamui-core/src/virustotal.rs:1517
 msgid "API key saved"
 msgstr "Az API-kulcs elmentve"
 
@@ -2446,19 +2449,15 @@ msgstr "Az adatbázis-frissítés megszakítva"
 msgid "Database Update Failed"
 msgstr "Az adatbázis-frissítés sikertelen"
 
-#: desktop/src-tauri/src/notifications.rs:200
-msgid "VirusTotal Analysis Complete"
-msgstr "VirusTotal-elemzés befejezve"
-
-#: desktop/src-tauri/src/notifications.rs:217
+#: desktop/src-tauri/src/notifications.rs:238
 msgid "Scanning Device"
 msgstr "Eszköz vizsgálata"
 
-#: desktop/src-tauri/src/notifications.rs:224
+#: desktop/src-tauri/src/notifications.rs:245
 msgid "Device Scan Complete"
 msgstr "Eszközvizsgálat befejezve"
 
-#: desktop/src-tauri/src/notifications.rs:231
+#: desktop/src-tauri/src/notifications.rs:252
 msgid "Security Audit Complete"
 msgstr "Biztonsági ellenőrzés befejezve"
 
@@ -2536,7 +2535,7 @@ msgstr "Megnyitás"
 msgid "Dashboard"
 msgstr "Irányítópult"
 
-#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:648
+#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:655
 msgid "Scan"
 msgstr "Vizsgálat"
 
@@ -2545,7 +2544,7 @@ msgstr "Vizsgálat"
 msgid "Database"
 msgstr "Adatbázis"
 
-#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:360
+#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:368
 #: desktop/src/pages/ScanOverview.tsx:80
 msgid "Logs"
 msgstr "Naplók"
@@ -2586,7 +2585,7 @@ msgstr "Nem sikerült megnyitni a hivatkozást"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
-#: desktop/src/pages/Scan.tsx:439
+#: desktop/src/pages/Scan.tsx:446
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 "Vizsgálat folyamatban — a célok módosítása előtt várja meg a befejezését"
@@ -2618,7 +2617,7 @@ msgid "Back"
 msgstr "Vissza"
 
 #: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
-#: desktop/src/pages/Scan.tsx:286
+#: desktop/src/pages/Scan.tsx:293
 msgid "Saving…"
 msgstr "Mentés…"
 
@@ -2728,17 +2727,17 @@ msgstr ""
 "Válassza ki, hogy a ClamUI maradjon-e elérhető a rendszertálcán, vagy "
 "teljesen kilépjen."
 
-#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:287
+#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:294
 msgid "Remember my choice"
 msgstr "Válaszom megjegyzése"
 
 #: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
-#: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:414
+#: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:422
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:273
-#: desktop/src/pages/Scan.tsx:279 desktop/src/pages/Scan.tsx:678
+#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:280
+#: desktop/src/pages/Scan.tsx:286 desktop/src/pages/Scan.tsx:685
 #: desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:482
 msgid "Cancel"
@@ -2971,7 +2970,7 @@ msgid "Target {index}/{count}: {path}"
 msgstr "Cél {index}/{count}: {path}"
 
 #: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:639
+#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:646
 msgid "Scan target"
 msgstr "Vizsgálati cél"
 
@@ -2993,7 +2992,7 @@ msgstr "Várakozás a vizsgálati adatokra…"
 msgid "Scan progress"
 msgstr "Vizsgálat előrehaladása"
 
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:676
+#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:683
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
@@ -3060,8 +3059,8 @@ msgid "Cancelled"
 msgstr "Megszakítva"
 
 #: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
-#: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:104
-#: desktop/src/pages/Logs.tsx:122 desktop/src/pages/Network.tsx:121
+#: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:112
+#: desktop/src/pages/Logs.tsx:130 desktop/src/pages/Network.tsx:121
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
 #: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
@@ -3100,7 +3099,7 @@ msgid "Pass"
 msgstr "Sikeres"
 
 #: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:579
-#: desktop/src/pages/Database.tsx:85 desktop/src/pages/Logs.tsx:120
+#: desktop/src/pages/Database.tsx:85 desktop/src/pages/Logs.tsx:128
 msgid "Warning"
 msgstr "Figyelmeztetés"
 
@@ -3108,7 +3107,7 @@ msgstr "Figyelmeztetés"
 msgid "Fail"
 msgstr "Sikertelen"
 
-#: desktop/src/pages/Audit.tsx:69 desktop/src/pages/Logs.tsx:121
+#: desktop/src/pages/Audit.tsx:69 desktop/src/pages/Logs.tsx:129
 msgid "Skipped"
 msgstr "Kihagyva"
 
@@ -3386,8 +3385,8 @@ msgid "Could not copy command: {error}"
 msgstr "Nem másolható a parancs: {error}"
 
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
-#: desktop/src/pages/Logs.tsx:390 desktop/src/pages/Logs.tsx:415
-#: desktop/src/pages/Scan.tsx:676 desktop/src/pages/Scan.tsx:680
+#: desktop/src/pages/Logs.tsx:398 desktop/src/pages/Logs.tsx:423
+#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Copy"
 msgstr "Másolás"
@@ -3485,7 +3484,7 @@ msgstr ""
 "érhető el, ellenőrizze a socket jogosultságait, és futtassa: clamdscan --"
 "config-file=/etc/clamd.d/scan.conf --ping 3"
 
-#: desktop/src/pages/Components.tsx:147 desktop/src/pages/Logs.tsx:98
+#: desktop/src/pages/Components.tsx:147 desktop/src/pages/Logs.tsx:106
 msgid "Running"
 msgstr "Fut"
 
@@ -3494,11 +3493,11 @@ msgstr "Fut"
 msgid "Installed"
 msgstr "Telepítve"
 
-#: desktop/src/pages/Components.tsx:148 desktop/src/pages/Logs.tsx:100
+#: desktop/src/pages/Components.tsx:148 desktop/src/pages/Logs.tsx:108
 msgid "Stopped"
 msgstr "Leállítva"
 
-#: desktop/src/pages/Components.tsx:149 desktop/src/pages/Logs.tsx:102
+#: desktop/src/pages/Components.tsx:149 desktop/src/pages/Logs.tsx:110
 #: desktop/src/pages/SettingsPreferences.tsx:275
 msgid "Not installed"
 msgstr "Nincs telepítve"
@@ -3520,7 +3519,7 @@ msgid "Checking…"
 msgstr "Ellenőrzés…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
-#: desktop/src/pages/Scan.tsx:653
+#: desktop/src/pages/Scan.tsx:660
 msgid "Refresh status"
 msgstr "Állapot frissítése"
 
@@ -3658,7 +3657,7 @@ msgstr "Mozgatás lefelé"
 #: desktop/src/pages/ConfigPreferences.tsx:327
 #: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:669
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:676
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr "Eltávolítás"
@@ -4150,7 +4149,7 @@ msgid "Used for monthly scans."
 msgstr "Havi vizsgálatokhoz használatos."
 
 #: desktop/src/pages/ConfigPreferences.tsx:982
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:668
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:675
 msgid "Scan Targets"
 msgstr "Vizsgálati célok"
 
@@ -4437,83 +4436,83 @@ msgstr ""
 "A meglévő definíciók a csere sikeréig elérhetők maradnak; az élesítés "
 "sikertelensége esetén visszaállnak."
 
-#: desktop/src/pages/Logs.tsx:77
+#: desktop/src/pages/Logs.tsx:83
 msgid "{seconds} second"
 msgid_plural "{seconds} seconds"
 msgstr[0] "{seconds} másodperc"
 msgstr[1] "{seconds} másodperc"
 
-#: desktop/src/pages/Logs.tsx:89 desktop/src/pages/Profiles.tsx:103
+#: desktop/src/pages/Logs.tsx:95 desktop/src/pages/Profiles.tsx:103
 #: desktop/src/pages/Quarantine.tsx:304
 msgid "Path"
 msgstr "Útvonal"
 
-#: desktop/src/pages/Logs.tsx:118
+#: desktop/src/pages/Logs.tsx:126
 msgid "Success"
 msgstr "Sikeres"
 
-#: desktop/src/pages/Logs.tsx:119
+#: desktop/src/pages/Logs.tsx:127
 msgid "Up to date"
 msgstr "Naprakész"
 
-#: desktop/src/pages/Logs.tsx:123 desktop/src/pages/Results.tsx:66
+#: desktop/src/pages/Logs.tsx:131 desktop/src/pages/Results.tsx:66
 msgid "Pending"
 msgstr "Függőben"
 
-#: desktop/src/pages/Logs.tsx:165
+#: desktop/src/pages/Logs.tsx:173
 msgid "Failed to load historical logs: {error}"
 msgstr "Nem sikerült betölteni az előzmény-naplókat: {error}"
 
-#: desktop/src/pages/Logs.tsx:180
+#: desktop/src/pages/Logs.tsx:188
 msgid "Log updates are unavailable: {error}"
 msgstr "A naplófrissítések nem érhetők el: {error}"
 
-#: desktop/src/pages/Logs.tsx:193 desktop/src/pages/Logs.tsx:209
+#: desktop/src/pages/Logs.tsx:201 desktop/src/pages/Logs.tsx:217
 msgid "Unable to determine ClamAV daemon status."
 msgstr "Nem állapítható meg a ClamAV démon állapota."
 
-#: desktop/src/pages/Logs.tsx:202
+#: desktop/src/pages/Logs.tsx:210
 msgid "ClamAV daemon is not running."
 msgstr "A ClamAV démon nem fut."
 
-#: desktop/src/pages/Logs.tsx:205
+#: desktop/src/pages/Logs.tsx:213
 msgid "ClamAV daemon is not installed."
 msgstr "A ClamAV démon nincs telepítve."
 
-#: desktop/src/pages/Logs.tsx:236
+#: desktop/src/pages/Logs.tsx:244
 msgid "Unable to load daemon logs."
 msgstr "Nem tölthetők be a démonnaplók."
 
-#: desktop/src/pages/Logs.tsx:274
+#: desktop/src/pages/Logs.tsx:282
 msgid "The log entry returned by ClamUI was incomplete."
 msgstr "A ClamUI által visszaadott naplóbejegyzés hiányos volt."
 
-#: desktop/src/pages/Logs.tsx:277
+#: desktop/src/pages/Logs.tsx:285
 msgid "Failed to load log details: {error}"
 msgstr "Nem sikerült betölteni a napló részleteit: {error}"
 
-#: desktop/src/pages/Logs.tsx:285 desktop/src/pages/Logs.tsx:295
-#: desktop/src/pages/Logs.tsx:403
+#: desktop/src/pages/Logs.tsx:293 desktop/src/pages/Logs.tsx:303
+#: desktop/src/pages/Logs.tsx:411
 msgid "Text"
 msgstr "Szöveg"
 
-#: desktop/src/pages/Logs.tsx:286 desktop/src/pages/Logs.tsx:296
+#: desktop/src/pages/Logs.tsx:294 desktop/src/pages/Logs.tsx:304
 msgid "Exported selected log."
 msgstr "A kiválasztott naplóbejegyzés exportálva."
 
-#: desktop/src/pages/Logs.tsx:286
+#: desktop/src/pages/Logs.tsx:294
 msgid "Exported all logs."
 msgstr "Az összes napló exportálva."
 
-#: desktop/src/pages/Logs.tsx:288
+#: desktop/src/pages/Logs.tsx:296
 msgid "Failed to export logs"
 msgstr "Nem sikerült exportálni a naplókat"
 
-#: desktop/src/pages/Logs.tsx:298
+#: desktop/src/pages/Logs.tsx:306
 msgid "Failed to export log"
 msgstr "Nem sikerült exportálni a naplót"
 
-#: desktop/src/pages/Logs.tsx:306
+#: desktop/src/pages/Logs.tsx:314
 msgid ""
 "Log details are too large for the clipboard. Choose an export destination "
 "instead."
@@ -4521,65 +4520,65 @@ msgstr ""
 "A napló részletei túl nagyok a vágólaphoz. Válasszon inkább exportálási "
 "célhelyet."
 
-#: desktop/src/pages/Logs.tsx:312
+#: desktop/src/pages/Logs.tsx:320
 msgid "Log details copied to clipboard"
 msgstr "A napló részletei a vágólapra másolva"
 
-#: desktop/src/pages/Logs.tsx:314
+#: desktop/src/pages/Logs.tsx:322
 msgid "Failed to copy log details"
 msgstr "Nem sikerült másolni a napló részleteit"
 
-#: desktop/src/pages/Logs.tsx:326
+#: desktop/src/pages/Logs.tsx:334
 msgid "Daemon logs copied to clipboard"
 msgstr "A démonnaplók a vágólapra másolva"
 
-#: desktop/src/pages/Logs.tsx:328
+#: desktop/src/pages/Logs.tsx:336
 msgid "Failed to copy daemon logs"
 msgstr "Nem sikerült másolni a démonnaplókat"
 
-#: desktop/src/pages/Logs.tsx:339
+#: desktop/src/pages/Logs.tsx:347
 msgid "Historical logs were cleared with {count} cleanup failure."
 msgid_plural "Historical logs were cleared with {count} cleanup failures."
 msgstr[0] "Az előzmény-naplók törölve, {count} tisztítási hibával."
 msgstr[1] "Az előzmény-naplók törölve, {count} tisztítási hibával."
 
-#: desktop/src/pages/Logs.tsx:345
+#: desktop/src/pages/Logs.tsx:353
 msgid "Historical logs cleared."
 msgstr "Az előzmény-naplók törölve."
 
-#: desktop/src/pages/Logs.tsx:348
+#: desktop/src/pages/Logs.tsx:356
 msgid "Failed to clear logs: {error}"
 msgstr "Nem sikerült törölni a naplókat: {error}"
 
-#: desktop/src/pages/Logs.tsx:353
+#: desktop/src/pages/Logs.tsx:361
 msgid "Select a log entry to view details."
 msgstr "Válasszon naplóbejegyzést a részletek megtekintéséhez."
 
-#: desktop/src/pages/Logs.tsx:354
+#: desktop/src/pages/Logs.tsx:362
 msgid "Error loading daemon logs"
 msgstr "Hiba a démonnaplók betöltésekor"
 
-#: desktop/src/pages/Logs.tsx:360
+#: desktop/src/pages/Logs.tsx:368
 msgid "Review previous scan and update operations."
 msgstr "Tekintse át a korábbi vizsgálati és frissítési műveleteket."
 
-#: desktop/src/pages/Logs.tsx:361
+#: desktop/src/pages/Logs.tsx:369
 msgid "Log source"
 msgstr "Naplóforrás"
 
-#: desktop/src/pages/Logs.tsx:362 desktop/src/pages/Logs.tsx:368
+#: desktop/src/pages/Logs.tsx:370 desktop/src/pages/Logs.tsx:376
 msgid "Historical Logs"
 msgstr "Előzmény-naplók"
 
-#: desktop/src/pages/Logs.tsx:363 desktop/src/pages/Logs.tsx:400
+#: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:408
 msgid "ClamAV Daemon"
 msgstr "ClamAV démon"
 
-#: desktop/src/pages/Logs.tsx:368
+#: desktop/src/pages/Logs.tsx:376
 msgid "Previous scan and update operations"
 msgstr "Korábbi vizsgálati és frissítési műveletek"
 
-#: desktop/src/pages/Logs.tsx:369 desktop/src/pages/Logs.tsx:402
+#: desktop/src/pages/Logs.tsx:377 desktop/src/pages/Logs.tsx:410
 #: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
 #: desktop/src/pages/SettingsPreferences.tsx:393
 #: desktop/src/pages/SettingsPreferences.tsx:475
@@ -4587,96 +4586,96 @@ msgstr "Korábbi vizsgálati és frissítési műveletek"
 msgid "Refresh"
 msgstr "Frissítés"
 
-#: desktop/src/pages/Logs.tsx:370 desktop/src/pages/Logs.tsx:392
+#: desktop/src/pages/Logs.tsx:378 desktop/src/pages/Logs.tsx:400
 msgid "Export CSV"
 msgstr "CSV exportálása"
 
-#: desktop/src/pages/Logs.tsx:371 desktop/src/pages/Logs.tsx:393
+#: desktop/src/pages/Logs.tsx:379 desktop/src/pages/Logs.tsx:401
 #: desktop/src/pages/Results.tsx:243
 msgid "Export JSON"
 msgstr "JSON exportálása"
 
-#: desktop/src/pages/Logs.tsx:372 desktop/src/pages/Logs.tsx:414
-#: desktop/src/pages/Scan.tsx:668
+#: desktop/src/pages/Logs.tsx:380 desktop/src/pages/Logs.tsx:422
+#: desktop/src/pages/Scan.tsx:675
 msgid "Clear All"
 msgstr "Összes törlése"
 
-#: desktop/src/pages/Logs.tsx:375
+#: desktop/src/pages/Logs.tsx:383
 msgid "Loading logs…"
 msgstr "Naplók betöltése…"
 
-#: desktop/src/pages/Logs.tsx:375
+#: desktop/src/pages/Logs.tsx:383
 msgid "No historical logs yet."
 msgstr "Még nincsenek előzmény-naplók."
 
-#: desktop/src/pages/Logs.tsx:382
+#: desktop/src/pages/Logs.tsx:390
 msgid "{shown} of {total} loaded log shown"
 msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] "{shown} / {total} betöltött napló megjelenítve"
 msgstr[1] "{shown} / {total} betöltött napló megjelenítve"
 
-#: desktop/src/pages/Logs.tsx:383 desktop/src/pages/Network.tsx:450
+#: desktop/src/pages/Logs.tsx:391 desktop/src/pages/Network.tsx:450
 msgid "Load More"
 msgstr "Továbbiak betöltése"
 
-#: desktop/src/pages/Logs.tsx:383
+#: desktop/src/pages/Logs.tsx:391
 msgid "Show All ({count})"
 msgstr "Összes megjelenítése ({count})"
 
-#: desktop/src/pages/Logs.tsx:389 desktop/src/pages/Logs.tsx:394
+#: desktop/src/pages/Logs.tsx:397 desktop/src/pages/Logs.tsx:402
 msgid "Log Details"
 msgstr "Napló részletei"
 
-#: desktop/src/pages/Logs.tsx:391 desktop/src/pages/Logs.tsx:403
+#: desktop/src/pages/Logs.tsx:399 desktop/src/pages/Logs.tsx:411
 msgid "Export Text"
 msgstr "Szöveg exportálása"
 
-#: desktop/src/pages/Logs.tsx:394 desktop/src/pages/Logs.tsx:404
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:676
+#: desktop/src/pages/Logs.tsx:402 desktop/src/pages/Logs.tsx:412
+#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:683
 msgid "Fullscreen"
 msgstr "Teljes képernyő"
 
-#: desktop/src/pages/Logs.tsx:400
+#: desktop/src/pages/Logs.tsx:408
 msgid "Live host daemon log output."
 msgstr "Élő gazdagép-démonnapló kimenete."
 
-#: desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Logs.tsx:409
 msgid "Stop Live Updates"
 msgstr "Élő frissítések leállítása"
 
-#: desktop/src/pages/Logs.tsx:401
+#: desktop/src/pages/Logs.tsx:409
 msgid "Start Live Updates"
 msgstr "Élő frissítések indítása"
 
-#: desktop/src/pages/Logs.tsx:403
+#: desktop/src/pages/Logs.tsx:411
 msgid "Exported daemon logs."
 msgstr "Exportált démonnaplók."
 
-#: desktop/src/pages/Logs.tsx:403
+#: desktop/src/pages/Logs.tsx:411
 msgid "Failed to export daemon logs"
 msgstr "Nem sikerült exportálni a démonnaplókat"
 
-#: desktop/src/pages/Logs.tsx:404
+#: desktop/src/pages/Logs.tsx:412
 msgid "Daemon Logs"
 msgstr "Démonnaplók"
 
-#: desktop/src/pages/Logs.tsx:407
+#: desktop/src/pages/Logs.tsx:415
 msgid "Checking daemon status…"
 msgstr "Démon állapotának ellenőrzése…"
 
-#: desktop/src/pages/Logs.tsx:408
+#: desktop/src/pages/Logs.tsx:416
 msgid "Live refresh is active every 3 seconds."
 msgstr "Az élő frissítés 3 másodpercenként aktív."
 
-#: desktop/src/pages/Logs.tsx:409
+#: desktop/src/pages/Logs.tsx:417
 msgid "Daemon logs will appear here after a successful read."
 msgstr "A démonnaplók sikeres beolvasás után jelennek meg itt."
 
-#: desktop/src/pages/Logs.tsx:414
+#: desktop/src/pages/Logs.tsx:422
 msgid "Clear All Logs?"
 msgstr "Minden napló törlése?"
 
-#: desktop/src/pages/Logs.tsx:414
+#: desktop/src/pages/Logs.tsx:422
 msgid ""
 "This will permanently delete all historical logs. This action cannot be "
 "undone."
@@ -4981,7 +4980,7 @@ msgstr "Az alapértelmezett profilnevek védettek"
 msgid "Description"
 msgstr "Leírás"
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:669
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:676
 msgid "No targets added"
 msgstr "Nincs hozzáadott cél"
 
@@ -5499,7 +5498,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr "További nem hozzáférhető fájlok nem jelennek meg ebben a nézetben."
 
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
-#: desktop/src/pages/Scan.tsx:676 desktop/src/pages/Scan.tsx:680
+#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 msgid "Scan details"
 msgstr "Vizsgálat részletei"
 
@@ -5605,7 +5604,7 @@ msgstr[1] "Vizsgálat befejezve — {count} fenyegetés észlelve"
 msgid "Scan cancelled — partial results are available"
 msgstr "A vizsgálat megszakítva — részleges eredmények érhetők el"
 
-#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:641
+#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:648
 msgid "Scan error"
 msgstr "Vizsgálati hiba"
 
@@ -5613,55 +5612,55 @@ msgstr "Vizsgálati hiba"
 msgid "Unknown error"
 msgstr "Ismeretlen hiba"
 
-#: desktop/src/pages/Scan.tsx:236
+#: desktop/src/pages/Scan.tsx:243
 msgid "API key must contain exactly 64 hexadecimal characters"
 msgstr "Az API-kulcsnak pontosan 64 hexadecimális karaktert kell tartalmaznia"
 
-#: desktop/src/pages/Scan.tsx:266
+#: desktop/src/pages/Scan.tsx:273
 msgid "VirusTotal Scan"
 msgstr "VirusTotal-vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:267
+#: desktop/src/pages/Scan.tsx:274
 msgid "ClamUI checks the file hash on VirusTotal first."
 msgstr "A ClamUI először a fájl kivonatát ellenőrzi a VirusTotalon."
 
-#: desktop/src/pages/Scan.tsx:272
+#: desktop/src/pages/Scan.tsx:279
 msgid "VirusTotal scan progress"
 msgstr "VirusTotal-vizsgálat folyamata"
 
-#: desktop/src/pages/Scan.tsx:275
+#: desktop/src/pages/Scan.tsx:282
 msgid "VirusTotal does not know this file. Upload it?"
 msgstr "A VirusTotal nem ismeri ezt a fájlt. Feltölti?"
 
-#: desktop/src/pages/Scan.tsx:276
+#: desktop/src/pages/Scan.tsx:283
 msgid "VirusTotal may share uploaded files with its premium customers."
 msgstr "A VirusTotal megoszthatja a feltöltött fájlokat a prémium ügyfeleivel."
 
-#: desktop/src/pages/Scan.tsx:278
+#: desktop/src/pages/Scan.tsx:285
 msgid "Upload"
 msgstr "Feltöltés"
 
-#: desktop/src/pages/Scan.tsx:282
+#: desktop/src/pages/Scan.tsx:289
 msgid "API key available"
 msgstr "API-kulcs elérhető"
 
-#: desktop/src/pages/Scan.tsx:283 desktop/src/pages/Scan.tsx:674
+#: desktop/src/pages/Scan.tsx:290 desktop/src/pages/Scan.tsx:681
 msgid "Scan with VirusTotal"
 msgstr "Vizsgálat a VirusTotal használatával"
 
-#: desktop/src/pages/Scan.tsx:285 desktop/src/pages/SettingsPreferences.tsx:393
+#: desktop/src/pages/Scan.tsx:292 desktop/src/pages/SettingsPreferences.tsx:393
 msgid "API Key"
 msgstr "API-kulcs"
 
-#: desktop/src/pages/Scan.tsx:286
+#: desktop/src/pages/Scan.tsx:293
 msgid "Save & Scan"
 msgstr "Mentés & vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:288
+#: desktop/src/pages/Scan.tsx:295
 msgid "Upload file manually"
 msgstr "Fájl manuális feltöltése"
 
-#: desktop/src/pages/Scan.tsx:320
+#: desktop/src/pages/Scan.tsx:327
 msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
@@ -5669,7 +5668,7 @@ msgstr ""
 "Nincs beállítva VirusTotal API-kulcs. A VirusTotal weboldala megnyílt a kézi "
 "feltöltéshez."
 
-#: desktop/src/pages/Scan.tsx:325
+#: desktop/src/pages/Scan.tsx:332
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
@@ -5677,34 +5676,34 @@ msgstr ""
 "Nincs beállítva VirusTotal API-kulcs. Adjon meg egyet a Beállításokban a "
 "fájlok VirusTotal-vizsgálatához."
 
-#: desktop/src/pages/Scan.tsx:339
+#: desktop/src/pages/Scan.tsx:346
 msgid "Unable to load scan profiles"
 msgstr "Nem sikerült betölteni a vizsgálati profilokat"
 
-#: desktop/src/pages/Scan.tsx:346
+#: desktop/src/pages/Scan.tsx:353
 msgid "Unable to check scanner status"
 msgstr "Nem sikerült ellenőrizni a víruskereső állapotát"
 
-#: desktop/src/pages/Scan.tsx:376 desktop/src/pages/Scan.tsx:457
+#: desktop/src/pages/Scan.tsx:383 desktop/src/pages/Scan.tsx:464
 msgid "Please select a file or folder to scan"
 msgstr "Válasszon ki egy vizsgálandó fájlt vagy mappát"
 
-#: desktop/src/pages/Scan.tsx:390
+#: desktop/src/pages/Scan.tsx:397
 msgid "Starting scan…"
 msgstr "Vizsgálat indítása…"
 
-#: desktop/src/pages/Scan.tsx:457
+#: desktop/src/pages/Scan.tsx:464
 msgid "Quick Scan profile has no valid targets"
 msgstr "A Gyors vizsgálat profil nem tartalmaz érvényes célokat"
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:471 desktop/src/pages/Scan.tsx:574
-#: desktop/src/pages/Scan.tsx:625
+#: desktop/src/pages/Scan.tsx:478 desktop/src/pages/Scan.tsx:581
+#: desktop/src/pages/Scan.tsx:632
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr ""
 "Vizsgálat folyamatban van — új célok hozzáadása előtt várja meg a befejezését"
 
-#: desktop/src/pages/Scan.tsx:491
+#: desktop/src/pages/Scan.tsx:498
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
@@ -5715,79 +5714,79 @@ msgstr[1] ""
 "A VirusTotal egyszerre csak egy fájlt vizsgál; {count} kijelölést figyelmen "
 "kívül hagytunk."
 
-#: desktop/src/pages/Scan.tsx:506 desktop/src/pages/Scan.tsx:634
+#: desktop/src/pages/Scan.tsx:513 desktop/src/pages/Scan.tsx:641
 msgid "Only local files and folders can be scanned"
 msgstr "Csak helyi fájlok és mappák vizsgálhatók"
 
-#: desktop/src/pages/Scan.tsx:583
+#: desktop/src/pages/Scan.tsx:590
 msgid "Unable to choose scan targets"
 msgstr "Nem sikerült kiválasztani a vizsgálati célokat"
 
-#: desktop/src/pages/Scan.tsx:590
+#: desktop/src/pages/Scan.tsx:597
 msgid "Cancelling scan…"
 msgstr "Vizsgálat megszakítása…"
 
-#: desktop/src/pages/Scan.tsx:592
+#: desktop/src/pages/Scan.tsx:599
 msgid "Unable to cancel scan"
 msgstr "A vizsgálat megszakítása nem sikerült"
 
-#: desktop/src/pages/Scan.tsx:608
+#: desktop/src/pages/Scan.tsx:615
 msgid "Running EICAR test…"
 msgstr "EICAR-teszt futtatása…"
 
-#: desktop/src/pages/Scan.tsx:649 desktop/src/pages/Scan.tsx:676
+#: desktop/src/pages/Scan.tsx:656 desktop/src/pages/Scan.tsx:683
 msgid "Details"
 msgstr "Részletek"
 
-#: desktop/src/pages/Scan.tsx:652
+#: desktop/src/pages/Scan.tsx:659
 msgid "Backend"
 msgstr "Háttérrendszer"
 
-#: desktop/src/pages/Scan.tsx:653
+#: desktop/src/pages/Scan.tsx:660
 msgid "Manage Profiles"
 msgstr "Profilok kezelése"
 
-#: desktop/src/pages/Scan.tsx:658
+#: desktop/src/pages/Scan.tsx:665
 msgid "Profile"
 msgstr "Profil"
 
-#: desktop/src/pages/Scan.tsx:664
+#: desktop/src/pages/Scan.tsx:671
 msgid "No Profile (Manual)"
 msgstr "Nincs profil (kézi)"
 
-#: desktop/src/pages/Scan.tsx:668
+#: desktop/src/pages/Scan.tsx:675
 msgid "Drop local files or folders here, or add them below."
 msgstr "Húzzon ide helyi fájlokat vagy mappákat, vagy adja hozzá őket alább."
 
-#: desktop/src/pages/Scan.tsx:674
+#: desktop/src/pages/Scan.tsx:681
 msgid "Start Scan"
 msgstr "Vizsgálat indítása"
 
-#: desktop/src/pages/Scan.tsx:674
+#: desktop/src/pages/Scan.tsx:681
 msgid "Run EICAR Test"
 msgstr "EICAR-teszt futtatása"
 
-#: desktop/src/pages/Scan.tsx:674
+#: desktop/src/pages/Scan.tsx:681
 msgid "Select one file before using VirusTotal"
 msgstr "A VirusTotal használata előtt válasszon ki egy fájlt"
 
-#: desktop/src/pages/Scan.tsx:676 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "Legutóbbi vizsgálat"
 
-#: desktop/src/pages/Scan.tsx:676 desktop/src/pages/ScanOverview.tsx:80
+#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:80
 msgid "View Results"
 msgstr "Eredmények megtekintése"
 
-#: desktop/src/pages/Scan.tsx:678
+#: desktop/src/pages/Scan.tsx:685
 msgid "Virus database is not available"
 msgstr "A vírusadatbázis nem érhető el"
 
-#: desktop/src/pages/Scan.tsx:678 desktop/src/pages/ScanOverview.tsx:67
+#: desktop/src/pages/Scan.tsx:685 desktop/src/pages/ScanOverview.tsx:67
 msgid "Update the database before starting a scan."
 msgstr "A vizsgálat indítása előtt frissítse az adatbázist."
 
-#: desktop/src/pages/Scan.tsx:678
+#: desktop/src/pages/Scan.tsx:685
 msgid "Open Database Updates"
 msgstr "Adatbázisfrissítések megnyitása"
 
@@ -6706,29 +6705,32 @@ msgstr ""
 msgid "Could not restart ClamUI: {error}"
 msgstr "A ClamUI újraindítása nem sikerült: {error}"
 
-#: desktop/src/virusTotal.ts:94
+#: desktop/src/virusTotal.ts:127
 msgid "Calculating file hash…"
 msgstr "Fájl-hash kiszámítása…"
 
-#: desktop/src/virusTotal.ts:96
+#: desktop/src/virusTotal.ts:129
 msgid "Looking up the file on VirusTotal…"
 msgstr "Fájl keresése a VirusTotalon…"
 
-#: desktop/src/virusTotal.ts:98
+#: desktop/src/virusTotal.ts:131
 msgid "Waiting for the VirusTotal rate limit…"
 msgstr "Várakozás a VirusTotal kéréskorlátjára…"
 
-#: desktop/src/virusTotal.ts:100
+#: desktop/src/virusTotal.ts:133
 msgid "Uploading the file to VirusTotal…"
 msgstr "Fájl feltöltése a VirusTotalra…"
 
-#: desktop/src/virusTotal.ts:102
+#: desktop/src/virusTotal.ts:135
 msgid "Waiting for the VirusTotal analysis…"
 msgstr "Várakozás a VirusTotal elemzésére…"
 
-#: desktop/src/virusTotal.ts:104
+#: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "VirusTotal-vizsgálat indítása…"
+
+#~ msgid "VirusTotal Analysis Complete"
+#~ msgstr "VirusTotal-elemzés befejezve"
 
 #~ msgid "File changed during upload"
 #~ msgstr "A fájl a feltöltés közben megváltozott"

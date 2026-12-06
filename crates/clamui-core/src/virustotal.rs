@@ -1056,10 +1056,11 @@ impl VirusTotalClient {
                 .unwrap_or(0)
         };
         let detections = u64::saturating_add(count("malicious"), count("suspicious"));
-        let total_engines = stats
+        // Only engines that produced a verdict count; type-unsupported, timeout and
+        // failure entries did not scan the file (matches the VirusTotal web page).
+        let total_engines = ["malicious", "suspicious", "undetected", "harmless"]
             .into_iter()
-            .flat_map(|stats| stats.values())
-            .filter_map(Value::as_u64)
+            .map(count)
             .fold(0, u64::saturating_add);
         let status = if detections > 0 {
             VTScanStatus::Detected
@@ -1337,7 +1338,12 @@ fn save_log(ctx: &Context, result: &VTScanResult) {
             "status": status,
             "summary": summary,
             "details": details.join("\n"),
+            // History never stores directories; the file name and hash identify the scan.
             "path": Value::Null,
+            "file_name": path_from_wire(&result.file_path)
+                .ok()
+                .and_then(|path| path.file_name().map(|name| name.to_string_lossy().into_owned())),
+            "sha256": (!result.sha256.is_empty()).then_some(&result.sha256),
             "duration": result.duration,
             "scheduled": false,
         }),
@@ -1851,6 +1857,26 @@ mod tests {
 
     fn cancel(context: &Context, id: &str) -> Value {
         dispatch(context, "cancel", json!({ "id": id })).expect("cancel")["cancelled"].clone()
+    }
+
+    #[test]
+    fn history_entry_records_the_file_name_and_hash_but_not_the_directory() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, _events) = recording_context(&directory);
+        let scan = register_scan(&context, "vt-history").expect("scan");
+        let mut result = clean_result();
+        // A file URI with an encoded separator must still yield only the file name.
+        result.file_path = "file:///home/user/Down%2Floads%2Fsetup.exe".into();
+        finish_scan(&context, "vt-history", "", &scan.outcome, result).expect("finish");
+
+        let entries = crate::logs::dispatch(&context, "list", json!({})).expect("list");
+        let entry = &entries[0];
+        assert_eq!(entry["type"], "virustotal");
+        assert_eq!(entry["file_name"], "setup.exe");
+        assert_eq!(entry["sha256"], "ab".repeat(32));
+        assert_eq!(entry["path"], Value::Null);
+        assert!(!entry.to_string().contains("home/user"));
+        assert!(!entry.to_string().contains("Down"));
     }
 
     #[test]
