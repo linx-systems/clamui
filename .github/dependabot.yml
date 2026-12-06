@@ -9,6 +9,9 @@ updates:
       # with xdg-dbus-proxy < 0.1.6 (#494). Revisit once those proxies are gone.
       - dependency-name: "secret-service"
         update-types: ["version-update:semver-major"]
+      # clamui-core matches secret-service's zbus 5 errors directly.
+      - dependency-name: "zbus"
+        update-types: ["version-update:semver-major"]
     groups:
       cargo-minor-patch:
         applies-to: version-updates

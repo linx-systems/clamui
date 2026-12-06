@@ -714,6 +714,7 @@ dependencies = [
  "url",
  "uuid",
  "walkdir",
+ "zbus 5.19.0",
  "zip",
 ]
 

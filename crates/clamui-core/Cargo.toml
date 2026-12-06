@@ -42,6 +42,7 @@ tempfile.workspace = true
 url.workspace = true
 uuid.workspace = true
 walkdir.workspace = true
+zbus5.workspace = true
 zip.workspace = true
 
 [dev-dependencies]

@@ -230,31 +230,98 @@ impl CredentialStore {
 }
 
 /// Records why the Secret Service failed, so "keyring unavailable" has a cause
-/// in clamui.log. The errors name D-Bus failures, never the stored secret, and
-/// `write_debug` still redacts paths and key-like values.
-fn unavailable(ctx: &Context, step: &str, error: impl std::fmt::Display) -> KeyringFailure {
+/// in clamui.log. Only the step and a fixed cause are logged, never free text
+/// from the service or zbus, which could carry paths, addresses or tokens.
+fn unavailable(ctx: &Context, step: &str, error: &secret_service::Error) -> KeyringFailure {
+    log_unavailable(ctx, step, &secret_service_cause(error))
+}
+
+fn log_unavailable(ctx: &Context, step: &str, cause: &str) -> KeyringFailure {
     let _ = crate::logs::write_debug(
         ctx,
         "WARNING",
         "clamui-core.credentials",
-        &format!("Secret Service {step} failed: {error}"),
+        &format!("Secret Service {step} failed: {cause}"),
     );
     KeyringFailure::Unavailable
 }
 
+fn secret_service_cause(error: &secret_service::Error) -> String {
+    use secret_service::Error;
+    match error {
+        Error::Crypto(reason) => format!("encryption error ({reason})"),
+        Error::Zbus(error) => zbus_cause(error),
+        Error::ZbusFdo(error) => dbus_error_name(error),
+        Error::Zvariant(_) => "D-Bus message encoding error".into(),
+        Error::Locked => "collection is locked".into(),
+        Error::NoResult => "no matching object".into(),
+        Error::Prompt => "authorization prompt dismissed".into(),
+        Error::PromptDisconnected => "connection closed during authorization prompt".into(),
+        Error::Unavailable => "no Secret Service provider".into(),
+        _ => "unknown Secret Service error".into(),
+    }
+}
+
+fn zbus_cause(error: &zbus5::Error) -> String {
+    use zbus5::Error;
+    match error {
+        Error::Handshake(_) => "D-Bus handshake failed".into(),
+        Error::InputOutput(error) | Error::Connection(error, _) => {
+            format!("D-Bus I/O error ({:?})", error.kind())
+        }
+        Error::Address(_) => "invalid D-Bus address".into(),
+        Error::MethodError(name, _, _) if is_dbus_name(name.as_str()) => {
+            format!("D-Bus error {}", name.as_str())
+        }
+        Error::MethodError(..) => "D-Bus method error".into(),
+        Error::FDO(error) => dbus_error_name(error),
+        Error::InterfaceNotFound => "D-Bus interface not found".into(),
+        Error::InvalidReply => "invalid D-Bus reply".into(),
+        Error::Unsupported => "unsupported D-Bus operation".into(),
+        _ => "D-Bus error".into(),
+    }
+}
+
+fn dbus_error_name(error: &zbus5::fdo::Error) -> String {
+    use zbus5::DBusError;
+    match error {
+        zbus5::fdo::Error::ZBus(error) => zbus_cause(error),
+        error => format!("D-Bus error {}", error.name().as_str()),
+    }
+}
+
+/// D-Bus error names are dotted identifiers; anything else is not logged.
+fn is_dbus_name(name: &str) -> bool {
+    name.len() <= 255
+        && name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'.')
+}
+
+/// Opens a Secret Service session, trying a second time on failure. Every
+/// attempt uses a new DH key; secret-service 5 sends keys that start with a
+/// zero byte one byte short, which KWallet refuses (about 1 in 256 sessions).
+fn connect(ctx: &Context) -> Result<SecretService<'static>, KeyringFailure> {
+    retry_once(|| SecretService::connect(EncryptionType::Dh))
+        .map_err(|error| unavailable(ctx, "connect", &error))
+}
+
+fn retry_once<T, E>(mut attempt: impl FnMut() -> Result<T, E>) -> Result<T, E> {
+    attempt().or_else(|_| attempt())
+}
+
 fn keyring_get(ctx: &Context, account: Account) -> Result<Option<String>, KeyringFailure> {
-    let service = SecretService::connect(EncryptionType::Dh)
-        .map_err(|error| unavailable(ctx, "connect", error))?;
+    let service = connect(ctx)?;
     let items = service
         .search_items(attributes(account))
-        .map_err(|error| unavailable(ctx, "search", error))?;
+        .map_err(|error| unavailable(ctx, "search", &error))?;
     if let Some(item) = items.unlocked.first() {
         let secret = item
             .get_secret()
-            .map_err(|error| unavailable(ctx, "read", error))?;
+            .map_err(|error| unavailable(ctx, "read", &error))?;
         return String::from_utf8(secret)
             .map(Some)
-            .map_err(|_| unavailable(ctx, "read", "stored value is not UTF-8"));
+            .map_err(|_| log_unavailable(ctx, "read", "stored value is not UTF-8"));
     }
     if !items.locked.is_empty() {
         return Err(KeyringFailure::Locked);
@@ -263,14 +330,13 @@ fn keyring_get(ctx: &Context, account: Account) -> Result<Option<String>, Keyrin
 }
 
 fn keyring_set(ctx: &Context, account: Account, secret: &str) -> Result<(), KeyringFailure> {
-    let service = SecretService::connect(EncryptionType::Dh)
-        .map_err(|error| unavailable(ctx, "connect", error))?;
+    let service = connect(ctx)?;
     let collection = service
         .get_default_collection()
-        .map_err(|error| unavailable(ctx, "default collection", error))?;
+        .map_err(|error| unavailable(ctx, "default collection", &error))?;
     if collection
         .is_locked()
-        .map_err(|error| unavailable(ctx, "lock state", error))?
+        .map_err(|error| unavailable(ctx, "lock state", &error))?
     {
         return Err(KeyringFailure::Locked);
     }
@@ -283,22 +349,21 @@ fn keyring_set(ctx: &Context, account: Account, secret: &str) -> Result<(), Keyr
             "text/plain",
         )
         .map(|_| ())
-        .map_err(|error| unavailable(ctx, "store", error))
+        .map_err(|error| unavailable(ctx, "store", &error))
 }
 
 fn keyring_delete(ctx: &Context, account: Account) -> Result<bool, KeyringFailure> {
-    let service = SecretService::connect(EncryptionType::Dh)
-        .map_err(|error| unavailable(ctx, "connect", error))?;
+    let service = connect(ctx)?;
     let items = service
         .search_items(attributes(account))
-        .map_err(|error| unavailable(ctx, "search", error))?;
+        .map_err(|error| unavailable(ctx, "search", &error))?;
     if !items.locked.is_empty() {
         return Err(KeyringFailure::Locked);
     }
     let mut deleted = false;
     for item in items.unlocked {
         item.delete()
-            .map_err(|error| unavailable(ctx, "delete", error))?;
+            .map_err(|error| unavailable(ctx, "delete", &error))?;
         deleted = true;
     }
     Ok(deleted)
@@ -320,25 +385,90 @@ pub fn delete_portmaster_token(ctx: &Context) -> AppResult<bool> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn keyring_failure_cause_reaches_the_debug_log_without_paths() {
-        let directory = tempfile::tempdir().expect("tempdir");
-        let ctx = Context::with_paths(crate::common::Paths {
+    fn test_context(directory: &tempfile::TempDir) -> Context {
+        Context::with_paths(crate::common::Paths {
             home: directory.path().to_path_buf(),
             config_dir: directory.path().join("config"),
             data_dir: directory.path().join("data"),
         })
-        .expect("context");
+        .expect("context")
+    }
 
-        let failure = unavailable(
-            &ctx,
-            "connect",
-            "D-Bus handshake failed: Unexpected EOF during handshake at /run/flatpak/bus",
-        );
+    #[test]
+    fn keyring_failure_cause_reaches_the_debug_log_without_service_text() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let ctx = test_context(&directory);
+        let api_key = "a".repeat(64);
+        let error = secret_service::Error::Zbus(zbus5::Error::Handshake(format!(
+            "Unexpected EOF at /run/flatpak/bus with token relative/secret {api_key}"
+        )));
+
+        let failure = unavailable(&ctx, "connect", &error);
 
         assert_eq!(failure, KeyringFailure::Unavailable);
         let log = std::fs::read_to_string(directory.path().join("data/debug/clamui.log"))
             .expect("debug log");
-        assert!(log.contains("WARNING - clamui-core.credentials - Secret Service connect failed: D-Bus handshake failed: Unexpected EOF during handshake at [REDACTED_PATH]"), "{log}");
+        assert!(
+            log.contains(
+                "WARNING - clamui-core.credentials - Secret Service connect failed: D-Bus handshake failed"
+            ),
+            "{log}"
+        );
+        for leaked in ["flatpak", "relative/secret", "token", api_key.as_str()] {
+            assert!(!log.contains(leaked), "{leaked} leaked: {log}");
+        }
+    }
+
+    #[test]
+    fn typed_dbus_errors_log_only_their_name() {
+        let refused = secret_service::Error::Zbus(zbus5::Error::FDO(Box::new(
+            zbus5::fdo::Error::InvalidArgs("Client public key size is invalid: secret".into()),
+        )));
+        assert_eq!(
+            secret_service_cause(&refused),
+            "D-Bus error org.freedesktop.DBus.Error.InvalidArgs"
+        );
+
+        let io = secret_service::Error::Zbus(zbus5::Error::InputOutput(std::sync::Arc::new(
+            std::io::Error::new(std::io::ErrorKind::ConnectionReset, "/home/user/secret"),
+        )));
+        assert_eq!(
+            secret_service_cause(&io),
+            "D-Bus I/O error (ConnectionReset)"
+        );
+
+        let failure = secret_service::Error::Zbus(zbus5::Error::Failure("token=secret".into()));
+        assert_eq!(secret_service_cause(&failure), "D-Bus error");
+        assert_eq!(
+            secret_service_cause(&secret_service::Error::Crypto("message decryption failed")),
+            "encryption error (message decryption failed)"
+        );
+    }
+
+    #[test]
+    fn dbus_names_with_free_text_are_not_logged() {
+        assert!(is_dbus_name("org.freedesktop.Secret.Error.IsLocked"));
+        assert!(!is_dbus_name("org.example.Error with /home/user"));
+    }
+
+    #[test]
+    fn a_refused_session_is_tried_once_more() {
+        let mut calls = 0;
+        let result: Result<u8, &str> = retry_once(|| {
+            calls += 1;
+            if calls == 1 {
+                Err("refused")
+            } else {
+                Ok(7)
+            }
+        });
+        assert_eq!((result, calls), (Ok(7), 2));
+
+        let mut calls = 0;
+        let result: Result<u8, &str> = retry_once(|| {
+            calls += 1;
+            Err("unavailable")
+        });
+        assert_eq!((result, calls), (Err("unavailable"), 2));
     }
 }
