@@ -72,6 +72,7 @@ fn date_time_format(code: &str) -> &'static str {
         "en" => "%Y-%m-%d, %H:%M %:z",
         "es" | "fr" | "it" | "pt_BR" | "vi" => "%d/%m/%Y, %H:%M %:z",
         "hu" => "%Y.%m.%d. %H:%M %:z",
+        "sv" => "%Y-%m-%d %H:%M %:z",
         "zh_CN" => "%Y/%m/%d %H:%M %:z",
         _ => "%Y-%m-%d, %H:%M %:z",
     }
@@ -331,9 +332,9 @@ fn resolve_catalog_code(locale: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::{
-        catalog, catalog_for_locale, format_local_date_time, localized_plural_form,
-        plural_form_index, resolve_catalog_code, translate_plural_from_catalog, CatalogDefinition,
-        CatalogEntry,
+        catalog, catalog_for_locale, date_time_format, format_local_date_time,
+        localized_plural_form, plural_form_index, resolve_catalog_code,
+        translate_plural_from_catalog, CatalogDefinition, CatalogEntry,
     };
     use crate::common::parse_rfc3339;
     use crate::{common::Paths, Context};
@@ -423,6 +424,11 @@ mod tests {
                 "{locale}"
             );
         }
+    }
+
+    #[test]
+    fn prepared_locales_have_their_own_date_format() {
+        assert_eq!(date_time_format("sv"), "%Y-%m-%d %H:%M %:z");
     }
 
     #[test]

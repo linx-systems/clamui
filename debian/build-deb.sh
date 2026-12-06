@@ -179,6 +179,8 @@ stage_locales() {
         return 1
     fi
 
+    # English is the source language: po/en.po always ships and LINGUAS lists
+    # only the translations.
     while IFS= read -r language || [ -n "$language" ]; do
         language="${language%%#*}"
         language="${language//[[:space:]]/}"
@@ -192,7 +194,7 @@ stage_locales() {
         install -d -m 0755 "$destination"
         msgfmt --output-file="$destination/clamui.mo" "$source"
         chmod 0644 "$destination/clamui.mo"
-    done < "$linguas"
+    done < <(echo en; cat "$linguas")
 }
 
 stage_required_file() {
