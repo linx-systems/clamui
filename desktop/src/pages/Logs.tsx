@@ -13,6 +13,8 @@ type LogEntry = {
   summary: string;
   details?: string;
   path?: string | null;
+  file_name?: string;
+  sha256?: string;
   duration?: number;
   scheduled?: boolean;
 };
@@ -35,6 +37,8 @@ function parseLogEntry(value: unknown): LogEntry | null {
   const summary = Reflect.get(value, "summary");
   const details = Reflect.get(value, "details");
   const path = Reflect.get(value, "path");
+  const fileName = Reflect.get(value, "file_name");
+  const sha256 = Reflect.get(value, "sha256");
   const duration = Reflect.get(value, "duration");
   const scheduled = Reflect.get(value, "scheduled");
   if (typeof id !== "string" || typeof timestamp !== "string" || typeof type !== "string" || typeof status !== "string" || typeof summary !== "string") return null;
@@ -46,6 +50,8 @@ function parseLogEntry(value: unknown): LogEntry | null {
     summary,
     ...(typeof details === "string" ? { details } : {}),
     ...(typeof path === "string" || path === null ? { path } : {}),
+    ...(typeof fileName === "string" ? { file_name: fileName } : {}),
+    ...(typeof sha256 === "string" ? { sha256 } : {}),
     ...(typeof duration === "number" ? { duration } : {}),
     ...(typeof scheduled === "boolean" ? { scheduled } : {}),
   };
@@ -87,6 +93,8 @@ function formatDetail(entry: LogEntry, timestamp: string): string {
     `${_("Type")}: ${entry.type}`,
     `${_("Status")}: ${entry.status}`,
     entry.path ? `${_("Path")}: ${entry.path}` : null,
+    entry.file_name ? `${_("File")}: ${entry.file_name}` : null,
+    entry.sha256 ? `SHA256: ${entry.sha256}` : null,
     formatDuration(entry.duration) ? `${_("Duration")}: ${formatDuration(entry.duration)}` : null,
   ].filter((line): line is string => line !== null);
   const output = entry.details ? `\n--------------------------------------------------\n${_("Full Output")}:\n--------------------------------------------------\n${entry.details}` : "";
@@ -375,7 +383,7 @@ export default function Logs({ active }: { active: boolean }) {
             {loading ? <p className="muted">{_("Loading logs…")}</p> : entries.length === 0 ? <p className="empty-state">{_("No historical logs yet.")}</p> : <>
               <div className="log-list" role="list">
                 {displayed.map((entry) => <button type="button" role="listitem" className={`group-row log-row ${selected?.id === entry.id ? "selected" : ""}`} key={entry.id} onClick={() => void selectEntry(entry)}>
-                  <span className="log-row-copy"><strong className="row-title">{entry.summary}</strong><span className="row-description inline-metadata"><span className="metadata-item">{formatDate(entry.timestamp)}</span><span className="metadata-item">{historyStatusLabel(entry.status)}</span>{entry.path && <span className="metadata-item">{entry.path}</span>}</span></span><HistoryLogStatusIndicator status={entry.status} />
+                  <span className="log-row-copy"><strong className="row-title">{entry.summary}</strong><span className="row-description inline-metadata"><span className="metadata-item">{formatDate(entry.timestamp)}</span><span className="metadata-item">{historyStatusLabel(entry.status)}</span>{entry.path && <span className="metadata-item">{entry.path}</span>}{entry.file_name && <span className="metadata-item">{entry.file_name}</span>}</span></span><HistoryLogStatusIndicator status={entry.status} />
                 </button>)}
               </div>
               <div className="logs-pagination">

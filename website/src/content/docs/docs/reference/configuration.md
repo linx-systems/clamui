@@ -18,6 +18,7 @@ Quit ClamUI first, keep the file a JSON object, and restart afterwards. Direct e
 | Logs | `~/.local/share/clamui/logs/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/logs/` |
 | Quarantine | `~/.local/share/clamui/quarantine.db`, `quarantine/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/` |
 | Debug logs | `~/.local/share/clamui/debug/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/debug/` |
+| VirusTotal daily count | `~/.local/share/clamui/virustotal-quota.json` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/virustotal-quota.json` |
 
 `XDG_CONFIG_HOME` and `XDG_DATA_HOME` move the native paths (inside the sandbox for Flatpak). Back up both directories:
 
@@ -95,6 +96,8 @@ The update timeout has no total time cap while output continues, and it does not
 | Key | Default | Values |
 | --- | --- | --- |
 | `virustotal_remember_no_key_action` | `"none"` | What a VirusTotal scan does when no API key is stored, also when started with `clamui --virustotal`: `none` opens the scan dialog to enter a key, `open_website` opens the VirusTotal upload page for a manual upload, `prompt` only shows a notification. A locked or unavailable keyring always opens the dialog |
+| `virustotal_requests_per_minute` | `4` | Requests ClamUI sends per minute, 0 to 10000. `0` turns the local limit off and leaves throttling to VirusTotal. Invalid values use 4 |
+| `virustotal_requests_per_day` | `500` | Requests per rolling 24 hours, 0 to 10000000. The count is stored on disk (see the table above), so it survives restarts and is shared by every ClamUI process. `0` turns the local limit off. Invalid values use 500 |
 | `virustotal_api_key` | `null` | Legacy field. Keys live in the system keyring and are never sent to the interface. |
 | `allow_plaintext_api_key_fallback` | `false` | Allow less private storage when no keyring exists |
 
