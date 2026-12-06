@@ -270,10 +270,9 @@ fn zbus_cause(error: &zbus5::Error) -> String {
             format!("D-Bus I/O error ({:?})", error.kind())
         }
         Error::Address(_) => "invalid D-Bus address".into(),
-        Error::MethodError(name, _, _) if is_dbus_name(name.as_str()) => {
-            format!("D-Bus error {}", name.as_str())
-        }
-        Error::MethodError(..) => "D-Bus method error".into(),
+        Error::MethodError(name, _, _) => known_error_name(name.as_str())
+            .map(|name| format!("D-Bus error {name}"))
+            .unwrap_or_else(|| "D-Bus method error".into()),
         Error::FDO(error) => dbus_error_name(error),
         Error::InterfaceNotFound => "D-Bus interface not found".into(),
         Error::InvalidReply => "invalid D-Bus reply".into(),
@@ -290,24 +289,75 @@ fn dbus_error_name(error: &zbus5::fdo::Error) -> String {
     }
 }
 
-/// D-Bus error names are dotted identifiers; anything else is not logged.
-fn is_dbus_name(name: &str) -> bool {
-    name.len() <= 255
-        && name
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_' || byte == b'.')
+/// Error names the bus or a Secret Service provider may return. The provider
+/// chooses the name, so anything outside this list is not logged.
+const KNOWN_ERROR_NAMES: &[&str] = &[
+    "org.freedesktop.DBus.Error.AccessDenied",
+    "org.freedesktop.DBus.Error.AuthFailed",
+    "org.freedesktop.DBus.Error.Disconnected",
+    "org.freedesktop.DBus.Error.Failed",
+    "org.freedesktop.DBus.Error.InvalidArgs",
+    "org.freedesktop.DBus.Error.LimitsExceeded",
+    "org.freedesktop.DBus.Error.NameHasNoOwner",
+    "org.freedesktop.DBus.Error.NoReply",
+    "org.freedesktop.DBus.Error.NoServer",
+    "org.freedesktop.DBus.Error.NotSupported",
+    "org.freedesktop.DBus.Error.ServiceUnknown",
+    "org.freedesktop.DBus.Error.Spawn.ExecFailed",
+    "org.freedesktop.DBus.Error.Spawn.ServiceNotFound",
+    "org.freedesktop.DBus.Error.TimedOut",
+    "org.freedesktop.DBus.Error.Timeout",
+    "org.freedesktop.DBus.Error.UnknownInterface",
+    "org.freedesktop.DBus.Error.UnknownMethod",
+    "org.freedesktop.DBus.Error.UnknownObject",
+    "org.freedesktop.Secret.Error.IsLocked",
+    "org.freedesktop.Secret.Error.NoSession",
+    "org.freedesktop.Secret.Error.NoSuchObject",
+];
+
+fn known_error_name(name: &str) -> Option<&'static str> {
+    KNOWN_ERROR_NAMES
+        .iter()
+        .copied()
+        .find(|known| *known == name)
 }
 
-/// Opens a Secret Service session, trying a second time on failure. Every
-/// attempt uses a new DH key; secret-service 5 sends keys that start with a
-/// zero byte one byte short, which KWallet refuses (about 1 in 256 sessions).
+/// Opens a Secret Service session. secret-service 5 sends DH keys that start
+/// with a zero byte one byte short, and KWallet refuses those sessions with
+/// InvalidArgs (about 1 in 256, secret-service-rs#127). Only that refusal is
+/// tried once more, with a fresh key.
 fn connect(ctx: &Context) -> Result<SecretService<'static>, KeyringFailure> {
-    retry_once(|| SecretService::connect(EncryptionType::Dh))
-        .map_err(|error| unavailable(ctx, "connect", &error))
+    retry_once_if(
+        || SecretService::connect(EncryptionType::Dh),
+        is_refused_session,
+    )
+    .map_err(|error| unavailable(ctx, "connect", &error))
 }
 
-fn retry_once<T, E>(mut attempt: impl FnMut() -> Result<T, E>) -> Result<T, E> {
-    attempt().or_else(|_| attempt())
+fn is_refused_session(error: &secret_service::Error) -> bool {
+    const INVALID_ARGS: &str = "org.freedesktop.DBus.Error.InvalidArgs";
+    match error {
+        secret_service::Error::Zbus(zbus5::Error::MethodError(name, _, _)) => {
+            name.as_str() == INVALID_ARGS
+        }
+        secret_service::Error::Zbus(zbus5::Error::FDO(error)) => {
+            matches!(**error, zbus5::fdo::Error::InvalidArgs(_))
+        }
+        secret_service::Error::ZbusFdo(error) => {
+            matches!(error, zbus5::fdo::Error::InvalidArgs(_))
+        }
+        _ => false,
+    }
+}
+
+fn retry_once_if<T, E>(
+    mut attempt: impl FnMut() -> Result<T, E>,
+    retry: impl Fn(&E) -> bool,
+) -> Result<T, E> {
+    match attempt() {
+        Err(error) if retry(&error) => attempt(),
+        result => result,
+    }
 }
 
 fn keyring_get(ctx: &Context, account: Account) -> Result<Option<String>, KeyringFailure> {
@@ -446,29 +496,68 @@ mod tests {
     }
 
     #[test]
-    fn dbus_names_with_free_text_are_not_logged() {
-        assert!(is_dbus_name("org.freedesktop.Secret.Error.IsLocked"));
-        assert!(!is_dbus_name("org.example.Error with /home/user"));
+    fn unknown_dbus_error_names_are_not_logged() {
+        let header = zbus5::message::Message::method_call("/", "Get")
+            .expect("message builder")
+            .build(&())
+            .expect("message");
+        let error = |name: &str| {
+            secret_service::Error::Zbus(zbus5::Error::MethodError(
+                zbus5::names::OwnedErrorName::try_from(name.to_owned()).expect("error name"),
+                Some("description with /home/user/secret".into()),
+                header.clone(),
+            ))
+        };
+
+        assert_eq!(
+            secret_service_cause(&error("org.freedesktop.Secret.Error.IsLocked")),
+            "D-Bus error org.freedesktop.Secret.Error.IsLocked"
+        );
+        let token = "pm_token_0123456789abcdef";
+        let cause = secret_service_cause(&error(&format!("org.example.Error.{token}")));
+        assert_eq!(cause, "D-Bus method error");
+        assert!(!cause.contains(token));
     }
 
     #[test]
-    fn a_refused_session_is_tried_once_more() {
-        let mut calls = 0;
-        let result: Result<u8, &str> = retry_once(|| {
-            calls += 1;
-            if calls == 1 {
-                Err("refused")
-            } else {
-                Ok(7)
-            }
-        });
-        assert_eq!((result, calls), (Ok(7), 2));
+    fn only_a_refused_session_is_tried_once_more() {
+        let refused = || {
+            secret_service::Error::ZbusFdo(zbus5::fdo::Error::InvalidArgs(
+                "Client public key size is invalid".into(),
+            ))
+        };
+        assert!(is_refused_session(&refused()));
+        assert!(is_refused_session(&secret_service::Error::Zbus(
+            zbus5::Error::FDO(Box::new(zbus5::fdo::Error::InvalidArgs(String::new())))
+        )));
+        assert!(!is_refused_session(&secret_service::Error::Unavailable));
+        assert!(!is_refused_session(&secret_service::Error::Zbus(
+            zbus5::Error::Handshake("Unexpected EOF".into())
+        )));
 
         let mut calls = 0;
-        let result: Result<u8, &str> = retry_once(|| {
-            calls += 1;
-            Err("unavailable")
-        });
-        assert_eq!((result, calls), (Err("unavailable"), 2));
+        let result: Result<u8, secret_service::Error> = retry_once_if(
+            || {
+                calls += 1;
+                if calls == 1 {
+                    Err(refused())
+                } else {
+                    Ok(7)
+                }
+            },
+            is_refused_session,
+        );
+        assert_eq!((result.ok(), calls), (Some(7), 2));
+
+        let mut calls = 0;
+        let result: Result<u8, secret_service::Error> = retry_once_if(
+            || {
+                calls += 1;
+                Err(secret_service::Error::Unavailable)
+            },
+            is_refused_session,
+        );
+        assert!(result.is_err());
+        assert_eq!(calls, 1);
     }
 }
