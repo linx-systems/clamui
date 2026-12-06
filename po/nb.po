@@ -62,14 +62,16 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-10-17 12:00+0200\n"
-"Last-Translator: John Erling Blad <jeblad@gmail.com>\n"
-"Language-Team: Norwegian Bokmål\n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Norwegian Bokmål <https://hosted.weblate.org/projects/clamui/"
+"app/nb/>\n"
 "Language: nb\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -290,8 +292,7 @@ msgstr "Systemet må startes på nytt for å ta i bruk oppdateringene"
 
 #: crates/clamui-core/src/audit.rs:1093
 msgid "Reboot the system to apply pending security updates"
-msgstr ""
-"Start systemet på nytt for å ta i bruk ventende sikkerhetsoppdateringer"
+msgstr "Start systemet på nytt for å ta i bruk ventende sikkerhetsoppdateringer"
 
 #: crates/clamui-core/src/audit.rs:1139
 msgid "{name} is installed but not running"
@@ -433,8 +434,7 @@ msgstr "Revisjon fullført (statuskode {code})"
 
 #: crates/clamui-core/src/audit.rs:1691 crates/clamui-core/src/audit.rs:1705
 msgid "Rootkit scan could not be completed (exit {code})"
-msgstr ""
-"Skanningen etter rootkits kunne ikke fullføres (avslutningskode {code})"
+msgstr "Skanningen etter rootkits kunne ikke fullføres (avslutningskode {code})"
 
 #: crates/clamui-core/src/audit.rs:1742
 msgid "No rootkits detected"
@@ -1990,8 +1990,7 @@ msgstr[1] ""
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
-msgstr[0] ""
-"{count} fil var for stor til å strømmes til clamd og ble ikke skannet"
+msgstr[0] "{count} fil var for stor til å strømmes til clamd og ble ikke skannet"
 msgstr[1] ""
 "{count} filer var for store til å strømmes til clamd og ble ikke skannet"
 
@@ -2159,8 +2158,8 @@ msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
 "skipped the remaining custom sources."
 msgstr ""
-"FreshClam kunne ikke oppdatere en egendefinert signaturdatabase fra "
-"{origin}. De resterende egendefinerte kildene ble hoppet over."
+"FreshClam kunne ikke oppdatere en egendefinert signaturdatabase fra {origin}"
+". De resterende egendefinerte kildene ble hoppet over."
 
 #: crates/clamui-core/src/updater.rs:416
 msgid "Update cancelled by user"
@@ -2253,10 +2252,8 @@ msgstr ""
 #: crates/clamui-core/src/updater.rs:1745
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
-msgstr[0] ""
-"Oppdateringens tidsgrense ble nådd etter {minutes} minutt uten utdata"
-msgstr[1] ""
-"Oppdateringens tidsgrense ble nådd etter {minutes} minutter uten utdata"
+msgstr[0] "Oppdateringens tidsgrense ble nådd etter {minutes} minutt uten utdata"
+msgstr[1] "Oppdateringens tidsgrense ble nådd etter {minutes} minutter uten utdata"
 
 #. Translators: Keep `freshclam` unchanged.
 #: crates/clamui-core/src/updater.rs:1884
@@ -3183,8 +3180,8 @@ msgstr ""
 msgid ""
 "One or more essential checks need your attention. Review Essentials below."
 msgstr ""
-"Én eller flere viktige kontroller krever din oppmerksomhet. Se «Det "
-"viktigste» nedenfor."
+"Én eller flere viktige kontroller krever din oppmerksomhet. Se «Det viktigste"
+"» nedenfor."
 
 #: desktop/src/pages/Audit.tsx:294
 msgid "Essentials"
@@ -3896,8 +3893,7 @@ msgstr "Signaturleverandører"
 
 #: desktop/src/pages/ConfigPreferences.tsx:886
 msgid "Registration is required; URLs include your personal API key."
-msgstr ""
-"Registrering er nødvendig; URL-er inkluderer din personlige API-nøkkel."
+msgstr "Registrering er nødvendig; URL-er inkluderer din personlige API-nøkkel."
 
 #: desktop/src/pages/ConfigPreferences.tsx:886
 #: desktop/src/pages/ConfigPreferences.tsx:890
@@ -4365,8 +4361,7 @@ msgstr "Avbestilling forespurt; venter på at freshclam skal stoppe."
 
 #: desktop/src/pages/Database.tsx:288
 msgid "Update ClamAV virus definitions and inspect their current state."
-msgstr ""
-"Oppdater ClamAV-virusdefinisjoner og inspiser deres nåværende tilstand."
+msgstr "Oppdater ClamAV-virusdefinisjoner og inspiser deres nåværende tilstand."
 
 #: desktop/src/pages/Database.tsx:295
 msgid "Could not read updater status: {error}"
@@ -5310,8 +5305,8 @@ msgstr "Slette filen permanent?"
 #: desktop/src/pages/Quarantine.tsx:311
 msgid "This file was detected as '{threat}'. It will be restored to {path}."
 msgstr ""
-"Denne filen ble oppdaget som '{threat}'. Den vil bli gjenopprettet til "
-"{path}."
+"Denne filen ble oppdaget som '{threat}'. Den vil bli gjenopprettet til {path}"
+"."
 
 #. Translators: Preserve the {path} and {threat} placeholders; they are runtime file-path and threat values. Use quotation marks appropriate for your language.
 #: desktop/src/pages/Quarantine.tsx:315
@@ -6043,8 +6038,7 @@ msgstr "Forhåndsinnstilte ekskluderinger"
 
 #: desktop/src/pages/SettingsPreferences.tsx:331
 msgid "Common directories to exclude from scanning. Changes save immediately."
-msgstr ""
-"Vanlige mapper å ekskludere fra skanning. Endringer lagres umiddelbart."
+msgstr "Vanlige mapper å ekskludere fra skanning. Endringer lagres umiddelbart."
 
 #: desktop/src/pages/SettingsPreferences.tsx:342
 msgid "Custom Exclusions"
@@ -6757,106 +6751,3 @@ msgstr "Venter på VirusTotal-analysen…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Starter VirusTotal-skanning…"
-
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "VirusTotal-analyse fullført"
-
-#~ msgid "File changed during upload"
-#~ msgstr "Fil endret under opplasting"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "VirusTotal laster opp én fil om gangen. Send kun filer du er autorisert "
-#~ "til å dele."
-
-#~ msgid "Listening and bound"
-#~ msgstr "Lytter og bundet"
-
-#~ msgid "Connection"
-#~ msgstr "Forbindelse"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "VirusTotal-rapporter er utilgjengelige for private, spesielle, avgrensede "
-#~ "eller jokertegnadresser."
-
-#~ msgid "No remote address observed"
-#~ msgstr "Ingen ekstern adresse observert"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "Ingen ekstern adresse er tilgjengelig for kopiering."
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "Søk etter adresse, port, prosess eller PID"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "Prosesseierskap avhenger av systemtillatelser. Utilgjengelig "
-#~ "prosessinformasjon betyr ikke at ingen prosess eier nettverkssokkelen."
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "Når du velger en fil, beholdes banen i dette ventende utkastet. Lagre og "
-#~ "bruk lagrer det bare etter at hele utkastet er gyldig. Autorisasjon bes "
-#~ "bare om når du eksplisitt velger Autoriser lesing."
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr "Valg av konfigurasjonsfil venter på Lagre og bruk."
-
-#~ msgid "No changes to apply."
-#~ msgstr "Ingen endringer å bruke."
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "Konfigurasjonen er lagret og brukt."
-
-#~ msgid "Saved groups"
-#~ msgstr "Lagrede grupper"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "Foreslåtte legger tre InterServer-databaser til dette utkastet. Lagre og "
-#~ "bruk er fortsatt nødvendig."
-
-#~ msgid "Save & Apply"
-#~ msgstr "Lagre og bruk"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "Bruk konfigurasjonen"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "Alle redigerte skjemaer fanges opp i det øyeblikket du klikker på Lagre "
-#~ "og bruk. Hver konfigurert fil valideres før enhver skrive- eller "
-#~ "autorisasjonsforespørsel."
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "Endringer i skanneren og sanntidsskanningen deler ett clamd.conf-forslag; "
-#~ "ingen av skjemaene kan overskrive den andres løsrevne endringer."
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster – ikke funnet (valgfritt)"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster – kunne ikke undersøkes"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "Anslått filantall er overskredet"
