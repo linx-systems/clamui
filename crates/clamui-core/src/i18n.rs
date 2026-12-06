@@ -334,7 +334,7 @@ mod tests {
     use super::{
         catalog, catalog_for_locale, date_time_format, format_local_date_time,
         localized_plural_form, plural_form_index, resolve_catalog_code,
-        translate_plural_from_catalog, CatalogDefinition, CatalogEntry,
+        translate_plural_from_catalog, CatalogDefinition, CatalogEntry, CATALOGS,
     };
     use crate::common::parse_rfc3339;
     use crate::{common::Paths, Context};
@@ -429,6 +429,19 @@ mod tests {
     #[test]
     fn prepared_locales_have_their_own_date_format() {
         assert_eq!(date_time_format("sv"), "%Y-%m-%d %H:%M %:z");
+    }
+
+    #[test]
+    fn every_shipped_translation_has_an_explicit_date_format() {
+        let fallback = date_time_format("");
+        for definition in CATALOGS.iter().filter(|catalog| catalog.code != "en") {
+            assert_ne!(
+                date_time_format(definition.code),
+                fallback,
+                "{} needs a date format in date_time_format",
+                definition.code,
+            );
+        }
     }
 
     #[test]
