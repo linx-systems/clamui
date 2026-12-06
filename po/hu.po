@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-06 13:38+0100\n"
+"POT-Creation-Date: 2026-12-06 14:37+0100\n"
 "PO-Revision-Date: 2026-09-13 09:59+0200\n"
 "Last-Translator: Kálmán „KAMI” Szalai <kami911@gmail.com>\n"
 "Language-Team: Hungarian\n"
@@ -2294,11 +2294,11 @@ msgstr ""
 msgid "Cannot read the FreshClam configuration file."
 msgstr "A FreshClam konfigurációs fájlja nem olvasható."
 
-#: crates/clamui-core/src/virustotal.rs:1479
+#: crates/clamui-core/src/virustotal.rs:1658
 msgid "File too large ({size}MB). Maximum size is {max}MB"
 msgstr "A fájl túl nagy ({size} MB). A megengedett legnagyobb méret {max} MB"
 
-#: crates/clamui-core/src/virustotal.rs:1483
+#: crates/clamui-core/src/virustotal.rs:1662
 msgid ""
 "Daily VirusTotal request limit reached. Try again later or raise the limit "
 "in Preferences."
@@ -2306,106 +2306,125 @@ msgstr ""
 "Elérte a napi VirusTotal-kéréskorlátot. Próbálja újra később, vagy emelje "
 "meg a korlátot a Beállításokban."
 
-#: crates/clamui-core/src/virustotal.rs:1488
+#: crates/clamui-core/src/virustotal.rs:1667
 msgid "Invalid file path"
 msgstr "Érvénytelen fájlelérési út"
 
-#: crates/clamui-core/src/virustotal.rs:1490
+#: crates/clamui-core/src/virustotal.rs:1669
 msgid "Path is not a regular file"
 msgstr "Az elérési út nem szabályos fájl"
 
-#: crates/clamui-core/src/virustotal.rs:1492
+#: crates/clamui-core/src/virustotal.rs:1671
 msgid "File changed while hashing"
 msgstr "A fájl a hash kiszámítása közben megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:1494
+#: crates/clamui-core/src/virustotal.rs:1673
 msgid "File changed before upload"
 msgstr "A fájl a feltöltés előtt megváltozott"
 
-#: crates/clamui-core/src/virustotal.rs:1496
+#: crates/clamui-core/src/virustotal.rs:1675
 msgid "Not enough disk space for the private upload copy."
 msgstr "Nincs elég lemezterület a feltöltéshez szükséges privát másolathoz."
 
-#: crates/clamui-core/src/virustotal.rs:1498
+#: crates/clamui-core/src/virustotal.rs:1677
 msgid "Cannot prepare the private upload copy."
 msgstr "Nem sikerült előkészíteni a feltöltéshez szükséges privát másolatot."
 
 #. Translators: ID means identifier for the VirusTotal analysis.
-#: crates/clamui-core/src/virustotal.rs:1500
+#: crates/clamui-core/src/virustotal.rs:1679
 msgid "Upload response is missing an analysis ID"
 msgstr "A feltöltési válaszból hiányzik az elemzés azonosítója"
 
-#: crates/clamui-core/src/virustotal.rs:1506
+#: crates/clamui-core/src/virustotal.rs:1685
 msgid "Could not retrieve the VirusTotal analysis"
 msgstr "Nem sikerült lekérni a VirusTotal-elemzést"
 
-#: crates/clamui-core/src/virustotal.rs:1508
+#: crates/clamui-core/src/virustotal.rs:1687
 msgid "Invalid VirusTotal analysis response"
 msgstr "Érvénytelen VirusTotal-elemzési válasz"
 
-#: crates/clamui-core/src/virustotal.rs:1510
+#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+#: crates/clamui-core/src/virustotal.rs:1689
+msgid ""
+"Could not connect to VirusTotal. If your network requires a proxy, set it in "
+"the system proxy settings or in HTTPS_PROXY."
+msgstr ""
+"Nem sikerült kapcsolódni a VirusTotalhoz. Ha a hálózat proxyt igényel, "
+"állítsa be a rendszer proxybeállításaiban vagy a HTTPS_PROXY változóban."
+
+#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+#: crates/clamui-core/src/virustotal.rs:1695
+msgid ""
+"The system proxy settings only offer a SOCKS proxy, which VirusTotal lookups "
+"cannot use. Configure an HTTP proxy or set HTTPS_PROXY."
+msgstr ""
+"A rendszer proxybeállításai csak SOCKS proxyt kínálnak, amelyet a VirusTotal-"
+"lekérdezések nem tudnak használni. Állítson be HTTP proxyt, vagy adja meg a "
+"HTTPS_PROXY változót."
+
+#: crates/clamui-core/src/virustotal.rs:1701
 msgid "VirusTotal report is missing scan statistics"
 msgstr "A VirusTotal jelentéséből hiányoznak a vizsgálati statisztikák"
 
-#: crates/clamui-core/src/virustotal.rs:1512
+#: crates/clamui-core/src/virustotal.rs:1703
 msgid "No VirusTotal engine returned a usable result."
 msgstr "Egyik VirusTotal-motor sem adott használható eredményt."
 
-#: crates/clamui-core/src/virustotal.rs:1514
+#: crates/clamui-core/src/virustotal.rs:1705
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr ""
 "A VirusTotal megkapta a fájlt. Ellenőrizze az elemzés állapotát a "
 "VirusTotalon."
 
-#: crates/clamui-core/src/virustotal.rs:1526
+#: crates/clamui-core/src/virustotal.rs:1717
 #: desktop/src-tauri/src/notifications.rs:202
 msgid "VirusTotal: Clean scan"
 msgstr "VirusTotal: tiszta vizsgálat"
 
-#: crates/clamui-core/src/virustotal.rs:1529
+#: crates/clamui-core/src/virustotal.rs:1720
 #: desktop/src-tauri/src/notifications.rs:204
 msgid "VirusTotal: {detections}/{total} engines detected threats"
 msgstr "VirusTotal: {detections}/{total} motor fenyegetést észlelt"
 
-#: crates/clamui-core/src/virustotal.rs:1536
+#: crates/clamui-core/src/virustotal.rs:1727
 #: desktop/src-tauri/src/notifications.rs:208
 msgid "VirusTotal: Threats detected"
 msgstr "VirusTotal: fenyegetések észlelve"
 
-#: crates/clamui-core/src/virustotal.rs:1537
+#: crates/clamui-core/src/virustotal.rs:1728
 #: desktop/src-tauri/src/notifications.rs:210
 msgid "VirusTotal: Rate limit exceeded"
 msgstr "VirusTotal: sebességkorlát túllépve"
 
-#: crates/clamui-core/src/virustotal.rs:1538
+#: crates/clamui-core/src/virustotal.rs:1729
 #: desktop/src-tauri/src/notifications.rs:209
 msgid "VirusTotal: Analysis pending"
 msgstr "VirusTotal: elemzés folyamatban"
 
-#: crates/clamui-core/src/virustotal.rs:1541
+#: crates/clamui-core/src/virustotal.rs:1732
 msgid "VirusTotal: File not previously analyzed"
 msgstr "VirusTotal: a fájl korábban nem volt elemezve"
 
-#: crates/clamui-core/src/virustotal.rs:1543
+#: crates/clamui-core/src/virustotal.rs:1734
 #: desktop/src-tauri/src/notifications.rs:211
 msgid "VirusTotal: File too large for upload"
 msgstr "VirusTotal: a fájl túl nagy a feltöltéshez"
 
-#: crates/clamui-core/src/virustotal.rs:1544
+#: crates/clamui-core/src/virustotal.rs:1735
 #: desktop/src-tauri/src/notifications.rs:212
 msgid "VirusTotal: Scan error"
 msgstr "VirusTotal: vizsgálati hiba"
 
-#: crates/clamui-core/src/virustotal.rs:1549
+#: crates/clamui-core/src/virustotal.rs:1740
 msgid "Detections: {detections}/{total}"
 msgstr "Észlelések: {detections}/{total}"
 
-#: crates/clamui-core/src/virustotal.rs:1566
+#: crates/clamui-core/src/virustotal.rs:1757
 msgid "Error: {error}"
 msgstr "Hiba: {error}"
 
 #. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
-#: crates/clamui-core/src/virustotal.rs:1757
+#: crates/clamui-core/src/virustotal.rs:1949
 msgid "API key saved"
 msgstr "Az API-kulcs elmentve"
 

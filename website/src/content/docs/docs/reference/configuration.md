@@ -103,6 +103,8 @@ The update timeout has no total time cap while output continues, and it does not
 
 Do not submit files or hashes you are not allowed to share.
 
+VirusTotal requests use `HTTPS_PROXY` or `ALL_PROXY` (with `NO_PROXY`) when set, otherwise the desktop proxy settings (in the Flatpak through the proxy portal). Only HTTP and HTTPS proxies are supported: if the desktop settings offer only a SOCKS proxy, the lookup fails with a message instead of connecting directly. TLS still ends at VirusTotal, so an intercepting proxy cannot read the API key.
+
 ### Debug logging
 
 | Key | Default | Values |
