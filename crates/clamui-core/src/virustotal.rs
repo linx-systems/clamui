@@ -578,6 +578,12 @@ pub enum TransportError {
 /// Kept deliberately narrow so tests can assert real HTTP protocol decisions
 /// without touching a keyring or network account.
 pub trait HttpTransport: Send + Sync {
+    /// Settles slow work before a request, such as the proxy lookup, so the
+    /// caller can check cancellation again right before anything is sent.
+    fn prepare(&self, _url: &str, _limit: Duration) -> Result<(), TransportError> {
+        Ok(())
+    }
+
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError>;
 }
 
@@ -751,6 +757,10 @@ fn classify_transport_error(error: reqwest::Error, method: HttpMethod) -> Transp
 }
 
 impl HttpTransport for ReqwestTransport {
+    fn prepare(&self, url: &str, limit: Duration) -> Result<(), TransportError> {
+        self.client_for(url, limit).map(|_| ())
+    }
+
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
         let started = Instant::now();
         let client = self.client_for(&request.url, request.timeout)?;
@@ -1281,8 +1291,12 @@ impl VirusTotalClient {
         self.wait_for_rate_limit(cancelled, deadline)?;
         for attempt in 0..VT_MAX_RETRIES {
             let mut attempt_request = request.clone();
+            let prepared = self.transport.prepare(
+                &request.url,
+                request.timeout.min(remaining_time(cancelled, deadline)?),
+            );
             attempt_request.timeout = request.timeout.min(remaining_time(cancelled, deadline)?);
-            let response = self.transport.execute(attempt_request);
+            let response = prepared.and_then(|()| self.transport.execute(attempt_request));
             // Keep a response that already arrived: a verdict received right at the deadline,
             // or an upload VirusTotal accepted while the user cancelled, must not be hidden.
             if response.is_err() {
@@ -1875,6 +1889,52 @@ mod tests {
             self.timeouts.lock().unwrap().push(request.timeout);
             Err(TransportError::Timeout)
         }
+    }
+
+    struct CancelDuringPrepare {
+        cancelled: Arc<AtomicBool>,
+        sent: AtomicU64,
+    }
+
+    impl HttpTransport for CancelDuringPrepare {
+        fn prepare(&self, _url: &str, _limit: Duration) -> Result<(), TransportError> {
+            self.cancelled.store(true, Ordering::Relaxed);
+            Ok(())
+        }
+
+        fn execute(&self, _request: HttpRequest) -> Result<HttpResponse, TransportError> {
+            self.sent.fetch_add(1, Ordering::Relaxed);
+            Ok(HttpResponse {
+                status: 200,
+                body: Vec::new(),
+            })
+        }
+    }
+
+    #[test]
+    fn cancelling_during_the_proxy_lookup_sends_nothing() {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let transport = Arc::new(CancelDuringPrepare {
+            cancelled: Arc::clone(&cancelled),
+            sent: AtomicU64::new(0),
+        });
+        let client =
+            VirusTotalClient::with_transport("key", "http://fake/api/v3", transport.clone())
+                .unwrap();
+        let request = HttpRequest {
+            method: HttpMethod::Get,
+            url: "http://fake/api/v3/files/x".into(),
+            timeout: Duration::from_secs(1),
+            body: HttpBody::Empty,
+        };
+
+        let result = client.request(request, &cancelled);
+
+        assert!(
+            matches!(result, Err(RequestFailure::Cancelled)),
+            "{result:?}"
+        );
+        assert_eq!(transport.sent.load(Ordering::Relaxed), 0);
     }
 
     #[test]
