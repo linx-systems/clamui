@@ -26,7 +26,8 @@ pub(super) fn check_firewall(ctx: &Context) -> AuditSection {
     let ufw = inspect_ufw(&probe("ufw", &["status", "verbose"]));
     let ufw_service_active = ufw == UfwState::Unknown && ufw_unprivileged_signal();
     let mut section = build_firewall(ctx, ufw, ufw_service_active);
-    if ufw == UfwState::Unknown {
+    // A saved result says nothing once UFW is no longer installed.
+    if ufw == UfwState::Unknown && trusted_ufw_path(None).is_some() {
         if let Some(verified) = load_verified_ufw(ctx, ufw_service_active) {
             add_previous_ufw(ctx, &mut section, &verified);
         }

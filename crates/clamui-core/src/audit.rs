@@ -1451,12 +1451,15 @@ fn append_portmaster_checks(ctx: &Context, section: &mut AuditSection) {
                 for module in result.module_rows.into_iter().take(8) {
                     let status = portmaster_module_status(&module.status);
                     let detail = sanitize_line(&module.failure_msg.unwrap_or(module.status));
+                    // The untranslated module message is the only thing that
+                    // tells two degraded states of one module apart.
                     let mut row = AuditCheck::new(
                         &format!("portmaster_module_{}", hex::encode(module.name.as_bytes())),
                         module.name,
                         status,
-                        detail,
-                    );
+                        detail.clone(),
+                    )
+                    .with_cause(&detail);
                     row.info_url = Some(URL_PORTMASTER_API.to_owned());
                     section.push(row);
                 }
@@ -1617,7 +1620,8 @@ fn run_deep(ctx: &Context, tool: &str) -> AuditSection {
             },
             AuditStatus::Fail,
             detail,
-        );
+        )
+        .with_cause(last_report::TIMEOUT_CAUSE);
         row.info_url = Some(url.to_owned());
         section.push(row);
         return section;

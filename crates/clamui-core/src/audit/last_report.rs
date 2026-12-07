@@ -12,6 +12,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const FILE_NAME: &str = "audit_deep_scans.json";
 
+/// Cause of a deep scan row that hit its time limit. Such a scan did not
+/// finish, so it keeps the earlier result like a cancelled one.
+pub(super) const TIMEOUT_CAUSE: &str = "timeout";
+
 // Serializes the read-merge-write of the stored report within this process.
 static STORE_LOCK: Mutex<()> = Mutex::new(());
 
@@ -61,10 +65,10 @@ pub(super) fn store(ctx: &Context, sections: &[AuditSection]) {
     let sections = sections
         .iter()
         .filter(|section| {
-            section
-                .checks
-                .iter()
-                .any(|check| !matches!(check.status, AuditStatus::Unknown | AuditStatus::Skipped))
+            section.checks.iter().any(|check| {
+                !matches!(check.status, AuditStatus::Unknown | AuditStatus::Skipped)
+                    && check.cause != TIMEOUT_CAUSE
+            })
         })
         .cloned()
         .collect::<Vec<_>>();
@@ -167,6 +171,10 @@ mod tests {
             cancelled.checks[0].status = status;
             store(&ctx, &[cancelled]);
         }
+        let mut timed_out = section(&ctx, AuditCategory::DeepScanLynis, "lynis", "Timed out");
+        timed_out.checks[0] = timed_out.checks[0].clone().with_cause(TIMEOUT_CAUSE);
+        timed_out.checks[0].status = AuditStatus::Fail;
+        store(&ctx, &[timed_out]);
         assert_eq!(
             load(&ctx).unwrap().sections[0].checks[0].detail,
             "Score: 60/100"
