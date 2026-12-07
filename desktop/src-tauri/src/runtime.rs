@@ -678,8 +678,10 @@ async fn frontend_report(
         if let Some(startup) = app.try_state::<RestartStartup>() {
             let _ = startup.0.try_send(Err(()));
         }
-        // Show the failure page right away instead of after the timeout.
-        reveal_startup_window(&app);
+        // Show the failure page right away instead of after the timeout, on
+        // the main thread like every other reveal and minimize decision.
+        let handle = app.clone();
+        let _ = app.run_on_main_thread(move || reveal_startup_window(&handle));
     }
     if !trace.take_report_slot() {
         return Ok(());

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 15:27+0100\n"
+"POT-Creation-Date: 2026-12-07 15:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2315,35 +2315,35 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:771
+#: desktop/src-tauri/src/runtime.rs:773
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:773
+#: desktop/src-tauri/src/runtime.rs:775
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:817
+#: desktop/src-tauri/src/runtime.rs:819
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1075
+#: desktop/src-tauri/src/runtime.rs:1077
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1076
+#: desktop/src-tauri/src/runtime.rs:1078
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1077
+#: desktop/src-tauri/src/runtime.rs:1079
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1078
+#: desktop/src-tauri/src/runtime.rs:1080
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1091
+#: desktop/src-tauri/src/runtime.rs:1093
 msgid "Open"
 msgstr ""
 
