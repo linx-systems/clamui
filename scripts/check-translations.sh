@@ -6,8 +6,10 @@
 #   2. Every active catalog has exact compiled coverage, complete plural forms,
 #      and preserved named brace placeholders.
 #   3. po/en.po (source language) exists and LINGUAS names exactly the other
-#      shipped catalogs, as Weblate's LINGUAS add-on maintains it.
-#   4. Generated MO files are not committed.
+#      catalogs, as Weblate's LINGUAS add-on maintains it.
+#   4. Draft catalogs (po/DRAFT_LINGUAS) do not ship yet: they only need valid
+#      syntax and preserved placeholders in the entries already translated.
+#   5. Generated MO files are not committed.
 
 set -euo pipefail
 
@@ -16,6 +18,7 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 cd "$PROJECT_ROOT"
 
 LINGUAS="po/LINGUAS"
+DRAFT_LINGUAS="po/DRAFT_LINGUAS"
 POT="po/clamui.pot"
 SOURCE_LANGUAGE="en"
 # Translations that must stay shipped. New languages may be added on top once
@@ -50,10 +53,19 @@ else
     ERRORS=$((ERRORS + 1))
 fi
 
+DRAFT_CODES=()
+if [ -f "$DRAFT_LINGUAS" ]; then
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%%#*}"
+        line="${line//[[:space:]]/}"
+        [ -n "$line" ] && DRAFT_CODES+=("$line")
+    done < "$DRAFT_LINGUAS"
+fi
 
 echo "Translation validation"
 echo "  Active PO files found: ${#PO_FILES[@]}"
 echo "  Active LINGUAS entries: ${#LINGUAS_CODES[@]}"
+echo "  Draft languages: ${#DRAFT_CODES[@]}"
 echo
 
 mapfile -t MO_FILES < <(find po/ -name "*.mo" -print | sort)
@@ -100,6 +112,17 @@ for language in "${LINGUAS_CODES[@]}"; do
     fi
 done
 
+for language in "${DRAFT_CODES[@]}"; do
+    if [[ " ${LINGUAS_CODES[*]} " != *" $language "* ]]; then
+        echo "::error file=$DRAFT_LINGUAS::Draft language '$language' is not listed in LINGUAS"
+        ERRORS=$((ERRORS + 1))
+    fi
+    if [[ " ${REQUIRED_TRANSLATIONS[*]} " == *" $language "* ]]; then
+        echo "::error file=$DRAFT_LINGUAS::Shipped language '$language' cannot be a draft"
+        ERRORS=$((ERRORS + 1))
+    fi
+done
+
 for po in "${PO_FILES[@]}"; do
     language="${po%.po}"
     [ "$language" = "$SOURCE_LANGUAGE" ] && continue
@@ -136,12 +159,21 @@ for po in "${PO_FILES[@]}"; do
         continue
     fi
 
-    if [ -f "$POT" ] && ! msgcmp "$po_path" "$POT" >/dev/null; then
+    msgcmp_options=()
+    if [[ " ${DRAFT_CODES[*]} " == *" $language "* ]]; then
+        # Untranslated entries in a draft still count as present.
+        msgcmp_options=(--use-untranslated)
+    fi
+    if [ -f "$POT" ] && ! msgcmp "${msgcmp_options[@]}" "$po_path" "$POT" >/dev/null; then
         echo "::error file=$po_path::Active catalog is incompatible with $POT"
         ERRORS=$((ERRORS + 1))
     fi
 
-    COMPILED_CATALOGS+=("$language=$compiled_catalog")
+    if [[ " ${DRAFT_CODES[*]} " == *" $language "* ]]; then
+        COMPILED_CATALOGS+=("draft:$language=$compiled_catalog")
+    else
+        COMPILED_CATALOGS+=("$language=$compiled_catalog")
+    fi
 done
 
 if [ -f "$POT" ] && [ "${#COMPILED_CATALOGS[@]}" -eq "${#PO_FILES[@]}" ]; then

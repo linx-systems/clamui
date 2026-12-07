@@ -3,7 +3,7 @@ type Catalog = Map<string, string[]>;
 const [templatePath, ...catalogArguments] = Bun.argv.slice(2);
 
 if (!templatePath || catalogArguments.length === 0) {
-  throw new Error("Usage: bun scripts/check-compiled-catalogs.ts TEMPLATE_MO LANGUAGE=CATALOG_MO [...]");
+  throw new Error("Usage: bun scripts/check-compiled-catalogs.ts TEMPLATE_MO [draft:]LANGUAGE=CATALOG_MO [...]");
 }
 
 function checkedRange(bytes: Uint8Array, offset: number, length: number, label: string): void {
@@ -98,7 +98,11 @@ if (template) {
   const expectedEntries = [...template.entries()].filter(([key]) => key !== "");
   const expectedKeys = expectedEntries.map(([key]) => key).sort();
 
-  for (const argument of catalogArguments) {
+  for (const rawArgument of catalogArguments) {
+    // Draft catalogs do not ship yet: untranslated entries are allowed, but
+    // every translated entry must still be complete and keep its placeholders.
+    const draft = rawArgument.startsWith("draft:");
+    const argument = draft ? rawArgument.slice("draft:".length) : rawArgument;
     const separator = argument.indexOf("=");
     if (separator <= 0 || separator === argument.length - 1) {
       fail(argument, "Expected LANGUAGE=CATALOG_MO");
@@ -111,20 +115,28 @@ if (template) {
     if (!catalog) continue;
 
     const actualKeys = [...catalog.keys()].filter((key) => key !== "").sort();
-    if (actualKeys.length !== expectedKeys.length
+    if (draft) {
+      const unexpected = actualKeys.filter((key) => !template.has(key));
+      if (unexpected.length > 0) {
+        fail(path, `Draft catalog has ${unexpected.length} source key(s) missing from the template`);
+      }
+    } else if (actualKeys.length !== expectedKeys.length
       || actualKeys.some((key, index) => key !== expectedKeys[index])) {
       const missing = expectedKeys.filter((key) => !catalog.has(key));
       const unexpected = actualKeys.filter((key) => !template.has(key));
       fail(path, `Compiled source keys differ from the template (missing ${missing.length}, unexpected ${unexpected.length})`);
     }
 
+    let translated = 0;
     for (const [key, sourceForms] of expectedEntries) {
       const forms = catalog.get(key);
       const expectedFormCount = key.includes("\0") ? pluralFormCount(catalog) : 1;
+      if (draft && (!forms || forms.every((form) => form.length === 0))) continue;
       if (!forms || forms.length !== expectedFormCount || forms.some((form) => form.length === 0)) {
         fail(path, `Translation for '${displayKey(key)}' has ${forms?.length ?? 0} form(s); expected ${expectedFormCount} nonempty form(s)`);
         continue;
       }
+      translated += 1;
 
       for (const [index, translatedForm] of forms.entries()) {
         const sourceForm = sourceForms[index] ?? sourceForms[0];
@@ -137,6 +149,12 @@ if (template) {
         if (language === "en" && translatedForm !== sourceForm) {
           fail(path, `English translation for '${displayKey(key)}' form ${index} is not source-identical`);
         }
+      }
+    }
+    if (draft) {
+      console.log(`Draft '${language}': ${translated} of ${expectedEntries.length} entries translated`);
+      if (translated === expectedEntries.length) {
+        console.log(`::notice file=po/DRAFT_LINGUAS::Draft '${language}' is complete; remove it from po/DRAFT_LINGUAS to ship it`);
       }
     }
   }

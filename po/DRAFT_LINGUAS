@@ -1,0 +1,5 @@
+# Translations Weblate tracks but ClamUI does not ship yet (one code per line).
+# Weblate keeps every started language in LINGUAS; a code listed here stays out
+# of the language picker and the packages until its catalog is complete.
+# Remove the code here once every entry, including plural forms, is translated.
+et
