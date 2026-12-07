@@ -153,7 +153,9 @@ impl AuditCheck {
 
     /// Whether a version 1 fingerprint stored before the detail text was
     /// dropped still describes this result: same status and, for open ports,
-    /// the same endpoints.
+    /// the same endpoints. A check with several causes for one status only
+    /// migrates when the stored detail is exactly this result's text, so
+    /// consent for one cause never carries over to another.
     fn matches_legacy_fingerprint(&self, stored: &str) -> bool {
         let Ok(Value::Array(parts)) = serde_json::from_str::<Value>(stored) else {
             return false;
@@ -166,7 +168,10 @@ impl AuditCheck {
         };
         let endpoints = self.endpoint_fingerprint();
         status == self.status
-            && parts.get(1).is_some_and(Value::is_string)
+            && parts.get(1).is_some_and(|detail| match detail {
+                Value::String(detail) => self.cause.is_empty() || *detail == self.detail,
+                _ => false,
+            })
             && parts.len() == if endpoints.is_some() { 3 } else { 2 }
             && endpoints.is_none_or(|endpoints| parts.get(2) == Some(&endpoints))
     }
@@ -208,6 +213,10 @@ pub struct AuditReport {
     pub sections: Vec<AuditSection>,
     pub timestamp: f64,
 }
+
+/// Cause of a pass that could not be verified, such as UFW's service running
+/// while its policy cannot be read without root. It keeps acknowledgements.
+const UNVERIFIED_CAUSE: &str = "unverified";
 
 fn tr(ctx: &Context, message: &str) -> String {
     crate::i18n::translate(ctx, message)

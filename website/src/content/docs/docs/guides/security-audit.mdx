@@ -30,7 +30,7 @@ Expand a row for details. **Learn more** opens the matching documentation in you
 If you reviewed a warning and accept it, click **Acknowledge**. The check moves to the **Acknowledged** section and no longer counts toward **Protected**.
 
 - The acknowledgement holds while the check gives the same warning, across restarts and updates. A new number in the detail text (such as the database age) or another app language does not bring the warning back.
-- If the check fails, warns for another reason, or the listening ports change for **Open Ports**, the acknowledgement is dropped and the warning comes back.
+- If the check passes, fails, warns for another reason, or the listening ports change for **Open Ports**, the acknowledgement is dropped and a later warning has to be acknowledged again. A result that could not be verified keeps it.
 - Click **Revoke** in the **Acknowledged** section to undo it at any time.
 - Acknowledgements are stored in `audit_acknowledgements.json` in the ClamUI config directory. If that file is unreadable, the audit still runs.
 - The last Lynis and chkrootkit results are stored in `audit_deep_scans.json` in the ClamUI data directory and are shown again after a restart. A cancelled scan keeps the earlier result. The quick checks run again each time you open the page.
@@ -49,7 +49,7 @@ If you reviewed a warning and accept it, click **Acknowledge**. The check moves 
 
 The audit inventories UFW, firewalld, nftables, `iptables`/`ip6tables` (IPv4 and IPv6 separately), and the optional Gufw, Firewall Config, and [Plasma Firewall](https://github.com/KDE/plasma-firewall) front ends. A package, GUI, or enabled service alone does not count as protection. ClamUI shows no UFW warning while another firewall manager protects the system.
 
-Standard probes never ask for root. If UFW shows **Unknown**, **Check UFW with administrator access** reads `ufw status verbose` once through a polkit prompt. It changes no firewall settings, and **Refresh Audit** returns to the unprivileged audit.
+Standard probes never ask for root. If UFW shows **Unknown**, **Check UFW with administrator access** reads `ufw status verbose` once through a polkit prompt. It changes no firewall settings. The result is stored in `audit_ufw_status.json` in the ClamUI data directory and shown with its date as an earlier result while UFW's service state still matches it. Check again to update it.
 
 <details>
 <summary>What each firewall probe actually proves</summary>

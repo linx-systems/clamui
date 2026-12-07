@@ -96,7 +96,14 @@ fn mark(ctx: &Context, section: &mut AuditSection, prune: bool) {
                 record.fingerprint.clone_from(&check.fingerprint);
                 changed = true;
             }
-            let replaced = matches!(check.status, AuditStatus::Warning | AuditStatus::Fail);
+            // A verified result replaces the record; an unverified one
+            // (unknown, skipped or an unverified pass) says nothing about the
+            // earlier warning.
+            let replaced = match check.status {
+                AuditStatus::Pass => check.cause != super::UNVERIFIED_CAUSE,
+                AuditStatus::Warning | AuditStatus::Fail => true,
+                AuditStatus::Unknown | AuditStatus::Skipped | AuditStatus::Checking => false,
+            };
             if prune && replaced && !check.acknowledged && records.remove(&check.id).is_some() {
                 changed = true;
             }
@@ -248,22 +255,28 @@ mod tests {
     }
 
     #[test]
-    fn a_pass_or_an_unverified_result_keeps_the_record() {
+    fn a_pass_drops_the_record_and_an_unverified_result_keeps_it() {
         let temp = TempDir::new().expect("temporary directory");
         let ctx = context(&temp);
         let mut original = section(&ctx, AuditStatus::Warning, "Disabled");
         acknowledge(&ctx, &original);
-        for status in [
-            AuditStatus::Pass,
-            AuditStatus::Unknown,
-            AuditStatus::Skipped,
-        ] {
+        for status in [AuditStatus::Unknown, AuditStatus::Skipped] {
             let mut later = section(&ctx, status, "Could not be checked");
             apply(&ctx, &mut later);
             assert!(!later.checks[0].acknowledged, "{status:?}");
         }
         apply(&context(&temp), &mut original);
         assert!(original.checks[0].acknowledged);
+        let mut unverified = section(&ctx, AuditStatus::Pass, "Service active");
+        unverified.checks[0].cause = audit::UNVERIFIED_CAUSE.to_owned();
+        apply(&ctx, &mut unverified);
+        apply(&context(&temp), &mut original);
+        assert!(original.checks[0].acknowledged);
+        // A verified pass ends the warning; when it returns, it is new.
+        let mut fixed = section(&ctx, AuditStatus::Pass, "Enabled");
+        apply(&ctx, &mut fixed);
+        apply(&context(&temp), &mut original);
+        assert!(!original.checks[0].acknowledged);
     }
 
     #[test]
@@ -314,6 +327,34 @@ mod tests {
         assert_eq!(records["firewall"].acknowledged_at, "2026-12-01T10:00:00Z");
         apply(&context(&temp), &mut report);
         assert!(report.checks[0].acknowledged);
+    }
+
+    #[test]
+    fn earlier_acknowledgements_migrate_only_for_the_same_cause() {
+        let temp = TempDir::new().expect("temporary directory");
+        let ctx = context(&temp);
+        for (stored, migrated) in [
+            ("UFW reports inactive.", true),
+            ("Incoming allowed.", false),
+        ] {
+            store_records(
+                &ctx,
+                json!({"firewall": {"fingerprint": json!(["warning", stored]).to_string(), "acknowledged_at": "2026-12-01T10:00:00Z"}}),
+            );
+            let mut report =
+                AuditSection::new(&ctx, AuditCategory::Firewall, "Firewall", "firewall");
+            report.push(
+                AuditCheck::new(
+                    "firewall",
+                    "Firewall".into(),
+                    AuditStatus::Warning,
+                    "UFW reports inactive.".into(),
+                )
+                .with_cause("inactive"),
+            );
+            apply(&ctx, &mut report);
+            assert_eq!(report.checks[0].acknowledged, migrated, "{stored}");
+        }
     }
 
     #[test]

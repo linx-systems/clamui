@@ -512,6 +512,11 @@ msgstr "UFW-Firewall"
 msgid "Check UFW with administrator access"
 msgstr "UFW mit Administratorrechten prüfen"
 
+#. Translators: UFW is the name of the firewall application.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Earlier result of the UFW check with administrator access from {date}."
+msgstr "Früheres Ergebnis der UFW-Prüfung mit Administratorrechten vom {date}."
+
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
