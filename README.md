@@ -6,7 +6,7 @@
 
 A modern Linux desktop interface for ClamAV, built with Rust, Tauri, and a React frontend.
 
-[Website](https://clamui.com) · [Documentation](https://clamui.com/docs/) · [Blog](https://clamui.com/blog/) · [Issues](https://github.com/linx-systems/clamui/issues) · [Security](SECURITY.md)
+[Website](https://clamui.com) · [Documentation](https://clamui.com/docs/) · [Blog](https://clamui.com/blog/) · [Issues](https://github.com/linx-systems/clamui/issues) · [Translate](https://hosted.weblate.org/engage/clamui/) · [Security](SECURITY.md)
 
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/linx-systems/clamui/badge)](https://scorecard.dev/viewer/?uri=github.com/linx-systems/clamui)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17243/badge)](https://www.bestpractices.dev/projects/17243)
@@ -56,7 +56,13 @@ Verify downloads with the [package-signing guide](https://clamui.com/docs/contri
 
 ## Community
 
-Questions, ideas, or just want to chat? Join the [Linx Systems Discord](https://discord.gg/TT4zvgksZC). Bugs and feature requests still go to [GitHub Issues](https://github.com/linx-systems/clamui/issues). To translate ClamUI into your language, join the project on [Weblate](https://hosted.weblate.org/engage/clamui/).
+Questions, ideas, or just want to chat? Join the [Linx Systems Discord](https://discord.gg/TT4zvgksZC). Bugs and feature requests still go to [GitHub Issues](https://github.com/linx-systems/clamui/issues).
+
+## Translate ClamUI
+
+ClamUI is translated by volunteers on [Weblate](https://hosted.weblate.org/engage/clamui/). You work right in the browser, no programming, Git or source code needed: pick your language, fill in missing strings or improve existing ones. The [translation guide](https://clamui.com/docs/contributing/translating/) explains the conventions.
+
+[![Translation status per language](https://hosted.weblate.org/widget/clamui/multi-auto.svg)](https://hosted.weblate.org/engage/clamui/)
 
 ## License
 
