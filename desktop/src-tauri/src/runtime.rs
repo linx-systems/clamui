@@ -22,7 +22,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
-        mpsc, Arc, Condvar, Mutex,
+        mpsc, Arc, Condvar, Mutex, OnceLock,
     },
     thread,
     time::{Duration, Instant},
@@ -58,8 +58,8 @@ pub struct AppState {
     /// The hidden main window still waits for its first show (see
     /// [`reveal_startup_window`]). A restart shows its window after handover.
     startup_reveal_pending: AtomicBool,
-    /// When the app state was created, close to the start of the reveal timeout.
-    started: Instant,
+    /// When the reveal timeout shows the hidden main window, set as it starts.
+    reveal_deadline: OnceLock<Instant>,
     tray: Arc<TrayController>,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
     notifications: Notifications,
@@ -354,7 +354,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
         startup_reveal_pending: AtomicBool::new(!restarted),
-        started: Instant::now(),
+        reveal_deadline: OnceLock::new(),
         tray,
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
@@ -497,6 +497,10 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 } else {
                     initialize_runtime(app.handle(), &app_slot, &trace, false);
                     let handle = app.handle().clone();
+                    let _ = app
+                        .state::<AppState>()
+                        .reveal_deadline
+                        .set(Instant::now() + STARTUP_REVEAL_TIMEOUT);
                     thread::spawn(move || {
                         thread::sleep(STARTUP_REVEAL_TIMEOUT);
                         let main_thread = handle.clone();
@@ -982,12 +986,12 @@ async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
     Ok(())
 }
 
-/// How long `startup_state` may still wait for the accent portal when
-/// `elapsed` has passed since start.
-fn startup_accent_wait(elapsed: Duration) -> Duration {
-    STARTUP_REVEAL_TIMEOUT
+/// How long `startup_state` may still wait for the accent portal, given the
+/// time `remaining` until the reveal timeout (the full timeout before it runs).
+fn startup_accent_wait(remaining: Option<Duration>) -> Duration {
+    remaining
+        .unwrap_or(STARTUP_REVEAL_TIMEOUT)
         .saturating_sub(STARTUP_RENDER_MARGIN)
-        .saturating_sub(elapsed)
 }
 
 #[tauri::command]
@@ -995,7 +999,12 @@ async fn startup_state(app: AppHandle) -> StartupState {
     let state = app.state::<AppState>();
     if state.startup_reveal_pending.load(Ordering::Acquire) {
         app.state::<crate::accent_color::AccentColor>()
-            .wait_settled(startup_accent_wait(state.started.elapsed()))
+            .wait_settled(startup_accent_wait(
+                state
+                    .reveal_deadline
+                    .get()
+                    .map(|deadline| deadline.saturating_duration_since(Instant::now())),
+            ))
             .await;
     }
     let mut startup = state
@@ -1217,14 +1226,14 @@ mod tests {
     #[test]
     fn the_accent_wait_ends_before_the_reveal_timeout() {
         assert_eq!(
-            startup_accent_wait(Duration::ZERO),
+            startup_accent_wait(None),
             STARTUP_REVEAL_TIMEOUT - STARTUP_RENDER_MARGIN
         );
         assert_eq!(
-            startup_accent_wait(Duration::from_secs(1)),
-            STARTUP_REVEAL_TIMEOUT - STARTUP_RENDER_MARGIN - Duration::from_secs(1)
+            startup_accent_wait(Some(Duration::from_secs(3))),
+            Duration::from_secs(3) - STARTUP_RENDER_MARGIN
         );
-        assert_eq!(startup_accent_wait(STARTUP_REVEAL_TIMEOUT), Duration::ZERO);
+        assert_eq!(startup_accent_wait(Some(Duration::ZERO)), Duration::ZERO);
     }
 
     /// Every invoke handler needs an entry in the app manifest and an allow
