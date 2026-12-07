@@ -66,6 +66,12 @@ msgstr[1] "{n} failid"
     expect(findPartialPlurals(obsolete)).toHaveLength(1);
   });
 
+  test("reads blank lines the way gettext does", () => {
+    const continued = plural("", "").replace('msgstr[1] ""', 'msgstr[1] ""\n\n"{n} failid"');
+    expect(findPartialPlurals(continued)).toHaveLength(1);
+    expect(findPartialPlurals(plural("", "{n} failid", "#, fuzzy\n\n"))).toEqual([]);
+  });
+
   test("reads continued strings, contexts and the plural count", () => {
     const text = `${header.replace("nplurals=2", "nplurals=3")}
 msgctxt "size"
@@ -157,6 +163,24 @@ describe("check-translations.sh", () => {
     edit(dir, "po/et.po", (text) =>
       text.replace(/\n(msgid_plural "[^\n]*"\n)msgstr\[0\] ""\nmsgstr\[1\] ""\n/, '\n$1msgstr[0] "Ajakohane ({days} päev vana, {date})"\nmsgstr[1] "Ajakohane ({days} päeva vana, {date})"\n')
         .replace(/(\nmsgid "Up to date \(\{days\} day old)/, "\n#, fuzzy$1"));
+    const result = run(dir);
+    expect(result.output).toContain("All translation checks passed.");
+    expect(result.code).toBe(0);
+  });
+
+  test("rejects a draft plural continued after a blank line", () => {
+    const dir = copyProject();
+    edit(dir, "po/et.po", (text) => text.replace(/(msgid_plural "[^\n]*"\nmsgstr\[0\] ""\nmsgstr\[1\] "")\n/, '$1\n\n"Ajakohane ({days} päeva vana)"\n'));
+    const result = run(dir);
+    expect(result.code).toBe(1);
+    expect(result.output).toContain("fills 1 of 2 forms");
+  });
+
+  test("accepts a fuzzy draft entry with a blank line after its flags", () => {
+    const dir = copyProject();
+    edit(dir, "po/et.po", (text) =>
+      text.replace(/\n(msgid_plural "[^\n]*"\n)msgstr\[0\] ""\nmsgstr\[1\] ""\n/, '\n$1msgstr[0] ""\nmsgstr[1] "Ajakohane ({days} päeva vana, {date})"\n')
+        .replace(/(\nmsgid "Up to date \(\{days\} day old)/, "\n#, fuzzy\n$1"));
     const result = run(dir);
     expect(result.output).toContain("All translation checks passed.");
     expect(result.code).toBe(0);

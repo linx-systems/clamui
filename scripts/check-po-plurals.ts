@@ -40,8 +40,10 @@ export function findPartialPlurals(text: string): PartialPlural[] {
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
     const line = raw.trim();
     const lineNumber = index + 1;
-    // Flags belong to the next entry; a blank line or an obsolete entry ends them.
-    if (line === "" || line.startsWith("#~")) {
+    // Like gettext, blank lines separate nothing: strings continue and flags
+    // carry over to the next entry. An obsolete entry takes its own flags.
+    if (line === "") continue;
+    if (line.startsWith("#~")) {
       field = undefined;
       fuzzy = false;
       continue;
