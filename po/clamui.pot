@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 15:19+0100\n"
+"POT-Creation-Date: 2026-12-07 15:27+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2277,73 +2277,73 @@ msgstr ""
 msgid "Security Audit Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:314
+#: desktop/src-tauri/src/runtime.rs:319
 msgid "Quick Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:315
+#: desktop/src-tauri/src/runtime.rs:320
 msgid "Full Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:316
+#: desktop/src-tauri/src/runtime.rs:321
 msgid "Home Folder"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:317
+#: desktop/src-tauri/src/runtime.rs:322
 msgid "Update Database"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:318
+#: desktop/src-tauri/src/runtime.rs:323
 msgid "Scan Profile"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:319
+#: desktop/src-tauri/src/runtime.rs:324
 msgid "Quit"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:320
+#: desktop/src-tauri/src/runtime.rs:325
 msgid "Scanning…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:321
+#: desktop/src-tauri/src/runtime.rs:326
 msgid "Updating…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:325
+#: desktop/src-tauri/src/runtime.rs:330
 msgid "{count} file scanned"
 msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:766
+#: desktop/src-tauri/src/runtime.rs:771
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:768
+#: desktop/src-tauri/src/runtime.rs:773
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:812
+#: desktop/src-tauri/src/runtime.rs:817
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1070
+#: desktop/src-tauri/src/runtime.rs:1075
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1071
+#: desktop/src-tauri/src/runtime.rs:1076
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1072
+#: desktop/src-tauri/src/runtime.rs:1077
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1073
+#: desktop/src-tauri/src/runtime.rs:1078
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1086
+#: desktop/src-tauri/src/runtime.rs:1091
 msgid "Open"
 msgstr ""
 
