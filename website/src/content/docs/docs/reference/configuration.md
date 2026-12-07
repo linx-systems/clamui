@@ -15,6 +15,7 @@ Quit ClamUI first, keep the file a JSON object, and restart afterwards. Direct e
 | --- | --- | --- |
 | Settings | `~/.config/clamui/settings.json` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/settings.json` |
 | Profiles | `~/.config/clamui/profiles.json` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/profiles.json` |
+| Window size and maximized state | `~/.config/clamui/window_state.json` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/window_state.json` |
 | Logs | `~/.local/share/clamui/logs/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/logs/` |
 | Quarantine | `~/.local/share/clamui/quarantine.db`, `quarantine/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/` |
 | Debug logs | `~/.local/share/clamui/debug/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/debug/` |
