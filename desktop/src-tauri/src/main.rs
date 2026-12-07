@@ -10,6 +10,7 @@ mod scan_progress;
 mod startup_trace;
 mod tray;
 mod window_chrome;
+mod window_state;
 
 use clamui_core::common::path_to_wire;
 use std::{
