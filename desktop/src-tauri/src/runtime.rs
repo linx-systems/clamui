@@ -41,8 +41,11 @@ const RESTART_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 /// with the system accent. This shows it anyway when the frontend takes longer,
 /// so a stuck start still shows its boot diagnostics.
 const STARTUP_REVEAL_TIMEOUT: Duration = Duration::from_secs(4);
-/// How long the first `startup_state` waits for the accent color portal.
-const STARTUP_ACCENT_WAIT: Duration = Duration::from_millis(300);
+/// The first `startup_state` waits for the accent color portal's first answer
+/// until this long before the reveal timeout, leaving the frontend time to
+/// render with it. The wait ends as soon as the portal answers or turns out to
+/// be unavailable.
+const STARTUP_RENDER_MARGIN: Duration = Duration::from_millis(750);
 
 struct RestartStartup(mpsc::SyncSender<Result<(), ()>>);
 
@@ -55,6 +58,8 @@ pub struct AppState {
     /// The hidden main window still waits for its first show (see
     /// [`reveal_startup_window`]). A restart shows its window after handover.
     startup_reveal_pending: AtomicBool,
+    /// When the app state was created, close to the start of the reveal timeout.
+    started: Instant,
     tray: Arc<TrayController>,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
     notifications: Notifications,
@@ -349,6 +354,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
         startup_reveal_pending: AtomicBool::new(!restarted),
+        started: Instant::now(),
         tray,
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
@@ -976,12 +982,20 @@ async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
     Ok(())
 }
 
+/// How long `startup_state` may still wait for the accent portal when
+/// `elapsed` has passed since start.
+fn startup_accent_wait(elapsed: Duration) -> Duration {
+    STARTUP_REVEAL_TIMEOUT
+        .saturating_sub(STARTUP_RENDER_MARGIN)
+        .saturating_sub(elapsed)
+}
+
 #[tauri::command]
 async fn startup_state(app: AppHandle) -> StartupState {
     let state = app.state::<AppState>();
     if state.startup_reveal_pending.load(Ordering::Acquire) {
         app.state::<crate::accent_color::AccentColor>()
-            .wait_settled(STARTUP_ACCENT_WAIT)
+            .wait_settled(startup_accent_wait(state.started.elapsed()))
             .await;
     }
     let mut startup = state
@@ -1199,6 +1213,19 @@ fn toggle_window(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_accent_wait_ends_before_the_reveal_timeout() {
+        assert_eq!(
+            startup_accent_wait(Duration::ZERO),
+            STARTUP_REVEAL_TIMEOUT - STARTUP_RENDER_MARGIN
+        );
+        assert_eq!(
+            startup_accent_wait(Duration::from_secs(1)),
+            STARTUP_REVEAL_TIMEOUT - STARTUP_RENDER_MARGIN - Duration::from_secs(1)
+        );
+        assert_eq!(startup_accent_wait(STARTUP_REVEAL_TIMEOUT), Duration::ZERO);
+    }
 
     /// Every invoke handler needs an entry in the app manifest and an allow
     /// permission for the main window, or Tauri rejects the call at runtime.
