@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 09:47+0100\n"
+"POT-Creation-Date: 2026-12-07 10:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2360,7 +2360,7 @@ msgstr ""
 msgid "Database"
 msgstr ""
 
-#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:374
+#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:395
 #: desktop/src/pages/ScanOverview.tsx:80
 msgid "Logs"
 msgstr ""
@@ -2541,7 +2541,7 @@ msgstr ""
 
 #: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
-#: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:428
+#: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:449
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:280
@@ -3143,7 +3143,7 @@ msgid "Could not copy command: {error}"
 msgstr ""
 
 #: desktop/src/pages/Audit.tsx:675 desktop/src/pages/Components.tsx:277
-#: desktop/src/pages/Logs.tsx:404 desktop/src/pages/Logs.tsx:429
+#: desktop/src/pages/Logs.tsx:425 desktop/src/pages/Logs.tsx:450
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
@@ -4161,124 +4161,124 @@ msgstr ""
 msgid "Pending"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:177
+#: desktop/src/pages/Logs.tsx:195
 msgid "Failed to load historical logs: {error}"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:192
+#: desktop/src/pages/Logs.tsx:210
 msgid "Log updates are unavailable: {error}"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:205 desktop/src/pages/Logs.tsx:221
+#: desktop/src/pages/Logs.tsx:223 desktop/src/pages/Logs.tsx:239
 msgid "Unable to determine ClamAV daemon status."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:214
+#: desktop/src/pages/Logs.tsx:232
 msgid "ClamAV daemon is not running."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:217
+#: desktop/src/pages/Logs.tsx:235
 msgid "ClamAV daemon is not installed."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:248
+#: desktop/src/pages/Logs.tsx:266
 msgid "Unable to load daemon logs."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:288
+#: desktop/src/pages/Logs.tsx:308
 msgid "The log entry returned by ClamUI was incomplete."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:291
+#: desktop/src/pages/Logs.tsx:311
 msgid "Failed to load log details: {error}"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:299 desktop/src/pages/Logs.tsx:309
-#: desktop/src/pages/Logs.tsx:417
+#: desktop/src/pages/Logs.tsx:319 desktop/src/pages/Logs.tsx:329
+#: desktop/src/pages/Logs.tsx:438
 msgid "Text"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:300 desktop/src/pages/Logs.tsx:310
+#: desktop/src/pages/Logs.tsx:320 desktop/src/pages/Logs.tsx:330
 msgid "Exported selected log."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:300
+#: desktop/src/pages/Logs.tsx:320
 msgid "Exported all logs."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:302
+#: desktop/src/pages/Logs.tsx:322
 msgid "Failed to export logs"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:312
+#: desktop/src/pages/Logs.tsx:332
 msgid "Failed to export log"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:320
+#: desktop/src/pages/Logs.tsx:340
 msgid ""
 "Log details are too large for the clipboard. Choose an export destination "
 "instead."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:326
+#: desktop/src/pages/Logs.tsx:346
 msgid "Log details copied to clipboard"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:328
+#: desktop/src/pages/Logs.tsx:348
 msgid "Failed to copy log details"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:340
+#: desktop/src/pages/Logs.tsx:360
 msgid "Daemon logs copied to clipboard"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:342
+#: desktop/src/pages/Logs.tsx:362
 msgid "Failed to copy daemon logs"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:353
+#: desktop/src/pages/Logs.tsx:374
 msgid "Historical logs were cleared with {count} cleanup failure."
 msgid_plural "Historical logs were cleared with {count} cleanup failures."
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Logs.tsx:359
+#: desktop/src/pages/Logs.tsx:380
 msgid "Historical logs cleared."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:362
+#: desktop/src/pages/Logs.tsx:383
 msgid "Failed to clear logs: {error}"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:367
+#: desktop/src/pages/Logs.tsx:388
 msgid "Select a log entry to view details."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:368
+#: desktop/src/pages/Logs.tsx:389
 msgid "Error loading daemon logs"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:374
+#: desktop/src/pages/Logs.tsx:395
 msgid "Review previous scan and update operations."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:375
+#: desktop/src/pages/Logs.tsx:396
 msgid "Log source"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:376 desktop/src/pages/Logs.tsx:382
+#: desktop/src/pages/Logs.tsx:397 desktop/src/pages/Logs.tsx:403
 msgid "Historical Logs"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:377 desktop/src/pages/Logs.tsx:414
+#: desktop/src/pages/Logs.tsx:398 desktop/src/pages/Logs.tsx:435
 msgid "ClamAV Daemon"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:382
+#: desktop/src/pages/Logs.tsx:403
 msgid "Previous scan and update operations"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:383 desktop/src/pages/Logs.tsx:416
+#: desktop/src/pages/Logs.tsx:404 desktop/src/pages/Logs.tsx:437
 #: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
 #: desktop/src/pages/SettingsPreferences.tsx:398
 #: desktop/src/pages/SettingsPreferences.tsx:480
@@ -4286,96 +4286,96 @@ msgstr ""
 msgid "Refresh"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:384 desktop/src/pages/Logs.tsx:406
+#: desktop/src/pages/Logs.tsx:405 desktop/src/pages/Logs.tsx:427
 msgid "Export CSV"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:385 desktop/src/pages/Logs.tsx:407
+#: desktop/src/pages/Logs.tsx:406 desktop/src/pages/Logs.tsx:428
 #: desktop/src/pages/Results.tsx:243
 msgid "Export JSON"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:386 desktop/src/pages/Logs.tsx:428
+#: desktop/src/pages/Logs.tsx:407 desktop/src/pages/Logs.tsx:449
 #: desktop/src/pages/Scan.tsx:675
 msgid "Clear All"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:389
+#: desktop/src/pages/Logs.tsx:410
 msgid "Loading logs…"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:389
+#: desktop/src/pages/Logs.tsx:410
 msgid "No historical logs yet."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:396
+#: desktop/src/pages/Logs.tsx:417
 msgid "{shown} of {total} loaded log shown"
 msgid_plural "{shown} of {total} loaded logs shown"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Logs.tsx:397 desktop/src/pages/Network.tsx:450
+#: desktop/src/pages/Logs.tsx:418 desktop/src/pages/Network.tsx:450
 msgid "Load More"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:397
+#: desktop/src/pages/Logs.tsx:418
 msgid "Show All ({count})"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:403 desktop/src/pages/Logs.tsx:408
+#: desktop/src/pages/Logs.tsx:424 desktop/src/pages/Logs.tsx:429
 msgid "Log Details"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:405 desktop/src/pages/Logs.tsx:417
+#: desktop/src/pages/Logs.tsx:426 desktop/src/pages/Logs.tsx:438
 msgid "Export Text"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:408 desktop/src/pages/Logs.tsx:418
+#: desktop/src/pages/Logs.tsx:429 desktop/src/pages/Logs.tsx:439
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:683
 msgid "Fullscreen"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:414
+#: desktop/src/pages/Logs.tsx:435
 msgid "Live host daemon log output."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:415
+#: desktop/src/pages/Logs.tsx:436
 msgid "Stop Live Updates"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:415
+#: desktop/src/pages/Logs.tsx:436
 msgid "Start Live Updates"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:417
+#: desktop/src/pages/Logs.tsx:438
 msgid "Exported daemon logs."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:417
+#: desktop/src/pages/Logs.tsx:438
 msgid "Failed to export daemon logs"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:418
+#: desktop/src/pages/Logs.tsx:439
 msgid "Daemon Logs"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:421
+#: desktop/src/pages/Logs.tsx:442
 msgid "Checking daemon status…"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:422
+#: desktop/src/pages/Logs.tsx:443
 msgid "Live refresh is active every 3 seconds."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:423
+#: desktop/src/pages/Logs.tsx:444
 msgid "Daemon logs will appear here after a successful read."
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:428
+#: desktop/src/pages/Logs.tsx:449
 msgid "Clear All Logs?"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:428
+#: desktop/src/pages/Logs.tsx:449
 msgid ""
 "This will permanently delete all historical logs. This action cannot be "
 "undone."
