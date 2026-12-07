@@ -99,11 +99,13 @@ fn mark(ctx: &Context, section: &mut AuditSection, prune: bool) {
                 changed = true;
             }
             // A verified result replaces the record; an unverified one
-            // (unknown, skipped or an unverified pass) says nothing about the
-            // earlier warning.
+            // (unknown, skipped, an unverified pass or a scan that timed out)
+            // says nothing about the earlier warning.
             let replaced = match check.status {
                 AuditStatus::Pass => check.cause != super::UNVERIFIED_CAUSE,
-                AuditStatus::Warning | AuditStatus::Fail => true,
+                AuditStatus::Warning | AuditStatus::Fail => {
+                    check.cause != super::last_report::TIMEOUT_CAUSE
+                }
                 AuditStatus::Unknown | AuditStatus::Skipped | AuditStatus::Checking => false,
             };
             // A saved earlier result is not a new one and never replaces it.
@@ -290,6 +292,13 @@ mod tests {
         let mut unverified = section(&ctx, AuditStatus::Pass, "Service active");
         unverified.checks[0].cause = audit::UNVERIFIED_CAUSE.to_owned();
         apply(&ctx, &mut unverified);
+        apply(&context(&temp), &mut original);
+        assert!(original.checks[0].acknowledged);
+        let mut timed_out = section(&ctx, AuditStatus::Fail, "Timed out");
+        timed_out.checks[0] = timed_out.checks[0]
+            .clone()
+            .with_cause(audit::last_report::TIMEOUT_CAUSE);
+        apply(&ctx, &mut timed_out);
         apply(&context(&temp), &mut original);
         assert!(original.checks[0].acknowledged);
         // A verified pass ends the warning; when it returns, it is new.
