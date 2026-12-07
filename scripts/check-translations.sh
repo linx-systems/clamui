@@ -33,20 +33,30 @@ ERRORS=0
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
+# Prints the language code on one LINGUAS or DRAFT_LINGUAS line, or nothing
+# for a blank or comment line. On anything that is not a single code such as
+# "de", "pt_BR" or "sr@latin" (for example "e t", also with a no-break space)
+# it prints the trimmed line and fails. build.rs and debian/build-deb.sh accept
+# the same format, so all three read a manifest the same way.
+manifest_code() {
+    local LC_ALL=C
+    local line="${1%%#*}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    printf '%s' "$line"
+    [ -z "$line" ] || [[ "$line" =~ ^[A-Za-z]{2,3}(_[A-Za-z0-9]+)?(@[A-Za-z0-9]+)?$ ]]
+}
+
 mapfile -t PO_FILES < <(find po/ -maxdepth 1 -type f -name "*.po" -printf '%f\n' | sort)
 LINGUAS_CODES=()
 if [ -f "$LINGUAS" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
-        line="${line%%#*}"
-        line="${line#"${line%%[![:space:]]*}"}"
-        line="${line%"${line##*[![:space:]]}"}"
-        [ -z "$line" ] && continue
-        if [[ "$line" =~ [[:space:]] ]]; then
-            echo "::error file=$LINGUAS::List one language code per line: '$line'"
+        if ! line="$(manifest_code "$line")"; then
+            echo "::error file=$LINGUAS::Not a language code: '$line'"
             ERRORS=$((ERRORS + 1))
             continue
         fi
-        LINGUAS_CODES+=("$line")
+        [ -n "$line" ] && LINGUAS_CODES+=("$line")
     done < "$LINGUAS"
     mapfile -t LINGUAS_CODES < <(printf '%s\n' "${LINGUAS_CODES[@]}" | grep -v '^$' | sort)
 else
@@ -57,16 +67,12 @@ fi
 DRAFT_CODES=()
 if [ -f "$DRAFT_LINGUAS" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
-        line="${line%%#*}"
-        line="${line#"${line%%[![:space:]]*}"}"
-        line="${line%"${line##*[![:space:]]}"}"
-        [ -z "$line" ] && continue
-        if [[ "$line" =~ [[:space:]] ]]; then
-            echo "::error file=$DRAFT_LINGUAS::List one language code per line: '$line'"
+        if ! line="$(manifest_code "$line")"; then
+            echo "::error file=$DRAFT_LINGUAS::Not a language code: '$line'"
             ERRORS=$((ERRORS + 1))
             continue
         fi
-        DRAFT_CODES+=("$line")
+        [ -n "$line" ] && DRAFT_CODES+=("$line")
     done < "$DRAFT_LINGUAS"
 fi
 

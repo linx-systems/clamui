@@ -3,7 +3,7 @@
 // compiled-catalog check never sees it; this check reads the PO source.
 // Usage: bun scripts/check-po-plurals.ts CATALOG_PO [...]
 
-export type PartialPlural = { line: number; msgid: string; filled: number; expected: number };
+export type PartialPlural = { line: number; msgid: string; filled: number; expected: number; outOfRange: number[] };
 
 type Entry = {
   line: number;
@@ -27,42 +27,45 @@ function pluralCount(header: string): number {
 export function findPartialPlurals(text: string): PartialPlural[] {
   const entries: Entry[] = [];
   let current: Entry | undefined;
-  let flags = "";
+  let fuzzy = false;
   let field: ((value: string) => void) | undefined;
 
   const start = (line: number): Entry => {
-    const entry: Entry = { line, msgid: "", plural: false, forms: new Map(), fuzzy: /\bfuzzy\b/.test(flags) };
+    const entry: Entry = { line, msgid: "", plural: false, forms: new Map(), fuzzy };
     entries.push(entry);
-    flags = "";
+    fuzzy = false;
     return entry;
   };
 
   for (const [index, raw] of text.split(/\r?\n/).entries()) {
     const line = raw.trim();
     const lineNumber = index + 1;
+    // Flags belong to the next entry; a blank line or an obsolete entry ends them.
     if (line === "" || line.startsWith("#~")) {
       field = undefined;
+      fuzzy = false;
       continue;
     }
     if (line.startsWith("#,")) {
-      flags += line;
+      if (line.slice(2).split(",").some((flag) => flag.trim() === "fuzzy")) fuzzy = true;
       continue;
     }
     if (line.startsWith("#")) continue;
 
     let match: RegExpMatchArray | null;
-    if ((match = line.match(/^msgctxt\s+(.*)$/))) {
+    // gettext allows no space before the string and spaces inside msgstr[N].
+    if ((match = line.match(/^msgctxt\s*(".*)$/))) {
       current = start(lineNumber);
       field = undefined;
-    } else if ((match = line.match(/^msgid\s+(.*)$/))) {
+    } else if ((match = line.match(/^msgid\s*(".*)$/))) {
       if (!current || current.msgid !== "" || current.forms.size > 0 || current.plural) current = start(lineNumber);
       const entry = current;
       entry.msgid = quoted(match[1]) ?? "";
       field = (value) => { entry.msgid += value; };
-    } else if ((match = line.match(/^msgid_plural\s+/)) && current) {
+    } else if ((match = line.match(/^msgid_plural\s*"/)) && current) {
       current.plural = true;
       field = undefined;
-    } else if ((match = line.match(/^msgstr(?:\[(\d+)\])?\s+(.*)$/)) && current) {
+    } else if ((match = line.match(/^msgstr\s*(?:\[\s*(\d+)\s*\]\s*)?(".*)$/)) && current) {
       const entry = current;
       const form = match[1] === undefined ? 0 : Number.parseInt(match[1], 10);
       entry.forms.set(form, quoted(match[2]) ?? "");
@@ -83,8 +86,10 @@ export function findPartialPlurals(text: string): PartialPlural[] {
     for (let form = 0; form < expected; form += 1) {
       if ((entry.forms.get(form) ?? "") !== "") filled += 1;
     }
-    if (filled > 0 && filled < expected) {
-      partial.push({ line: entry.line, msgid: entry.msgid, filled, expected });
+    // A form past nplurals is never used, so filling it translates nothing.
+    const outOfRange = [...entry.forms].filter(([form, value]) => form >= expected && value !== "").map(([form]) => form);
+    if ((filled > 0 && filled < expected) || outOfRange.length > 0) {
+      partial.push({ line: entry.line, msgid: entry.msgid, filled, expected, outOfRange });
     }
   }
   return partial;
@@ -97,7 +102,8 @@ if (import.meta.main) {
   for (const path of paths) {
     for (const entry of findPartialPlurals(await Bun.file(path).text())) {
       failures += 1;
-      console.error(`::error file=${path},line=${entry.line}::Plural translation for '${entry.msgid}' fills ${entry.filled} of ${entry.expected} forms; fill all or none`);
+      const extra = entry.outOfRange.length > 0 ? ` and form(s) ${entry.outOfRange.join(", ")} beyond nplurals` : "";
+      console.error(`::error file=${path},line=${entry.line}::Plural translation for '${entry.msgid}' fills ${entry.filled} of ${entry.expected} forms${extra}; fill all or none`);
     }
   }
   if (failures > 0) process.exitCode = 1;

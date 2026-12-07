@@ -170,13 +170,16 @@ stage_native_binaries() {
 }
 
 # Prints the language code on one manifest line, or nothing for a blank or
-# comment line. A line such as "e t" fails instead of being read as "et".
+# comment line. Anything that is not a single code such as "de", "pt_BR" or
+# "sr@latin" fails, the same format scripts/check-translations.sh and build.rs
+# accept: "e t" (also with a no-break space) is never read as "et".
 manifest_code() {
+    local LC_ALL=C
     local line="${2%%#*}"
     line="${line#"${line%%[![:space:]]*}"}"
     line="${line%"${line##*[![:space:]]}"}"
-    if [[ "$line" =~ [[:space:]] ]]; then
-        log_error "$1 must list one language code per line: '$line'"
+    if [ -n "$line" ] && ! [[ "$line" =~ ^[A-Za-z]{2,3}(_[A-Za-z0-9]+)?(@[A-Za-z0-9]+)?$ ]]; then
+        log_error "$1: not a language code: '$line'"
         return 1
     fi
     printf '%s' "$line"

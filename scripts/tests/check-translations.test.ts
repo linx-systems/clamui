@@ -25,7 +25,7 @@ msgstr[1] "${second}"
 
 describe("findPartialPlurals", () => {
   test("reports a plural with only the second form", () => {
-    expect(findPartialPlurals(plural("", "{n} failid"))).toEqual([{ line: 6, msgid: "{n} file", filled: 1, expected: 2 }]);
+    expect(findPartialPlurals(plural("", "{n} failid"))).toEqual([{ line: 6, msgid: "{n} file", filled: 1, expected: 2, outOfRange: [] }]);
   });
 
   test("reports a plural with only the first form", () => {
@@ -37,8 +37,33 @@ describe("findPartialPlurals", () => {
     expect(findPartialPlurals(plural("", ""))).toEqual([]);
   });
 
+  test("reads msgstr[N] without a space before the string and with spaces in the index", () => {
+    const text = plural("", "{n} failid").replace('msgstr[0] ""', 'msgstr [ 0 ] ""').replace('msgstr[1] "', 'msgstr[1]"');
+    expect(findPartialPlurals(text)).toHaveLength(1);
+  });
+
+  test("reports a filled form beyond nplurals", () => {
+    const text = plural("", "").replace('msgstr[1] ""', 'msgstr[1] ""\nmsgstr[2] "{n} failid"');
+    expect(findPartialPlurals(text)).toEqual([{ line: 6, msgid: "{n} file", filled: 0, expected: 2, outOfRange: [2] }]);
+  });
+
   test("ignores fuzzy entries, which never compile", () => {
     expect(findPartialPlurals(plural("", "{n} failid", "#, fuzzy\n"))).toEqual([]);
+    expect(findPartialPlurals(plural("", "{n} failid", "#, c-format, fuzzy\n"))).toEqual([]);
+  });
+
+  test("reads fuzzy as an exact flag of its own entry", () => {
+    expect(findPartialPlurals(plural("", "{n} failid", "#, no-fuzzy\n"))).toHaveLength(1);
+    const obsolete = `${header}
+#, fuzzy
+#~ msgid "old"
+#~ msgstr "vana"
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] ""
+msgstr[1] "{n} failid"
+`;
+    expect(findPartialPlurals(obsolete)).toHaveLength(1);
   });
 
   test("reads continued strings, contexts and the plural count", () => {
@@ -51,7 +76,7 @@ msgstr[0] ""
 msgstr[1] "{n} pliki"
 msgstr[2] ""
 `;
-    expect(findPartialPlurals(text)).toEqual([{ line: 6, msgid: "{n} file", filled: 2, expected: 3 }]);
+    expect(findPartialPlurals(text)).toEqual([{ line: 6, msgid: "{n} file", filled: 2, expected: 3, outOfRange: [] }]);
   });
 });
 
@@ -137,11 +162,21 @@ describe("check-translations.sh", () => {
     expect(result.code).toBe(0);
   });
 
-  test("rejects whitespace inside a draft language code", () => {
+  for (const [name, code] of [["a space", "e t"], ["a no-break space", "e\u00a0t"]]) {
+    test(`rejects a draft language code with ${name} inside`, () => {
+      const dir = copyProject();
+      edit(dir, "po/DRAFT_LINGUAS", (text) => text.replace(/^et$/m, code));
+      const result = run(dir);
+      expect(result.code).toBe(1);
+      expect(result.output).toContain(`Not a language code: '${code}'`);
+    });
+  }
+
+  test("rejects whitespace inside a shipped language code", () => {
     const dir = copyProject();
-    edit(dir, "po/DRAFT_LINGUAS", (text) => text.replace(/^et$/m, "e t"));
+    edit(dir, "po/LINGUAS", (text) => text.replace(/^sv$/m, "s v"));
     const result = run(dir);
     expect(result.code).toBe(1);
-    expect(result.output).toContain("List one language code per line: 'e t'");
+    expect(result.output).toContain("Not a language code: 's v'");
   });
 });
