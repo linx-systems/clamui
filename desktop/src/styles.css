@@ -359,7 +359,13 @@ small,
   padding-inline-start: 10px;
 }
 
+/* Window controls stay neutral like native GNOME buttons: the fills are tints
+   of the icon colour, never the accent or danger colour, and the icon colour
+   never changes. Adjust the three variables to tune the look. */
 .window-control {
+  --window-control-bg: color-mix(in srgb, currentColor 10%, transparent);
+  --window-control-hover-bg: color-mix(in srgb, currentColor 15%, transparent);
+  --window-control-active-bg: color-mix(in srgb, currentColor 30%, transparent);
   display: inline-grid;
   place-items: center;
   inline-size: 24px;
@@ -368,15 +374,15 @@ small,
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--hover-bg);
+  background: var(--window-control-bg);
   color: var(--fg);
   cursor: default;
 }
 
 .window-control .ui-icon { inline-size: 14px; block-size: 14px; }
-.window-control:hover { background: var(--selected-bg); }
-.window-control:active { background: var(--border); }
-.window-control-close:hover { background: var(--danger); color: var(--danger-fg); }
+/* :not(:disabled) keeps these above the generic button:hover and button:active rules. */
+.window-control:hover:not(:disabled) { background: var(--window-control-hover-bg); color: var(--fg); }
+.window-control:active:not(:disabled) { background: var(--window-control-active-bg); color: var(--fg); }
 
 @media (prefers-reduced-motion: reduce) {
   .headerbar { transition: none; }
