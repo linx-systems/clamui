@@ -635,11 +635,13 @@ export default function Audit(): JSX.Element {
   );
 }
 
-function countSummary(sections: AuditSection[]): Record<"pass" | "warning" | "fail" | "unknown", number> {
+// Counts current results only: acknowledged rows and saved earlier results
+// never add to the totals.
+export function countSummary(sections: AuditSection[]): Record<"pass" | "warning" | "fail" | "unknown", number> {
   const summary = { pass: 0, warning: 0, fail: 0, unknown: 0 };
   for (const section of sections) {
     for (const check of section.checks) {
-      if (check.acknowledged) continue;
+      if (check.acknowledged || check.previous_result === true) continue;
       if (check.status === "pass") summary.pass += 1;
       else if (check.status === "warning") summary.warning += 1;
       else if (check.status === "fail") summary.fail += 1;

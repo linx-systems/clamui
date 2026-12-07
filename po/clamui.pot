@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 11:00+0100\n"
+"POT-Creation-Date: 2026-12-07 11:07+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2697,7 +2697,7 @@ msgstr ""
 msgid "Update Helper"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:701
+#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:703
 msgid "Could not open documentation: {error}"
 msgstr ""
 
@@ -3097,96 +3097,96 @@ msgstr ""
 msgid "Run rootkit detection"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:659
+#: desktop/src/pages/Audit.tsx:661
 msgid "No audit details were returned."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:665 desktop/src/pages/Audit.tsx:675
+#: desktop/src/pages/Audit.tsx:667 desktop/src/pages/Audit.tsx:677
 #: desktop/src/pages/Database.tsx:309
 msgid "Unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:668 desktop/src/pages/Network.tsx:409
+#: desktop/src/pages/Audit.tsx:670 desktop/src/pages/Network.tsx:409
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:669 desktop/src/pages/Network.tsx:412
+#: desktop/src/pages/Audit.tsx:671 desktop/src/pages/Network.tsx:412
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:669 desktop/src/pages/Network.tsx:412
+#: desktop/src/pages/Audit.tsx:671 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:670
+#: desktop/src/pages/Audit.tsx:672
 msgid ""
 "Listening sockets do not prove that a port is reachable through the firewall."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:672 desktop/src/pages/Network.tsx:67
+#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:672 desktop/src/pages/Network.tsx:69
+#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:672 desktop/src/pages/Network.tsx:171
+#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:672
+#: desktop/src/pages/Audit.tsx:674
 msgid "Binding"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:672
+#: desktop/src/pages/Audit.tsx:674
 msgid "Process"
 msgstr ""
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:678 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Audit.tsx:680 desktop/src/pages/Network.tsx:126
 #: desktop/src/pages/Network.tsx:218
 msgid "PID {pid}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:682
+#: desktop/src/pages/Audit.tsx:684
 msgid "Process information unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:692 desktop/src/pages/Components.tsx:192
+#: desktop/src/pages/Audit.tsx:694 desktop/src/pages/Components.tsx:192
 msgid "Command copied to clipboard"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:694 desktop/src/pages/Components.tsx:195
+#: desktop/src/pages/Audit.tsx:696 desktop/src/pages/Components.tsx:195
 msgid "Could not copy command: {error}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:712 desktop/src/pages/Components.tsx:277
+#: desktop/src/pages/Audit.tsx:714 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:398 desktop/src/pages/Logs.tsx:423
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:714
+#: desktop/src/pages/Audit.tsx:716
 msgid "Authorizing…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:717 desktop/src/pages/Network.tsx:462
+#: desktop/src/pages/Audit.tsx:719 desktop/src/pages/Network.tsx:462
 msgid "Open in browser"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:717
+#: desktop/src/pages/Audit.tsx:719
 msgid "Learn more"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:718
+#: desktop/src/pages/Audit.tsx:720
 msgid "Acknowledging…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:718
+#: desktop/src/pages/Audit.tsx:720
 msgid "Acknowledge"
 msgstr ""
 
