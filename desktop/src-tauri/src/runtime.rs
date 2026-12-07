@@ -278,7 +278,12 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 } else {
                     if event == "tray-availability" {
                         if data.get("available").and_then(Value::as_bool) == Some(true) {
-                            apply_start_minimize(app);
+                            // On the main thread too, so it cannot interleave
+                            // with the startup reveal and leave the window shown.
+                            let handle = app.clone();
+                            let _ = app.run_on_main_thread(move || {
+                                apply_start_minimize(&handle);
+                            });
                         } else {
                             // Decided on the main thread, where the startup
                             // reveal runs, so a window hidden for the tray is
