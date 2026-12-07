@@ -4,7 +4,8 @@
 # Checks:
 #   1. POT and catalog syntax plus gettext format-string consistency.
 #   2. Every active catalog has exact compiled coverage, complete plural forms,
-#      and preserved named brace placeholders.
+#      and preserved named brace placeholders. Plural entries are checked in
+#      the PO source too, because msgfmt drops some half-translated ones.
 #   3. po/en.po (source language) exists and LINGUAS names exactly the other
 #      catalogs, as Weblate's LINGUAS add-on maintains it.
 #   4. Draft catalogs (po/DRAFT_LINGUAS) do not ship yet: they only need valid
@@ -57,8 +58,15 @@ DRAFT_CODES=()
 if [ -f "$DRAFT_LINGUAS" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
         line="${line%%#*}"
-        line="${line//[[:space:]]/}"
-        [ -n "$line" ] && DRAFT_CODES+=("$line")
+        line="${line#"${line%%[![:space:]]*}"}"
+        line="${line%"${line##*[![:space:]]}"}"
+        [ -z "$line" ] && continue
+        if [[ "$line" =~ [[:space:]] ]]; then
+            echo "::error file=$DRAFT_LINGUAS::List one language code per line: '$line'"
+            ERRORS=$((ERRORS + 1))
+            continue
+        fi
+        DRAFT_CODES+=("$line")
     done < "$DRAFT_LINGUAS"
 fi
 
@@ -148,6 +156,13 @@ else
 fi
 
 echo "Validating active catalogs..."
+# msgfmt drops a plural entry whose first form is empty, so a half-translated
+# plural would never reach the compiled-catalog check below.
+if [ "$BUN_AVAILABLE" = true ] && [ "${#PO_FILES[@]}" -gt 0 ] \
+    && ! bun "$SCRIPT_DIR/check-po-plurals.ts" "${PO_FILES[@]/#/po/}"; then
+    echo "::error::Translated plural entries must fill every form"
+    ERRORS=$((ERRORS + 1))
+fi
 COMPILED_CATALOGS=()
 for po in "${PO_FILES[@]}"; do
     language="${po%.po}"
@@ -161,8 +176,9 @@ for po in "${PO_FILES[@]}"; do
 
     msgcmp_options=()
     if [[ " ${DRAFT_CODES[*]} " == *" $language "* ]]; then
-        # Untranslated entries in a draft still count as present.
-        msgcmp_options=(--use-untranslated)
+        # Untranslated and fuzzy entries in a draft still count as present.
+        # Compiling ignores fuzzy entries, so they never ship.
+        msgcmp_options=(--use-untranslated --use-fuzzy)
     fi
     if [ -f "$POT" ] && ! msgcmp "${msgcmp_options[@]}" "$po_path" "$POT" >/dev/null; then
         echo "::error file=$po_path::Active catalog is incompatible with $POT"

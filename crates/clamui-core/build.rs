@@ -280,15 +280,25 @@ fn rust_string(value: &str) -> String {
     format!("{value:?}")
 }
 
+/// One language code per line, `#` starts a comment. A line such as `e t` is
+/// rejected instead of being read as `et`, matching scripts/check-translations.sh.
+fn manifest_codes<'a>(name: &'a str, manifest: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+    manifest
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default().trim())
+        .filter(|code| !code.is_empty())
+        .inspect(move |code| {
+            if code.chars().any(char::is_whitespace) {
+                panic!("{name} must list one language code per line: {code:?}");
+            }
+        })
+}
+
 /// English is the source language: `po/en.po` always ships, while `po/LINGUAS`
 /// lists only translations, as Weblate's LINGUAS add-on maintains it.
 fn catalog_codes(linguas: &str) -> Vec<String> {
     let mut codes = vec![SOURCE_LANGUAGE.to_owned()];
-    for code in linguas
-        .lines()
-        .map(|line| line.split('#').next().unwrap_or_default().trim())
-        .filter(|code| !code.is_empty())
-    {
+    for code in manifest_codes("po/LINGUAS", linguas) {
         if code == SOURCE_LANGUAGE {
             panic!("po/LINGUAS must not list the source language {SOURCE_LANGUAGE}");
         }
@@ -304,10 +314,7 @@ fn catalog_codes(linguas: &str) -> Vec<String> {
 /// Languages Weblate already tracks in `po/LINGUAS` that do not ship until
 /// their catalog is complete.
 fn draft_codes(drafts: &str) -> Vec<String> {
-    drafts
-        .lines()
-        .map(|line| line.split('#').next().unwrap_or_default().trim())
-        .filter(|code| !code.is_empty())
+    manifest_codes("po/DRAFT_LINGUAS", drafts)
         .map(|code| {
             if code == SOURCE_LANGUAGE {
                 panic!("po/DRAFT_LINGUAS must not list the source language {SOURCE_LANGUAGE}");
