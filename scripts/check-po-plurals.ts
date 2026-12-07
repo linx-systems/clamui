@@ -54,7 +54,7 @@ export function findPartialPlurals(text: string): PartialPlural[] {
 
     let match: RegExpMatchArray | null;
     // gettext allows no space before the string and spaces inside msgstr[N].
-    if ((match = line.match(/^msgctxt\s*(".*)$/))) {
+    if (/^msgctxt\s*"/.test(line)) {
       current = start(lineNumber);
       field = undefined;
     } else if ((match = line.match(/^msgid\s*(".*)$/))) {
@@ -62,7 +62,7 @@ export function findPartialPlurals(text: string): PartialPlural[] {
       const entry = current;
       entry.msgid = quoted(match[1]) ?? "";
       field = (value) => { entry.msgid += value; };
-    } else if ((match = line.match(/^msgid_plural\s*"/)) && current) {
+    } else if (/^msgid_plural\s*"/.test(line) && current) {
       current.plural = true;
       field = undefined;
     } else if ((match = line.match(/^msgstr\s*(?:\[\s*(\d+)\s*\]\s*)?(".*)$/)) && current) {
