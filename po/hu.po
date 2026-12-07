@@ -508,10 +508,10 @@ msgstr "UFW tűzfal"
 msgid "Check UFW with administrator access"
 msgstr "UFW ellenőrzése rendszergazdai hozzáféréssel"
 
-#. Translators: UFW is the name of the firewall application.
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
 #: crates/clamui-core/src/audit/firewall.rs:81
-msgid "Earlier result of the UFW check with administrator access from {date}."
-msgstr "A UFW rendszergazdai hozzáféréssel végzett korábbi ellenőrzésének eredménye: {date}."
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Utolsó ellenőrzés rendszergazdai hozzáféréssel ({date}): {result}"
 
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""

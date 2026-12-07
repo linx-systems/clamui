@@ -311,7 +311,14 @@ function EssentialsList({ sections, onLaunch, onAuthorize, onCheckUfw, onAcknowl
   </section>;
 }
 
-function AcknowledgedSection({ sections, onRevoke, actionsDisabled, actionErrors, acknowledgingIds }: { sections: AuditSection[]; onRevoke: (check: AuditCheck) => Promise<void>; actionsDisabled: boolean; actionErrors: Record<string, string>; acknowledgingIds: Set<string> }): JSX.Element | null {
+function UfwCheckButton({ check, onCheckUfw, actionsDisabled, ufwChecking }: { check: AuditCheck; onCheckUfw: () => Promise<void>; actionsDisabled: boolean; ufwChecking: boolean }): JSX.Element {
+  return <button className="button primary" disabled={actionsDisabled} onClick={() => void onCheckUfw()} type="button">{ufwChecking ? _(
+    // Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
+    "Checking UFW…",
+  ) : check.launch_label}</button>;
+}
+
+function AcknowledgedSection({ sections, onRevoke, onCheckUfw, actionsDisabled, ufwChecking, actionErrors, acknowledgingIds }: { sections: AuditSection[]; onRevoke: (check: AuditCheck) => Promise<void>; onCheckUfw: () => Promise<void>; actionsDisabled: boolean; ufwChecking: boolean; actionErrors: Record<string, string>; acknowledgingIds: Set<string> }): JSX.Element | null {
   const checks = acknowledgedChecks(sections);
   if (checks.length === 0) return null;
   return <details className="audit-optional audit-acknowledged" open={false}>
@@ -321,8 +328,9 @@ function AcknowledgedSection({ sections, onRevoke, actionsDisabled, actionErrors
       {checks.map((check, index) => <article className="group-row audit-row" key={`acknowledged-${check.id}-${index}`} role="listitem">
         <span className="row-copy"><span className="row-title">{check.name}</span><span className="row-description">{check.detail}</span></span>
         <AuditStatusIndicator status={check.status} />
+        {check.launch_command === "__ufw_status__" && <UfwCheckButton actionsDisabled={actionsDisabled} check={check} onCheckUfw={onCheckUfw} ufwChecking={ufwChecking} />}
         <button className="button" disabled={actionsDisabled || acknowledgingIds.has(check.id)} onClick={() => void onRevoke(check)} type="button">{acknowledgingIds.has(check.id) ? _("Revoking…") : _("Revoke")}</button>
-        {actionErrors[`ack:${check.id}`] && <p className="notice warning audit-row-error" role="status">{actionErrors[`ack:${check.id}`]}</p>}
+        {(actionErrors[`ack:${check.id}`] ?? (check.launch_command === "__ufw_status__" ? actionErrors.__ufw_status__ : undefined)) && <p className="notice warning audit-row-error" role="status">{actionErrors[`ack:${check.id}`] ?? actionErrors.__ufw_status__}</p>}
       </article>)}
     </div>
   </details>;
@@ -593,7 +601,7 @@ export default function Audit(): JSX.Element {
 
       <EssentialsList acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} authorizationRunning={authorizationRunning} onAcknowledge={acknowledgeCheck} onAuthorize={authorizePortmaster} onCheckUfw={checkUfw} onLaunch={launch} sections={sections} ufwChecking={ufwChecking} />
 
-      <AcknowledgedSection acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} onRevoke={revokeCheck} sections={sections} />
+      <AcknowledgedSection acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} onCheckUfw={checkUfw} onRevoke={revokeCheck} sections={sections} ufwChecking={ufwChecking} />
 
       {running && CATEGORY_ORDER.filter((category) => !sections.some((section) => section.category === category)).map((category) => <section className="audit-category" aria-labelledby={`audit-${category}`} key={category}><header className="section-header"><div><h2 id={`audit-${category}`}>{categoryTitle(category)}</h2></div><AuditStatusIndicator status="checking" /></header><div className="grouped-list"><div className="group-row muted">{_("Checking")}</div></div></section>)}
 
@@ -700,10 +708,7 @@ function CheckView({ check, onLaunch, onAuthorize, onCheckUfw, onAcknowledge, ac
     {check.install_command && <div className="row"><code className="monospace path-value">{check.install_command}</code><button className="button" onClick={() => void copy()} type="button"><Icon name="copy" />{_("Copy")}</button></div>}
     {(check.launch_command || check.info_url || showAcknowledge) && <div className="actions">
       {check.launch_command === "__portmaster_authorize__" && <button className="button primary" disabled={actionsDisabled} onClick={() => void onAuthorize()} type="button">{authorizationRunning ? _("Authorizing…") : check.launch_label || _("Authorize")}</button>}
-      {check.launch_command === "__ufw_status__" && <button className="button primary" disabled={actionsDisabled} onClick={() => void onCheckUfw()} type="button">{ufwChecking ? _(
-        // Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
-        "Checking UFW…",
-      ) : check.launch_label}</button>}
+      {check.launch_command === "__ufw_status__" && <UfwCheckButton actionsDisabled={actionsDisabled} check={check} onCheckUfw={onCheckUfw} ufwChecking={ufwChecking} />}
       {check.launch_command && check.launch_command !== "__portmaster_authorize__" && check.launch_command !== "__ufw_status__" && <button className="button" onClick={() => void onLaunch(check.launch_command!)} type="button">{check.launch_label || _("Open")}</button>}
       {check.info_url && <button className="button audit-external-link" onClick={() => void learn()} title={_("Open in browser")} type="button"><Icon name="external-link" />{_("Learn more")}</button>}
       {showAcknowledge && <button className="button" disabled={actionsDisabled || acknowledging} onClick={() => void onAcknowledge(check)} type="button">{acknowledging ? _("Acknowledging…") : _("Acknowledge")}</button>}

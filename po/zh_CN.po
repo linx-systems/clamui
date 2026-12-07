@@ -481,10 +481,10 @@ msgstr "UFW 防火墙"
 msgid "Check UFW with administrator access"
 msgstr "使用管理员权限检查 UFW"
 
-#. Translators: UFW is the name of the firewall application.
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
 #: crates/clamui-core/src/audit/firewall.rs:81
-msgid "Earlier result of the UFW check with administrator access from {date}."
-msgstr "此前于 {date} 使用管理员权限检查 UFW 的结果。"
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "上次使用管理员权限检查（{date}）：{result}"
 
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""

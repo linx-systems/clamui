@@ -526,10 +526,10 @@ msgstr "Tường lửa UFW"
 msgid "Check UFW with administrator access"
 msgstr "Kiểm tra UFW bằng quyền quản trị"
 
-#. Translators: UFW is the name of the firewall application.
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
 #: crates/clamui-core/src/audit/firewall.rs:81
-msgid "Earlier result of the UFW check with administrator access from {date}."
-msgstr "Kết quả trước đó của lần kiểm tra UFW bằng quyền quản trị lúc {date}."
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Lần kiểm tra gần nhất bằng quyền quản trị lúc {date}: {result}"
 
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""

@@ -21,17 +21,20 @@ const VERIFIED_UFW_FILE: &str = "audit_ufw_status.json";
 pub(super) fn check_firewall(ctx: &Context) -> AuditSection {
     let ufw = inspect_ufw(&probe("ufw", &["status", "verbose"]));
     let ufw_service_active = ufw == UfwState::Unknown && ufw_unprivileged_signal();
+    let mut section = build_firewall(ctx, ufw, ufw_service_active);
     if ufw == UfwState::Unknown {
         if let Some(verified) = load_verified_ufw(ctx, ufw_service_active) {
-            return build_firewall(ctx, verified.state, false, Some(&verified.checked_at));
+            if let Some(row) = section.checks.iter_mut().find(|row| row.id == "ufw") {
+                mark_earlier_result(ctx, row, &verified);
+            }
         }
     }
-    build_firewall(ctx, ufw, ufw_service_active, None)
+    section
 }
 
 /// The last UFW status read with administrator access. Without root the
-/// quick check cannot read it again, so it is shown as an earlier result
-/// until the user checks again.
+/// quick check cannot read it again, so it is shown with its date next to the
+/// current result. It never sets the status or touches acknowledgements.
 #[derive(Debug, Deserialize, Serialize)]
 struct VerifiedUfw {
     state: UfwState,
@@ -77,12 +80,16 @@ fn load_verified_ufw(ctx: &Context, service_active: bool) -> Option<VerifiedUfw>
     consistent.then_some(verified)
 }
 
-fn mark_earlier_result(ctx: &Context, row: &mut AuditCheck, checked_at: &str) {
+fn mark_earlier_result(ctx: &Context, row: &mut AuditCheck, verified: &VerifiedUfw) {
+    let earlier = ufw_status_check(ctx, String::new(), verified.state, false, false).detail;
     let note = text(
         ctx,
-        // Translators: UFW is the name of the firewall application.
-        "Earlier result of the UFW check with administrator access from {date}.",
-        &[("{date}", checked_at.to_owned())],
+        // Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+        "Last check with administrator access on {date}: {result}",
+        &[
+            ("{date}", verified.checked_at.clone()),
+            ("{result}", earlier),
+        ],
     );
     row.detail = format!("{} {note}", row.detail);
 }
@@ -105,12 +112,7 @@ fn ufw_conf_reports_enabled(text: &str) -> bool {
     text.lines().any(|line| line.trim() == "ENABLED=yes")
 }
 
-fn build_firewall(
-    ctx: &Context,
-    ufw: UfwState,
-    ufw_service_active: bool,
-    checked_at: Option<&str>,
-) -> AuditSection {
+fn build_firewall(ctx: &Context, ufw: UfwState, ufw_service_active: bool) -> AuditSection {
     let mut section = AuditSection::new(
         ctx,
         AuditCategory::Firewall,
@@ -146,20 +148,6 @@ fn build_firewall(
         ufw_service_active,
         || trusted_ufw_path(None).is_some(),
     );
-    if let Some(checked_at) = checked_at {
-        let trusted = trusted_ufw_path(None).is_some();
-        for row in &mut section.checks {
-            let from_ufw = row.id == "ufw"
-                || (row.id == "firewall"
-                    && active_manager(ufw, firewalld, false) == ActiveManager::Ufw);
-            if from_ufw {
-                mark_earlier_result(ctx, row, checked_at);
-                if row.id == "ufw" && trusted {
-                    offer_ufw_check(ctx, row);
-                }
-            }
-        }
-    }
     add_firewalld(ctx, &mut section, firewalld);
     add_firewalld_command(ctx, &mut section, command_available("firewall-cmd"));
 
@@ -230,7 +218,12 @@ pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
         &job.cancelled,
     );
     finish_ufw_status(ctx, &output, |state| {
-        build_firewall(ctx, state, false, None)
+        let mut section = build_firewall(ctx, state, false);
+        // Keep the check available, also once its warning is acknowledged.
+        if let Some(row) = section.checks.iter_mut().find(|row| row.id == "ufw") {
+            offer_ufw_check(ctx, row);
+        }
+        section
     })
 }
 
@@ -459,6 +452,8 @@ fn add_ufw(
     let mut row = ufw_status_check(ctx, name, state, other_manager_active, service_active);
     if state == UfwState::Unknown && trusted_available() {
         offer_ufw_check(ctx, &mut row);
+        // Translators: UFW is the name of the firewall application.
+        row.recommendation = Some(tr(ctx, "Administrator access may be required to read UFW status. This check does not change firewall settings."));
     }
     row.info_url = Some(URL_UFW.to_owned());
     section.push(row);
@@ -468,8 +463,6 @@ fn offer_ufw_check(ctx: &Context, row: &mut AuditCheck) {
     row.launch_command = Some("__ufw_status__".to_owned());
     // Translators: UFW is the name of the firewall application.
     row.launch_label = Some(tr(ctx, "Check UFW with administrator access"));
-    // Translators: UFW is the name of the firewall application.
-    row.recommendation = Some(tr(ctx, "Administrator access may be required to read UFW status. This check does not change firewall settings."));
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -1139,11 +1132,21 @@ mod tests {
         );
         assert!(load_verified_ufw(&ctx, true).is_none());
 
-        let mut row = ufw_status_check(&ctx, "UFW".into(), UfwState::Inactive, false, false);
-        mark_earlier_result(&ctx, &mut row, "2026-12-01, 10:00 +00:00");
+        // The earlier result is only a note: status and cause stay current.
+        let mut row = ufw_status_check(&ctx, "UFW".into(), UfwState::Unknown, false, true);
+        let earlier = VerifiedUfw {
+            state: UfwState::Active {
+                incoming: InputPolicy::Deny,
+                listed_exceptions: false,
+            },
+            checked_at: "2026-12-01, 10:00 +00:00".into(),
+        };
+        mark_earlier_result(&ctx, &mut row, &earlier);
+        assert_eq!(row.status, AuditStatus::Pass);
+        assert_eq!(row.cause, crate::audit::UNVERIFIED_CAUSE);
         assert_eq!(
             row.detail,
-            "UFW reports inactive. Earlier result of the UFW check with administrator access from 2026-12-01, 10:00 +00:00."
+            "UFW's service is active, but its default firewall policy could not be verified without administrator access. Last check with administrator access on 2026-12-01, 10:00 +00:00: UFW is active; the default incoming policy is deny."
         );
     }
 
