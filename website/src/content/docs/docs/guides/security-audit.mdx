@@ -49,7 +49,7 @@ If you reviewed a warning and accept it, click **Acknowledge**. The check moves 
 
 The audit inventories UFW, firewalld, nftables, `iptables`/`ip6tables` (IPv4 and IPv6 separately), and the optional Gufw, Firewall Config, and [Plasma Firewall](https://github.com/KDE/plasma-firewall) front ends. A package, GUI, or enabled service alone does not count as protection. ClamUI shows no UFW warning while another firewall manager protects the system.
 
-Standard probes never ask for root. If UFW shows **Unknown**, **Check UFW with administrator access** reads `ufw status verbose` once through a polkit prompt. It changes no firewall settings. The result is stored in `audit_ufw_status.json` in the ClamUI data directory. While UFW's service state still matches, later audits show it with its date next to the current result; it does not change the current status or any acknowledgement. The button stays available, also next to an acknowledged UFW warning.
+Standard probes never ask for root. If UFW shows **Unknown**, **Check UFW with administrator access** reads `ufw status verbose` once through a polkit prompt. It changes no firewall settings. The result is stored in `audit_ufw_status.json` in the ClamUI data directory. While UFW's service state still matches, later audits show it as its own dated row, **UFW Firewall (last administrator check)**, with its acknowledgement, which you can revoke there. That row does not count toward any status until UFW is checked again with administrator access; the new result then replaces it. The button stays available, also next to an acknowledged UFW warning.
 
 <details>
 <summary>What each firewall probe actually proves</summary>

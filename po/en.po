@@ -6748,3 +6748,11 @@ msgstr "Starting VirusTotal scan…"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Estimated file count exceeded"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW Firewall (last administrator check)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "This saved result does not count toward the current status until UFW is checked again with administrator access."

@@ -6782,3 +6782,11 @@ msgstr "Várakozás a VirusTotal elemzésére…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "VirusTotal-vizsgálat indítása…"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW tűzfal (utolsó rendszergazdai ellenőrzés)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Ez a mentett eredmény nem számít bele a jelenlegi állapotba, amíg az UFW-t újra nem ellenőrzik rendszergazdai hozzáféréssel."

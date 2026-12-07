@@ -6831,3 +6831,11 @@ msgstr "Väntar på VirusTotal-analysen…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Startar VirusTotal-genomsökning…"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW-brandvägg (senaste administratörskontroll)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Detta sparade resultat räknas inte in i aktuell status förrän UFW har kontrollerats igen med administratörsbehörighet."

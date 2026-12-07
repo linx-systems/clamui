@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 10:46+0100\n"
+"POT-Creation-Date: 2026-12-07 11:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,647 +18,658 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: crates/clamui-core/src/audit.rs:415
+#: crates/clamui-core/src/audit.rs:424
 msgid "ClamAV is not installed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:417
+#: crates/clamui-core/src/audit.rs:426
 msgid "Install ClamAV to enable virus scanning"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:435
+#: crates/clamui-core/src/audit.rs:444
 msgid "Installed: {version}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:447
+#: crates/clamui-core/src/audit.rs:456
 msgid "Up to date ({days} day old, built {date})"
 msgid_plural "Up to date ({days} days old, built {date})"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:465 crates/clamui-core/src/audit.rs:485
+#: crates/clamui-core/src/audit.rs:474 crates/clamui-core/src/audit.rs:494
 msgid "Database is {days} day old (built {date})"
 msgid_plural "Database is {days} days old (built {date})"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:473
+#: crates/clamui-core/src/audit.rs:482
 msgid "Update virus database to ensure protection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:493
+#: crates/clamui-core/src/audit.rs:502
 msgid "Database is critically outdated. Update immediately."
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:514
+#: crates/clamui-core/src/audit.rs:523
 msgid "Database files exist but age could not be determined"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:516
+#: crates/clamui-core/src/audit.rs:525
 msgid "No virus database found"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:520
+#: crates/clamui-core/src/audit.rs:529
 msgid "Download virus database"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:538
+#: crates/clamui-core/src/audit.rs:547
 msgid "Service {name} is running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:550
+#: crates/clamui-core/src/audit.rs:559
 msgid "Daemon is responding"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:558
+#: crates/clamui-core/src/audit.rs:567
 msgid "ClamAV daemon is not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:560
+#: crates/clamui-core/src/audit.rs:569
 msgid "Start the daemon for faster scanning"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:577
+#: crates/clamui-core/src/audit.rs:586
 msgid "Freshclam service is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:585
+#: crates/clamui-core/src/audit.rs:594
 msgid "Freshclam automatic update service is not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:587
+#: crates/clamui-core/src/audit.rs:596
 msgid "Enable automatic database updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:611
+#: crates/clamui-core/src/audit.rs:620
 msgid "Scheduled scans are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:619
+#: crates/clamui-core/src/audit.rs:628
 msgid "Scheduled scans are not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:621
+#: crates/clamui-core/src/audit.rs:630
 msgid "Enable scheduled scans in Preferences → Schedule"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:629
+#: crates/clamui-core/src/audit.rs:638
 msgid "No scheduling backend is available on this system"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:631
+#: crates/clamui-core/src/audit.rs:640
 msgid "Scheduled scans require a systemd user session or cron"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:842
+#: crates/clamui-core/src/audit.rs:851
 msgid "Open Ports"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:848
+#: crates/clamui-core/src/audit.rs:857
 msgid "{count} port listening, risky ports: {ports}"
 msgid_plural "{count} ports listening, risky ports: {ports}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:859
+#: crates/clamui-core/src/audit.rs:868
 msgid "Review if these services need to be exposed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:866
+#: crates/clamui-core/src/audit.rs:875
 msgid "{count} port listening"
 msgid_plural "{count} ports listening"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:874
+#: crates/clamui-core/src/audit.rs:883
 msgid "Review open ports and close unnecessary services"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:884 crates/clamui-core/src/network.rs:355
+#: crates/clamui-core/src/audit.rs:893 crates/clamui-core/src/network.rs:355
 msgid "Some network socket rows could not be read."
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:891
+#: crates/clamui-core/src/audit.rs:900
 msgid "No open ports detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:941
+#: crates/clamui-core/src/audit.rs:950
 msgid "AppArmor is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:951
+#: crates/clamui-core/src/audit.rs:960
 msgid "AppArmor is not in use because SELinux is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:959
+#: crates/clamui-core/src/audit.rs:968
 msgid "AppArmor module is loaded but not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:961
+#: crates/clamui-core/src/audit.rs:970
 msgid "Enable AppArmor for application sandboxing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:973
+#: crates/clamui-core/src/audit.rs:982
 msgid "SELinux is enforcing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:981
+#: crates/clamui-core/src/audit.rs:990
 msgid "SELinux is in permissive mode"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:983
+#: crates/clamui-core/src/audit.rs:992
 msgid "Consider switching to enforcing mode for stronger protection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:996
+#: crates/clamui-core/src/audit.rs:1005
 msgid "SELinux is not in use because AppArmor is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1004
+#: crates/clamui-core/src/audit.rs:1013
 msgid "SELinux is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1006
+#: crates/clamui-core/src/audit.rs:1015
 msgid "Enable SELinux for mandatory access control"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1021
+#: crates/clamui-core/src/audit.rs:1030
 msgid "No mandatory access control framework detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1023
+#: crates/clamui-core/src/audit.rs:1032
 msgid "Consider enabling AppArmor or SELinux"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1049
+#: crates/clamui-core/src/audit.rs:1058
 msgid "Automatic security updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1060
+#: crates/clamui-core/src/audit.rs:1069
 msgid "Unattended upgrades is installed but disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1062
+#: crates/clamui-core/src/audit.rs:1071
 msgid "Enable automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1076
+#: crates/clamui-core/src/audit.rs:1085
 msgid "DNF automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1087
+#: crates/clamui-core/src/audit.rs:1096
 msgid "DNF automatic is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1089 crates/clamui-core/src/audit.rs:1117
+#: crates/clamui-core/src/audit.rs:1098 crates/clamui-core/src/audit.rs:1126
 msgid "Enable automatic updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1104
+#: crates/clamui-core/src/audit.rs:1113
 msgid "os-update automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1115
+#: crates/clamui-core/src/audit.rs:1124
 msgid "os-update is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1130
+#: crates/clamui-core/src/audit.rs:1139
 msgid "Could not determine automatic update status"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1132
+#: crates/clamui-core/src/audit.rs:1141
 msgid "Configure automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1151
+#: crates/clamui-core/src/audit.rs:1160
 msgid "System reboot required to apply updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1153
+#: crates/clamui-core/src/audit.rs:1162
 msgid "Reboot the system to apply pending security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1199
+#: crates/clamui-core/src/audit.rs:1208
 msgid "{name} is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1218
+#: crates/clamui-core/src/audit.rs:1227
 msgid "No intrusion detection system found"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1220
+#: crates/clamui-core/src/audit.rs:1229
 msgid "Install fail2ban or CrowdSec to protect against attacks"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1247
+#: crates/clamui-core/src/audit.rs:1256
 msgid "SSH server is not running (no remote attack surface)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1258
+#: crates/clamui-core/src/audit.rs:1267
 msgid "SSH server is running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1268
+#: crates/clamui-core/src/audit.rs:1277
 msgid "Could not read SSH configuration"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1287
+#: crates/clamui-core/src/audit.rs:1296
 msgid "Root login: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1295
+#: crates/clamui-core/src/audit.rs:1304
 msgid "Root login is allowed ({value})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1301
+#: crates/clamui-core/src/audit.rs:1310
 msgid "Disable root SSH login for security"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1316
+#: crates/clamui-core/src/audit.rs:1325
 msgid "Password authentication is disabled (key-only)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1324
+#: crates/clamui-core/src/audit.rs:1333
 msgid "Password authentication is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1326
+#: crates/clamui-core/src/audit.rs:1335
 msgid "Consider disabling password auth in favor of SSH keys"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1344
+#: crates/clamui-core/src/audit.rs:1353
 msgid "X11 forwarding is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1352
+#: crates/clamui-core/src/audit.rs:1361
 msgid "X11 forwarding is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1354
+#: crates/clamui-core/src/audit.rs:1363
 msgid "Disable X11 forwarding to reduce attack surface"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1414
+#: crates/clamui-core/src/audit.rs:1423
 msgid "Application firewalls"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1437
+#: crates/clamui-core/src/audit.rs:1446
 msgid "Portmaster is running and protecting connections"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1460
+#: crates/clamui-core/src/audit.rs:1469
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1463
+#: crates/clamui-core/src/audit.rs:1472
 msgid "Authorize"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1474
+#: crates/clamui-core/src/audit.rs:1483
 msgid "Portmaster is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1476
+#: crates/clamui-core/src/audit.rs:1485
 msgid "Start the Portmaster service to enable network protection"
 msgstr ""
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1490
+#: crates/clamui-core/src/audit.rs:1499
 msgid "Not detected — optional network monitor and application firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1506
+#: crates/clamui-core/src/audit.rs:1515
 msgid "Could not probe Portmaster: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1556
+#: crates/clamui-core/src/audit.rs:1565
 msgid "{name} is not installed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1563
+#: crates/clamui-core/src/audit.rs:1572
 msgid "Install {name} for comprehensive security auditing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1569
+#: crates/clamui-core/src/audit.rs:1578
 msgid "Install chkrootkit for rootkit detection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1589
+#: crates/clamui-core/src/audit.rs:1598
 msgid "Authentication was cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1597
+#: crates/clamui-core/src/audit.rs:1606
 msgid "Lynis audit timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1599
+#: crates/clamui-core/src/audit.rs:1608
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1618 crates/clamui-core/src/audit.rs:1664
+#: crates/clamui-core/src/audit.rs:1627 crates/clamui-core/src/audit.rs:1673
 msgid "Failed to run Lynis: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1624
+#: crates/clamui-core/src/audit.rs:1633
 msgid "Failed to run chkrootkit: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1693
+#: crates/clamui-core/src/audit.rs:1702
 msgid "Score: {score}/100"
 msgstr ""
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1697
+#: crates/clamui-core/src/audit.rs:1706
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1714
+#: crates/clamui-core/src/audit.rs:1723
 msgid "Audit completed (exit code {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1753 crates/clamui-core/src/audit.rs:1767
+#: crates/clamui-core/src/audit.rs:1762 crates/clamui-core/src/audit.rs:1776
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1804
+#: crates/clamui-core/src/audit.rs:1813
 msgid "No rootkits detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1816
+#: crates/clamui-core/src/audit.rs:1825
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:1824
+#: crates/clamui-core/src/audit.rs:1833
 msgid "Investigate the detected threats immediately"
 msgstr ""
 
+#: crates/clamui-core/src/audit/firewall.rs:95
+msgid "UFW Firewall (last administrator check)"
+msgstr ""
+
 #. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
-#: crates/clamui-core/src/audit/firewall.rs:85
+#: crates/clamui-core/src/audit/firewall.rs:104
 msgid "Last check with administrator access on {date}: {result}"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:163
+#. Translators: UFW is the name of the firewall application.
+#: crates/clamui-core/src/audit/firewall.rs:113
+msgid ""
+"This saved result does not count toward the current status until UFW is "
+"checked again with administrator access."
+msgstr ""
+
+#: crates/clamui-core/src/audit/firewall.rs:189
 msgid "Firewall manager overlap"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:164
+#: crates/clamui-core/src/audit/firewall.rs:190
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:195
+#: crates/clamui-core/src/audit/firewall.rs:221
 msgid "UFW was not found at a trusted system path."
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:202
-#: crates/clamui-core/src/audit/firewall.rs:254
+#: crates/clamui-core/src/audit/firewall.rs:228
+#: crates/clamui-core/src/audit/firewall.rs:280
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:240
+#: crates/clamui-core/src/audit/firewall.rs:266
 msgid "The UFW status check timed out."
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:243
-#: crates/clamui-core/src/audit/firewall.rs:275
+#: crates/clamui-core/src/audit/firewall.rs:269
+#: crates/clamui-core/src/audit/firewall.rs:301
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:263
+#: crates/clamui-core/src/audit/firewall.rs:289
 msgid "The UFW status check failed."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:395
+#: crates/clamui-core/src/audit/firewall.rs:427
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:402
+#: crates/clamui-core/src/audit/firewall.rs:434
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:409
+#: crates/clamui-core/src/audit/firewall.rs:441
 msgid "UFW is active; the default incoming policy is deny."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:413
+#: crates/clamui-core/src/audit/firewall.rs:445
 msgid "UFW is active; the default incoming policy is reject."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:417
+#: crates/clamui-core/src/audit/firewall.rs:449
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:425
+#: crates/clamui-core/src/audit/firewall.rs:457
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:429
+#: crates/clamui-core/src/audit/firewall.rs:461
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:433
+#: crates/clamui-core/src/audit/firewall.rs:465
 msgid "UFW reports inactive."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:434
+#: crates/clamui-core/src/audit/firewall.rs:466
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:439
+#: crates/clamui-core/src/audit/firewall.rs:471
 msgid "UFW status could not be inspected safely."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:451
+#: crates/clamui-core/src/audit/firewall.rs:483
 msgid "UFW Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:456
+#: crates/clamui-core/src/audit/firewall.rs:488
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:465
+#: crates/clamui-core/src/audit/firewall.rs:497
 msgid "Check UFW with administrator access"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:500
+#: crates/clamui-core/src/audit/firewall.rs:532
 msgid "Firewalld"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:502
+#: crates/clamui-core/src/audit/firewall.rs:534
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:506
+#: crates/clamui-core/src/audit/firewall.rs:538
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:510
+#: crates/clamui-core/src/audit/firewall.rs:542
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:525
+#: crates/clamui-core/src/audit/firewall.rs:557
 msgid "firewall-cmd"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:531
+#: crates/clamui-core/src/audit/firewall.rs:563
 msgid "firewall-cmd is installed; it was not executed."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:538
+#: crates/clamui-core/src/audit/firewall.rs:570
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:676
+#: crates/clamui-core/src/audit/firewall.rs:708
 msgid "nftables (native rules)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:678
+#: crates/clamui-core/src/audit/firewall.rs:710
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:682
+#: crates/clamui-core/src/audit/firewall.rs:714
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:686
+#: crates/clamui-core/src/audit/firewall.rs:718
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:746
+#: crates/clamui-core/src/audit/firewall.rs:778
 msgid "iptables (IPv4)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:748
+#: crates/clamui-core/src/audit/firewall.rs:780
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:752
+#: crates/clamui-core/src/audit/firewall.rs:784
 msgid "iptables has a permissive INPUT default policy"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:753
+#: crates/clamui-core/src/audit/firewall.rs:785
 msgid "iptables INPUT policy could not be verified"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:759
+#: crates/clamui-core/src/audit/firewall.rs:791
 msgid "iptables (IPv6)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:761
+#: crates/clamui-core/src/audit/firewall.rs:793
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:765
+#: crates/clamui-core/src/audit/firewall.rs:797
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:766
+#: crates/clamui-core/src/audit/firewall.rs:798
 msgid "ip6tables INPUT policy could not be verified"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:810
+#: crates/clamui-core/src/audit/firewall.rs:842
 msgid "Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:813
+#: crates/clamui-core/src/audit/firewall.rs:845
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:819
+#: crates/clamui-core/src/audit/firewall.rs:851
 msgid "Firewalld is active and managing the firewall."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:824
+#: crates/clamui-core/src/audit/firewall.rs:856
 msgid "No active firewall manager was detected."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:829
+#: crates/clamui-core/src/audit/firewall.rs:861
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:832
+#: crates/clamui-core/src/audit/firewall.rs:864
 msgid "The active firewall manager could not be verified."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:848
+#: crates/clamui-core/src/audit/firewall.rs:880
 msgid "Gufw"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:854
+#: crates/clamui-core/src/audit/firewall.rs:886
 msgid "Gufw is available."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:857
+#: crates/clamui-core/src/audit/firewall.rs:889
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:865
+#: crates/clamui-core/src/audit/firewall.rs:897
 msgid "Open Gufw"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:871
+#: crates/clamui-core/src/audit/firewall.rs:903
 msgid "Firewall Config"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:877
+#: crates/clamui-core/src/audit/firewall.rs:909
 msgid "Firewall Config is available."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:880
+#: crates/clamui-core/src/audit/firewall.rs:912
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:888
+#: crates/clamui-core/src/audit/firewall.rs:920
 msgid "Open Firewall Config"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:926
+#: crates/clamui-core/src/audit/firewall.rs:958
 msgid "Plasma Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:932
+#: crates/clamui-core/src/audit/firewall.rs:964
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:942
+#: crates/clamui-core/src/audit/firewall.rs:974
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr ""
 
@@ -2686,7 +2697,7 @@ msgstr ""
 msgid "Update Helper"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:697
+#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:701
 msgid "Could not open documentation: {error}"
 msgstr ""
 
@@ -2839,7 +2850,7 @@ msgstr ""
 msgid "Cancelled"
 msgstr ""
 
-#: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:70
+#: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:71
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:112
 #: desktop/src/pages/Logs.tsx:130 desktop/src/pages/Network.tsx:121
 #: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
@@ -2851,331 +2862,331 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:49
+#: desktop/src/pages/Audit.tsx:50
 msgid "ClamAV Health"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:51
+#: desktop/src/pages/Audit.tsx:52
 msgid "Access Control"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:52
+#: desktop/src/pages/Audit.tsx:53
 msgid "Automatic Updates"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:53
+#: desktop/src/pages/Audit.tsx:54
 msgid "Intrusion Detection"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:54
+#: desktop/src/pages/Audit.tsx:55
 msgid "SSH Security"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:65 desktop/src/pages/Audit.tsx:606
+#: desktop/src/pages/Audit.tsx:66 desktop/src/pages/Audit.tsx:610
 msgid "Checking"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:66 desktop/src/pages/Audit.tsx:612
+#: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:616
 msgid "Pass"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:612
+#: desktop/src/pages/Audit.tsx:68 desktop/src/pages/Audit.tsx:616
 #: desktop/src/pages/Database.tsx:85 desktop/src/pages/Logs.tsx:128
 msgid "Warning"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:68
+#: desktop/src/pages/Audit.tsx:69
 msgid "Fail"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:69 desktop/src/pages/Logs.tsx:129
+#: desktop/src/pages/Audit.tsx:70 desktop/src/pages/Logs.tsx:129
 msgid "Skipped"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:206
+#: desktop/src/pages/Audit.tsx:209
 msgid "Local only"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:208
+#: desktop/src/pages/Audit.tsx:211
 msgid "All interfaces"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:209
+#: desktop/src/pages/Audit.tsx:212
 msgid "Specific address or interface"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:287
+#: desktop/src/pages/Audit.tsx:291
 msgid "Checking your system…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:287
+#: desktop/src/pages/Audit.tsx:291
 msgid "Running the essential security checks."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:295 desktop/src/pages/Statistics.tsx:137
+#: desktop/src/pages/Audit.tsx:299 desktop/src/pages/Statistics.tsx:137
 msgid "Protected"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:295
+#: desktop/src/pages/Audit.tsx:299
 msgid "Action recommended"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:297
+#: desktop/src/pages/Audit.tsx:301
 msgid ""
 "Your firewall, virus scanner and definitions are active and up to date. No "
 "action is needed right now."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:298
+#: desktop/src/pages/Audit.tsx:302
 msgid ""
 "One or more essential checks need your attention. Review Essentials below."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:307
+#: desktop/src/pages/Audit.tsx:311
 msgid "Essentials"
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
-#: desktop/src/pages/Audit.tsx:315
+#: desktop/src/pages/Audit.tsx:319
 msgid "Checking UFW…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:325
+#: desktop/src/pages/Audit.tsx:329
 msgid "Acknowledged"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:326
+#: desktop/src/pages/Audit.tsx:330
 msgid ""
 "These checks were reviewed and acknowledged. They no longer count toward the "
 "Protected status above."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:332
+#: desktop/src/pages/Audit.tsx:336
 msgid "Revoking…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:332
+#: desktop/src/pages/Audit.tsx:336
 msgid "Revoke"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:388
+#: desktop/src/pages/Audit.tsx:392
 msgid "{count} security issue needs attention"
 msgid_plural "{count} security issues need attention"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Audit.tsx:389
+#: desktop/src/pages/Audit.tsx:393
 msgid "{count} audit check needs review"
 msgid_plural "{count} audit checks need review"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Audit.tsx:390
+#: desktop/src/pages/Audit.tsx:394
 msgid "Security audit completed"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:434
+#: desktop/src/pages/Audit.tsx:438
 msgid "Could not receive progressive audit results: {error}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:454
+#: desktop/src/pages/Audit.tsx:458
 msgid "{tool} check completed"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:466
+#: desktop/src/pages/Audit.tsx:470
 msgid "The audit supplied an unsupported GUI launch action."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:471
+#: desktop/src/pages/Audit.tsx:475
 msgid "The selected application did not start"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:485
+#: desktop/src/pages/Audit.tsx:489
 msgid "Portmaster authorization granted; refreshing audit."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:488
+#: desktop/src/pages/Audit.tsx:492
 msgid "Portmaster authorization was cancelled."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:490
+#: desktop/src/pages/Audit.tsx:494
 msgid "Portmaster authorization was not granted."
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name.
-#: desktop/src/pages/Audit.tsx:510
+#: desktop/src/pages/Audit.tsx:514
 msgid "UFW status authorization was cancelled."
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name.
-#: desktop/src/pages/Audit.tsx:518
+#: desktop/src/pages/Audit.tsx:522
 msgid "The UFW status check did not return a firewall result."
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name.
-#: desktop/src/pages/Audit.tsx:525
+#: desktop/src/pages/Audit.tsx:529
 msgid "UFW status check completed"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:593
+#: desktop/src/pages/Audit.tsx:597
 msgid "System security audit"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:594
+#: desktop/src/pages/Audit.tsx:598
 msgid ""
 "Inspect your security posture and copy recommendations. Audit checks never "
 "change system configuration."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:596
+#: desktop/src/pages/Audit.tsx:600
 msgid "Auditing…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:596
+#: desktop/src/pages/Audit.tsx:600
 msgid "Refresh audit"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:609
+#: desktop/src/pages/Audit.tsx:613
 msgid "Optional hardening"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:610
+#: desktop/src/pages/Audit.tsx:614
 msgid ""
 "These checks are informational. They do not affect the Protected status "
 "above."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:612
+#: desktop/src/pages/Audit.tsx:616
 msgid "{count} issue"
 msgid_plural "{count} issues"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Audit.tsx:612
+#: desktop/src/pages/Audit.tsx:616
 msgid "unavailable or skipped"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:614
+#: desktop/src/pages/Audit.tsx:618
 msgid "Hide missing optional items"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:619
+#: desktop/src/pages/Audit.tsx:623
 msgid "Deep scans"
 msgstr ""
 
 #. Translators: Keep Lynis and chkrootkit unchanged; they are tool names.
-#: desktop/src/pages/Audit.tsx:619
+#: desktop/src/pages/Audit.tsx:623
 msgid ""
 "Lynis and chkrootkit are never run automatically. Each check may request "
 "administrator authorization only after you explicitly start that check."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:624
+#: desktop/src/pages/Audit.tsx:628
 msgid "Running Lynis…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:624
+#: desktop/src/pages/Audit.tsx:628
 msgid "Run Lynis security audit"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:625
+#: desktop/src/pages/Audit.tsx:629
 msgid "Running chkrootkit…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:625
+#: desktop/src/pages/Audit.tsx:629
 msgid "Run rootkit detection"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:655
+#: desktop/src/pages/Audit.tsx:659
 msgid "No audit details were returned."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:661 desktop/src/pages/Audit.tsx:671
+#: desktop/src/pages/Audit.tsx:665 desktop/src/pages/Audit.tsx:675
 #: desktop/src/pages/Database.tsx:309
 msgid "Unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:664 desktop/src/pages/Network.tsx:409
+#: desktop/src/pages/Audit.tsx:668 desktop/src/pages/Network.tsx:409
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:665 desktop/src/pages/Network.tsx:412
+#: desktop/src/pages/Audit.tsx:669 desktop/src/pages/Network.tsx:412
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:665 desktop/src/pages/Network.tsx:412
+#: desktop/src/pages/Audit.tsx:669 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:666
+#: desktop/src/pages/Audit.tsx:670
 msgid ""
 "Listening sockets do not prove that a port is reachable through the firewall."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:668 desktop/src/pages/Network.tsx:67
+#: desktop/src/pages/Audit.tsx:672 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:668 desktop/src/pages/Network.tsx:69
+#: desktop/src/pages/Audit.tsx:672 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:668 desktop/src/pages/Network.tsx:171
+#: desktop/src/pages/Audit.tsx:672 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:668
+#: desktop/src/pages/Audit.tsx:672
 msgid "Binding"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:668
+#: desktop/src/pages/Audit.tsx:672
 msgid "Process"
 msgstr ""
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Audit.tsx:678 desktop/src/pages/Network.tsx:126
 #: desktop/src/pages/Network.tsx:218
 msgid "PID {pid}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:678
+#: desktop/src/pages/Audit.tsx:682
 msgid "Process information unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:688 desktop/src/pages/Components.tsx:192
+#: desktop/src/pages/Audit.tsx:692 desktop/src/pages/Components.tsx:192
 msgid "Command copied to clipboard"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:690 desktop/src/pages/Components.tsx:195
+#: desktop/src/pages/Audit.tsx:694 desktop/src/pages/Components.tsx:195
 msgid "Could not copy command: {error}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:708 desktop/src/pages/Components.tsx:277
+#: desktop/src/pages/Audit.tsx:712 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:398 desktop/src/pages/Logs.tsx:423
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:710
+#: desktop/src/pages/Audit.tsx:714
 msgid "Authorizing…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:713 desktop/src/pages/Network.tsx:462
+#: desktop/src/pages/Audit.tsx:717 desktop/src/pages/Network.tsx:462
 msgid "Open in browser"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:713
+#: desktop/src/pages/Audit.tsx:717
 msgid "Learn more"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:714
+#: desktop/src/pages/Audit.tsx:718
 msgid "Acknowledging…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:714
+#: desktop/src/pages/Audit.tsx:718
 msgid "Acknowledge"
 msgstr ""
 

@@ -111,6 +111,10 @@ pub struct AuditCheck {
     /// for one check, so acknowledging one warning does not hide another.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub cause: String,
+    /// A saved result of an earlier check, shown with its date. It keeps its
+    /// acknowledgement but never counts toward a section or summary status.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub previous_result: bool,
 }
 
 /// Version tag of the acknowledgement fingerprint. Version 1 (an untagged
@@ -193,6 +197,7 @@ impl AuditCheck {
             launch_label: None,
             listening_ports: None,
             cause: String::new(),
+            previous_result: false,
         };
         check.fingerprint = check.result_fingerprint();
         check
@@ -269,6 +274,10 @@ fn check(ctx: &Context, id: &str, name: &str, status: AuditStatus, detail: Strin
     AuditCheck::new(id, tr(ctx, name), status, detail)
 }
 pub fn overall_status(checks: &[AuditCheck]) -> AuditStatus {
+    let checks = checks
+        .iter()
+        .filter(|check| !check.previous_result)
+        .collect::<Vec<_>>();
     for candidate in [
         AuditStatus::Fail,
         AuditStatus::Warning,

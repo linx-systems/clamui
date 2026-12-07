@@ -21,6 +21,7 @@ type AuditCheck = {
   launch_label?: string | null;
   optional_missing?: boolean;
   essential?: boolean;
+  previous_result?: boolean;
   listening_ports?: NetworkSnapshot | null;
 };
 
@@ -98,8 +99,10 @@ function categoryIndex(category: AuditCategory): number {
 // Mirrors the backend's overall_status() priority order so the hero and the
 // essentials-only view can be derived purely from already-fetched checks.
 // Acknowledged checks are excluded, same as the backend: a non-empty,
-// all-acknowledged selection resolves as pass rather than unknown.
-function overallOf(checks: AuditCheck[]): AuditStatus {
+// all-acknowledged selection resolves as pass rather than unknown. A saved
+// earlier result never counts, same as the backend.
+export function overallOf(all: AuditCheck[]): AuditStatus {
+  const checks = all.filter((check) => check.previous_result !== true);
   const outstanding = checks.filter((check) => !check.acknowledged);
   if (checks.length > 0 && outstanding.length === 0) return "pass";
   for (const candidate of ["fail", "warning", "unknown", "pass", "skipped", "checking"] as const) {
@@ -273,6 +276,7 @@ function parseAuditProgress(value: unknown): AuditSection | null {
       ("launch_label" in check && check.launch_label !== null && typeof check.launch_label !== "string") ||
       ("optional_missing" in check && typeof check.optional_missing !== "boolean") ||
       ("essential" in check && typeof check.essential !== "boolean") ||
+      ("previous_result" in check && typeof check.previous_result !== "boolean") ||
       ("listening_ports" in check && check.listening_ports !== null && !listeningSnapshot(check.listening_ports))
     ) return null;
   }

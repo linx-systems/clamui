@@ -6652,3 +6652,11 @@ msgstr "Đang chờ VirusTotal phân tích…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Đang bắt đầu quét VirusTotal…"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "Tường lửa UFW (lần kiểm tra quản trị gần nhất)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Kết quả đã lưu này không được tính vào trạng thái hiện tại cho đến khi UFW được kiểm tra lại bằng quyền quản trị."

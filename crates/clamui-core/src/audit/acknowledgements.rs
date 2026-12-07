@@ -79,11 +79,13 @@ fn mark(ctx: &Context, section: &mut AuditSection, prune: bool) {
     let result = update(ctx, |records| {
         let mut changed = false;
         for check in &mut section.checks {
-            let record = records.get_mut(&check.id);
-            let legacy = record.as_ref().is_some_and(|record| {
-                record.fingerprint != check.fingerprint
-                    && check.matches_legacy_fingerprint(&record.fingerprint)
-            });
+            let key = record_key(&check.id);
+            let record = records.get_mut(key);
+            let legacy = !check.previous_result
+                && record.as_ref().is_some_and(|record| {
+                    record.fingerprint != check.fingerprint
+                        && check.matches_legacy_fingerprint(&record.fingerprint)
+                });
             // Only warnings can be acknowledged; the frontend is not trusted
             // to have offered the action on a warning row.
             check.acknowledged = check.status == AuditStatus::Warning
@@ -104,7 +106,13 @@ fn mark(ctx: &Context, section: &mut AuditSection, prune: bool) {
                 AuditStatus::Warning | AuditStatus::Fail => true,
                 AuditStatus::Unknown | AuditStatus::Skipped | AuditStatus::Checking => false,
             };
-            if prune && replaced && !check.acknowledged && records.remove(&check.id).is_some() {
+            // A saved earlier result is not a new one and never replaces it.
+            if prune
+                && replaced
+                && !check.previous_result
+                && !check.acknowledged
+                && records.remove(key).is_some()
+            {
                 changed = true;
             }
         }
@@ -124,6 +132,17 @@ fn mark(ctx: &Context, section: &mut AuditSection, prune: bool) {
     section.overall_status = overall_status(&section.checks);
 }
 
+/// The record a check's acknowledgement is stored under. The saved earlier
+/// UFW result shares its record with the UFW check, so consent given to
+/// either carries over and a new check with administrator access decides.
+fn record_key(id: &str) -> &str {
+    if id == super::firewall::PREVIOUS_UFW_ID {
+        "ufw"
+    } else {
+        id
+    }
+}
+
 pub(super) fn dispatch(ctx: &Context, action: &str, args: &Value) -> AppResult<Value> {
     let id = args
         .get("id")
@@ -135,6 +154,7 @@ pub(super) fn dispatch(ctx: &Context, action: &str, args: &Value) -> AppResult<V
                     .bytes()
                     .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
         })
+        .map(record_key)
         .ok_or_else(|| "Audit acknowledgement requires a snake_case id".to_owned())?;
     let fingerprint = if action == "acknowledge" {
         Some(
