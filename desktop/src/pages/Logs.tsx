@@ -143,6 +143,27 @@ function HistoryLogStatusIndicator({ status }: { status: string }) {
   return <span aria-label={label} className={`status-badge ${kind} log-status-icon`} role="img" title={label}><Icon name={icon} /></span>;
 }
 
+/** The entry selected after a click: the clicked entry, or none when it was already selected. */
+export function nextSelection<T extends { id: string }>(current: T | null, clicked: T): T | null {
+  return current?.id === clicked.id ? null : clicked;
+}
+
+/**
+ * Tracks the latest detail request: a request is current until another one
+ * starts or the selection is reset, so a late answer or error is ignored.
+ */
+export function createRequestGeneration(): { start: () => () => boolean; invalidate: () => void } {
+  let current = 0;
+  return {
+    start: () => {
+      const own = ++current;
+      return () => own === current;
+    },
+    invalidate: () => {
+      current += 1;
+    },
+  };
+}
 
 export default function Logs({ active }: { active: boolean }) {
   const [tab, setTab] = useState<"history" | "daemon">("history");
@@ -161,6 +182,7 @@ export default function Logs({ active }: { active: boolean }) {
   const [live, setLive] = useState(false);
   const [fullscreen, setFullscreen] = useState<{ title: string; content: string; kind: "detail" | "daemon" } | null>(null);
   const daemonInFlight = useRef(false);
+  const detailRequest = useRef(createRequestGeneration());
 
   const loadEntries = useCallback(async () => {
     setLoading(true);
@@ -275,14 +297,18 @@ export default function Logs({ active }: { active: boolean }) {
   }, [active, daemonState, live, refreshDaemon, tab]);
 
   const selectEntry = async (entry: LogEntry) => {
-    setSelected(entry);
+    const next = nextSelection(selected, entry);
+    const isCurrent = detailRequest.current.start();
+    setSelected(next);
+    if (!next) return;
     try {
       const result = await request<unknown>("logs.get", { id: entry.id });
+      if (!isCurrent()) return;
       const complete = parseLogEntry(result);
       if (!complete) throw new Error(_("The log entry returned by ClamUI was incomplete."));
       setSelected((current) => current?.id === entry.id ? complete : current);
     } catch (error) {
-      notify(_("Failed to load log details: {error}", { error: readableError(error) }), "error");
+      if (isCurrent()) notify(_("Failed to load log details: {error}", { error: readableError(error) }), "error");
     }
   };
 
@@ -341,6 +367,7 @@ export default function Logs({ active }: { active: boolean }) {
     try {
       const result = await request<unknown>("logs.clear");
       const failures = result && typeof result === "object" && "failures" in result && Array.isArray(result.failures) ? result.failures.length : 0;
+      detailRequest.current.invalidate();
       setSelected(null);
       setClearConfirming(false);
       if (failures > 0) {
@@ -382,7 +409,7 @@ export default function Logs({ active }: { active: boolean }) {
           <div className="grouped-list">
             {loading ? <p className="muted">{_("Loading logs…")}</p> : entries.length === 0 ? <p className="empty-state">{_("No historical logs yet.")}</p> : <>
               <div className="log-list" role="list">
-                {displayed.map((entry) => <button type="button" role="listitem" className={`group-row log-row ${selected?.id === entry.id ? "selected" : ""}`} key={entry.id} onClick={() => void selectEntry(entry)}>
+                {displayed.map((entry) => <button type="button" role="listitem" className={`group-row log-row ${selected?.id === entry.id ? "selected" : ""}`} aria-current={selected?.id === entry.id ? "true" : undefined} key={entry.id} onClick={() => void selectEntry(entry)}>
                   <span className="log-row-copy"><strong className="row-title">{entry.summary}</strong><span className="row-description inline-metadata"><span className="metadata-item">{formatDate(entry.timestamp)}</span><span className="metadata-item">{historyStatusLabel(entry.status)}</span>{entry.path && <span className="metadata-item">{entry.path}</span>}{entry.file_name && <span className="metadata-item">{entry.file_name}</span>}</span></span><HistoryLogStatusIndicator status={entry.status} />
                 </button>)}
               </div>
