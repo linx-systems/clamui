@@ -7,6 +7,7 @@ use crate::{
     startup_trace::{self, StartupTrace},
     tray::{TrayController, TrayEvent, TrayLabels},
     window_chrome,
+    window_state::{self, WindowState},
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clamui_core::{
@@ -46,6 +47,8 @@ pub struct AppState {
     scan_progress: Mutex<ScanProgressCoalescer>,
     start_minimized_pending: AtomicBool,
     tray: Arc<TrayController>,
+    /// Size and maximized state of the main window, saved for the next start.
+    window_state: window_state::Tracker,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
     notifications: Notifications,
     /// Desktop default for the native title bar, decided once at startup.
@@ -305,6 +308,14 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         "tray start returned (available={})",
         tray.available()
     ));
+    let (saved_window, window_state_invalid) =
+        match window_state::load(&ctx.paths.config_dir, window_chrome::MIN_CSS_SIZE) {
+            Ok(state) => (state, false),
+            Err(error) => {
+                let _ = clamui_core::logs::write_debug(&ctx, "WARNING", "native-runtime", &error);
+                (WindowState::default(), true)
+            }
+        };
     let state = AppState {
         ctx: ctx.clone(),
         initial: Mutex::new(StartupState {
@@ -326,6 +337,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
         tray,
+        // An invalid file is replaced on the next save instead of being
+        // reported again on every start.
+        window_state: window_state::Tracker::new(saved_window, window_state_invalid),
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
         titlebar_default: window_chrome::desktop_default(),
@@ -385,6 +399,14 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             show_window_menu
         ])
         .on_window_event(|window, event| match event {
+            WindowEvent::Resized(size) if window.label() == "main" => {
+                if let Some(size) = window_state::restorable_size(window, *size) {
+                    window.app_handle().state::<AppState>().window_state.observe(
+                        size,
+                        window.is_maximized().unwrap_or(false),
+                    );
+                }
+            }
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _ = request_close(window.app_handle(), None, false);
@@ -415,7 +437,8 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                     WebviewUrl::App("index.html".into()),
                 )
                 .title("ClamUI")
-                .inner_size(900.0, 700.0)
+                .inner_size(saved_window.width, saved_window.height)
+                .maximized(saved_window.maximized)
                 .min_inner_size(window_chrome::MIN_CSS_SIZE.0, window_chrome::MIN_CSS_SIZE.1)
                 .resizable(true)
                 .decorations(system_titlebar)
@@ -477,7 +500,11 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
     trace.mark("app built");
     app.run(move |handle, event| match event {
         RunEvent::Ready => trace.mark("event loop ready"),
-        RunEvent::Exit => handle.state::<AppState>().shutdown(),
+        RunEvent::Exit => {
+            let state = handle.state::<AppState>();
+            persist_window_state(&state);
+            state.shutdown();
+        }
         _ => {}
     });
     Ok(())
@@ -882,6 +909,7 @@ fn request_close(
             if let Some(window) = app.get_webview_window("main") {
                 window.hide().map_err(|error| error.to_string())?;
             }
+            persist_window_state_later(app);
             Ok(CloseResult {
                 action: "hide".into(),
             })
@@ -910,10 +938,12 @@ async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
     state.active_jobs.begin_restart()?;
     let app_for_work = app.clone();
     let started = tauri::async_runtime::spawn_blocking(move || {
-        app_for_work
-            .state::<AppState>()
+        let state = app_for_work.state::<AppState>();
+        state
             .active_jobs
             .wait_until_restart_idle(RESTART_DRAIN_TIMEOUT)?;
+        // The replacement reads the window state before this process exits.
+        persist_window_state(&state);
         let launch = restart::Install::detect()?.launch(&restart::new_ready_token());
         restart::start(&launch)
     })
@@ -1105,6 +1135,27 @@ fn apply_start_minimize(app: &AppHandle) {
     }
 }
 
+/// Saves the main window's size and maximized state when they changed.
+fn persist_window_state(state: &AppState) {
+    if let Err(error) = state
+        .window_state
+        .save_if_changed(&state.ctx.paths.config_dir)
+    {
+        let _ = clamui_core::logs::write_debug(
+            &state.ctx,
+            "WARNING",
+            "native-runtime",
+            &format!("window state was not saved: {error}"),
+        );
+    }
+}
+
+/// [`persist_window_state`] off the UI thread, for a window going to the tray.
+fn persist_window_state_later(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || persist_window_state(&app.state::<AppState>()));
+}
+
 fn show_window(app: &AppHandle) -> Result<(), String> {
     app.state::<AppState>()
         .start_minimized_pending
@@ -1123,6 +1174,7 @@ fn toggle_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         if window.is_visible().unwrap_or(true) {
             let _ = window.hide();
+            persist_window_state_later(app);
         } else {
             let _ = show_window(app);
         }
