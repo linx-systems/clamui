@@ -143,6 +143,10 @@ function HistoryLogStatusIndicator({ status }: { status: string }) {
   return <span aria-label={label} className={`status-badge ${kind} log-status-icon`} role="img" title={label}><Icon name={icon} /></span>;
 }
 
+/** The entry selected after a click: the clicked entry, or none when it was already selected. */
+export function nextSelection<T extends { id: string }>(current: T | null, clicked: T): T | null {
+  return current?.id === clicked.id ? null : clicked;
+}
 
 export default function Logs({ active }: { active: boolean }) {
   const [tab, setTab] = useState<"history" | "daemon">("history");
@@ -275,7 +279,9 @@ export default function Logs({ active }: { active: boolean }) {
   }, [active, daemonState, live, refreshDaemon, tab]);
 
   const selectEntry = async (entry: LogEntry) => {
-    setSelected(entry);
+    const next = nextSelection(selected, entry);
+    setSelected(next);
+    if (!next) return;
     try {
       const result = await request<unknown>("logs.get", { id: entry.id });
       const complete = parseLogEntry(result);
@@ -382,7 +388,7 @@ export default function Logs({ active }: { active: boolean }) {
           <div className="grouped-list">
             {loading ? <p className="muted">{_("Loading logs…")}</p> : entries.length === 0 ? <p className="empty-state">{_("No historical logs yet.")}</p> : <>
               <div className="log-list" role="list">
-                {displayed.map((entry) => <button type="button" role="listitem" className={`group-row log-row ${selected?.id === entry.id ? "selected" : ""}`} key={entry.id} onClick={() => void selectEntry(entry)}>
+                {displayed.map((entry) => <button type="button" role="listitem" className={`group-row log-row ${selected?.id === entry.id ? "selected" : ""}`} aria-current={selected?.id === entry.id ? "true" : undefined} key={entry.id} onClick={() => void selectEntry(entry)}>
                   <span className="log-row-copy"><strong className="row-title">{entry.summary}</strong><span className="row-description inline-metadata"><span className="metadata-item">{formatDate(entry.timestamp)}</span><span className="metadata-item">{historyStatusLabel(entry.status)}</span>{entry.path && <span className="metadata-item">{entry.path}</span>}{entry.file_name && <span className="metadata-item">{entry.file_name}</span>}</span></span><HistoryLogStatusIndicator status={entry.status} />
                 </button>)}
               </div>
