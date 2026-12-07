@@ -496,6 +496,11 @@ msgstr "UFW Firewall"
 msgid "Check UFW with administrator access"
 msgstr "Check UFW with administrator access"
 
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Last check with administrator access on {date}: {result}"
+
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
@@ -6743,3 +6748,11 @@ msgstr "Starting VirusTotal scan…"
 
 #~ msgid "Estimated file count exceeded"
 #~ msgstr "Estimated file count exceeded"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW Firewall (last administrator check)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "This saved result does not count toward the current status until UFW is checked again with administrator access."

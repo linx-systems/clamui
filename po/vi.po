@@ -526,6 +526,11 @@ msgstr "Tường lửa UFW"
 msgid "Check UFW with administrator access"
 msgstr "Kiểm tra UFW bằng quyền quản trị"
 
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Lần kiểm tra gần nhất bằng quyền quản trị lúc {date}: {result}"
+
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
@@ -6647,3 +6652,11 @@ msgstr "Đang chờ VirusTotal phân tích…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Đang bắt đầu quét VirusTotal…"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "Tường lửa UFW (lần kiểm tra quản trị gần nhất)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Kết quả đã lưu này không được tính vào trạng thái hiện tại cho đến khi UFW được kiểm tra lại bằng quyền quản trị."
