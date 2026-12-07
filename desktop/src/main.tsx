@@ -3,6 +3,8 @@ import "./startup";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { applyAccentColor } from "./accentColor";
+import { startupState } from "./api";
 import App from "./App";
 import { _, loadCatalog } from "./i18n";
 import { StartupBoundary, StartupReady } from "./StartupBoundary";
@@ -17,13 +19,22 @@ if (!rootElement) {
 }
 
 const root = createRoot(rootElement);
-void loadCatalog()
-  .then(() => {
+// The native window stays hidden until the first render, so apply the system
+// accent and pick the titlebar before it instead of changing them after the
+// window appears.
+const startup = startupState()
+  .then((state) => {
+    if (state.accent) applyAccentColor(state.accent);
+    return state.system_titlebar === true;
+  })
+  .catch(() => null);
+void Promise.all([loadCatalog(), startup])
+  .then(([, systemTitlebar]) => {
     bootMark("catalog loaded");
     root.render(
       <StrictMode>
         <StartupBoundary>
-          <App />
+          <App initialSystemTitlebar={systemTitlebar} />
           <StartupReady />
         </StartupBoundary>
       </StrictMode>,

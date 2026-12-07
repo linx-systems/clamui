@@ -24,6 +24,7 @@ use std::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc, Arc, Condvar, Mutex,
     },
+    thread,
     time::{Duration, Instant},
 };
 use tauri::{
@@ -36,6 +37,12 @@ use tauri_plugin_notification::{Action, ActionType, NotificationExt};
 
 const CANONICAL_LINUX_APPLICATION_ID: &str = "io.github.linx_systems.ClamUI";
 const RESTART_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
+/// The main window starts hidden and appears once the frontend has rendered
+/// with the system accent. This shows it anyway when the frontend takes longer,
+/// so a stuck start still shows its boot diagnostics.
+const STARTUP_REVEAL_TIMEOUT: Duration = Duration::from_secs(4);
+/// How long the first `startup_state` waits for the accent color portal.
+const STARTUP_ACCENT_WAIT: Duration = Duration::from_millis(300);
 
 struct RestartStartup(mpsc::SyncSender<Result<(), ()>>);
 
@@ -45,6 +52,9 @@ pub struct AppState {
     active_jobs: RunningJobs,
     scan_progress: Mutex<ScanProgressCoalescer>,
     start_minimized_pending: AtomicBool,
+    /// The hidden main window still waits for its first show (see
+    /// [`reveal_startup_window`]). A restart shows its window after handover.
+    startup_reveal_pending: AtomicBool,
     tray: Arc<TrayController>,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
     notifications: Notifications,
@@ -261,10 +271,23 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                     if event == "tray-availability" {
                         if data.get("available").and_then(Value::as_bool) == Some(true) {
                             apply_start_minimize(app);
-                        } else if let Some(window) = app.get_webview_window("main") {
-                            if !window.is_visible().unwrap_or(true) {
-                                let _ = show_window(app);
-                            }
+                        } else {
+                            // Decided on the main thread, where the startup
+                            // reveal runs, so a window hidden for the tray is
+                            // never left without either.
+                            let handle = app.clone();
+                            let _ = app.run_on_main_thread(move || {
+                                let reveal_pending = handle
+                                    .state::<AppState>()
+                                    .startup_reveal_pending
+                                    .load(Ordering::Acquire);
+                                let hidden = handle
+                                    .get_webview_window("main")
+                                    .is_some_and(|window| !window.is_visible().unwrap_or(true));
+                                if !reveal_pending && hidden {
+                                    let _ = show_window(&handle);
+                                }
+                            });
                         }
                     }
                     let _ = app.emit("clamui-event", json!({ "event": event, "data": data }));
@@ -325,6 +348,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         },
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
+        startup_reveal_pending: AtomicBool::new(!restarted),
         tray,
         monitor: Mutex::new(None),
         notifications: Notifications::new(),
@@ -419,7 +443,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 .min_inner_size(window_chrome::MIN_CSS_SIZE.0, window_chrome::MIN_CSS_SIZE.1)
                 .resizable(true)
                 .decorations(system_titlebar)
-                .visible(!restarted)
+                // Shown by reveal_startup_window, or after a restart's handover,
+                // so the first frame already has the system accent.
+                .visible(false)
                 .on_navigation(allow_navigation)
                 .on_new_window(|_, _| NewWindowResponse::Deny)
                 .build()
@@ -464,6 +490,13 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                     });
                 } else {
                     initialize_runtime(app.handle(), &app_slot, &trace, false);
+                    let handle = app.handle().clone();
+                    thread::spawn(move || {
+                        thread::sleep(STARTUP_REVEAL_TIMEOUT);
+                        let main_thread = handle.clone();
+                        let _ = handle
+                            .run_on_main_thread(move || reveal_startup_window(&main_thread));
+                    });
                 }
                 trace.setup_finished();
                 Ok(())
@@ -583,6 +616,7 @@ fn frontend_ready(app: AppHandle, trace: State<'_, Arc<StartupTrace>>) {
         if let Some(startup) = app.try_state::<RestartStartup>() {
             let _ = startup.0.try_send(Ok(()));
         }
+        reveal_startup_window(&app);
     }
 }
 
@@ -602,6 +636,8 @@ async fn frontend_report(
         if let Some(startup) = app.try_state::<RestartStartup>() {
             let _ = startup.0.try_send(Err(()));
         }
+        // Show the failure page right away instead of after the timeout.
+        reveal_startup_window(&app);
     }
     if !trace.take_report_slot() {
         return Ok(());
@@ -941,7 +977,13 @@ async fn app_restart(app: AppHandle, state: State<'_, AppState>) -> Result<(), S
 }
 
 #[tauri::command]
-fn startup_state(app: AppHandle, state: State<'_, AppState>) -> StartupState {
+async fn startup_state(app: AppHandle) -> StartupState {
+    let state = app.state::<AppState>();
+    if state.startup_reveal_pending.load(Ordering::Acquire) {
+        app.state::<crate::accent_color::AccentColor>()
+            .wait_settled(STARTUP_ACCENT_WAIT)
+            .await;
+    }
     let mut startup = state
         .initial
         .lock()
@@ -1096,19 +1138,44 @@ fn sync_profiles(ctx: &Context, tray: &TrayController) {
     tray.update_profiles(profiles);
 }
 
-fn apply_start_minimize(app: &AppHandle) {
+/// Hides the main window to the tray for a start minimized; returns whether
+/// it did.
+fn apply_start_minimize(app: &AppHandle) -> bool {
     let state = app.state::<AppState>();
     if state.tray.available() && state.start_minimized_pending.swap(false, Ordering::AcqRel) {
+        // The window stays in the tray, so it is not revealed later either.
+        state.startup_reveal_pending.store(false, Ordering::Release);
         if let Some(window) = app.get_webview_window("main") {
             let _ = window.hide();
         }
+        return true;
+    }
+    false
+}
+
+/// Shows the hidden main window once at startup: when the frontend has
+/// rendered, when it reports a startup failure, or after
+/// [`STARTUP_REVEAL_TIMEOUT`]. A start minimized to an available tray stays
+/// hidden.
+fn reveal_startup_window(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if !state.startup_reveal_pending.swap(false, Ordering::AcqRel) {
+        return;
+    }
+    if apply_start_minimize(app) {
+        return;
+    }
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.show();
     }
 }
 
 fn show_window(app: &AppHandle) -> Result<(), String> {
-    app.state::<AppState>()
+    let state = app.state::<AppState>();
+    state
         .start_minimized_pending
         .store(false, Ordering::Release);
+    state.startup_reveal_pending.store(false, Ordering::Release);
     let window = app
         .get_webview_window("main")
         .ok_or_else(|| "main window is unavailable".to_owned())?;
