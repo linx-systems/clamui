@@ -515,6 +515,11 @@ msgstr "Firewall UFW"
 msgid "Check UFW with administrator access"
 msgstr "Controlla UFW con accesso amministratore"
 
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Ultimo controllo con accesso amministratore il {date}: {result}"
+
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
@@ -6815,3 +6820,11 @@ msgstr "In attesa dell’analisi di VirusTotal…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "Avvio della scansione VirusTotal…"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "Firewall UFW (ultimo controllo amministratore)"
+
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Questo risultato salvato non conta per lo stato attuale finché UFW non viene controllato di nuovo con accesso amministratore."

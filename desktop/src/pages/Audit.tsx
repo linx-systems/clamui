@@ -21,6 +21,7 @@ type AuditCheck = {
   launch_label?: string | null;
   optional_missing?: boolean;
   essential?: boolean;
+  previous_result?: boolean;
   listening_ports?: NetworkSnapshot | null;
 };
 
@@ -98,8 +99,10 @@ function categoryIndex(category: AuditCategory): number {
 // Mirrors the backend's overall_status() priority order so the hero and the
 // essentials-only view can be derived purely from already-fetched checks.
 // Acknowledged checks are excluded, same as the backend: a non-empty,
-// all-acknowledged selection resolves as pass rather than unknown.
-function overallOf(checks: AuditCheck[]): AuditStatus {
+// all-acknowledged selection resolves as pass rather than unknown. A saved
+// earlier result never counts, same as the backend.
+export function overallOf(all: AuditCheck[]): AuditStatus {
+  const checks = all.filter((check) => check.previous_result !== true);
   const outstanding = checks.filter((check) => !check.acknowledged);
   if (checks.length > 0 && outstanding.length === 0) return "pass";
   for (const candidate of ["fail", "warning", "unknown", "pass", "skipped", "checking"] as const) {
@@ -209,6 +212,19 @@ function bindingLabel(address: string): string {
   return _("Specific address or interface");
 }
 
+function isDeepSection(section: AuditSection): boolean {
+  return section.category === "deep_scan_lynis" || section.category === "deep_scan_rootkit";
+}
+
+/** The valid sections of the last stored report, sorted for display; empty when there is none. */
+export function parseLastReport(value: unknown): AuditSection[] {
+  if (typeof value !== "object" || value === null || !("sections" in value) || !Array.isArray(value.sections)) return [];
+  return value.sections
+    .map((section: unknown) => parseAuditProgress({ section }))
+    .filter((section): section is AuditSection => section !== null)
+    .sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category));
+}
+
 function parseAuditProgress(value: unknown): AuditSection | null {
   if (
     typeof value !== "object" ||
@@ -260,6 +276,7 @@ function parseAuditProgress(value: unknown): AuditSection | null {
       ("launch_label" in check && check.launch_label !== null && typeof check.launch_label !== "string") ||
       ("optional_missing" in check && typeof check.optional_missing !== "boolean") ||
       ("essential" in check && typeof check.essential !== "boolean") ||
+      ("previous_result" in check && typeof check.previous_result !== "boolean") ||
       ("listening_ports" in check && check.listening_ports !== null && !listeningSnapshot(check.listening_ports))
     ) return null;
   }
@@ -298,7 +315,14 @@ function EssentialsList({ sections, onLaunch, onAuthorize, onCheckUfw, onAcknowl
   </section>;
 }
 
-function AcknowledgedSection({ sections, onRevoke, actionsDisabled, actionErrors, acknowledgingIds }: { sections: AuditSection[]; onRevoke: (check: AuditCheck) => Promise<void>; actionsDisabled: boolean; actionErrors: Record<string, string>; acknowledgingIds: Set<string> }): JSX.Element | null {
+function UfwCheckButton({ check, onCheckUfw, actionsDisabled, ufwChecking }: { check: AuditCheck; onCheckUfw: () => Promise<void>; actionsDisabled: boolean; ufwChecking: boolean }): JSX.Element {
+  return <button className="button primary" disabled={actionsDisabled} onClick={() => void onCheckUfw()} type="button">{ufwChecking ? _(
+    // Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
+    "Checking UFW…",
+  ) : check.launch_label}</button>;
+}
+
+function AcknowledgedSection({ sections, onRevoke, onCheckUfw, actionsDisabled, ufwChecking, actionErrors, acknowledgingIds }: { sections: AuditSection[]; onRevoke: (check: AuditCheck) => Promise<void>; onCheckUfw: () => Promise<void>; actionsDisabled: boolean; ufwChecking: boolean; actionErrors: Record<string, string>; acknowledgingIds: Set<string> }): JSX.Element | null {
   const checks = acknowledgedChecks(sections);
   if (checks.length === 0) return null;
   return <details className="audit-optional audit-acknowledged" open={false}>
@@ -308,8 +332,9 @@ function AcknowledgedSection({ sections, onRevoke, actionsDisabled, actionErrors
       {checks.map((check, index) => <article className="group-row audit-row" key={`acknowledged-${check.id}-${index}`} role="listitem">
         <span className="row-copy"><span className="row-title">{check.name}</span><span className="row-description">{check.detail}</span></span>
         <AuditStatusIndicator status={check.status} />
+        {check.launch_command === "__ufw_status__" && <UfwCheckButton actionsDisabled={actionsDisabled} check={check} onCheckUfw={onCheckUfw} ufwChecking={ufwChecking} />}
         <button className="button" disabled={actionsDisabled || acknowledgingIds.has(check.id)} onClick={() => void onRevoke(check)} type="button">{acknowledgingIds.has(check.id) ? _("Revoking…") : _("Revoke")}</button>
-        {actionErrors[`ack:${check.id}`] && <p className="notice warning audit-row-error" role="status">{actionErrors[`ack:${check.id}`]}</p>}
+        {(actionErrors[`ack:${check.id}`] ?? (check.launch_command === "__ufw_status__" ? actionErrors.__ufw_status__ : undefined)) && <p className="notice warning audit-row-error" role="status">{actionErrors[`ack:${check.id}`] ?? actionErrors.__ufw_status__}</p>}
       </article>)}
     </div>
   </details>;
@@ -355,11 +380,12 @@ export default function Audit(): JSX.Element {
     setRunning(true);
     setError(null);
     setActionErrors({});
-    setSections([]);
+    // Deep scans are only run on request, so their last results stay visible.
+    setSections((current) => current.filter(isDeepSection));
     try {
       const report = await request<AuditReport>("audit.run");
       if (runSequence.current !== sequence) return;
-      setSections(report.sections.sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category)));
+      setSections((current) => [...report.sections, ...current.filter(isDeepSection)].sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category)));
       // The toast must agree with the hero, which only reflects the essential
       // checks; optional hardening findings are shown in their own section.
       const summary = countSummary(report.sections.map((section) => ({ ...section, checks: section.checks.filter((check) => check.essential === true) })));
@@ -382,6 +408,17 @@ export default function Audit(): JSX.Element {
       activeOperation.current = null;
     }
   };
+  // Brings back the deep scans of the last audit. The quick checks are run
+  // again right away, so their stored results are not shown.
+  const restoreLastReport = async (): Promise<void> => {
+    try {
+      const restored = parseLastReport(await request<unknown>("audit.last")).filter(isDeepSection);
+      setSections((current) => current.length > 0 ? current : restored);
+    } catch {
+      // Without a stored report the page simply starts a fresh audit.
+    }
+  };
+
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
@@ -392,14 +429,14 @@ export default function Audit(): JSX.Element {
     }).then((cleanup) => {
       if (active) {
         unlisten = cleanup;
-        void runAudit();
+        void restoreLastReport().then(() => { if (active) void runAudit(); });
       } else {
         cleanup();
       }
     }).catch((eventError) => {
       if (active) {
         setError(_("Could not receive progressive audit results: {error}", { error: errorText(eventError) }));
-        void runAudit();
+        void restoreLastReport().then(() => { if (active) void runAudit(); });
       }
     });
     return () => {
@@ -548,7 +585,7 @@ export default function Audit(): JSX.Element {
   const actionsDisabled = running || deepRunning !== null || authorizationRunning || ufwChecking;
 
   const tierSections = CATEGORY_ORDER.map((category) => sections.find((section) => section.category === category)).filter((section): section is AuditSection => section !== undefined);
-  const deepSections = sections.filter((section) => section.category === "deep_scan_lynis" || section.category === "deep_scan_rootkit");
+  const deepSections = sections.filter(isDeepSection);
   // The summary banner now lives inside "Optional hardening", so it must only
   // count what that section actually shows, not the essential checks above it.
   const summary = countSummary([...tierSections, ...deepSections].map(withoutEssential));
@@ -568,7 +605,7 @@ export default function Audit(): JSX.Element {
 
       <EssentialsList acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} authorizationRunning={authorizationRunning} onAcknowledge={acknowledgeCheck} onAuthorize={authorizePortmaster} onCheckUfw={checkUfw} onLaunch={launch} sections={sections} ufwChecking={ufwChecking} />
 
-      <AcknowledgedSection acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} onRevoke={revokeCheck} sections={sections} />
+      <AcknowledgedSection acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} onCheckUfw={checkUfw} onRevoke={revokeCheck} sections={sections} ufwChecking={ufwChecking} />
 
       {running && CATEGORY_ORDER.filter((category) => !sections.some((section) => section.category === category)).map((category) => <section className="audit-category" aria-labelledby={`audit-${category}`} key={category}><header className="section-header"><div><h2 id={`audit-${category}`}>{categoryTitle(category)}</h2></div><AuditStatusIndicator status="checking" /></header><div className="grouped-list"><div className="group-row muted">{_("Checking")}</div></div></section>)}
 
@@ -598,11 +635,13 @@ export default function Audit(): JSX.Element {
   );
 }
 
-function countSummary(sections: AuditSection[]): Record<"pass" | "warning" | "fail" | "unknown", number> {
+// Counts current results only: acknowledged rows and saved earlier results
+// never add to the totals.
+export function countSummary(sections: AuditSection[]): Record<"pass" | "warning" | "fail" | "unknown", number> {
   const summary = { pass: 0, warning: 0, fail: 0, unknown: 0 };
   for (const section of sections) {
     for (const check of section.checks) {
-      if (check.acknowledged) continue;
+      if (check.acknowledged || check.previous_result === true) continue;
       if (check.status === "pass") summary.pass += 1;
       else if (check.status === "warning") summary.warning += 1;
       else if (check.status === "fail") summary.fail += 1;
@@ -675,10 +714,7 @@ function CheckView({ check, onLaunch, onAuthorize, onCheckUfw, onAcknowledge, ac
     {check.install_command && <div className="row"><code className="monospace path-value">{check.install_command}</code><button className="button" onClick={() => void copy()} type="button"><Icon name="copy" />{_("Copy")}</button></div>}
     {(check.launch_command || check.info_url || showAcknowledge) && <div className="actions">
       {check.launch_command === "__portmaster_authorize__" && <button className="button primary" disabled={actionsDisabled} onClick={() => void onAuthorize()} type="button">{authorizationRunning ? _("Authorizing…") : check.launch_label || _("Authorize")}</button>}
-      {check.launch_command === "__ufw_status__" && <button className="button primary" disabled={actionsDisabled} onClick={() => void onCheckUfw()} type="button">{ufwChecking ? _(
-        // Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
-        "Checking UFW…",
-      ) : check.launch_label}</button>}
+      {check.launch_command === "__ufw_status__" && <UfwCheckButton actionsDisabled={actionsDisabled} check={check} onCheckUfw={onCheckUfw} ufwChecking={ufwChecking} />}
       {check.launch_command && check.launch_command !== "__portmaster_authorize__" && check.launch_command !== "__ufw_status__" && <button className="button" onClick={() => void onLaunch(check.launch_command!)} type="button">{check.launch_label || _("Open")}</button>}
       {check.info_url && <button className="button audit-external-link" onClick={() => void learn()} title={_("Open in browser")} type="button"><Icon name="external-link" />{_("Learn more")}</button>}
       {showAcknowledge && <button className="button" disabled={actionsDisabled || acknowledging} onClick={() => void onAcknowledge(check)} type="button">{acknowledging ? _("Acknowledging…") : _("Acknowledge")}</button>}
