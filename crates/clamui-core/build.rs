@@ -302,6 +302,7 @@ fn language_name(code: &str) -> &'static str {
         "de" => "Deutsch",
         "en" => "English",
         "es" => "Español",
+        "et" => "Eesti",
         "fr" => "Français",
         "hu" => "Magyar",
         "it" => "Italiano",
