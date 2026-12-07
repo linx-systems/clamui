@@ -1,7 +1,14 @@
 use clamui_core::common::Context;
 use futures_util::StreamExt;
 use serde_json::json;
-use std::{sync::Mutex, time::Duration};
+use std::{
+    pin::pin,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
+    time::Duration,
+};
 use tauri::{AppHandle, Emitter, Manager};
 use zbus::zvariant::{OwnedValue, Value};
 
@@ -10,12 +17,34 @@ const ACCENT_COLOR: &str = "accent-color";
 const PORTAL_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
-pub(crate) struct AccentColor(Mutex<Option<String>>);
+pub(crate) struct AccentColor {
+    current: Mutex<Option<String>>,
+    /// Set once the portal answered the first read, or could not be reached.
+    settled: AtomicBool,
+    settled_notify: tokio::sync::Notify,
+}
 
 impl AccentColor {
     // Replay through startup_state when the portal responds before the webview listens.
     pub(crate) fn current(&self) -> Option<String> {
-        self.0.lock().ok().and_then(|accent| accent.clone())
+        self.current.lock().ok().and_then(|accent| accent.clone())
+    }
+
+    fn settle(&self) {
+        self.settled.store(true, Ordering::Release);
+        self.settled_notify.notify_waiters();
+    }
+
+    /// Waits until the first portal answer is known, at most `limit`, so the
+    /// first frame can use the system accent instead of the built-in one.
+    pub(crate) async fn wait_settled(&self, limit: Duration) {
+        let mut notified = pin!(self.settled_notify.notified());
+        // Register before checking the flag so a settle in between is not missed.
+        notified.as_mut().enable();
+        if self.settled.load(Ordering::Acquire) {
+            return;
+        }
+        let _ = tokio::time::timeout(limit, notified).await;
     }
 }
 
@@ -28,7 +57,9 @@ enum PortalAccent {
 
 pub(crate) fn init(app: AppHandle, ctx: Context) {
     tauri::async_runtime::spawn(async move {
-        if let Err(error) = watch(&app, &ctx).await {
+        let result = watch(&app, &ctx).await;
+        app.state::<AccentColor>().settle();
+        if let Err(error) = result {
             // Expected on desktops without the Settings portal; keep it out of default logs.
             debug(
                 &ctx,
@@ -71,6 +102,7 @@ async fn watch(app: &AppHandle, ctx: &Context) -> zbus::Result<()> {
             &format!("system accent color setting is unavailable: {error}"),
         ),
     }
+    app.state::<AccentColor>().settle();
 
     while let Some(message) = changes.next().await {
         match message.body().deserialize::<(String, String, OwnedValue)>() {
@@ -101,7 +133,7 @@ fn publish(app: &AppHandle, ctx: &Context, value: OwnedValue) {
             return;
         }
     };
-    match app.state::<AccentColor>().0.lock() {
+    match app.state::<AccentColor>().current.lock() {
         Ok(mut current) => current.clone_from(&accent),
         Err(_) => {
             debug(ctx, "WARNING", "system accent color state is unavailable");
@@ -161,6 +193,20 @@ fn rgb_to_hex(rgb: [f64; 3]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waiting_for_the_accent_ends_when_it_settles_or_times_out() {
+        let accent = AccentColor::default();
+        tauri::async_runtime::block_on(async {
+            let started = std::time::Instant::now();
+            accent.wait_settled(Duration::from_millis(20)).await;
+            assert!(started.elapsed() >= Duration::from_millis(20));
+            accent.settle();
+            let started = std::time::Instant::now();
+            accent.wait_settled(Duration::from_secs(60)).await;
+            assert!(started.elapsed() < Duration::from_secs(1));
+        });
+    }
 
     #[test]
     fn converts_endpoints_and_rounds_channels() {
