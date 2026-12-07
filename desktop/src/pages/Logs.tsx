@@ -148,6 +148,23 @@ export function nextSelection<T extends { id: string }>(current: T | null, click
   return current?.id === clicked.id ? null : clicked;
 }
 
+/**
+ * Tracks the latest detail request: a request is current until another one
+ * starts or the selection is reset, so a late answer or error is ignored.
+ */
+export function createRequestGeneration(): { start: () => () => boolean; invalidate: () => void } {
+  let current = 0;
+  return {
+    start: () => {
+      const own = ++current;
+      return () => own === current;
+    },
+    invalidate: () => {
+      current += 1;
+    },
+  };
+}
+
 export default function Logs({ active }: { active: boolean }) {
   const [tab, setTab] = useState<"history" | "daemon">("history");
   const [entries, setEntries] = useState<LogEntry[]>([]);
@@ -165,6 +182,7 @@ export default function Logs({ active }: { active: boolean }) {
   const [live, setLive] = useState(false);
   const [fullscreen, setFullscreen] = useState<{ title: string; content: string; kind: "detail" | "daemon" } | null>(null);
   const daemonInFlight = useRef(false);
+  const detailRequest = useRef(createRequestGeneration());
 
   const loadEntries = useCallback(async () => {
     setLoading(true);
@@ -280,15 +298,17 @@ export default function Logs({ active }: { active: boolean }) {
 
   const selectEntry = async (entry: LogEntry) => {
     const next = nextSelection(selected, entry);
+    const isCurrent = detailRequest.current.start();
     setSelected(next);
     if (!next) return;
     try {
       const result = await request<unknown>("logs.get", { id: entry.id });
+      if (!isCurrent()) return;
       const complete = parseLogEntry(result);
       if (!complete) throw new Error(_("The log entry returned by ClamUI was incomplete."));
       setSelected((current) => current?.id === entry.id ? complete : current);
     } catch (error) {
-      notify(_("Failed to load log details: {error}", { error: readableError(error) }), "error");
+      if (isCurrent()) notify(_("Failed to load log details: {error}", { error: readableError(error) }), "error");
     }
   };
 
@@ -347,6 +367,7 @@ export default function Logs({ active }: { active: boolean }) {
     try {
       const result = await request<unknown>("logs.clear");
       const failures = result && typeof result === "object" && "failures" in result && Array.isArray(result.failures) ? result.failures.length : 0;
+      detailRequest.current.invalidate();
       setSelected(null);
       setClearConfirming(false);
       if (failures > 0) {
