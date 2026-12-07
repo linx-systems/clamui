@@ -25,6 +25,7 @@ fn audit_check(status: AuditStatus) -> AuditCheck {
         launch_command: None,
         launch_label: None,
         listening_ports: None,
+        cause: String::new(),
     }
 }
 

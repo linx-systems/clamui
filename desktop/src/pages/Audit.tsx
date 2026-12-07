@@ -209,6 +209,19 @@ function bindingLabel(address: string): string {
   return _("Specific address or interface");
 }
 
+function isDeepSection(section: AuditSection): boolean {
+  return section.category === "deep_scan_lynis" || section.category === "deep_scan_rootkit";
+}
+
+/** The valid sections of the last stored report, sorted for display; empty when there is none. */
+export function parseLastReport(value: unknown): AuditSection[] {
+  if (typeof value !== "object" || value === null || !("sections" in value) || !Array.isArray(value.sections)) return [];
+  return value.sections
+    .map((section: unknown) => parseAuditProgress({ section }))
+    .filter((section): section is AuditSection => section !== null)
+    .sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category));
+}
+
 function parseAuditProgress(value: unknown): AuditSection | null {
   if (
     typeof value !== "object" ||
@@ -355,11 +368,12 @@ export default function Audit(): JSX.Element {
     setRunning(true);
     setError(null);
     setActionErrors({});
-    setSections([]);
+    // Deep scans are only run on request, so their last results stay visible.
+    setSections((current) => current.filter(isDeepSection));
     try {
       const report = await request<AuditReport>("audit.run");
       if (runSequence.current !== sequence) return;
-      setSections(report.sections.sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category)));
+      setSections((current) => [...report.sections, ...current.filter(isDeepSection)].sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category)));
       // The toast must agree with the hero, which only reflects the essential
       // checks; optional hardening findings are shown in their own section.
       const summary = countSummary(report.sections.map((section) => ({ ...section, checks: section.checks.filter((check) => check.essential === true) })));
@@ -382,6 +396,17 @@ export default function Audit(): JSX.Element {
       activeOperation.current = null;
     }
   };
+  // Brings back the deep scans of the last audit. The quick checks are run
+  // again right away, so their stored results are not shown.
+  const restoreLastReport = async (): Promise<void> => {
+    try {
+      const restored = parseLastReport(await request<unknown>("audit.last")).filter(isDeepSection);
+      setSections((current) => current.length > 0 ? current : restored);
+    } catch {
+      // Without a stored report the page simply starts a fresh audit.
+    }
+  };
+
   useEffect(() => {
     let active = true;
     let unlisten: (() => void) | undefined;
@@ -392,14 +417,14 @@ export default function Audit(): JSX.Element {
     }).then((cleanup) => {
       if (active) {
         unlisten = cleanup;
-        void runAudit();
+        void restoreLastReport().then(() => { if (active) void runAudit(); });
       } else {
         cleanup();
       }
     }).catch((eventError) => {
       if (active) {
         setError(_("Could not receive progressive audit results: {error}", { error: errorText(eventError) }));
-        void runAudit();
+        void restoreLastReport().then(() => { if (active) void runAudit(); });
       }
     });
     return () => {
@@ -548,7 +573,7 @@ export default function Audit(): JSX.Element {
   const actionsDisabled = running || deepRunning !== null || authorizationRunning || ufwChecking;
 
   const tierSections = CATEGORY_ORDER.map((category) => sections.find((section) => section.category === category)).filter((section): section is AuditSection => section !== undefined);
-  const deepSections = sections.filter((section) => section.category === "deep_scan_lynis" || section.category === "deep_scan_rootkit");
+  const deepSections = sections.filter(isDeepSection);
   // The summary banner now lives inside "Optional hardening", so it must only
   // count what that section actually shows, not the essential checks above it.
   const summary = countSummary([...tierSections, ...deepSections].map(withoutEssential));

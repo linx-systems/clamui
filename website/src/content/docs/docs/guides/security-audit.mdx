@@ -29,9 +29,11 @@ Expand a row for details. **Learn more** opens the matching documentation in you
 
 If you reviewed a warning and accept it, click **Acknowledge**. The check moves to the **Acknowledged** section and no longer counts toward **Protected**.
 
-- The acknowledgement holds only while the check result stays the same. If the result changes, the warning comes back.
+- The acknowledgement holds while the check gives the same warning, across restarts and updates. A new number in the detail text (such as the database age) or another app language does not bring the warning back.
+- If the check fails, warns for another reason, or the listening ports change for **Open Ports**, the acknowledgement is dropped and the warning comes back.
 - Click **Revoke** in the **Acknowledged** section to undo it at any time.
 - Acknowledgements are stored in `audit_acknowledgements.json` in the ClamUI config directory. If that file is unreadable, the audit still runs.
+- The last Lynis and chkrootkit results are stored in `audit_deep_scans.json` in the ClamUI data directory and are shown again after a restart. A cancelled scan keeps the earlier result. The quick checks run again each time you open the page.
 
 ## Status meanings
 

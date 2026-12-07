@@ -335,7 +335,8 @@ fn ufw_status_check(
         } => AuditCheck::new("ufw", name, AuditStatus::Warning, tr(
             ctx,
             "UFW is active, but the default incoming policy allows traffic.",
-        )),
+        ))
+        .with_cause("incoming_allowed"),
         UfwState::Active {
             incoming: InputPolicy::Unverified,
             ..
@@ -347,7 +348,7 @@ fn ufw_status_check(
             ctx,
             "UFW is inactive, but another firewall manager is active and protecting the system.",
         )),
-        UfwState::Inactive => AuditCheck::new("ufw", name, AuditStatus::Warning, tr(ctx, "UFW reports inactive.")),
+        UfwState::Inactive => AuditCheck::new("ufw", name, AuditStatus::Warning, tr(ctx, "UFW reports inactive.")).with_cause("inactive"),
         UfwState::Unknown if service_active => AuditCheck::new("ufw", name, AuditStatus::Pass, tr(
             ctx,
             "UFW's service is active, but its default firewall policy could not be verified without administrator access.",
@@ -725,7 +726,8 @@ fn add_active_firewall(
         ActiveManager::Both => AuditCheck::new("firewall", name, AuditStatus::Warning, tr(
             ctx,
             "UFW and Firewalld are both active; review which one is meant to control your firewall rules.",
-        )),
+        ))
+        .with_cause("both_managers_active"),
         ActiveManager::Ufw => ufw_status_check(ctx, name, ufw, false, ufw_service_active),
         ActiveManager::Firewalld => AuditCheck::new("firewall", name, AuditStatus::Pass, tr(
             ctx,
@@ -735,7 +737,8 @@ fn add_active_firewall(
             let mut row = AuditCheck::new("firewall", name, AuditStatus::Warning, tr(
                 ctx,
                 "No active firewall manager was detected.",
-            ));
+            ))
+            .with_cause("no_active_manager");
             row.recommendation = Some(tr(ctx, "Enable UFW or Firewalld to protect the system."));
             row
         }

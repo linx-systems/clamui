@@ -19,6 +19,7 @@ use crate::AppResult;
 
 mod acknowledgements;
 mod firewall;
+mod last_report;
 mod opensnitch;
 
 #[cfg(test)]
@@ -106,27 +107,74 @@ pub struct AuditCheck {
     pub launch_label: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub listening_ports: Option<NetworkSnapshot>,
+    /// Untranslated key that tells apart different causes of the same status
+    /// for one check, so acknowledging one warning does not hide another.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub cause: String,
 }
 
+/// Version tag of the acknowledgement fingerprint. Version 1 (an untagged
+/// `[status, detail, ...]` array) included the translated detail text, so a
+/// new database age, port count, score, wording or language dropped consent.
+const FINGERPRINT_VERSION: &str = "v2";
+
 impl AuditCheck {
+    /// Identifies the acknowledged result from stable fields only: the
+    /// status, the cause and, for open ports, the listening endpoints. The
+    /// detail text is left out because it is translated and may carry
+    /// changing numbers. A check that can warn for more than one reason must
+    /// set a distinct cause for each.
     fn result_fingerprint(&self) -> String {
-        let Some(snapshot) = &self.listening_ports else {
-            return json!([self.status, &self.detail]).to_string();
-        };
-        // Endpoint changes matter even when the number of listening ports is
-        // unchanged. Capture time and process IDs must not invalidate consent.
+        match self.endpoint_fingerprint() {
+            Some(endpoints) => {
+                json!([FINGERPRINT_VERSION, self.status, &self.cause, endpoints]).to_string()
+            }
+            None => json!([FINGERPRINT_VERSION, self.status, &self.cause]).to_string(),
+        }
+    }
+
+    fn with_cause(mut self, cause: &str) -> Self {
+        cause.clone_into(&mut self.cause);
+        self.fingerprint = self.result_fingerprint();
+        self
+    }
+
+    /// Endpoint changes matter even when the number of listening ports is
+    /// unchanged. Capture time and process IDs must not invalidate consent.
+    fn endpoint_fingerprint(&self) -> Option<Value> {
+        let snapshot = self.listening_ports.as_ref()?;
         let endpoints = snapshot
             .sockets
             .iter()
             .map(|socket| json!([socket.protocol, socket.local]).to_string())
             .collect::<std::collections::BTreeSet<_>>();
-        json!([self.status, &self.detail, endpoints]).to_string()
+        Some(json!(endpoints))
+    }
+
+    /// Whether a version 1 fingerprint stored before the detail text was
+    /// dropped still describes this result: same status and, for open ports,
+    /// the same endpoints.
+    fn matches_legacy_fingerprint(&self, stored: &str) -> bool {
+        let Ok(Value::Array(parts)) = serde_json::from_str::<Value>(stored) else {
+            return false;
+        };
+        let Some(status) = parts
+            .first()
+            .and_then(|status| serde_json::from_value::<AuditStatus>(status.clone()).ok())
+        else {
+            return false;
+        };
+        let endpoints = self.endpoint_fingerprint();
+        status == self.status
+            && parts.get(1).is_some_and(Value::is_string)
+            && parts.len() == if endpoints.is_some() { 3 } else { 2 }
+            && endpoints.is_none_or(|endpoints| parts.get(2) == Some(&endpoints))
     }
 
     fn new(id: &str, name: String, status: AuditStatus, detail: String) -> Self {
-        Self {
+        let mut check = Self {
             id: id.to_owned(),
-            fingerprint: json!([status, &detail]).to_string(),
+            fingerprint: String::new(),
             acknowledged: false,
             name,
             status,
@@ -139,7 +187,10 @@ impl AuditCheck {
             launch_command: None,
             launch_label: None,
             listening_ports: None,
-        }
+            cause: String::new(),
+        };
+        check.fingerprint = check.result_fingerprint();
+        check
     }
 }
 
@@ -1631,7 +1682,8 @@ fn deep_lynis(
             "Hardening Index",
             status,
             text(ctx, "Score: {score}/100", &[("{score}", score.to_string())]),
-        );
+        )
+        .with_cause("score");
         if status != AuditStatus::Pass {
             row.recommendation = Some(tr(
                 ctx,
@@ -1662,6 +1714,7 @@ fn deep_lynis(
                 )],
             ),
         )
+        .with_cause("exit_code")
     };
     row.info_url = Some(url.to_owned());
     section.push(row);
@@ -1826,6 +1879,7 @@ fn launch(ctx: &Context, command: &str) -> AppResult<bool> {
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     match action {
         "run" => serde_json::to_value(run_tier1(ctx)).map_err(|error| error.to_string()),
+        "last" => serde_json::to_value(last_report::load(ctx)).map_err(|error| error.to_string()),
         "acknowledge" | "revoke" => acknowledgements::dispatch(ctx, action, &args),
         "ufw_status" => firewall::request_ufw_status(ctx),
         "deep" => {
@@ -1838,6 +1892,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             }
             let mut section = run_deep(ctx, tool);
             acknowledgements::apply(ctx, &mut section);
+            last_report::store(ctx, std::slice::from_ref(&section));
             ctx.emit(
                 "audit-progress",
                 json!({"section": section, "index": 0, "total": 1}),
