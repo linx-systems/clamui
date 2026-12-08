@@ -30,7 +30,7 @@ flowchart TB
 
 ## Localization and credits
 
-The core embeds `po/en.po` (the source language) plus every translation listed in `po/LINGUAS`, loads the active catalog, and passes it, with its plural rule, to the CLI, tray, and frontend. The About credits come from the embedded root `AUTHORS` file. Workflow: [translation](/docs/contributing/translating/).
+The core embeds `po/en.po` (the source language) plus every translation listed in `po/LINGUAS` except the drafts in `po/DRAFT_LINGUAS`, loads the active catalog, and passes it, with its plural rule, to the CLI, tray, and frontend. The About credits come from the embedded root `AUTHORS` file. Workflow: [translation](/docs/contributing/translating/).
 
 ## Request and event boundary
 
