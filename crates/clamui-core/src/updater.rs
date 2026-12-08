@@ -1577,9 +1577,7 @@ fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> 
             .find(|path| trusted_host_config(path))
             .ok_or("Trusted FreshClam configuration not found")?,
     };
-    Ok(elevated_update_command(
-        shell, freshclam, config, force, trusted,
-    ))
+    elevated_update_command(shell, freshclam, config, force, trusted)
 }
 
 fn elevated_update_command(
@@ -1588,7 +1586,7 @@ fn elevated_update_command(
     config: &str,
     force: bool,
     trusted: impl Fn(&str) -> bool,
-) -> Command {
+) -> AppResult<Command> {
     use crate::host_probe::PKEXEC_PATH;
 
     const READLINK: &str = "/usr/bin/readlink";
@@ -1602,26 +1600,40 @@ fn elevated_update_command(
     } else {
         None
     };
-    // The script checks the configuration snapshot first and reports an error
-    // if neither an explicit directory nor a verified default is available.
     let script = format!(
         "PATH=/usr/bin:/usr/sbin:/bin:/sbin; export PATH\n{}",
         force_update_script()
     );
-    let args = [
-        shell,
-        "-c",
-        &script,
-        "clamui-freshclam",
-        if force { "1" } else { "0" },
-        freshclam,
-        config,
-        "",
-        "",
-        database_default.as_deref().unwrap_or_default(),
-    ]
-    .map(str::to_owned);
-    host_command(PKEXEC_PATH, &args)
+    let script_args = |mode| {
+        [
+            "-c",
+            script.as_str(),
+            "clamui-freshclam",
+            mode,
+            freshclam,
+            config,
+            "",
+            "",
+            database_default.as_deref().unwrap_or_default(),
+        ]
+    };
+    if force && database_default.is_none() {
+        // Use the same parser as the privileged script, in read-only status mode.
+        match read_freshclam_status_database_dir(shell, &script_args("status")) {
+            Ok(_) => {}
+            Err(Some(CONFIG_UNREADABLE)) => {
+                return Err("Cannot verify DatabaseDirectory before authorization: the FreshClam configuration is unreadable. Install the matching clamconf to determine the default.".into());
+            }
+            Err(_) => {
+                return Err("Cannot determine the FreshClam database directory before authorization. Set an absolute DatabaseDirectory or install the matching clamconf.".into());
+            }
+        }
+    }
+    let args = std::iter::once(shell)
+        .chain(script_args(if force { "1" } else { "0" }))
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    Ok(host_command(PKEXEC_PATH, &args))
 }
 
 #[cfg(unix)]
@@ -2229,7 +2241,14 @@ const DISTRO_CONFIG_UNREADABLE: i32 = 3;
 /// whether it is only the distro default. `Err` carries the exit code.
 fn freshclam_status_database_dir(args: &[String]) -> Result<(String, bool), Option<i32>> {
     let args = args.iter().map(String::as_str).collect::<Vec<_>>();
-    let output = run_limited_command("sh", &args, Duration::from_secs(5), 4096);
+    read_freshclam_status_database_dir("sh", &args)
+}
+
+fn read_freshclam_status_database_dir(
+    shell: &str,
+    args: &[&str],
+) -> Result<(String, bool), Option<i32>> {
+    let output = run_limited_command(shell, args, Duration::from_secs(5), 4096);
     let code = if output.timed_out || output.truncated || output.invalid_utf8 {
         None
     } else {
@@ -2315,22 +2334,39 @@ mod tests {
                     || std::path::Path::new(path) == freshclam
                     || path == "/usr/bin/readlink"
             },
-        );
+        )
+        .unwrap();
         let args: Vec<_> = command.get_args().collect();
         assert_eq!(command.get_program(), "/usr/bin/pkexec");
         assert_eq!(args[0], "/usr/bin/sh");
         assert_eq!(args[5], freshclam.as_os_str());
         assert_eq!(args[6], "/etc/clamav/freshclam.conf");
         assert_eq!(args[9], "/custom/clamav database");
+    }
 
-        let command = super::elevated_update_command(
-            "/usr/bin/sh",
-            freshclam.to_str().unwrap(),
-            "/etc/clamav/freshclam.conf",
-            true,
-            |path| std::path::Path::new(path) == freshclam || path == "/usr/bin/readlink",
-        );
-        assert_eq!(command.get_args().nth(9).unwrap(), "");
+    #[test]
+    fn regression_elevated_force_update_requires_database_directory_before_authorization() {
+        let fixture = tempfile::tempdir().unwrap();
+        let config = fixture.path().join("freshclam.conf");
+        let config_path = config.to_str().unwrap();
+        let command = |force| {
+            super::elevated_update_command(
+                "/bin/sh",
+                "/usr/bin/freshclam",
+                config_path,
+                force,
+                |_| false,
+            )
+        };
+
+        std::fs::write(&config, "#DatabaseDirectory /var/lib/clamav\n").unwrap();
+        assert!(command(false).is_ok());
+        let error = command(true).expect_err("force update must fail before invoking pkexec");
+        assert!(error.contains("DatabaseDirectory"), "{error}");
+
+        std::fs::write(&config, "datadir \"/custom/clamav database\" # comment\n").unwrap();
+        let authorized_command = command(true).expect("an explicit directory needs no clamconf");
+        assert_eq!(authorized_command.get_program(), "/usr/bin/pkexec");
     }
 
     #[test]
