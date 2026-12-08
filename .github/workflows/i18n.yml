@@ -12,6 +12,8 @@ on:
       - "desktop/bun.lock"
       - "scripts/check-translations.sh"
       - "scripts/check-compiled-catalogs.ts"
+      - "scripts/check-po-plurals.ts"
+      - "scripts/tests/check-translations.test.ts"
       - "scripts/check-potfiles.sh"
       - "scripts/update-pot.sh"
       - "scripts/extract-typescript-gettext.ts"
@@ -27,6 +29,8 @@ on:
       - "desktop/bun.lock"
       - "scripts/check-translations.sh"
       - "scripts/check-compiled-catalogs.ts"
+      - "scripts/check-po-plurals.ts"
+      - "scripts/tests/check-translations.test.ts"
       - "scripts/check-potfiles.sh"
       - "scripts/update-pot.sh"
       - ".github/workflows/i18n.yml"
@@ -78,6 +82,9 @@ jobs:
 
       - name: Validate catalog files
         run: ./scripts/check-translations.sh
+
+      - name: Test the catalog checks
+        run: bun test scripts/tests
 
       - name: Validate Rust and TypeScript catalog coverage
         run: ./scripts/check-potfiles.sh

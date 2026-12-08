@@ -169,6 +169,22 @@ stage_native_binaries() {
         "$BUILD_DIR/usr/bin/clamui-scheduled-scan"
 }
 
+# Prints the language code on one manifest line, or nothing for a blank or
+# comment line. Anything that is not a single code such as "de", "pt_BR" or
+# "sr@latin" fails, the same format scripts/check-translations.sh and build.rs
+# accept: "e t" (also with a no-break space) is never read as "et".
+manifest_code() {
+    local LC_ALL=C
+    local line="${2%%#*}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    if [ -n "$line" ] && ! [[ "$line" =~ ^[A-Za-z]{2,3}(_[A-Za-z0-9]+)?(@[A-Za-z0-9]+)?$ ]]; then
+        log_error "$1: not a language code: '$line'"
+        return 1
+    fi
+    printf '%s' "$line"
+}
+
 stage_locales() {
     local language source destination
     local po_dir="$PROJECT_ROOT/po"
@@ -191,15 +207,13 @@ stage_locales() {
     # Draft translations stay out of the package until they are complete.
     if [ -f "$po_dir/DRAFT_LINGUAS" ]; then
         while IFS= read -r language || [ -n "$language" ]; do
-            language="${language%%#*}"
-            language="${language//[[:space:]]/}"
+            language="$(manifest_code "$po_dir/DRAFT_LINGUAS" "$language")" || return 1
             [ -n "$language" ] && drafts+="$language "
         done < "$po_dir/DRAFT_LINGUAS"
     fi
 
     while IFS= read -r language || [ -n "$language" ]; do
-        language="${language%%#*}"
-        language="${language//[[:space:]]/}"
+        language="$(manifest_code "$linguas" "$language")" || return 1
         [ -z "$language" ] && continue
         [[ "$drafts" == *" $language "* ]] && continue
         source="$po_dir/$language.po"
