@@ -739,28 +739,31 @@ async fn request(
     } else {
         None
     };
-    if action == "scanner.cancel" {
-        // Before the core sees the cancel, so a scan that still returns a
-        // regular result never powers off.
-        if let Some(id) = args.get("id").and_then(Value::as_str) {
-            if state.power_off.scan_cancelled(id) {
-                power_off_log(
-                    &state.ctx,
-                    "INFO",
-                    &format!(
-                        "scan {} cancelled; the computer stays on",
-                        sanitize_line(id)
-                    ),
-                );
-            }
-        }
-    }
+    // Before the core sees the cancel, so a scan that still returns a regular
+    // result never powers off. Logged only after the core has the cancel.
+    let disarmed = if action == "scanner.cancel" {
+        args.get("id")
+            .and_then(Value::as_str)
+            .filter(|id| state.power_off.scan_cancelled(id))
+            .map(sanitize_line)
+    } else {
+        None
+    };
     let ctx = state.ctx.clone();
     let action_for_work = action.clone();
-    let result =
-        tauri::async_runtime::spawn_blocking(move || dispatch(&ctx, &action_for_work, args))
-            .await
-            .map_err(|error| format!("operation task failed: {error}"));
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        let result = dispatch(&ctx, &action_for_work, args);
+        if let Some(id) = disarmed {
+            power_off_log(
+                &ctx,
+                "INFO",
+                &format!("scan {id} cancelled; the computer stays on"),
+            );
+        }
+        result
+    })
+    .await
+    .map_err(|error| format!("operation task failed: {error}"));
     if let Some(scan_id) = power_off_scan {
         let finished = match &result {
             Ok(Ok(value)) => Some(value),
