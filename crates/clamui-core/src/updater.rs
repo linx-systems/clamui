@@ -1527,15 +1527,65 @@ fn freshclam_command_args(freshclam: &str, mode: &str, config_path: Option<&str>
 }
 
 fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> {
-    let freshclam =
-        host_binary("freshclam").ok_or_else(|| "freshclam executable not found".to_owned())?;
-    let mut args = freshclam_update_args(&freshclam, force, config_path);
-    if let Some(pkexec) = host_binary("pkexec") {
-        args.insert(0, "sh".to_owned());
-        Ok(host_command(&pkexec, &args))
-    } else {
-        Ok(host_command("sh", &args))
+    use crate::host_probe::{trusted_host_config, trusted_host_executable, PKEXEC_PATH};
+    let missing = || "freshclam executable not found".to_owned();
+    let trusted = |path| trusted_host_executable(path, None);
+    if !trusted(PKEXEC_PATH) {
+        if host_binary("pkexec").is_some() {
+            return Err("Administrator authorization requires a trusted system pkexec".into());
+        }
+        let freshclam = host_binary("freshclam").ok_or_else(missing)?;
+        return Ok(host_command(
+            "sh",
+            &freshclam_update_args(&freshclam, force, config_path),
+        ));
     }
+
+    let shell = ["/usr/bin/sh", "/bin/sh"]
+        .into_iter()
+        .find(|path| trusted(path))
+        .ok_or("Administrator authorization requires a trusted system shell")?;
+    let freshclam = [
+        "/usr/bin/freshclam",
+        "/usr/sbin/freshclam",
+        "/usr/local/bin/freshclam",
+        "/usr/local/sbin/freshclam",
+        "/bin/freshclam",
+        "/sbin/freshclam",
+    ]
+    .into_iter()
+    .find(|path| trusted(path))
+    .ok_or_else(missing)?;
+    let config = match config_path {
+        Some(path) if trusted_host_config(path) => path,
+        Some(_) => {
+            return Err(
+                "Administrator authorization requires a trusted FreshClam configuration".into(),
+            )
+        }
+        None => FRESHCLAM_CONFIGS
+            .into_iter()
+            .find(|path| trusted_host_config(path))
+            .ok_or("Trusted FreshClam configuration not found")?,
+    };
+    let script = format!(
+        "PATH=/usr/bin:/usr/sbin:/bin:/sbin; export PATH\n{}",
+        force_update_script()
+    );
+    let args = [
+        shell,
+        "-c",
+        &script,
+        "clamui-freshclam",
+        if force { "1" } else { "0" },
+        freshclam,
+        config,
+        "",
+        "",
+        &freshclam_database_dir(None),
+    ]
+    .map(str::to_owned);
+    Ok(host_command(PKEXEC_PATH, &args))
 }
 
 #[cfg(unix)]
@@ -2201,6 +2251,44 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::{mpsc, Arc, Mutex};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn regression_elevated_update_uses_system_programs() {
+        use std::{env, fs, os::unix::fs::PermissionsExt};
+
+        if let Some(fixture) = env::var_os("CLAMUI_UPDATE_PATH_FIXTURE") {
+            if let Ok(command) = super::update_command(false, None) {
+                let fixture_path = std::path::Path::new(&fixture);
+                let mut arguments = command.get_args();
+                assert!(!std::path::Path::new(command.get_program()).starts_with(fixture_path));
+                assert!(!arguments.any(|arg| std::path::Path::new(arg).starts_with(fixture_path)));
+            }
+            return;
+        }
+        let fixture = tempfile::tempdir().unwrap();
+        let executable = fixture.path().join("which");
+        fs::write(
+            &executable,
+            "#!/bin/sh\nprintf '%s/%s\\n' \"$CLAMUI_UPDATE_PATH_FIXTURE\" \"$1\"\n",
+        )
+        .unwrap();
+        fs::set_permissions(executable, fs::Permissions::from_mode(0o700)).unwrap();
+        let output = Command::new(env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "updater::tests::regression_elevated_update_uses_system_programs",
+                "--nocapture",
+            ])
+            .env("PATH", fixture.path())
+            .env("CLAMUI_UPDATE_PATH_FIXTURE", fixture.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
 
     #[test]
     fn validated_cooldowns_preserve_freshclam_display_formats() {

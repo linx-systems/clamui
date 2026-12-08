@@ -690,3 +690,76 @@ fn ui_list_applies_locale_lowercasing_to_literals_and_lossy_paths_without_foldin
     );
     assert_eq!(listed_ids(&sharp_s), vec![sharp_s_id]);
 }
+
+#[test]
+fn regression_cleanup_rejects_days_outside_the_timestamp_range() {
+    let test = TestContext::new();
+    let result = dispatch(&test.context, "cleanup", json!({"days": i64::MAX}));
+    assert!(result.unwrap_err().contains("days"));
+}
+
+#[test]
+fn regression_corrupt_restore_never_publishes_the_original_name() {
+    use std::ffi::CString;
+    use std::io::Read;
+    use std::os::fd::FromRawFd;
+    use std::os::unix::ffi::OsStrExt;
+
+    let test = TestContext::new();
+    let destination = test.root.path().join("restore");
+    fs::create_dir(&destination).unwrap();
+    let source = destination.join("sample.bin");
+    fs::write(&source, b"expected").unwrap();
+    let entry = quarantine(&test.context, &source)["entry"].clone();
+    let payload = Path::new(entry["quarantine_path"].as_str().unwrap());
+    fs::set_permissions(payload, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::write(payload, b"changed").unwrap();
+
+    let fd = unsafe { libc::inotify_init1(libc::IN_NONBLOCK | libc::IN_CLOEXEC) };
+    assert!(fd >= 0);
+    let mut watch = unsafe { fs::File::from_raw_fd(fd) };
+    let path = CString::new(destination.as_os_str().as_bytes()).unwrap();
+    assert!(
+        unsafe { libc::inotify_add_watch(fd, path.as_ptr(), libc::IN_CREATE | libc::IN_MOVED_TO) }
+            >= 0
+    );
+    let result = dispatch(&test.context, "restore", json!({"id": entry["id"]})).unwrap();
+    assert_eq!(result["status"], "error");
+    let mut events = [0; 4096];
+    match watch.read(&mut events) {
+        Ok(count) => assert!(!events[..count]
+            .windows(b"sample.bin\0".len())
+            .any(|name| name == b"sample.bin\0")),
+        Err(error) => assert_eq!(error.kind(), std::io::ErrorKind::WouldBlock),
+    }
+    assert_eq!(fs::read_dir(destination).unwrap().count(), 0);
+}
+
+#[test]
+fn regression_quarantine_rejects_nonregular_input_without_waiting() {
+    use std::ffi::CString;
+    use std::os::unix::ffi::OsStrExt;
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let test = TestContext::new();
+    let source = test.root.path().join("nonregular");
+    let name = CString::new(source.as_os_str().as_bytes()).unwrap();
+    assert_eq!(unsafe { libc::mkfifo(name.as_ptr(), 0o600) }, 0);
+    let (sender, receiver) = mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| sender.send(quarantine(&test.context, &source)).unwrap());
+        let result = receiver.recv_timeout(Duration::from_secs(2));
+        if result.is_err() {
+            // Release a blocking reader so the failing test can exit.
+            let _writer = fs::OpenOptions::new()
+                .read(true)
+                .write(true)
+                .open(&source)
+                .unwrap();
+            receiver.recv_timeout(Duration::from_secs(2)).unwrap();
+        }
+        let result = result.expect("opening nonregular input must return promptly");
+        assert_ne!(result["status"], "success");
+    });
+}

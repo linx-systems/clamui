@@ -182,6 +182,17 @@ fn run_host_probe(
 }
 
 pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>) -> bool {
+    trusted_host_file(path, cancelled, true)
+}
+
+pub(crate) fn trusted_host_config(path: &str) -> bool {
+    trusted_host_file(path, None, false)
+}
+
+fn trusted_host_file(path: &str, cancelled: Option<&AtomicBool>, executable: bool) -> bool {
+    if !Path::new(path).is_absolute() {
+        return false;
+    }
     let probe = |program, args: &[&str]| {
         let output = run_host_probe(
             program,
@@ -194,6 +205,7 @@ pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>
     };
     trusted_path_with(
         path,
+        executable,
         |path| {
             let path = path.to_str()?;
             let output = probe("/usr/bin/stat", &["--format=%u:%f", "--", path])?;
@@ -213,6 +225,7 @@ pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>
 
 fn trusted_path_with(
     path: &str,
+    executable: bool,
     metadata: impl Fn(&Path) -> Option<(u32, u32)>,
     read_link: impl Fn(&Path) -> Option<String>,
 ) -> bool {
@@ -268,7 +281,11 @@ fn trusted_path_with(
                 pending = target_parts;
             }
             0o040000 if !pending.is_empty() && mode & 0o022 == 0 => {}
-            0o100000 if pending.is_empty() && mode & 0o022 == 0 && mode & 0o100 != 0 => {
+            0o100000
+                if pending.is_empty()
+                    && mode & 0o022 == 0
+                    && (!executable || mode & 0o100 != 0) =>
+            {
                 return true;
             }
             _ => return false,
@@ -621,6 +638,7 @@ mod tests {
         let trusted = |entries: &BTreeMap<&str, (u32, u32)>, target: &str| {
             trusted_path_with(
                 "/usr/sbin/ufw",
+                true,
                 |path| entries.get(path.to_str()?).copied(),
                 |_| Some(target.to_owned()),
             )
