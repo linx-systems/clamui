@@ -7,7 +7,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-GIT_HOOKS_DIR="$REPO_ROOT/.git/hooks"
+# In a linked worktree .git is a file; hooks live in the shared git directory.
+GIT_HOOKS_DIR="$(cd "$REPO_ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)/hooks"
 
 if [ -t 1 ]; then
     GREEN='\033[0;32m'
