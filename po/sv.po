@@ -2370,7 +2370,9 @@ msgstr "Filen ändrades före uppladdningen"
 
 #: crates/clamui-core/src/virustotal.rs:1675
 msgid "Not enough disk space for the private upload copy."
-msgstr "Inte tillräckligt med diskutrymme för den privata uppladdningskopian."
+msgstr ""
+"Det finns inte tillräckligt med diskutrymme för den privata "
+"uppladdningskopian."
 
 #: crates/clamui-core/src/virustotal.rs:1677
 msgid "Cannot prepare the private upload copy."
@@ -2387,7 +2389,7 @@ msgstr "Det gick inte att hämta VirusTotal-analysen"
 
 #: crates/clamui-core/src/virustotal.rs:1687
 msgid "Invalid VirusTotal analysis response"
-msgstr "Ogiltigt svar från VirusTotal-analysen"
+msgstr "Ogiltigt svar på VirusTotal-analysen"
 
 #. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment
 #. variable.
@@ -2415,12 +2417,12 @@ msgstr "VirusTotal-rapporten saknar genomsökningsstatistik"
 
 #: crates/clamui-core/src/virustotal.rs:1703
 msgid "No VirusTotal engine returned a usable result."
-msgstr "Ingen VirusTotal-motor returnerade ett användbart resultat."
+msgstr "Ingen av VirusTotals motorer returnerade ett användbart resultat."
 
 #: crates/clamui-core/src/virustotal.rs:1705
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr ""
-"VirusTotal har tagit emot filen. Kontrollera analysstatusen på VirusTotal."
+"VirusTotal har tagit emot filen. Kontrollera analysens status på VirusTotal."
 
 #: crates/clamui-core/src/virustotal.rs:1717
 #: desktop/src-tauri/src/notifications.rs:202
@@ -5753,15 +5755,15 @@ msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
 msgstr ""
-"Ingen API-nyckel för VirusTotal är konfigurerad. VirusTotals webbplats "
-"öppnades för manuell uppladdning."
+"Ingen API-nyckel för VirusTotal har konfigurerats. VirusTotals webbplats "
+"öppnades för en manuell uppladdning."
 
 #: desktop/src/pages/Scan.tsx:332
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
 msgstr ""
-"Ingen API-nyckel för VirusTotal är konfigurerad. Lägg till en i "
+"Ingen API-nyckel för VirusTotal har konfigurerats. Lägg till en i "
 "Inställningar för att genomsöka filer med VirusTotal."
 
 #: desktop/src/pages/Scan.tsx:346
@@ -6276,16 +6278,16 @@ msgstr "Visa endast en avisering"
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Request Limits"
-msgstr "Gränser för förfrågningar"
+msgstr "Begränsningar för förfrågningar"
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid ""
 "The defaults match the free tier. Raise them if your API key allows more "
 "requests; 0 turns a limit off and leaves throttling to VirusTotal."
 msgstr ""
-"Standardvärdena motsvarar gratisnivån. Höj dem om din API-nyckel tillåter "
-"fler förfrågningar; 0 stänger av en gräns och överlåter begränsningen till "
-"VirusTotal."
+"Standardvärdena motsvarar den kostnadsfria nivån. Höj dem om din API-nyckel "
+"tillåter fler förfrågningar. 0 stänger av en gräns och överlåter "
+"begränsningen till VirusTotal."
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Requests per Minute"
@@ -6297,7 +6299,7 @@ msgstr "Förfrågningar per dag"
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Counted across restarts."
-msgstr "Räknas även över omstarter."
+msgstr "Räkningen behålls vid omstart."
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Information"
@@ -6818,7 +6820,7 @@ msgstr "Söker efter filen på VirusTotal…"
 
 #: desktop/src/virusTotal.ts:131
 msgid "Waiting for the VirusTotal rate limit…"
-msgstr "Väntar på VirusTotals hastighetsbegränsning…"
+msgstr "Väntar tills nästa förfrågan till VirusTotal kan skickas…"
 
 #: desktop/src/virusTotal.ts:133
 msgid "Uploading the file to VirusTotal…"
