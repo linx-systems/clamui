@@ -882,16 +882,16 @@ fn scheduled_scan_exits_2_when_history_write_fails() {
     assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
 }
 
+const CANCEL_SCHEDULED_SCAN: &str = r#"/bin/kill -INT "$PPID" || exit 99
+exec /bin/sleep 5"#;
+
 #[test]
 fn cancelled_scheduled_scan_exits_130_when_history_write_fails() {
-    let output = scheduled_scan_with_blocked_history(
-        r#"/bin/kill -INT "$PPID" || exit 99
-exec /bin/sleep 5"#,
-    );
+    let output = scheduled_scan_with_blocked_history(CANCEL_SCHEDULED_SCAN);
     assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
 }
 
-fn assert_scheduled_scan_reports_history_error(scan_script: &str, threat_found: bool) {
+fn scheduled_scan_notification_fixture(scan_script: &str) -> (Command, PathBuf, PathBuf) {
     let (mut command, root) = scheduled_scan_fixture(scan_script);
     block_scheduled_scan_history(&root);
     std::fs::write(
@@ -910,10 +910,13 @@ printf '%s\0' "$@" > "$CLAMUI_TEST_NOTIFICATION"
     .unwrap();
     std::fs::set_permissions(notify, std::fs::Permissions::from_mode(0o700)).unwrap();
 
-    let output = command
-        .env("CLAMUI_TEST_NOTIFICATION", &captured)
-        .output()
-        .expect("run scheduled scan");
+    command.env("CLAMUI_TEST_NOTIFICATION", &captured);
+    (command, root, captured)
+}
+
+fn assert_scheduled_scan_reports_history_error(scan_script: &str, threat_found: bool) {
+    let (mut command, root, captured) = scheduled_scan_notification_fixture(scan_script);
+    let output = command.output().expect("run scheduled scan");
     let notification = std::fs::read_to_string(captured).expect("capture notify-send arguments");
     std::fs::remove_dir_all(root).unwrap();
 
@@ -947,13 +950,57 @@ fn scheduled_scan_reports_history_error_in_completion_and_notification() {
     assert_scheduled_scan_reports_history_error(CLEAN_SCHEDULED_SCAN, false);
 }
 
-#[test]
-fn scheduled_scan_keeps_threat_warning_when_history_write_fails() {
-    assert_scheduled_scan_reports_history_error(
-        r#"for argument do target="$argument"; done
+const INFECTED_SCHEDULED_SCAN: &str = r#"for argument do target="$argument"; done
 printf '%s: Eicar-Test-Signature FOUND\n' "$target"
 printf 'Scanned files: 1\nInfected files: 1\n'
-exit 1"#,
-        true,
+exit 1"#;
+
+#[test]
+fn scheduled_scan_keeps_threat_warning_when_history_write_fails() {
+    assert_scheduled_scan_reports_history_error(INFECTED_SCHEDULED_SCAN, true);
+}
+
+#[test]
+fn scheduled_scan_keeps_threat_warning_when_stdout_write_fails() {
+    let (mut command, root, captured) =
+        scheduled_scan_notification_fixture(INFECTED_SCHEDULED_SCAN);
+    let full = std::fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .unwrap();
+    let output = command.stdout(full).output().expect("run scheduled scan");
+    let notification = std::fs::read_to_string(captured);
+    std::fs::remove_dir_all(root).unwrap();
+
+    assert_eq!(
+        output.status.code(),
+        Some(2),
+        "{}, {notification:?}",
+        stderr(&output)
     );
+    let notification = notification.expect("capture notify-send arguments");
+    let args: Vec<_> = notification.split_terminator('\0').collect();
+    assert_eq!(args[0], "--urgency=critical");
+    assert_eq!(args[3], "Scheduled Scan: Threats Detected!");
+    assert!(
+        args[4].contains("Scheduled scan found 1 threat"),
+        "{args:?}"
+    );
+    assert!(
+        args[4].contains("Failed to save scheduled scan history"),
+        "{args:?}"
+    );
+}
+
+#[test]
+fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
+    let (mut command, root) = scheduled_scan_fixture(CANCEL_SCHEDULED_SCAN);
+    block_scheduled_scan_history(&root);
+    let full = std::fs::OpenOptions::new()
+        .write(true)
+        .open("/dev/full")
+        .unwrap();
+    let output = command.stderr(full).output().expect("run scheduled scan");
+    std::fs::remove_dir_all(root).unwrap();
+    assert_eq!(output.status.code(), Some(130), "{:?}", output.status);
 }

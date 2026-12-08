@@ -5,6 +5,7 @@ use serde_json::{json, Map, Value};
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
@@ -442,7 +443,6 @@ fn install_crontab(content: &str) -> AppResult<()> {
         .spawn()
         .map_err(|error| format!("Could not run crontab: {error}"))?;
     let mut child = output;
-    use std::io::Write;
     child
         .stdin
         .take()
@@ -859,7 +859,8 @@ pub fn run_scheduled(args: &[String]) -> i32 {
 fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
     let options = ScheduledOptions::parse(args)?;
     if options.help {
-        println!(
+        let _ = writeln!(
+            io::stdout().lock(),
             "{}",
             i18n::translate(
                 &ctx,
@@ -1148,7 +1149,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
     );
     const HISTORY_SAVE_ERROR: &str = "Failed to save scheduled scan history";
     if let Err(error) = &history {
-        eprintln!("{HISTORY_SAVE_ERROR}: {error}");
+        let _ = writeln!(io::stderr().lock(), "{HISTORY_SAVE_ERROR}: {error}");
     }
     if interrupted {
         return Ok(130);
@@ -1160,7 +1161,8 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         (false, _) => summary,
     };
     if history_failed {
-        println!("{completion}");
+        // A failed output stream must not suppress the notification or change the exit code.
+        let _ = writeln!(io::stdout().lock(), "{completion}");
     } else {
         scheduled_log(&completion, false);
     }
@@ -1309,7 +1311,11 @@ impl ScheduledOptions {
     }
 }
 fn scheduled_log(message: &str, _verbose_only: bool) {
-    eprintln!("[{}] {message}", local_now().strftime("%Y-%m-%d %H:%M:%S"));
+    let _ = writeln!(
+        io::stderr().lock(),
+        "[{}] {message}",
+        local_now().strftime("%Y-%m-%d %H:%M:%S")
+    );
 }
 
 /// notify-send converts its arguments from the locale's codeset, so it needs
