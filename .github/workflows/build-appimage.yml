@@ -28,6 +28,7 @@ permissions:
 
 jobs:
   build-appimage:
+    name: build-appimage (${{ matrix.architecture }})
     # Native builds only: linuxdeploy cannot cross-compile AppImages.
     strategy:
       fail-fast: false
@@ -36,9 +37,11 @@ jobs:
           - architecture: x86_64
             runner: ubuntu-22.04
             appimagetool_sha256: ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+            runtime_sha256: 2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
           - architecture: aarch64
             runner: ubuntu-22.04-arm
             appimagetool_sha256: f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
+            runtime_sha256: 00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 40
     steps:
@@ -86,10 +89,12 @@ jobs:
           key: ${{ matrix.architecture }}
           save-if: ${{ github.ref == 'refs/heads/master' }}
 
-      - name: Install pinned AppImage tool
+      - name: Install pinned AppImage tool and runtime
         env:
           APPIMAGETOOL_VERSION: "1.9.1"
           APPIMAGETOOL_SHA256: ${{ matrix.appimagetool_sha256 }}
+          RUNTIME_VERSION: "20251108"
+          RUNTIME_SHA256: ${{ matrix.runtime_sha256 }}
           ARCHITECTURE: ${{ matrix.architecture }}
         run: |
           tool="appimagetool-${ARCHITECTURE}.AppImage"
@@ -99,6 +104,14 @@ jobs:
           echo "${APPIMAGETOOL_SHA256}  ${tool}" | sha256sum --check
           chmod +x "$tool"
           echo "APPIMAGETOOL=$GITHUB_WORKSPACE/${tool}" >> "$GITHUB_ENV"
+          # Without a runtime file appimagetool downloads an unverified one
+          # from a mutable release and embeds it in the AppImage.
+          runtime="runtime-${ARCHITECTURE}"
+          curl --fail --location --retry 3 \
+            "https://github.com/AppImage/type2-runtime/releases/download/${RUNTIME_VERSION}/${runtime}" \
+            --output "$runtime"
+          echo "${RUNTIME_SHA256}  ${runtime}" | sha256sum --check
+          echo "APPIMAGE_RUNTIME=$GITHUB_WORKSPACE/${runtime}" >> "$GITHUB_ENV"
 
       - name: Install Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -132,6 +145,20 @@ jobs:
           squashfs-root/usr/bin/clamui-scheduled-scan --help
           rm -rf squashfs-root
 
+      # Runs the AppImage's own runtime, so it happens before the key is loaded.
+      - name: Extract AppImage for signing
+        if: startsWith(github.ref, 'refs/tags/') || inputs.sign == true
+        env:
+          ARCHITECTURE: ${{ matrix.architecture }}
+        run: |
+          set -euo pipefail
+          appimage=(ClamUI-*-"${ARCHITECTURE}".AppImage)
+          test "${#appimage[@]}" -eq 1
+          "./${appimage[0]}" --appimage-extract
+          # Extraction recreates owner-only directories; keep the re-signed
+          # AppImage readable for loop mounts (firejail, catalog test).
+          chmod -R u+rwX,go+rX,go-w squashfs-root
+
       - name: Import GPG key
         if: startsWith(github.ref, 'refs/tags/') || inputs.sign == true
         uses: crazy-max/ghaction-import-gpg@2dc316deee8e90f13e1a351ab510b4d5bc0c82cd # v7.0.0
@@ -150,11 +177,8 @@ jobs:
           set -euo pipefail
           appimage=(ClamUI-*-"${ARCHITECTURE}".AppImage)
           test "${#appimage[@]}" -eq 1
-          "./${appimage[0]}" --appimage-extract
-          # Extraction recreates owner-only directories; keep the re-signed
-          # AppImage readable for loop mounts (firejail, catalog test).
-          chmod -R u+rwX,go+rX,go-w squashfs-root
-          sign_args=(--sign --sign-key "${STEPS_GPG_OUTPUTS_FINGERPRINT}")
+          sign_args=(--appimage-extract-and-run --runtime-file "$APPIMAGE_RUNTIME")
+          sign_args+=(--sign --sign-key "${STEPS_GPG_OUTPUTS_FINGERPRINT}")
           if [[ "${{ startsWith(github.ref, 'refs/tags/') || inputs.sign == true }}" == "true" ]]; then
             sign_args+=(-u "gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-${ARCHITECTURE}.AppImage.zsync")
           fi

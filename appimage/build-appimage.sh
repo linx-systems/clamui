@@ -32,6 +32,9 @@ compatibility floor.
 
 Required host tools: cargo, bun, appimagetool and pkg-config.
 
+APPIMAGE_RUNTIME may name a type 2 runtime file to embed. Without it,
+appimagetool downloads its current default runtime. CI passes a pinned one.
+
 UPDATE_INFORMATION may contain AppImageUpdate metadata, for example:
   gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-ARCH.AppImage.zsync
 where ARCH is the host architecture, so updates never cross architectures.
@@ -242,6 +245,10 @@ create_appimage() {
     local -a args=(--appimage-extract-and-run)
 
     rm -f "$output" "$output.zsync"
+    if [ -n "${APPIMAGE_RUNTIME:-}" ]; then
+        require_file "$APPIMAGE_RUNTIME"
+        args+=(--runtime-file "$APPIMAGE_RUNTIME")
+    fi
     if [ -n "${UPDATE_INFORMATION:-}" ]; then
         args+=(-u "$UPDATE_INFORMATION")
     fi

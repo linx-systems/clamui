@@ -58,7 +58,8 @@ Build and release tooling (not end-user interpreter requirements)
   fakeroot and dpkg-sig for signed packages. Release CI builds Debian on the
   Ubuntu 22.04-compatible amd64 and arm64 baseline.
 - AppImage release CI builds x86_64 and aarch64 natively on Ubuntu 22.04, uses
-  appimagetool 1.9.1, FUSE 2, xdg-utils and patchelf, and signs with GnuPG when requested. Helper RPM builds
+  appimagetool 1.9.1 with the type2-runtime 20251108, FUSE 2, xdg-utils and
+  patchelf, and signs with GnuPG when requested. Helper RPM builds
   use the Rust core, GLib development files, pkg-config, rpm and GnuPG.
 - Flatpak builds use org.gnome.Sdk 51, Flatpak Builder, and the
   org.freedesktop.Sdk.Extension.node24 and rust-stable extensions, both 26.08.
