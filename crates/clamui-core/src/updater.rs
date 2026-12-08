@@ -1420,8 +1420,12 @@ pub fn force_update_script() -> &'static str {
 
 fn resolved_freshclam(freshclam: &str) -> Option<String> {
     // Resolve on the host so symlinks and Flatpak find the same installation.
+    resolved_freshclam_with("readlink", freshclam)
+}
+
+fn resolved_freshclam_with(readlink: &str, freshclam: &str) -> Option<String> {
     let resolved = run_limited_command(
-        "readlink",
+        readlink,
         &["-f", "--", freshclam],
         Duration::from_secs(2),
         4096,
@@ -1430,7 +1434,12 @@ fn resolved_freshclam(freshclam: &str) -> Option<String> {
         .stdout
         .strip_suffix('\n')
         .unwrap_or(&resolved.stdout);
-    (resolved.code == Some(0) && Path::new(executable).is_absolute()).then(|| executable.to_owned())
+    (resolved.code == Some(0)
+        && !resolved.truncated
+        && !resolved.invalid_utf8
+        && !executable.contains(['\n', '\r', '\0'])
+        && Path::new(executable).is_absolute())
+    .then(|| executable.to_owned())
 }
 
 fn clamconf_config_path(clamconf: &str) -> Option<String> {
@@ -1459,7 +1468,7 @@ fn clamconf_database_default(clamconf: &str) -> Option<String> {
         Duration::from_secs(3),
         256 * 1024,
     );
-    if example.code != Some(0) {
+    if example.code != Some(0) || example.truncated || example.invalid_utf8 {
         return None;
     }
     example
@@ -1469,7 +1478,7 @@ fn clamconf_database_default(clamconf: &str) -> Option<String> {
         .find_map(|(default, setting)| {
             setting.strip_prefix("#DatabaseDirectory ")?;
             let path = default.strip_prefix("# Default: ")?;
-            Path::new(path).is_absolute().then(|| path.to_owned())
+            (Path::new(path).is_absolute() && !path.contains(['\r', '\0'])).then(|| path.to_owned())
         })
 }
 
@@ -1529,7 +1538,7 @@ fn freshclam_command_args(freshclam: &str, mode: &str, config_path: Option<&str>
 fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> {
     use crate::host_probe::{trusted_host_config, trusted_host_executable, PKEXEC_PATH};
     let missing = || "freshclam executable not found".to_owned();
-    let trusted = |path| trusted_host_executable(path, None);
+    let trusted = |path: &str| trusted_host_executable(path, None);
     if !trusted(PKEXEC_PATH) {
         if host_binary("pkexec").is_some() {
             return Err("Administrator authorization requires a trusted system pkexec".into());
@@ -1568,6 +1577,33 @@ fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> 
             .find(|path| trusted_host_config(path))
             .ok_or("Trusted FreshClam configuration not found")?,
     };
+    Ok(elevated_update_command(
+        shell, freshclam, config, force, trusted,
+    ))
+}
+
+fn elevated_update_command(
+    shell: &str,
+    freshclam: &str,
+    config: &str,
+    force: bool,
+    trusted: impl Fn(&str) -> bool,
+) -> Command {
+    use crate::host_probe::PKEXEC_PATH;
+
+    const READLINK: &str = "/usr/bin/readlink";
+    let database_default = if force && trusted(READLINK) {
+        resolved_freshclam_with(READLINK, freshclam)
+            .filter(|executable| trusted(executable))
+            .and_then(|executable| {
+                let companion = Path::new(&executable).with_file_name("clamconf");
+                clamconf_database_default(companion.to_str().filter(|path| trusted(path))?)
+            })
+    } else {
+        None
+    };
+    // The script checks the configuration snapshot first and reports an error
+    // if neither an explicit directory nor a verified default is available.
     let script = format!(
         "PATH=/usr/bin:/usr/sbin:/bin:/sbin; export PATH\n{}",
         force_update_script()
@@ -1582,10 +1618,10 @@ fn update_command(force: bool, config_path: Option<&str>) -> AppResult<Command> 
         config,
         "",
         "",
-        &freshclam_database_dir(None),
+        database_default.as_deref().unwrap_or_default(),
     ]
     .map(str::to_owned);
-    Ok(host_command(PKEXEC_PATH, &args))
+    host_command(PKEXEC_PATH, &args)
 }
 
 #[cfg(unix)]
@@ -2251,6 +2287,51 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::{mpsc, Arc, Mutex};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn regression_elevated_force_update_uses_compiled_database_directory() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+
+        let fixture = tempfile::tempdir().unwrap();
+        let freshclam = fixture.path().join("freshclam");
+        let clamconf = fixture.path().join("clamconf");
+        fs::write(&freshclam, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::write(
+            &clamconf,
+            "#!/bin/sh\n[ \"$1\" = --generate-config=freshclam.conf ] || exit 1\nprintf '# Default: /custom/clamav database\\n#DatabaseDirectory /custom/clamav database\\n'\n",
+        )
+        .unwrap();
+        for program in [&freshclam, &clamconf] {
+            fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+
+        let command = super::elevated_update_command(
+            "/usr/bin/sh",
+            freshclam.to_str().unwrap(),
+            "/etc/clamav/freshclam.conf",
+            true,
+            |path| {
+                std::path::Path::new(path) == clamconf
+                    || std::path::Path::new(path) == freshclam
+                    || path == "/usr/bin/readlink"
+            },
+        );
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(command.get_program(), "/usr/bin/pkexec");
+        assert_eq!(args[0], "/usr/bin/sh");
+        assert_eq!(args[5], freshclam.as_os_str());
+        assert_eq!(args[6], "/etc/clamav/freshclam.conf");
+        assert_eq!(args[9], "/custom/clamav database");
+
+        let command = super::elevated_update_command(
+            "/usr/bin/sh",
+            freshclam.to_str().unwrap(),
+            "/etc/clamav/freshclam.conf",
+            true,
+            |path| std::path::Path::new(path) == freshclam || path == "/usr/bin/readlink",
+        );
+        assert_eq!(command.get_args().nth(9).unwrap(), "");
+    }
 
     #[test]
     fn regression_elevated_update_uses_system_programs() {
