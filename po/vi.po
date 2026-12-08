@@ -6696,15 +6696,15 @@ msgstr "Chế độ thử: máy tính sẽ không thực sự tắt."
 msgid "Cancel Shutdown"
 msgstr "Hủy tắt máy"
 
-#: desktop/src/PowerOffDialog.tsx:84
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "Chế độ thử: ClamUI sẽ tắt máy tính ngay bây giờ."
 
-#: desktop/src/PowerOffDialog.tsx:87
+#: desktop/src/PowerOffDialog.tsx:90
 msgid "The computer was not shut down: {reason}"
 msgstr "Máy tính chưa được tắt: {reason}"
 
-#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
+#: desktop/src/PowerOffDialog.tsx:82 desktop/src/PowerOffDialog.tsx:109
 msgid "Shutdown cancelled."
 msgstr "Đã hủy tắt máy."
 
@@ -6736,10 +6736,14 @@ msgstr "Hệ thống này không cho phép ClamUI tắt máy."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI không thể kết nối với dịch vụ hệ thống dùng để tắt máy tính."
 
-#: desktop/src/PowerOffDialog.tsx:70
+#: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "Quá trình quét không kết thúc bình thường nên máy tính không bị tắt."
 
-#: desktop/src/PowerOffDialog.tsx:81
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "The shutdown countdown could not be shown, so the computer was not shut down."
 msgstr "Không thể hiển thị bộ đếm ngược tắt máy nên máy tính không bị tắt."
+
+#: desktop/src/PowerOffDialog.tsx:72
+msgid "Another scan started meanwhile, so the computer was not shut down."
+msgstr "Một lượt quét khác đã bắt đầu trong lúc đó nên máy tính không bị tắt."

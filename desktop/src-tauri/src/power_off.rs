@@ -50,6 +50,8 @@ struct Running {
     /// The user asked to cancel this scan. The core may still return a
     /// regular result when the cancel arrives while it saves the history.
     cancelled: bool,
+    /// Scans started before this one started or was armed.
+    since: u64,
 }
 
 struct Countdown {
@@ -62,6 +64,8 @@ struct Countdown {
 #[derive(Default)]
 struct Inner {
     running: HashMap<String, Running>,
+    /// How many scans were started; orders starts against arming.
+    started: u64,
     /// The countdown that may still power off, if any.
     countdown: Option<Countdown>,
 }
@@ -73,6 +77,9 @@ pub enum Finished {
     Nothing,
     /// Armed, but the scan did not end regularly, so the computer stays on.
     Skipped,
+    /// Armed and regular, but another scan started meanwhile: someone uses
+    /// the computer, so it stays on.
+    Busy,
     /// Armed and regular: a countdown with this generation was reserved.
     PowerOff { plan: Plan, generation: u64 },
 }
@@ -97,16 +104,28 @@ impl PowerOff {
         if inner.running.contains_key(id) {
             return false;
         }
-        inner.running.insert(id.to_owned(), Running::default());
+        inner.started += 1;
+        let since = inner.started;
+        inner.running.insert(
+            id.to_owned(),
+            Running {
+                since,
+                ..Running::default()
+            },
+        );
         inner.countdown = None;
         true
     }
 
     /// Arms (`Some`) or disarms (`None`) a running scan.
+    /// Arming again after another scan started is a fresh decision.
     pub fn set_plan(&self, id: &str, plan: Option<Plan>) -> Result<(), Refusal> {
-        match self.lock().running.get_mut(id) {
+        let mut inner = self.lock();
+        let started = inner.started;
+        match inner.running.get_mut(id) {
             Some(running) if !running.cancelled => {
                 running.plan = plan;
+                running.since = started;
                 Ok(())
             }
             _ => Err(Refusal::NotRunning),
@@ -116,12 +135,13 @@ impl PowerOff {
     /// The user asked to cancel a scan: it never powers off, also when the
     /// cancel comes too late for the core or after its countdown started.
     /// Decided under the same lock as `scan_finished`.
-    pub fn scan_cancelled(&self, id: &str) {
+    /// Returns whether the scan was armed.
+    pub fn scan_cancelled(&self, id: &str) -> bool {
         let mut inner = self.lock();
-        if let Some(running) = inner.running.get_mut(id) {
+        let armed = inner.running.get_mut(id).is_some_and(|running| {
             running.cancelled = true;
-            running.plan = None;
-        }
+            running.plan.take().is_some()
+        });
         if inner
             .countdown
             .as_ref()
@@ -129,6 +149,7 @@ impl PowerOff {
         {
             inner.countdown = None;
         }
+        armed
     }
 
     /// Forgets the scan and, when it was armed, not cancelled and ended
@@ -139,12 +160,17 @@ impl PowerOff {
         let Some(Running {
             plan: Some(plan),
             cancelled: false,
+            since,
         }) = inner.running.remove(id)
         else {
             return Finished::Nothing;
         };
         if !result.is_some_and(finished_regularly) {
             return Finished::Skipped;
+        }
+        // Decided under the lock that orders scan starts.
+        if !inner.running.is_empty() || inner.started > since {
+            return Finished::Busy;
         }
         let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
         inner.countdown = Some(Countdown {
@@ -403,6 +429,56 @@ mod tests {
         };
         assert!(state.shown(generation));
         generation
+    }
+
+    #[test]
+    fn another_scan_keeps_the_computer_on() {
+        // Started after the armed scan and still running.
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        assert!(state.scan_started("scan-b"));
+        assert_eq!(
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::Busy
+        );
+
+        // Started after the armed scan and already finished.
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        assert!(state.scan_started("scan-b"));
+        assert_eq!(
+            state.scan_finished("scan-b", Some(&clean())),
+            Finished::Nothing
+        );
+        assert_eq!(
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::Busy
+        );
+
+        // Started before and still running.
+        let state = PowerOff::default();
+        assert!(state.scan_started("scan-b"));
+        armed(&state, "scan-a");
+        assert_eq!(
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::Busy
+        );
+
+        // Armed again after the other scan ended: a fresh decision.
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        assert!(state.scan_started("scan-b"));
+        assert_eq!(
+            state.scan_finished("scan-b", Some(&clean())),
+            Finished::Nothing
+        );
+        state
+            .set_plan("scan-a", Some(Plan { quarantine: false }))
+            .unwrap();
+        assert!(matches!(
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::PowerOff { .. }
+        ));
     }
 
     #[test]
@@ -667,13 +743,14 @@ mod tests {
     fn a_cancel_only_ends_the_countdown_it_names() {
         let state = PowerOff::default();
         armed(&state, "scan-a");
-        armed(&state, "scan-b");
         let Finished::PowerOff {
             generation: older, ..
         } = state.scan_finished("scan-a", Some(&clean()))
         else {
             panic!("expected a countdown");
         };
+        // The next scan ends the older countdown and brings its own.
+        armed(&state, "scan-b");
         let Finished::PowerOff {
             generation: newer, ..
         } = state.scan_finished("scan-b", Some(&clean()))

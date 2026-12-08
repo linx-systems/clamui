@@ -6877,15 +6877,15 @@ msgstr "Testmodus: Der Computer wird nicht wirklich heruntergefahren."
 msgid "Cancel Shutdown"
 msgstr "Herunterfahren abbrechen"
 
-#: desktop/src/PowerOffDialog.tsx:84
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "Testmodus: ClamUI würde den Computer jetzt herunterfahren."
 
-#: desktop/src/PowerOffDialog.tsx:87
+#: desktop/src/PowerOffDialog.tsx:90
 msgid "The computer was not shut down: {reason}"
 msgstr "Der Computer wurde nicht heruntergefahren: {reason}"
 
-#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
+#: desktop/src/PowerOffDialog.tsx:82 desktop/src/PowerOffDialog.tsx:109
 msgid "Shutdown cancelled."
 msgstr "Herunterfahren abgebrochen."
 
@@ -6917,10 +6917,14 @@ msgstr "Dieses System erlaubt ClamUI nicht, es herunterzufahren."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI konnte den Systemdienst zum Herunterfahren des Computers nicht erreichen."
 
-#: desktop/src/PowerOffDialog.tsx:70
+#: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "Der Scan wurde nicht regulär abgeschlossen, daher wurde der Computer nicht heruntergefahren."
 
-#: desktop/src/PowerOffDialog.tsx:81
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "The shutdown countdown could not be shown, so the computer was not shut down."
 msgstr "Der Countdown zum Herunterfahren konnte nicht angezeigt werden, daher wurde der Computer nicht heruntergefahren."
+
+#: desktop/src/PowerOffDialog.tsx:72
+msgid "Another scan started meanwhile, so the computer was not shut down."
+msgstr "Inzwischen wurde ein weiterer Scan gestartet, daher wurde der Computer nicht heruntergefahren."

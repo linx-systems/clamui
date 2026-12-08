@@ -743,7 +743,16 @@ async fn request(
         // Before the core sees the cancel, so a scan that still returns a
         // regular result never powers off.
         if let Some(id) = args.get("id").and_then(Value::as_str) {
-            state.power_off.scan_cancelled(id);
+            if state.power_off.scan_cancelled(id) {
+                power_off_log(
+                    &state.ctx,
+                    "INFO",
+                    &format!(
+                        "scan {} cancelled; the computer stays on",
+                        sanitize_line(id)
+                    ),
+                );
+            }
         }
     }
     let ctx = state.ctx.clone();
@@ -763,6 +772,18 @@ async fn request(
                 power_off_after(app.clone(), plan, generation, result.clone());
             }
             (Finished::Nothing, _) => {}
+            (Finished::Busy, _) => {
+                power_off_log(
+                    &state.ctx,
+                    "WARNING",
+                    "another scan started meanwhile; the computer stays on",
+                );
+                emit_power_off(
+                    &app,
+                    "power-off-skipped",
+                    json!({ "id": scan_id, "reason": "busy" }),
+                );
+            }
             _ => {
                 power_off_log(
                     &state.ctx,

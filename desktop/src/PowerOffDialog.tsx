@@ -44,14 +44,14 @@ export function PowerOffDialog(): ReactNode {
   useEffect(() => {
     shownRef.current = generation;
     // Confirmed once the dialog can be seen; the runtime counts down only
-    // then and keeps the computer on without it.
+    // then and keeps the computer on without it. Runs on every tick, so a
+    // failed confirmation is retried with the next one.
     if (generation === null || !visible || confirmedRef.current === generation) return;
     confirmedRef.current = generation;
     powerOffCountdownShown(generation).catch(() => {
-      // The runtime keeps announcing, so the next render retries.
       if (confirmedRef.current === generation) confirmedRef.current = null;
     });
-  }, [generation, visible]);
+  }, [countdown, generation, visible]);
 
   useEffect(() => {
     const end = (ended: number) => {
@@ -67,7 +67,10 @@ export function PowerOffDialog(): ReactNode {
         return;
       }
       if (event.event === "power-off-skipped") {
-        notify(_("The scan did not finish regularly, so the computer was not shut down."), "warning");
+        const busy = (event.data as Record<string, unknown> | null)?.reason === "busy";
+        notify(busy
+          ? _("Another scan started meanwhile, so the computer was not shut down.")
+          : _("The scan did not finish regularly, so the computer was not shut down."), "warning");
         return;
       }
       const ended = eventGeneration(event.data);
