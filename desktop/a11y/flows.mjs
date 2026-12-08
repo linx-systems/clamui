@@ -102,6 +102,27 @@ describe("scan", () => {
     assert.equal(await app.page.getByRole("button", { name: "Start Scan" }).isEnabled(), true);
     await app.close();
   });
+
+  test("a cancel that fails after the scan already finished keeps the scan's outcome", async () => {
+    const app = await openApp(() => {
+      let finish;
+      window.__mockOverrides = {
+        "scanner.scan": () => new Promise((resolve) => { finish = resolve; }),
+        // The scan ends on its own, then the late cancel finds nothing left to stop.
+        "scanner.cancel": () => {
+          finish({ status: "clean", scanned_files: 12, infected_count: 0, threat_details: [] });
+          return new Promise((_, reject) => setTimeout(() => reject("no running scan with that id"), 50));
+        },
+      };
+    });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await app.page.locator("#latest-scan-title").waitFor();
+    await app.page.waitForTimeout(200);
+    assert.equal(await app.page.getByRole("alert").count(), 0);
+    assert.match(await app.page.locator(".scan-page .notice").innerText(), /^Scan complete/);
+    await app.close();
+  });
 });
 
 describe("quarantine", () => {

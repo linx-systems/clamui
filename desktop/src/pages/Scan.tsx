@@ -591,14 +591,17 @@ export default function Scan() {
     }
   };
   const cancel = async () => {
-    if (!activeIdRef.current) return;
+    const id = activeIdRef.current;
+    if (!id) return;
     try {
-      const id = activeIdRef.current;
       await request("scanner.cancel", { id });
       // The scan may have finished while the cancel was in flight; its outcome wins.
       if (activeIdRef.current === id) setNotice({ kind: "warning", message: _("Cancelling scan…") });
     } catch (reason) {
-      setNotice({ kind: "error", message: _("Unable to cancel scan"), detail: errorMessage(reason) });
+      // A cancel that fails because the scan already ended must not hide that scan's outcome.
+      if (activeIdRef.current === id) {
+        setNotice({ kind: "error", message: _("Unable to cancel scan"), detail: errorMessage(reason) });
+      }
     }
   };
   const runEicar = async () => {
