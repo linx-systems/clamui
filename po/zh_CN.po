@@ -7,15 +7,16 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-07-22 21:29+0800\n"
-"Last-Translator: Markson Hosben <marksonhosben@proton.me>\n"
-"Language-Team: Chinese <>\n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
+"projects/clamui/app/zh_Hans/>\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"X-Generator: Lokalize 23.08.5\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -396,8 +397,7 @@ msgstr "防火墙管理器并存"
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
-msgstr ""
-"UFW 已启用，同时 Firewalld 持有其 D-Bus 名称；未评估两者规则之间的相互影响。"
+msgstr "UFW 已启用，同时 Firewalld 持有其 D-Bus 名称；未评估两者规则之间的相互影响。"
 
 #: crates/clamui-core/src/audit/firewall.rs:123
 msgid "UFW was not found at a trusted system path."
@@ -481,6 +481,11 @@ msgstr "UFW 防火墙"
 msgid "Check UFW with administrator access"
 msgstr "使用管理员权限检查 UFW"
 
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "上次使用管理员权限检查（{date}）：{result}"
+
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
@@ -507,8 +512,7 @@ msgstr "未检测到 Firewalld 的 D-Bus 名称所有者；不能据此判定内
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
-msgstr ""
-"无法确认 Firewalld 是否持有其 D-Bus 名称；未查询其就绪状态和防火墙策略。"
+msgstr "无法确认 Firewalld 是否持有其 D-Bus 名称；未查询其就绪状态和防火墙策略。"
 
 #: crates/clamui-core/src/audit/firewall.rs:437
 msgid "firewall-cmd"
@@ -553,8 +557,7 @@ msgstr "iptables（IPv4）"
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
-msgstr ""
-"iptables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
+msgstr "iptables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
 
 #: crates/clamui-core/src/audit/firewall.rs:664
 msgid "iptables has a permissive INPUT default policy"
@@ -572,8 +575,7 @@ msgstr "iptables（IPv6）"
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
-msgstr ""
-"ip6tables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
+msgstr "ip6tables 的 INPUT 默认策略为限制性策略；个别规则可能会例外放行部分流量。"
 
 #: crates/clamui-core/src/audit/firewall.rs:677
 msgid "ip6tables has a permissive INPUT default policy"
@@ -639,8 +641,7 @@ msgstr "Firewall Config 可用。"
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
-msgstr ""
-"未确认 Firewall Config 是否可用；此项可选的组件检查不影响防火墙策略分析。"
+msgstr "未确认 Firewall Config 是否可用；此项可选的组件检查不影响防火墙策略分析。"
 
 #: crates/clamui-core/src/audit/firewall.rs:798
 msgid "Open Firewall Config"
@@ -669,8 +670,8 @@ msgid ""
 "An OpenSnitch system service is active and running. This does not verify "
 "filtering."
 msgstr ""
-"一个 OpenSnitch 系统服务处于活动状态并正在运行。这并不能确认过滤功能是否生"
-"效。"
+"一个 OpenSnitch 系统服务处于活动状态并正在运行。这并不能确认过滤功能是否生效"
+"。"
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:197
@@ -776,8 +777,7 @@ msgstr ""
 msgid ""
 "An existing file or directory in the current directory takes precedence over "
 "a subcommand of the same name only when no other arguments follow."
-msgstr ""
-"仅当后面没有其他参数时，当前目录中已存在的同名文件或目录才优先于子命令。"
+msgstr "仅当后面没有其他参数时，当前目录中已存在的同名文件或目录才优先于子命令。"
 
 #: crates/clamui-core/src/cli.rs:179
 msgid "Commands:"
@@ -1243,8 +1243,7 @@ msgstr "扫描历史"
 #: crates/clamui-core/src/cli.rs:1557
 msgid ""
 "Usage: clamui history [--limit N] [--type scan|update|virustotal] [--json]"
-msgstr ""
-"用法：clamui history [--limit N] [--type scan|update|virustotal] [--json]"
+msgstr "用法：clamui history [--limit N] [--type scan|update|virustotal] [--json]"
 
 #: crates/clamui-core/src/cli.rs:1640
 msgid "Failed to load history: {error}"
@@ -1757,16 +1756,16 @@ msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
-"文件已成功还原，但无法删除数据库记录。清理记录前，该文件可能仍会显示在列表"
-"中。"
+"文件已成功还原，但无法删除数据库记录。清理记录前，该文件可能仍会显示在列表中"
+"。"
 
 #: crates/clamui-core/src/quarantine.rs:495
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
-"文件已成功删除，但无法删除数据库记录。清理记录前，该文件可能仍会显示在列表"
-"中。"
+"文件已成功删除，但无法删除数据库记录。清理记录前，该文件可能仍会显示在列表中"
+"。"
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
 #: crates/clamui-core/src/quarantine.rs:1411
@@ -2624,8 +2623,7 @@ msgstr "安装该辅助程序需要管理员授权。"
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
-msgstr ""
-"在使用 DNF 的 Fedora 上，安装还会将 ClamUI 签名密钥添加到系统 RPM 密钥环中。"
+msgstr "在使用 DNF 的 Fedora 上，安装还会将 ClamUI 签名密钥添加到系统 RPM 密钥环中。"
 
 #: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
@@ -3275,9 +3273,9 @@ msgid ""
 "clamd.d/scan.conf. If clamd is running but unavailable, verify socket "
 "permissions and run: clamdscan --config-file=/etc/clamd.d/scan.conf --ping 3"
 msgstr ""
-"在“首选项”中会自动检测配置。在 Fedora 上，ClamUI 使用 /etc/clamd.d/scan."
-"conf。如果 clamd 已在运行但无法使用，请检查套接字权限并运行：clamdscan --"
-"config-file=/etc/clamd.d/scan.conf --ping 3"
+"在“首选项”中会自动检测配置。在 Fedora 上，ClamUI 使用 /etc/clamd.d/scan.conf"
+"。如果 clamd 已在运行但无法使用，请检查套接字权限并运行：clamdscan --config-"
+"file=/etc/clamd.d/scan.conf --ping 3"
 
 #: desktop/src/pages/Components.tsx:147 desktop/src/pages/Logs.tsx:106
 msgid "Running"
@@ -3513,8 +3511,7 @@ msgstr "请先选择配置文件，再应用更改。"
 msgid ""
 "On-Access scanning requires an excluded username, UID, or root user to "
 "prevent scan loops."
-msgstr ""
-"访问时扫描需要指定要排除的用户名、UID 或 root 用户，以防止扫描陷入循环。"
+msgstr "访问时扫描需要指定要排除的用户名、UID 或 root 用户，以防止扫描陷入循环。"
 
 #: desktop/src/pages/ConfigPreferences.tsx:708
 msgid "Configuration validation failed."
@@ -3643,8 +3640,8 @@ msgid ""
 "Suggested adds three InterServer databases to this draft. They are saved "
 "automatically when you leave this section."
 msgstr ""
-"“推荐”会将三个 InterServer 数据库添加到此草稿中。离开此部分时，它们会自动保"
-"存。"
+"“推荐”会将三个 InterServer 数据库添加到此草稿中。离开此部分时，它们会自动保存"
+"。"
 
 #: desktop/src/pages/ConfigPreferences.tsx:884
 msgid "Signature Providers"
@@ -3936,8 +3933,7 @@ msgstr "扫描目标"
 msgid ""
 "No targets are configured. The scheduled scan will use your home directory "
 "without saving it as an explicit target."
-msgstr ""
-"尚未配置扫描目标。计划扫描将使用您的主目录，但不会将其保存为显式指定的目标。"
+msgstr "尚未配置扫描目标。计划扫描将使用您的主目录，但不会将其保存为显式指定的目标。"
 
 #: desktop/src/pages/ConfigPreferences.tsx:984
 #: desktop/src/pages/SettingsPreferences.tsx:375
@@ -4171,8 +4167,7 @@ msgstr "更新日志"
 msgid ""
 "Check the source in database settings. If it is permanently unavailable, you "
 "can remove it and save your changes."
-msgstr ""
-"请在数据库设置中检查该来源。如果它已永久不可用，可以移除该来源并保存更改。"
+msgstr "请在数据库设置中检查该来源。如果它已永久不可用，可以移除该来源并保存更改。"
 
 #: desktop/src/pages/Database.tsx:357
 msgid "Check the source in database settings and try the update again."
@@ -5836,8 +5831,7 @@ msgstr "无法删除 API 密钥"
 msgid ""
 "Keys are stored in the operating system keyring or the explicitly enabled "
 "compatibility fallback; they are never returned to the interface."
-msgstr ""
-"密钥存储在操作系统密钥环或显式启用的兼容性备用存储中，绝不会返回给界面。"
+msgstr "密钥存储在操作系统密钥环或显式启用的兼容性备用存储中，绝不会返回给界面。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Configured ({masked}) using {backend}"
@@ -5933,8 +5927,7 @@ msgstr "删除 VirusTotal API 密钥"
 msgid ""
 "This removes the key from secure storage. You will need to enter it again to "
 "use VirusTotal scanning."
-msgstr ""
-"此操作将从安全存储中移除密钥。如需使用 VirusTotal 扫描，您需要重新输入密钥。"
+msgstr "此操作将从安全存储中移除密钥。如需使用 VirusTotal 扫描，您需要重新输入密钥。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:406
 msgid "{count} file"
@@ -6426,100 +6419,10 @@ msgstr "正在等待 VirusTotal 分析…"
 msgid "Starting VirusTotal scan…"
 msgstr "正在启动 VirusTotal 扫描…"
 
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "VirusTotal 分析完成"
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW 防火墙（上次管理员检查）"
 
-#~ msgid "File changed during upload"
-#~ msgstr "文件在上传过程中被修改"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr "VirusTotal 每次只能上传一个文件。请仅上传您有权共享的文件。"
-
-#~ msgid "Listening and bound"
-#~ msgstr "已绑定并正在监听"
-
-#~ msgid "Connection"
-#~ msgstr "连接"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "VirusTotal 不提供私有地址、特殊地址、带作用域标识的地址或通配地址的报告。"
-
-#~ msgid "No remote address observed"
-#~ msgstr "未发现远程地址"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "没有可供复制的远程地址。"
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "搜索地址、端口、进程或进程号"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "能否查看套接字所属进程取决于系统权限。进程信息不可用并不表示该套接字没有所"
-#~ "属进程。"
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "选择文件后，路径会暂存于当前待应用的配置方案中。只有整个方案通过验证"
-#~ "后，“保存并应用”才会保存该路径。仅当您主动选择“授权读取”时，才会请求授权。"
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr "所选配置文件将在点击“保存并应用”后生效。"
-
-#~ msgid "No changes to apply."
-#~ msgstr "没有需要应用的更改。"
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "配置已保存并应用。"
-
-#~ msgid "Saved groups"
-#~ msgstr "已保存的组"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "点击“推荐”会将三个 InterServer 特征库添加到当前草稿中。之后仍需点击“保存并"
-#~ "应用”。"
-
-#~ msgid "Save & Apply"
-#~ msgstr "保存并应用"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "应用配置"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "点击“保存并应用”时，会立即获取所有已编辑表单的内容。在执行任何写入或请求授"
-#~ "权之前，会先验证所有已配置的文件。"
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "扫描器和访问时扫描的更改会合并为同一份 clamd.conf 修改方案；两个表单都无法"
-#~ "覆盖对方单独保留的更改。"
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster——未检测到（可选）"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster——无法探测"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "已超出预估文件数"
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "在再次使用管理员权限检查 UFW 之前，此已保存的结果不计入当前状态。"

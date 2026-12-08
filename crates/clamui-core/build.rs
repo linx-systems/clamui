@@ -27,10 +27,16 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("manifest directory"));
     let po_dir = manifest_dir.join("../../po");
     let linguas = po_dir.join("LINGUAS");
+    let drafts = po_dir.join("DRAFT_LINGUAS");
     println!("cargo:rerun-if-changed={}", linguas.display());
+    println!("cargo:rerun-if-changed={}", drafts.display());
     println!("cargo:rerun-if-changed=src/historical_summary.rs");
 
-    let codes = catalog_codes(&fs::read_to_string(&linguas).expect("read po/LINGUAS"));
+    let drafts = draft_codes(&fs::read_to_string(&drafts).unwrap_or_default());
+    let codes: Vec<String> = catalog_codes(&fs::read_to_string(&linguas).expect("read po/LINGUAS"))
+        .into_iter()
+        .filter(|code| !drafts.contains(code))
+        .collect();
 
     let mut generated = String::from("static HISTORICAL_SUMMARY_TEMPLATES: &[CatalogEntry] = &[\n");
     for (key, forms) in historical_summary::TEMPLATES {
@@ -295,6 +301,22 @@ fn catalog_codes(linguas: &str) -> Vec<String> {
     codes
 }
 
+/// Languages Weblate already tracks in `po/LINGUAS` that do not ship until
+/// their catalog is complete.
+fn draft_codes(drafts: &str) -> Vec<String> {
+    drafts
+        .lines()
+        .map(|line| line.split('#').next().unwrap_or_default().trim())
+        .filter(|code| !code.is_empty())
+        .map(|code| {
+            if code == SOURCE_LANGUAGE {
+                panic!("po/DRAFT_LINGUAS must not list the source language {SOURCE_LANGUAGE}");
+            }
+            code.to_owned()
+        })
+        .collect()
+}
+
 const SOURCE_LANGUAGE: &str = "en";
 
 fn language_name(code: &str) -> &'static str {
@@ -302,6 +324,7 @@ fn language_name(code: &str) -> &'static str {
         "de" => "Deutsch",
         "en" => "English",
         "es" => "Español",
+        "et" => "Eesti",
         "fr" => "Français",
         "hu" => "Magyar",
         "it" => "Italiano",

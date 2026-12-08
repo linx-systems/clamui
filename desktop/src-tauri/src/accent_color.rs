@@ -1,21 +1,50 @@
 use clamui_core::common::Context;
 use futures_util::StreamExt;
 use serde_json::json;
-use std::{sync::Mutex, time::Duration};
+use std::{
+    pin::pin,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Mutex,
+    },
+    time::Duration,
+};
 use tauri::{AppHandle, Emitter, Manager};
-use zbus::{OwnedVariant, Variant};
+use zbus::zvariant::{OwnedValue, Value};
 
 const APPEARANCE: &str = "org.freedesktop.appearance";
 const ACCENT_COLOR: &str = "accent-color";
 const PORTAL_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
-pub(crate) struct AccentColor(Mutex<Option<String>>);
+pub(crate) struct AccentColor {
+    current: Mutex<Option<String>>,
+    /// Set once the portal answered the first read, or could not be reached.
+    settled: AtomicBool,
+    settled_notify: tokio::sync::Notify,
+}
 
 impl AccentColor {
     // Replay through startup_state when the portal responds before the webview listens.
     pub(crate) fn current(&self) -> Option<String> {
-        self.0.lock().ok().and_then(|accent| accent.clone())
+        self.current.lock().ok().and_then(|accent| accent.clone())
+    }
+
+    fn settle(&self) {
+        self.settled.store(true, Ordering::Release);
+        self.settled_notify.notify_waiters();
+    }
+
+    /// Waits until the first portal answer is known, at most `limit`, so the
+    /// first frame can use the system accent instead of the built-in one.
+    pub(crate) async fn wait_settled(&self, limit: Duration) {
+        let mut notified = pin!(self.settled_notify.notified());
+        // Register before checking the flag so a settle in between is not missed.
+        notified.as_mut().enable();
+        if self.settled.load(Ordering::Acquire) {
+            return;
+        }
+        let _ = tokio::time::timeout(limit, notified).await;
     }
 }
 
@@ -28,7 +57,9 @@ enum PortalAccent {
 
 pub(crate) fn init(app: AppHandle, ctx: Context) {
     tauri::async_runtime::spawn(async move {
-        if let Err(error) = watch(&app, &ctx).await {
+        let result = watch(&app, &ctx).await;
+        app.state::<AccentColor>().settle();
+        if let Err(error) = result {
             // Expected on desktops without the Settings portal; keep it out of default logs.
             debug(
                 &ctx,
@@ -41,7 +72,7 @@ pub(crate) fn init(app: AppHandle, ctx: Context) {
 
 async fn watch(app: &AppHandle, ctx: &Context) -> zbus::Result<()> {
     let connection = tokio::time::timeout(PORTAL_TIMEOUT, async {
-        zbus::connection::Builder::session()
+        zbus::connection::Builder::session()?
             .method_timeout(PORTAL_TIMEOUT)
             .build()
             .await
@@ -61,7 +92,7 @@ async fn watch(app: &AppHandle, ctx: &Context) -> zbus::Result<()> {
         .receive_signal_with_args("SettingChanged", &[(0, APPEARANCE), (1, ACCENT_COLOR)])
         .await?;
     match proxy
-        .call::<_, _, OwnedVariant>("Read", &(APPEARANCE, ACCENT_COLOR))
+        .call::<_, _, OwnedValue>("Read", &(APPEARANCE, ACCENT_COLOR))
         .await
     {
         Ok(value) => publish(app, ctx, value),
@@ -71,12 +102,10 @@ async fn watch(app: &AppHandle, ctx: &Context) -> zbus::Result<()> {
             &format!("system accent color setting is unavailable: {error}"),
         ),
     }
+    app.state::<AccentColor>().settle();
 
     while let Some(message) = changes.next().await {
-        match message
-            .body()
-            .deserialize::<(String, String, OwnedVariant)>()
-        {
+        match message.body().deserialize::<(String, String, OwnedValue)>() {
             Ok((namespace, key, value)) if namespace == APPEARANCE && key == ACCENT_COLOR => {
                 publish(app, ctx, value);
             }
@@ -91,7 +120,7 @@ async fn watch(app: &AppHandle, ctx: &Context) -> zbus::Result<()> {
     Ok(())
 }
 
-fn publish(app: &AppHandle, ctx: &Context, value: OwnedVariant) {
+fn publish(app: &AppHandle, ctx: &Context, value: OwnedValue) {
     let accent = match parse_portal_accent(value) {
         Some(PortalAccent::Color(hex)) => Some(hex),
         Some(PortalAccent::Unset) => None,
@@ -104,7 +133,7 @@ fn publish(app: &AppHandle, ctx: &Context, value: OwnedVariant) {
             return;
         }
     };
-    match app.state::<AccentColor>().0.lock() {
+    match app.state::<AccentColor>().current.lock() {
         Ok(mut current) => current.clone_from(&accent),
         Err(_) => {
             debug(ctx, "WARNING", "system accent color state is unavailable");
@@ -127,13 +156,13 @@ fn debug(ctx: &Context, level: &str, message: &str) {
     let _ = clamui_core::logs::write_debug(ctx, level, "accent-color", message);
 }
 
-fn parse_portal_accent(value: OwnedVariant) -> Option<PortalAccent> {
-    let mut value = Variant::from(value);
+fn parse_portal_accent(value: OwnedValue) -> Option<PortalAccent> {
+    let mut value = Value::from(value);
     // Read may wrap its result in an extra variant; SettingChanged does not.
-    while let Variant::Variant(inner) = value {
+    while let Value::Value(inner) = value {
         value = *inner;
     }
-    let Variant::Structure(rgb) = value else {
+    let Value::Structure(rgb) = value else {
         return None;
     };
     // Validate the arity before conversion: zvariant's tuple conversion can panic
@@ -164,6 +193,20 @@ fn rgb_to_hex(rgb: [f64; 3]) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn waiting_for_the_accent_ends_when_it_settles_or_times_out() {
+        let accent = AccentColor::default();
+        tauri::async_runtime::block_on(async {
+            let started = std::time::Instant::now();
+            accent.wait_settled(Duration::from_millis(20)).await;
+            assert!(started.elapsed() >= Duration::from_millis(20));
+            accent.settle();
+            let started = std::time::Instant::now();
+            accent.wait_settled(Duration::from_secs(60)).await;
+            assert!(started.elapsed() < Duration::from_secs(1));
+        });
+    }
 
     #[test]
     fn converts_endpoints_and_rounds_channels() {
@@ -208,9 +251,9 @@ mod tests {
 
     #[test]
     fn parses_signal_and_nested_read_variants() {
-        let rgb = Variant::from((0.0, 0.5, 1.0));
+        let rgb = Value::from((0.0, 0.5, 1.0));
         let direct = rgb.try_to_owned().unwrap();
-        let nested = Variant::Variant(Box::new(rgb)).try_to_owned().unwrap();
+        let nested = Value::Value(Box::new(rgb)).try_to_owned().unwrap();
         let expected = Some(PortalAccent::Color("#0080ff".into()));
         assert_eq!(parse_portal_accent(direct), expected);
         assert_eq!(parse_portal_accent(nested), expected);
@@ -219,9 +262,9 @@ mod tests {
     #[test]
     fn treats_out_of_range_rgb_as_unset() {
         for value in [
-            Variant::from((-1.0, -1.0, -1.0)),
-            Variant::from((0.5, 1.5, 0.5)),
-            Variant::Variant(Box::new(Variant::from((-1.0, -1.0, -1.0)))),
+            Value::from((-1.0, -1.0, -1.0)),
+            Value::from((0.5, 1.5, 0.5)),
+            Value::Value(Box::new(Value::from((-1.0, -1.0, -1.0)))),
         ] {
             assert_eq!(
                 parse_portal_accent(value.try_to_owned().unwrap()),
@@ -233,10 +276,10 @@ mod tests {
     #[test]
     fn rejects_wrong_dbus_types() {
         for value in [
-            Variant::from((1u32, 0u32, 0u32)),
-            Variant::from("blue"),
-            Variant::from((0.0, 1.0)),
-            Variant::from((0.0, 1.0, 0.5, 1.0)),
+            Value::from((1u32, 0u32, 0u32)),
+            Value::from("blue"),
+            Value::from((0.0, 1.0)),
+            Value::from((0.0, 1.0, 0.5, 1.0)),
         ] {
             assert_eq!(parse_portal_accent(value.try_to_owned().unwrap()), None);
         }

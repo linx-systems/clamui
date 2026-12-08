@@ -184,6 +184,7 @@ const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
     cursor: null,
     nextCursor: null,
   }),
+  "audit.last": () => null,
   "audit.run": () => ({
     timestamp: Math.floor(NOW / 1000),
     sections: [

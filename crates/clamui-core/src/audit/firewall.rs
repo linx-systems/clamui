@@ -1,12 +1,13 @@
 use super::{
-    tr, AuditCategory, AuditCheck, AuditSection, AuditStatus, Context, URL_FIREWALLD, URL_NFTABLES,
-    URL_UFW,
+    text, tr, AuditCategory, AuditCheck, AuditSection, AuditStatus, Context, UNVERIFIED_CAUSE,
+    URL_FIREWALLD, URL_NFTABLES, URL_UFW,
 };
-use crate::common::new_operation_id;
+use crate::common::{atomic_write, format_rfc3339, local_now, new_operation_id, parse_rfc3339};
 use crate::host_probe::{
     privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
     trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
 };
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -15,11 +16,109 @@ use std::time::Duration;
 const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const PROBE_OUTPUT_LIMIT: usize = 256 * 1024;
 const UFW_PATHS: [&str; 3] = ["/usr/sbin/ufw", "/usr/bin/ufw", "/sbin/ufw"];
+const VERIFIED_UFW_FILE: &str = "audit_ufw_status.json";
+
+/// Id of the row that shows the saved result of the last UFW check with
+/// administrator access. Its acknowledgement is stored under "ufw".
+pub(super) const PREVIOUS_UFW_ID: &str = "ufw_previous";
 
 pub(super) fn check_firewall(ctx: &Context) -> AuditSection {
     let ufw = inspect_ufw(&probe("ufw", &["status", "verbose"]));
     let ufw_service_active = ufw == UfwState::Unknown && ufw_unprivileged_signal();
-    build_firewall(ctx, ufw, ufw_service_active)
+    let mut section = build_firewall(ctx, ufw, ufw_service_active);
+    // A saved result says nothing once UFW is no longer installed.
+    if ufw == UfwState::Unknown && trusted_ufw_path(None).is_some() {
+        if let Some(verified) = load_verified_ufw(ctx, ufw_service_active) {
+            add_previous_ufw(ctx, &mut section, &verified);
+        }
+    }
+    section
+}
+
+/// The last UFW status read with administrator access. Without root the
+/// quick check cannot read it again, so it is shown as its own dated row
+/// that keeps its acknowledgement but never counts toward any status. A new
+/// check with administrator access replaces it.
+#[derive(Debug, Deserialize, Serialize)]
+struct VerifiedUfw {
+    state: UfwState,
+    /// Whether another firewall manager made an inactive UFW a pass.
+    #[serde(default)]
+    other_manager_active: bool,
+    checked_at: String,
+}
+
+fn store_verified_ufw(ctx: &Context, state: UfwState, other_manager_active: bool) {
+    let record = VerifiedUfw {
+        state,
+        other_manager_active,
+        checked_at: format_rfc3339(&local_now()),
+    };
+    let result = serde_json::to_vec(&record)
+        .map_err(|error| error.to_string())
+        .and_then(|bytes| {
+            std::fs::create_dir_all(&ctx.paths.data_dir).map_err(|error| error.to_string())?;
+            atomic_write(&ctx.paths.data_dir.join(VERIFIED_UFW_FILE), &bytes, 0o600)
+        });
+    if let Err(error) = result {
+        let _ = crate::logs::write_debug(
+            ctx,
+            "WARNING",
+            "clamui-core.audit",
+            &format!("The verified UFW status was not saved: {error}"),
+        );
+    }
+}
+
+/// The stored result while it still agrees with what can be seen without
+/// root: an active UFW must still be running and an inactive one must not.
+fn load_verified_ufw(ctx: &Context, service_active: bool) -> Option<VerifiedUfw> {
+    let bytes = std::fs::read(ctx.paths.data_dir.join(VERIFIED_UFW_FILE)).ok()?;
+    let mut verified = serde_json::from_slice::<VerifiedUfw>(&bytes).ok()?;
+    let consistent = match verified.state {
+        UfwState::Active {
+            incoming: InputPolicy::Deny | InputPolicy::Reject | InputPolicy::Allow,
+            ..
+        } => service_active,
+        UfwState::Inactive => !service_active,
+        _ => false,
+    };
+    let checked_at = parse_rfc3339(&verified.checked_at)?;
+    verified.checked_at = crate::i18n::format_local_date_time(ctx, &checked_at);
+    consistent.then_some(verified)
+}
+
+/// Shows the saved result as its own row with the status, cause and
+/// fingerprint the check with administrator access had, so its
+/// acknowledgement is shown and can be revoked.
+fn add_previous_ufw(ctx: &Context, section: &mut AuditSection, verified: &VerifiedUfw) {
+    // Translators: UFW is the name of the firewall application.
+    let name = tr(ctx, "UFW Firewall (last administrator check)");
+    let mut row = ufw_status_check(
+        ctx,
+        name,
+        verified.state,
+        verified.other_manager_active,
+        false,
+    );
+    row.id = PREVIOUS_UFW_ID.to_owned();
+    row.detail = text(
+        ctx,
+        // Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+        "Last check with administrator access on {date}: {result}",
+        &[
+            ("{date}", verified.checked_at.clone()),
+            ("{result}", std::mem::take(&mut row.detail)),
+        ],
+    );
+    row.recommendation = Some(tr(
+        ctx,
+        // Translators: UFW is the name of the firewall application.
+        "This saved result does not count toward the current status until UFW is checked again with administrator access.",
+    ));
+    row.info_url = Some(URL_UFW.to_owned());
+    row.previous_result = true;
+    section.push(row);
 }
 
 /// Without root, `ufw status` itself cannot be read, but UFW's active/enabled
@@ -145,7 +244,14 @@ pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {
         PROBE_OUTPUT_LIMIT,
         &job.cancelled,
     );
-    finish_ufw_status(ctx, &output, |state| build_firewall(ctx, state, false))
+    finish_ufw_status(ctx, &output, |state| {
+        let mut section = build_firewall(ctx, state, false);
+        // Keep the check available, also once its warning is acknowledged.
+        if let Some(row) = section.checks.iter_mut().find(|row| row.id == "ufw") {
+            offer_ufw_check(ctx, row);
+        }
+        section
+    })
 }
 
 fn finish_ufw_status(
@@ -200,6 +306,13 @@ fn finish_ufw_status(
         ));
     }
     let mut section = build(state);
+    // An inactive UFW passes only when another firewall manager is active.
+    let other_manager_active = state == UfwState::Inactive
+        && section
+            .checks
+            .iter()
+            .any(|row| row.id == "ufw" && row.status == AuditStatus::Pass);
+    store_verified_ufw(ctx, state, other_manager_active);
     super::acknowledgements::apply(ctx, &mut section);
     ctx.emit(
         "audit-progress",
@@ -217,7 +330,8 @@ fn usable(output: &LimitedCommandOutput) -> bool {
     )
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 enum InputPolicy {
     Deny,
     Reject,
@@ -225,7 +339,8 @@ enum InputPolicy {
     Unverified,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 enum UfwState {
     Active {
         incoming: InputPolicy,
@@ -335,7 +450,8 @@ fn ufw_status_check(
         } => AuditCheck::new("ufw", name, AuditStatus::Warning, tr(
             ctx,
             "UFW is active, but the default incoming policy allows traffic.",
-        )),
+        ))
+        .with_cause("incoming_allowed"),
         UfwState::Active {
             incoming: InputPolicy::Unverified,
             ..
@@ -347,11 +463,12 @@ fn ufw_status_check(
             ctx,
             "UFW is inactive, but another firewall manager is active and protecting the system.",
         )),
-        UfwState::Inactive => AuditCheck::new("ufw", name, AuditStatus::Warning, tr(ctx, "UFW reports inactive.")),
+        UfwState::Inactive => AuditCheck::new("ufw", name, AuditStatus::Warning, tr(ctx, "UFW reports inactive.")).with_cause("inactive"),
         UfwState::Unknown if service_active => AuditCheck::new("ufw", name, AuditStatus::Pass, tr(
             ctx,
             "UFW's service is active, but its default firewall policy could not be verified without administrator access.",
-        )),
+        ))
+        .with_cause(UNVERIFIED_CAUSE),
         UfwState::Unknown => AuditCheck::new("ufw", name, AuditStatus::Unknown, tr(ctx, "UFW status could not be inspected safely.")),
     }
 }
@@ -367,14 +484,18 @@ fn add_ufw(
     let name = tr(ctx, "UFW Firewall");
     let mut row = ufw_status_check(ctx, name, state, other_manager_active, service_active);
     if state == UfwState::Unknown && trusted_available() {
-        row.launch_command = Some("__ufw_status__".to_owned());
-        // Translators: UFW is the name of the firewall application.
-        row.launch_label = Some(tr(ctx, "Check UFW with administrator access"));
+        offer_ufw_check(ctx, &mut row);
         // Translators: UFW is the name of the firewall application.
         row.recommendation = Some(tr(ctx, "Administrator access may be required to read UFW status. This check does not change firewall settings."));
     }
     row.info_url = Some(URL_UFW.to_owned());
     section.push(row);
+}
+
+fn offer_ufw_check(ctx: &Context, row: &mut AuditCheck) {
+    row.launch_command = Some("__ufw_status__".to_owned());
+    // Translators: UFW is the name of the firewall application.
+    row.launch_label = Some(tr(ctx, "Check UFW with administrator access"));
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -725,7 +846,8 @@ fn add_active_firewall(
         ActiveManager::Both => AuditCheck::new("firewall", name, AuditStatus::Warning, tr(
             ctx,
             "UFW and Firewalld are both active; review which one is meant to control your firewall rules.",
-        )),
+        ))
+        .with_cause("both_managers_active"),
         ActiveManager::Ufw => ufw_status_check(ctx, name, ufw, false, ufw_service_active),
         ActiveManager::Firewalld => AuditCheck::new("firewall", name, AuditStatus::Pass, tr(
             ctx,
@@ -735,7 +857,8 @@ fn add_active_firewall(
             let mut row = AuditCheck::new("firewall", name, AuditStatus::Warning, tr(
                 ctx,
                 "No active firewall manager was detected.",
-            ));
+            ))
+            .with_cause("no_active_manager");
             row.recommendation = Some(tr(ctx, "Enable UFW or Firewalld to protect the system."));
             row
         }
@@ -1008,6 +1131,178 @@ mod tests {
             assert_eq!(event.data["section"], result["section"]);
             assert!(events.is_empty());
         }
+    }
+
+    #[test]
+    fn verified_ufw_status_is_kept_while_it_agrees_with_the_service() {
+        let temp = TempDir::new().expect("create temporary context root");
+        let ctx = test_context(&temp);
+        assert!(load_verified_ufw(&ctx, true).is_none());
+        let output = completed_output(b"Status: active\nDefault: allow (incoming)\n".to_vec());
+        finish_ufw_status(&ctx, &output, |state| {
+            let mut section =
+                AuditSection::new(&ctx, AuditCategory::Firewall, "Firewall", "firewall");
+            add_ufw(&ctx, &mut section, state, false, false, || false);
+            section
+        })
+        .expect("valid UFW status");
+        let verified = load_verified_ufw(&ctx, true).expect("stored UFW status");
+        assert_eq!(
+            verified.state,
+            UfwState::Active {
+                incoming: InputPolicy::Allow,
+                listed_exceptions: false,
+            }
+        );
+        assert!(!verified.checked_at.is_empty());
+        // UFW was stopped since: the stored result no longer applies.
+        assert!(load_verified_ufw(&ctx, false).is_none());
+
+        store_verified_ufw(&ctx, UfwState::Inactive, false);
+        assert_eq!(
+            load_verified_ufw(&ctx, false).map(|verified| verified.state),
+            Some(UfwState::Inactive)
+        );
+        assert!(load_verified_ufw(&ctx, true).is_none());
+    }
+
+    fn admin_check(ctx: &Context, output: &str, other_manager_active: bool) -> AuditSection {
+        let result = finish_ufw_status(
+            ctx,
+            &completed_output(output.as_bytes().to_vec()),
+            |state| {
+                let mut section =
+                    AuditSection::new(ctx, AuditCategory::Firewall, "Firewall", "firewall");
+                add_ufw(
+                    ctx,
+                    &mut section,
+                    state,
+                    other_manager_active,
+                    false,
+                    || false,
+                );
+                section
+            },
+        )
+        .expect("valid UFW status");
+        serde_json::from_value(result["section"].clone()).expect("section")
+    }
+
+    /// The quick check after a restart: UFW's service runs, its status
+    /// cannot be read without root.
+    fn quick_check(ctx: &Context, service_active: bool) -> AuditSection {
+        let mut section = AuditSection::new(ctx, AuditCategory::Firewall, "Firewall", "firewall");
+        add_ufw(
+            ctx,
+            &mut section,
+            UfwState::Unknown,
+            false,
+            service_active,
+            || false,
+        );
+        if let Some(verified) = load_verified_ufw(ctx, service_active) {
+            add_previous_ufw(ctx, &mut section, &verified);
+        }
+        crate::audit::acknowledgements::apply(ctx, &mut section);
+        section
+    }
+
+    fn acknowledgement(ctx: &Context, action: &str, row: &AuditCheck) {
+        crate::audit::dispatch(
+            ctx,
+            action,
+            serde_json::json!({"id": row.id, "fingerprint": row.fingerprint}),
+        )
+        .expect("acknowledgement action");
+    }
+
+    #[test]
+    fn the_last_admin_check_returns_as_its_own_acknowledged_row() {
+        let temp = TempDir::new().expect("create temporary context root");
+        let ctx = test_context(&temp);
+        let allow = "Status: active\nDefault: allow (incoming)\n";
+        let section = admin_check(&ctx, allow, false);
+        assert_eq!(section.checks[0].status, AuditStatus::Warning);
+        acknowledgement(&ctx, "acknowledge", &section.checks[0]);
+
+        let section = quick_check(&ctx, true);
+        let [current, previous] = section.checks.as_slice() else {
+            panic!("expected the current and the saved UFW row");
+        };
+        assert_eq!(current.id, "ufw");
+        assert_eq!(current.cause, crate::audit::UNVERIFIED_CAUSE);
+        assert_eq!(previous.id, PREVIOUS_UFW_ID);
+        assert!(previous.previous_result);
+        assert_eq!(previous.status, AuditStatus::Warning);
+        assert!(previous.acknowledged);
+        assert!(previous
+            .detail
+            .starts_with("Last check with administrator access on "));
+        assert!(previous
+            .detail
+            .ends_with(": UFW is active, but the default incoming policy allows traffic."));
+        // Only the current result counts.
+        assert_eq!(section.overall_status, AuditStatus::Pass);
+
+        // Revoking from the saved row withdraws the consent itself.
+        acknowledgement(&ctx, "revoke", previous);
+        let section = quick_check(&ctx, true);
+        assert!(!section.checks[1].acknowledged);
+        assert_eq!(section.overall_status, AuditStatus::Pass);
+        assert!(!admin_check(&ctx, allow, false).checks[0].acknowledged);
+
+        // Consent given on the saved row holds for the next admin check.
+        let section = quick_check(&ctx, true);
+        acknowledgement(&ctx, "acknowledge", &section.checks[1]);
+        assert!(quick_check(&ctx, true).checks[1].acknowledged);
+        assert!(admin_check(&ctx, allow, false).checks[0].acknowledged);
+
+        // A new admin check replaces the saved result and its consent.
+        let section = admin_check(&ctx, "Status: active\nDefault: deny (incoming)\n", false);
+        assert_eq!(section.checks.len(), 1);
+        assert_eq!(section.checks[0].status, AuditStatus::Pass);
+        let section = quick_check(&ctx, true);
+        assert_eq!(section.checks[1].status, AuditStatus::Pass);
+        assert!(!section.checks[1].acknowledged);
+        assert_eq!(
+            section.checks[1].detail,
+            format!(
+                "Last check with administrator access on {}: UFW is active; the default incoming policy is deny.",
+                load_verified_ufw(&ctx, true).expect("saved result").checked_at
+            )
+        );
+        assert!(!admin_check(&ctx, allow, false).checks[0].acknowledged);
+    }
+
+    #[test]
+    fn the_saved_row_keeps_the_result_another_firewall_manager_gave() {
+        let temp = TempDir::new().expect("create temporary context root");
+        let ctx = test_context(&temp);
+        admin_check(&ctx, "Status: inactive\n", true);
+        let section = quick_check(&ctx, false);
+        assert_eq!(section.checks[1].status, AuditStatus::Pass);
+        admin_check(&ctx, "Status: inactive\n", false);
+        let section = quick_check(&ctx, false);
+        assert_eq!(section.checks[1].status, AuditStatus::Warning);
+        assert_eq!(section.checks[1].cause, "inactive");
+        // A saved warning never makes the section warn.
+        assert_eq!(section.overall_status, AuditStatus::Unknown);
+        // Once UFW runs again the saved inactive result no longer applies.
+        assert_eq!(quick_check(&ctx, true).checks.len(), 1);
+    }
+
+    #[test]
+    fn a_failed_ufw_check_keeps_the_stored_status() {
+        let temp = TempDir::new().expect("create temporary context root");
+        let ctx = test_context(&temp);
+        store_verified_ufw(&ctx, UfwState::Inactive, false);
+        let mut output = completed_output(b"Status: active\nDefault: deny (incoming)\n".to_vec());
+        output.code = Some(1);
+        assert!(finish_ufw_status(&ctx, &output, |_| panic!("must not rebuild")).is_err());
+        assert_eq!(
+            load_verified_ufw(&ctx, false).map(|verified| verified.state),
+            Some(UfwState::Inactive)
+        );
     }
 
     #[test]

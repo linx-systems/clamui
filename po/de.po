@@ -7,14 +7,15 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-10-20 10:21+0200\n"
-"Last-Translator: ClamUI Contributors\n"
-"Language-Team: German\n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: German <https://hosted.weblate.org/projects/clamui/app/de/>\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -222,8 +223,7 @@ msgstr "os-update ist installiert, aber der Timer ist nicht aktiv"
 
 #: crates/clamui-core/src/audit.rs:1070
 msgid "Could not determine automatic update status"
-msgstr ""
-"Status der automatischen Aktualisierungen konnte nicht ermittelt werden"
+msgstr "Status der automatischen Aktualisierungen konnte nicht ermittelt werden"
 
 #: crates/clamui-core/src/audit.rs:1072
 msgid "Configure automatic security updates"
@@ -512,6 +512,11 @@ msgstr "UFW-Firewall"
 msgid "Check UFW with administrator access"
 msgstr "UFW mit Administratorrechten prüfen"
 
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Letzte Prüfung mit Administratorrechten am {date}: {result}"
+
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
@@ -707,8 +712,7 @@ msgstr ""
 
 #: crates/clamui-core/src/audit/firewall.rs:852
 msgid "Plasma Firewall was not confirmed; it is only a management module."
-msgstr ""
-"Plasma Firewall wurde nicht bestätigt; es ist nur ein Verwaltungsmodul."
+msgstr "Plasma Firewall wurde nicht bestätigt; es ist nur ein Verwaltungsmodul."
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:188
@@ -748,8 +752,7 @@ msgstr ""
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:206
 msgid "OpenSnitch system service status could not be determined."
-msgstr ""
-"Der Status des OpenSnitch-Systemdienstes konnte nicht ermittelt werden."
+msgstr "Der Status des OpenSnitch-Systemdienstes konnte nicht ermittelt werden."
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:216
@@ -2287,8 +2290,7 @@ msgstr "Datenbankaktualisierung beim freshclam-Dienst angefordert"
 #: crates/clamui-core/src/updater.rs:1907
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
-msgstr[0] ""
-"Datenbankaktualisierung abgeschlossen – {count} Datenbank aktualisiert"
+msgstr[0] "Datenbankaktualisierung abgeschlossen – {count} Datenbank aktualisiert"
 msgstr[1] ""
 "Datenbankaktualisierung abgeschlossen – {count} Datenbanken aktualisiert"
 
@@ -2300,8 +2302,7 @@ msgstr "Datenbankaktualisierung abgeschlossen – bereits aktuell"
 #: crates/clamui-core/src/updater.rs:1923
 #: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
-msgstr ""
-"Datenbankaktualisierung mit Warnungen zur Abrufbegrenzung abgeschlossen"
+msgstr "Datenbankaktualisierung mit Warnungen zur Abrufbegrenzung abgeschlossen"
 
 #: crates/clamui-core/src/updater.rs:2015
 msgid "Selected freshclam config does not exist: {path}"
@@ -2912,8 +2913,7 @@ msgstr "Konfigurationsinhalt in die Zwischenablage kopiert"
 
 #: desktop/src/ConfigurationRecovery.tsx:86
 msgid "Could not copy configuration content."
-msgstr ""
-"Konfigurationsinhalt konnte nicht in die Zwischenablage kopiert werden."
+msgstr "Konfigurationsinhalt konnte nicht in die Zwischenablage kopiert werden."
 
 #: desktop/src/ConfigurationRecovery.tsx:87
 msgid "Copy Content"
@@ -3208,8 +3208,8 @@ msgstr ""
 msgid ""
 "One or more essential checks need your attention. Review Essentials below."
 msgstr ""
-"Eine oder mehrere wichtige Prüfungen benötigen Ihre Aufmerksamkeit. Siehe "
-"„Wichtigste Prüfungen“ unten."
+"Eine oder mehrere wichtige Prüfungen benötigen Ihre Aufmerksamkeit. Siehe „"
+"Wichtigste Prüfungen“ unten."
 
 #: desktop/src/pages/Audit.tsx:294
 msgid "Essentials"
@@ -3261,8 +3261,7 @@ msgstr "{tool}-Prüfung abgeschlossen"
 
 #: desktop/src/pages/Audit.tsx:433
 msgid "The audit supplied an unsupported GUI launch action."
-msgstr ""
-"Die Prüfung hat eine nicht unterstützte GUI-Startaktion bereitgestellt."
+msgstr "Die Prüfung hat eine nicht unterstützte GUI-Startaktion bereitgestellt."
 
 #: desktop/src/pages/Audit.tsx:438
 msgid "The selected application did not start"
@@ -3693,8 +3692,8 @@ msgid ""
 msgstr ""
 "Die Auswahl der Datei behält den Pfad in diesem ausstehenden Vorschlag bei, "
 "der validiert und automatisch gespeichert wird, wenn Sie diesen Abschnitt "
-"verlassen. Eine Autorisierung wird nur angefordert, wenn Sie ausdrücklich "
-"„Lesen autorisieren“ wählen."
+"verlassen. Eine Autorisierung wird nur angefordert, wenn Sie ausdrücklich „"
+"Lesen autorisieren“ wählen."
 
 #: desktop/src/pages/ConfigPreferences.tsx:297
 #: desktop/src/pages/ConfigPreferences.tsx:414
@@ -4608,10 +4607,8 @@ msgstr "Daemon-Protokolle konnten nicht kopiert werden"
 #: desktop/src/pages/Logs.tsx:347
 msgid "Historical logs were cleared with {count} cleanup failure."
 msgid_plural "Historical logs were cleared with {count} cleanup failures."
-msgstr[0] ""
-"Historische Protokolle wurden mit {count} Bereinigungsfehler gelöscht."
-msgstr[1] ""
-"Historische Protokolle wurden mit {count} Bereinigungsfehlern gelöscht."
+msgstr[0] "Historische Protokolle wurden mit {count} Bereinigungsfehler gelöscht."
+msgstr[1] "Historische Protokolle wurden mit {count} Bereinigungsfehlern gelöscht."
 
 #: desktop/src/pages/Logs.tsx:353
 msgid "Historical logs cleared."
@@ -5790,8 +5787,7 @@ msgstr ""
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
-msgstr[0] ""
-"VirusTotal scannt jeweils eine Datei; {count} Auswahl wurde ignoriert."
+msgstr[0] "VirusTotal scannt jeweils eine Datei; {count} Auswahl wurde ignoriert."
 msgstr[1] ""
 "VirusTotal scannt jeweils eine Datei; {count} Auswahlen wurden ignoriert."
 
@@ -6835,110 +6831,10 @@ msgstr "Warten auf die VirusTotal-Analyse…"
 msgid "Starting VirusTotal scan…"
 msgstr "VirusTotal-Scan wird gestartet…"
 
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "VirusTotal-Analyse abgeschlossen"
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW-Firewall (letzte Prüfung mit Administratorrechten)"
 
-#~ msgid "File changed during upload"
-#~ msgstr "Datei wurde während des Hochladens geändert"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "VirusTotal lädt jeweils eine Datei hoch. Senden Sie nur Dateien, die Sie "
-#~ "weitergeben dürfen."
-
-#~ msgid "Listening and bound"
-#~ msgstr "Lauschend und gebunden"
-
-#~ msgid "Connection"
-#~ msgstr "Verbindung"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "VirusTotal-Berichte sind für private, besondere, mit Bereichskennung "
-#~ "versehene oder Platzhalteradressen nicht verfügbar."
-
-#~ msgid "No remote address observed"
-#~ msgstr "Keine Remote-Adresse erkannt"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "Keine Remote-Adresse zum Kopieren verfügbar."
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "Adresse, Port, Prozess oder PID durchsuchen"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "Die Prozesszuordnung hängt von den Systemberechtigungen ab. Nicht "
-#~ "verfügbare Prozessinformationen bedeuten nicht, dass kein Prozess den "
-#~ "Socket besitzt."
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "Beim Auswählen einer Datei bleibt der Pfad in diesem ausstehenden "
-#~ "Vorschlag. „Speichern und anwenden“ übernimmt ihn erst, wenn der "
-#~ "vollständige Vorschlag gültig ist. Eine Autorisierung wird nur "
-#~ "angefordert, wenn Sie ausdrücklich „Lesen autorisieren“ auswählen."
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr ""
-#~ "Die Auswahl der Konfigurationsdatei steht bis zu „Speichern und anwenden“ "
-#~ "aus."
-
-#~ msgid "No changes to apply."
-#~ msgstr "Keine Änderungen zum Anwenden."
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "Konfiguration gespeichert und angewendet."
-
-#~ msgid "Saved groups"
-#~ msgstr "Gespeicherte Gruppen"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "Vorgeschlagen fügt diesem Entwurf drei InterServer-Datenbanken hinzu. "
-#~ "„Speichern und anwenden“ ist weiterhin erforderlich."
-
-#~ msgid "Save & Apply"
-#~ msgstr "Speichern und anwenden"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "Konfiguration anwenden"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "Alle bearbeiteten Formulare werden beim Klicken auf „Speichern und "
-#~ "anwenden“ erfasst. Jede konfigurierte Datei wird vor jedem Schreib- oder "
-#~ "Autorisierungsaufruf geprüft."
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "Scanner- und On-Access-Änderungen teilen sich einen clamd.conf-Vorschlag; "
-#~ "keines der Formulare kann die getrennten Änderungen des anderen "
-#~ "überschreiben."
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster – nicht erkannt (optional)"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster – Prüfung nicht möglich"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "Geschätzte Dateianzahl überschritten"
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Dieses gespeicherte Ergebnis zählt erst wieder zum aktuellen Status, wenn UFW erneut mit Administratorrechten geprüft wurde."

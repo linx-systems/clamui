@@ -53,25 +53,68 @@ fn update<T>(
     Ok(result)
 }
 
-/// Marks checks whose acknowledged result is unchanged. A missing, unreadable
-/// or corrupt store never aborts the audit: every check is then reported as
-/// outstanding and the store is left untouched for the user to repair.
+/// Marks checks whose acknowledged result is unchanged and forgets
+/// acknowledgements once the check fails or warns for another reason. A pass,
+/// an unknown or a skipped result keeps them: a quick check without
+/// administrator rights must not undo consent given to a privileged result.
+/// A missing, unreadable or corrupt
+/// store never aborts the audit: every check is then reported as outstanding
+/// and the store is left untouched for the user to repair.
 pub(super) fn apply(ctx: &Context, section: &mut AuditSection) {
+    mark(ctx, section, true);
+}
+
+/// Marks acknowledged checks in a stored report without forgetting any
+/// acknowledgement: an old report must not drop consent for a newer result.
+pub(super) fn apply_stored(ctx: &Context, section: &mut AuditSection) {
+    mark(ctx, section, false);
+}
+
+fn mark(ctx: &Context, section: &mut AuditSection, prune: bool) {
     for check in &mut section.checks {
-        // Recompute after construction so later detail changes are covered.
+        // Recompute after construction so later changes are covered.
         check.fingerprint = check.result_fingerprint();
         check.acknowledged = false;
     }
     let result = update(ctx, |records| {
         let mut changed = false;
         for check in &mut section.checks {
+            let key = record_key(&check.id);
+            let record = records.get_mut(key);
+            let legacy = !check.previous_result
+                && record.as_ref().is_some_and(|record| {
+                    record.fingerprint != check.fingerprint
+                        && check.matches_legacy_fingerprint(&record.fingerprint)
+                });
             // Only warnings can be acknowledged; the frontend is not trusted
             // to have offered the action on a warning row.
             check.acknowledged = check.status == AuditStatus::Warning
-                && records
-                    .get(&check.id)
-                    .is_some_and(|record| record.fingerprint == check.fingerprint);
-            if !check.acknowledged && records.remove(&check.id).is_some() {
+                && record
+                    .as_ref()
+                    .is_some_and(|record| legacy || record.fingerprint == check.fingerprint);
+            if let Some(record) = record.filter(|_| check.acknowledged && legacy) {
+                // Keep consent given before the detail text left the
+                // fingerprint, in the current format from now on.
+                record.fingerprint.clone_from(&check.fingerprint);
+                changed = true;
+            }
+            // A verified result replaces the record; an unverified one
+            // (unknown, skipped, an unverified pass or a scan that timed out)
+            // says nothing about the earlier warning.
+            let replaced = match check.status {
+                AuditStatus::Pass => check.cause != super::UNVERIFIED_CAUSE,
+                AuditStatus::Warning | AuditStatus::Fail => {
+                    check.cause != super::last_report::TIMEOUT_CAUSE
+                }
+                AuditStatus::Unknown | AuditStatus::Skipped | AuditStatus::Checking => false,
+            };
+            // A saved earlier result is not a new one and never replaces it.
+            if prune
+                && replaced
+                && !check.previous_result
+                && !check.acknowledged
+                && records.remove(key).is_some()
+            {
                 changed = true;
             }
         }
@@ -91,6 +134,17 @@ pub(super) fn apply(ctx: &Context, section: &mut AuditSection) {
     section.overall_status = overall_status(&section.checks);
 }
 
+/// The record a check's acknowledgement is stored under. The saved earlier
+/// UFW result shares its record with the UFW check, so consent given to
+/// either carries over and a new check with administrator access decides.
+fn record_key(id: &str) -> &str {
+    if id == super::firewall::PREVIOUS_UFW_ID {
+        "ufw"
+    } else {
+        id
+    }
+}
+
 pub(super) fn dispatch(ctx: &Context, action: &str, args: &Value) -> AppResult<Value> {
     let id = args
         .get("id")
@@ -102,6 +156,7 @@ pub(super) fn dispatch(ctx: &Context, action: &str, args: &Value) -> AppResult<V
                     .bytes()
                     .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'_')
         })
+        .map(record_key)
         .ok_or_else(|| "Audit acknowledgement requires a snake_case id".to_owned())?;
     let fingerprint = if action == "acknowledge" {
         Some(
@@ -201,16 +256,14 @@ mod tests {
     }
 
     #[test]
-    fn changed_status_or_detail_clears_record_and_old_result_stays_unacknowledged() {
+    fn a_failure_or_another_warning_clears_the_record() {
         let temp = TempDir::new().expect("temporary directory");
         let ctx = context(&temp);
-        for (status, detail) in [
-            (AuditStatus::Fail, "Disabled"),
-            (AuditStatus::Warning, "Changed"),
-        ] {
+        for (status, cause) in [(AuditStatus::Fail, ""), (AuditStatus::Warning, "other")] {
             let mut original = section(&ctx, AuditStatus::Warning, "Disabled");
             acknowledge(&ctx, &original);
-            let mut changed = section(&ctx, status, detail);
+            let mut changed = section(&ctx, status, "Disabled");
+            changed.checks[0] = changed.checks[0].clone().with_cause(cause);
             apply(&ctx, &mut changed);
             assert!(!changed.checks[0].acknowledged);
             let records: Records = serde_json::from_slice(
@@ -220,6 +273,137 @@ mod tests {
             assert!(records.is_empty());
             apply(&context(&temp), &mut original);
             assert!(!original.checks[0].acknowledged);
+        }
+    }
+
+    #[test]
+    fn a_pass_drops_the_record_and_an_unverified_result_keeps_it() {
+        let temp = TempDir::new().expect("temporary directory");
+        let ctx = context(&temp);
+        let mut original = section(&ctx, AuditStatus::Warning, "Disabled");
+        acknowledge(&ctx, &original);
+        for status in [AuditStatus::Unknown, AuditStatus::Skipped] {
+            let mut later = section(&ctx, status, "Could not be checked");
+            apply(&ctx, &mut later);
+            assert!(!later.checks[0].acknowledged, "{status:?}");
+        }
+        apply(&context(&temp), &mut original);
+        assert!(original.checks[0].acknowledged);
+        let mut unverified = section(&ctx, AuditStatus::Pass, "Service active");
+        unverified.checks[0].cause = audit::UNVERIFIED_CAUSE.to_owned();
+        apply(&ctx, &mut unverified);
+        apply(&context(&temp), &mut original);
+        assert!(original.checks[0].acknowledged);
+        let mut timed_out = section(&ctx, AuditStatus::Fail, "Timed out");
+        timed_out.checks[0] = timed_out.checks[0]
+            .clone()
+            .with_cause(audit::last_report::TIMEOUT_CAUSE);
+        apply(&ctx, &mut timed_out);
+        apply(&context(&temp), &mut original);
+        assert!(original.checks[0].acknowledged);
+        // A verified pass ends the warning; when it returns, it is new.
+        let mut fixed = section(&ctx, AuditStatus::Pass, "Enabled");
+        apply(&ctx, &mut fixed);
+        apply(&context(&temp), &mut original);
+        assert!(!original.checks[0].acknowledged);
+    }
+
+    #[test]
+    fn a_new_detail_text_keeps_the_acknowledgement() {
+        let temp = TempDir::new().expect("temporary directory");
+        let ctx = context(&temp);
+        let original = section(&ctx, AuditStatus::Warning, "Database is 3 days old");
+        acknowledge(&ctx, &original);
+        // New numbers, new wording after an update or another language must
+        // not ask the user to confirm the same result again.
+        for detail in ["Database is 4 days old", "Die Datenbank ist 4 Tage alt"] {
+            let mut later = section(&context(&temp), AuditStatus::Warning, detail);
+            apply(&context(&temp), &mut later);
+            assert!(later.checks[0].acknowledged, "{detail}");
+            assert_eq!(later.overall_status, AuditStatus::Pass);
+        }
+    }
+
+    fn store_records(ctx: &Context, records: Value) {
+        fs::create_dir_all(&ctx.paths.config_dir).expect("config directory");
+        fs::write(
+            ctx.paths.config_dir.join(FILE_NAME),
+            serde_json::to_vec(&records).expect("JSON"),
+        )
+        .expect("records fixture");
+    }
+
+    #[test]
+    fn acknowledgements_from_earlier_versions_are_kept_and_migrated() {
+        let temp = TempDir::new().expect("temporary directory");
+        let ctx = context(&temp);
+        let legacy = json!(["warning", "Database is 3 days old"]).to_string();
+        store_records(
+            &ctx,
+            json!({"firewall": {"fingerprint": legacy, "acknowledged_at": "2026-12-01T10:00:00Z"}}),
+        );
+        let mut report = section(&ctx, AuditStatus::Warning, "Database is 9 days old");
+        apply(&ctx, &mut report);
+        assert!(report.checks[0].acknowledged);
+        let records: Records = serde_json::from_slice(
+            &fs::read(ctx.paths.config_dir.join(FILE_NAME)).expect("records"),
+        )
+        .expect("JSON");
+        assert_eq!(
+            records["firewall"].fingerprint,
+            report.checks[0].fingerprint
+        );
+        assert_eq!(records["firewall"].acknowledged_at, "2026-12-01T10:00:00Z");
+        apply(&context(&temp), &mut report);
+        assert!(report.checks[0].acknowledged);
+    }
+
+    #[test]
+    fn earlier_acknowledgements_migrate_only_for_the_same_cause() {
+        let temp = TempDir::new().expect("temporary directory");
+        let ctx = context(&temp);
+        for (stored, migrated) in [
+            ("UFW reports inactive.", true),
+            ("Incoming allowed.", false),
+        ] {
+            store_records(
+                &ctx,
+                json!({"firewall": {"fingerprint": json!(["warning", stored]).to_string(), "acknowledged_at": "2026-12-01T10:00:00Z"}}),
+            );
+            let mut report =
+                AuditSection::new(&ctx, AuditCategory::Firewall, "Firewall", "firewall");
+            report.push(
+                AuditCheck::new(
+                    "firewall",
+                    "Firewall".into(),
+                    AuditStatus::Warning,
+                    "UFW reports inactive.".into(),
+                )
+                .with_cause("inactive"),
+            );
+            apply(&ctx, &mut report);
+            assert_eq!(report.checks[0].acknowledged, migrated, "{stored}");
+        }
+    }
+
+    #[test]
+    fn earlier_acknowledgements_of_another_result_are_not_migrated() {
+        let temp = TempDir::new().expect("temporary directory");
+        let ctx = context(&temp);
+        for legacy in [
+            json!(["fail", "Disabled"]).to_string(),
+            json!(["warning"]).to_string(),
+            json!(["warning", "Disabled", ["tcp"]]).to_string(),
+            json!(["v2", "fail"]).to_string(),
+            "not json".to_owned(),
+        ] {
+            store_records(
+                &ctx,
+                json!({"firewall": {"fingerprint": legacy, "acknowledged_at": "2026-12-01T10:00:00Z"}}),
+            );
+            let mut report = section(&ctx, AuditStatus::Warning, "Disabled");
+            apply(&ctx, &mut report);
+            assert!(!report.checks[0].acknowledged, "{legacy}");
         }
     }
 

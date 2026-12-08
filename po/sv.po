@@ -9,8 +9,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
 "PO-Revision-Date: 2026-12-06 07:11+0000\n"
-"Last-Translator: Daniel Nylander "
-"<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate."
+"org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/clamui/app/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -327,7 +327,8 @@ msgstr "Portmaster är installerat men körs inte"
 msgid "Start the Portmaster service to enable network protection"
 msgstr "Starta Portmaster-tjänsten för att aktivera nätverksskydd"
 
-#. Translators: The em dash separates the detection result from the component description.
+#. Translators: The em dash separates the detection result from the component
+#. description.
 #: crates/clamui-core/src/audit.rs:1430
 msgid "Not detected — optional network monitor and application firewall"
 msgstr "Hittades inte — valfri nätverksövervakare och programbrandvägg"
@@ -505,6 +506,11 @@ msgstr "UFW-brandvägg"
 #: crates/clamui-core/src/audit/firewall.rs:372
 msgid "Check UFW with administrator access"
 msgstr "Kontrollera UFW med administratörsbehörighet"
+
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Senaste kontroll med administratörsbehörighet {date}: {result}"
 
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
@@ -781,7 +787,8 @@ msgstr "Öppna OpenSnitch"
 msgid "OpenSnitch graphical interface is not available."
 msgstr "OpenSnitch grafiska gränssnitt är inte tillgängligt."
 
-#. Translators: Keep the product name OpenSnitch and the {error} placeholder unchanged.
+#. Translators: Keep the product name OpenSnitch and the {error} placeholder
+#. unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:271
 msgid "Could not launch OpenSnitch graphical interface: {error}"
 msgstr "Det gick inte att starta OpenSnitch grafiska gränssnitt: {error}"
@@ -798,7 +805,8 @@ msgstr "fel"
 msgid "Unknown command: {command}"
 msgstr "Okänt kommando: {command}"
 
-#. Translators: The em dash separates the application name from its description.
+#. Translators: The em dash separates the application name from its
+#. description.
 #: crates/clamui-core/src/cli.rs:141
 msgid "ClamUI — ClamAV antivirus management\n"
 msgstr "ClamUI — hantering av ClamAV-antivirus\n"
@@ -812,7 +820,8 @@ msgstr "Användning:"
 msgid "  clamui                   Launch the graphical interface"
 msgstr "  clamui                   Starta det grafiska gränssnittet"
 
-#. Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are command syntax.
+#. Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are
+#. command syntax.
 #: crates/clamui-core/src/cli.rs:158
 msgid "  clamui <command> [args]   Run a CLI command\n"
 msgstr "  clamui <command> [args]   Kör ett CLI-kommando\n"
@@ -846,7 +855,8 @@ msgstr ""
 "\n"
 "Globala flaggor:"
 
-#. Translators: Keep `--json` and `JSON` unchanged; they are a CLI flag and data format.
+#. Translators: Keep `--json` and `JSON` unchanged; they are a CLI flag and
+#. data format.
 #: crates/clamui-core/src/cli.rs:186
 msgid "  --json                   Machine-readable JSON output"
 msgstr "  --json                   Maskinläsbar JSON-utdata"
@@ -902,7 +912,8 @@ msgstr ""
 msgid "Show this help message"
 msgstr "Visa det här hjälpmeddelandet"
 
-#. Translators: Keep `clamui` and `[COMMAND]` command syntax unchanged; translate the `Usage:` label.
+#. Translators: Keep `clamui` and `[COMMAND]` command syntax unchanged;
+#. translate the `Usage:` label.
 #: crates/clamui-core/src/cli.rs:248
 msgid "Usage: clamui help [COMMAND]"
 msgstr "Användning: clamui help [COMMAND]"
@@ -923,7 +934,8 @@ msgstr "help tar emot högst ett kommando"
 msgid "Unknown command: {name}\n"
 msgstr "Okänt kommando: {name}\n"
 
-#. Translators: Keep `{name}` as the command name and `{summary}` as its translated description; the em dash separates them.
+#. Translators: Keep `{name}` as the command name and `{summary}` as its
+#. translated description; the em dash separates them.
 #: crates/clamui-core/src/cli.rs:297
 msgid "clamui {name} — {summary}\n"
 msgstr "clamui {name} — {summary}\n"
@@ -932,7 +944,8 @@ msgstr "clamui {name} — {summary}\n"
 msgid "Examples:"
 msgstr "Exempel:"
 
-#. Translators: Keep the quoted `clamui {name} --help` command unchanged; preserve `{name}` as the command name.
+#. Translators: Keep the quoted `clamui {name} --help` command unchanged;
+#. preserve `{name}` as the command name.
 #: crates/clamui-core/src/cli.rs:313
 msgid ""
 "\n"
@@ -965,7 +978,8 @@ msgstr "Använder profilen: {name}"
 msgid "Scanning: {path}"
 msgstr "Genomsöker: {path}"
 
-#. Translators: Keep `clamui`, uppercase metavariables, brackets, and all `--` flags unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, uppercase metavariables, brackets, and all
+#. `--` flags unchanged; they are CLI syntax.
 #: crates/clamui-core/src/cli.rs:588
 msgid ""
 "Usage: clamui scan PATH [PATH ...] [--no-recursive] [--profile NAME] [--"
@@ -1049,22 +1063,26 @@ msgstr ""
 msgid "No threats found."
 msgstr "Inga hot hittades."
 
-#. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged;
+#. they are CLI syntax.
 #: crates/clamui-core/src/cli.rs:813 crates/clamui-core/src/cli.rs:835
 msgid "Usage: clamui quarantine <list|restore|delete> [args]"
 msgstr "Användning: clamui quarantine <list|restore|delete> [args]"
 
-#. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI
+#. syntax.
 #: crates/clamui-core/src/cli.rs:823
 msgid "Usage: clamui quarantine list [--json]"
 msgstr "Användning: clamui quarantine list [--json]"
 
-#. Translators: Keep `clamui`, `restore`, and `ID` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `restore`, and `ID` unchanged; they are CLI
+#. syntax.
 #: crates/clamui-core/src/cli.rs:827
 msgid "Usage: clamui quarantine restore ID"
 msgstr "Användning: clamui quarantine restore ID"
 
-#. Translators: Keep `clamui`, `delete`, and `ID` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `delete`, and `ID` unchanged; they are CLI
+#. syntax.
 #: crates/clamui-core/src/cli.rs:831
 msgid "Usage: clamui quarantine delete ID"
 msgstr "Användning: clamui quarantine delete ID"
@@ -1099,7 +1117,8 @@ msgid_plural "{count} entries ({size} total)"
 msgstr[0] "{count} post ({size} totalt)"
 msgstr[1] "{count} poster ({size} totalt)"
 
-#. Translators: Keep `quarantine`, command-valued `{action}`, and `ID` unchanged.
+#. Translators: Keep `quarantine`, command-valued `{action}`, and `ID`
+#. unchanged.
 #: crates/clamui-core/src/cli.rs:917 crates/clamui-core/src/cli.rs:931
 msgid "quarantine {action} requires ID"
 msgstr "quarantine {action} kräver ID"
@@ -1133,27 +1152,32 @@ msgstr "{prefix}: {error}"
 msgid "Quarantine entry not found: {id}"
 msgstr "Karantänposten hittades inte: {id}"
 
-#. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged;
+#. they are CLI syntax.
 #: crates/clamui-core/src/cli.rs:1086 crates/clamui-core/src/cli.rs:1112
 msgid "Usage: clamui profile <list|show|export|import> [args]"
 msgstr "Användning: clamui profile <list|show|export|import> [args]"
 
-#. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI
+#. syntax.
 #: crates/clamui-core/src/cli.rs:1096
 msgid "Usage: clamui profile list [--json]"
 msgstr "Användning: clamui profile list [--json]"
 
-#. Translators: Keep `clamui`, `show`, `NAME`, and `--json` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `show`, `NAME`, and `--json` unchanged; they
+#. are CLI syntax.
 #: crates/clamui-core/src/cli.rs:1100
 msgid "Usage: clamui profile show NAME [--json]"
 msgstr "Användning: clamui profile show NAME [--json]"
 
-#. Translators: Keep `clamui`, `export`, `NAME`, and `FILE` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `export`, `NAME`, and `FILE` unchanged; they
+#. are CLI syntax.
 #: crates/clamui-core/src/cli.rs:1104
 msgid "Usage: clamui profile export NAME FILE"
 msgstr "Användning: clamui profile export NAME FILE"
 
-#. Translators: Keep `clamui`, `import`, and `FILE` unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, `import`, and `FILE` unchanged; they are CLI
+#. syntax.
 #: crates/clamui-core/src/cli.rs:1108
 msgid "Usage: clamui profile import FILE"
 msgstr "Användning: clamui profile import FILE"
@@ -1200,7 +1224,8 @@ msgid_plural "{count} profiles"
 msgstr[0] "{count} profil"
 msgstr[1] "{count} profiler"
 
-#. Translators: Preserve `{name}` as the profile name and `{path}` as its destination; quotation marks may be localized.
+#. Translators: Preserve `{name}` as the profile name and `{path}` as its
+#. destination; quotation marks may be localized.
 #: crates/clamui-core/src/cli.rs:1245
 msgid "Exported '{name}' to {path}"
 msgstr "Exporterade '{name}' till {path}"
@@ -1209,7 +1234,8 @@ msgstr "Exporterade '{name}' till {path}"
 msgid "Imported profile: {name}"
 msgstr "Importerad profil: {name}"
 
-#. Translators: Preserve command-valued `{usage}`, `NAME`, and the `--json` CLI flag.
+#. Translators: Preserve command-valued `{usage}`, `NAME`, and the `--json`
+#. CLI flag.
 #: crates/clamui-core/src/cli.rs:1294 crates/clamui-core/src/cli.rs:1307
 msgid "{usage} requires NAME and optional --json"
 msgstr "{usage} kräver NAME och kan även ta emot --json"
@@ -1307,7 +1333,8 @@ msgstr "  Storlek:  {size}"
 msgid "Scan History"
 msgstr "Genomsökningshistorik"
 
-#. Translators: Keep `clamui`, all `--` flags, `N`, and type choices unchanged; they are CLI syntax.
+#. Translators: Keep `clamui`, all `--` flags, `N`, and type choices
+#. unchanged; they are CLI syntax.
 #: crates/clamui-core/src/cli.rs:1557
 msgid ""
 "Usage: clamui history [--limit N] [--type scan|update|virustotal] [--json]"
@@ -1335,15 +1362,18 @@ msgstr "Status"
 msgid "Summary"
 msgstr "Sammanfattning"
 
-#. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
-#. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
+#. Translators: Preserve `{shown}` and `{total}` as counts and keep the
+#. `--limit` CLI flag unchanged.
+#. Translators: Preserve `{shown}` and `{total}` as counts and keep the
+#. `--limit` CLI flag unchanged.
 #: crates/clamui-core/src/cli.rs:1694
 msgid "Showing {shown} of {total} entry. Use --limit to see more."
 msgid_plural "Showing {shown} of {total} entries. Use --limit to see more."
 msgstr[0] "Visar {shown} av {total} post. Använd --limit för att visa fler."
 msgstr[1] "Visar {shown} av {total} poster. Använd --limit för att visa fler."
 
-#. Translators: Keep `clamui install-privileged-helper` unchanged; it is the CLI command.
+#. Translators: Keep `clamui install-privileged-helper` unchanged; it is the
+#. CLI command.
 #: crates/clamui-core/src/cli.rs:1729
 msgid "Usage: clamui install-privileged-helper"
 msgstr "Användning: clamui install-privileged-helper"
@@ -1449,13 +1479,16 @@ msgstr "{key}: textvärdet får inte vara tomt"
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr "{key}: URL:en måste börja med http(s)://, ftp(s):// eller file://"
 
-#. Translators: The em dash separates the fallback state from its security warning.
+#. Translators: The em dash separates the fallback state from its security
+#. warning.
 #: crates/clamui-core/src/credentials.rs:158
 msgid "Stored in settings file (keyring unavailable — less secure)"
 msgstr ""
 "Sparas i inställningsfilen (nyckelringen är inte tillgänglig — mindre säkert)"
 
-#. Translators: replace with your name(s) and optionally <email> or a URL, one translator per line. Leave untranslated if you do not want to be credited.
+#. Translators: replace with your name(s) and optionally <email> or a URL,
+#. one translator per line. Leave untranslated if you do not want to be
+#. credited.
 #: crates/clamui-core/src/credits.rs:15
 msgid "translator-credits"
 msgstr "Svenska översättare"
@@ -1648,31 +1681,36 @@ msgstr ""
 msgid "Not running as Flatpak"
 msgstr "Körs inte som Flatpak"
 
-#. Translators: keep the {operation} placeholder; it is a localized operation name.
+#. Translators: keep the {operation} placeholder; it is a localized operation
+#. name.
 #: crates/clamui-core/src/privileged.rs:1206
 msgid "Authorization was cancelled while {operation}."
 msgstr "Behörighetsbegäran avbröts under {operation}."
 
-#. Translators: keep the {operation} placeholder; it is a localized operation name.
+#. Translators: keep the {operation} placeholder; it is a localized operation
+#. name.
 #: crates/clamui-core/src/privileged.rs:1212
 msgid "The privileged helper is unavailable while {operation}."
 msgstr ""
 "Det privilegierade hjälpprogrammet är inte tillgängligt under {operation}."
 
-#. Translators: PKEXEC_UID is a technical environment-variable name; keep it unchanged.
+#. Translators: PKEXEC_UID is a technical environment-variable name; keep it
+#. unchanged.
 #: crates/clamui-core/src/privileged.rs:1218
 msgid "The privileged helper rejected PKEXEC_UID while {operation}."
 msgstr ""
 "Det privilegierade hjälpprogrammet avvisade PKEXEC_UID under {operation}."
 
-#. Translators: keep the {operation} placeholder; it is a localized operation name.
+#. Translators: keep the {operation} placeholder; it is a localized operation
+#. name.
 #: crates/clamui-core/src/privileged.rs:1224
 msgid "The privileged helper reported a protocol mismatch while {operation}."
 msgstr ""
 "Det privilegierade hjälpprogrammet rapporterade att protokollet inte stämmer "
 "under {operation}."
 
-#. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
+#. Translators: keep {operation}, numeric {code}, and sanitized diagnostic
+#. {detail}.
 #: crates/clamui-core/src/privileged.rs:1231
 msgid ""
 "The privileged helper could not use a required system tool while "
@@ -1682,7 +1720,8 @@ msgstr ""
 "systemverktyg under {operation}. Avslutningskod: {code}. Information: "
 "{detail}"
 
-#. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
+#. Translators: keep {operation}, numeric {code}, and sanitized diagnostic
+#. {detail}.
 #: crates/clamui-core/src/privileged.rs:1240
 msgid "The privileged helper failed while {operation} (exit {code}): {detail}."
 msgstr ""
@@ -1696,7 +1735,8 @@ msgstr ""
 "Det privilegierade hjälpprogrammet misslyckades under {operation} "
 "(avslutningskod {code})."
 
-#. Translators: keep the {operation} placeholder; it is a localized operation name.
+#. Translators: keep the {operation} placeholder; it is a localized operation
+#. name.
 #: crates/clamui-core/src/privileged.rs:1255
 msgid "The privileged helper was terminated while {operation}."
 msgstr "Det privilegierade hjälpprogrammet avslutades under {operation}."
@@ -1733,7 +1773,8 @@ msgstr ""
 "värdsystemet. Installera i stället motsvarande paket clamui-privileged-"
 "helper på värdsystemet."
 
-#. Translators: keep the paths and "sudo clamui install-privileged-helper" command unchanged.
+#. Translators: keep the paths and "sudo clamui install-privileged-helper"
+#. command unchanged.
 #: crates/clamui-core/src/privileged/cli_install.rs:33
 msgid ""
 "This command installs files under /usr and /usr/share and must be run as "
@@ -1742,13 +1783,15 @@ msgstr ""
 "Det här kommandot installerar filer under /usr och /usr/share och måste "
 "köras som root. Försök med: sudo clamui install-privileged-helper"
 
-#. Translators: keep the {error} placeholder; it is a sanitized installation error.
+#. Translators: keep the {error} placeholder; it is a sanitized installation
+#. error.
 #: crates/clamui-core/src/privileged/cli_install.rs:119
 msgid "Failed to install privileged helper: {error}"
 msgstr ""
 "Det gick inte att installera det privilegierade hjälpprogrammet: {error}"
 
-#. Translators: keep the {bin} and {policy} placeholders; they are installed file paths.
+#. Translators: keep the {bin} and {policy} placeholders; they are installed
+#. file paths.
 #: crates/clamui-core/src/privileged/cli_install.rs:129
 msgid ""
 "Installed privileged helper at {bin} and polkit policy at {policy}. Saving "
@@ -1774,7 +1817,8 @@ msgstr "Det går inte att ändra om en profil är standardprofil"
 msgid "Cannot delete default profile"
 msgstr "Det går inte att ta bort en standardprofil"
 
-#. Translators: Preserve `{path}` exactly as a user-provided file path and `{error}` as the filesystem diagnostic.
+#. Translators: Preserve `{path}` exactly as a user-provided file path and
+#. `{error}` as the filesystem diagnostic.
 #: crates/clamui-core/src/profiles.rs:336
 msgid "Could not read import file '{path}': {error}"
 msgstr "Det gick inte att läsa importfilen '{path}': {error}"
@@ -1787,7 +1831,8 @@ msgstr "Det gick inte att serialisera profilexporten: {error}"
 msgid "Export path must be a non-empty string"
 msgstr "Exportsökvägen får inte vara tom"
 
-#. Translators: Preserve `{id}` exactly; it is the profile's technical identifier.
+#. Translators: Preserve `{id}` exactly; it is the profile's technical
+#. identifier.
 #: crates/clamui-core/src/profiles.rs:490
 msgid "Profile with ID '{id}' not found"
 msgstr "Profilen med ID '{id}' hittades inte"
@@ -1800,7 +1845,8 @@ msgstr "Profilnamnet får inte vara tomt"
 msgid "Profile name cannot exceed {max} characters"
 msgstr "Profilnamnet får inte vara längre än {max} tecken"
 
-#. Translators: Preserve `{name}` exactly; it is a user-provided profile name.
+#. Translators: Preserve `{name}` exactly; it is a user-provided profile
+#. name.
 #: crates/clamui-core/src/profiles.rs:582
 msgid "Profile name '{name}' already exists"
 msgstr "Profilnamnet '{name}' används redan"
@@ -1835,7 +1881,8 @@ msgstr "Ogiltigt {kind}: innehåller ogiltiga tecken"
 msgid "Invalid {kind} path format: {path}"
 msgstr "Ogiltigt sökvägsformat för {kind}: {path}"
 
-#. Translators: Preserve `{name}` exactly; it is a user-provided profile name.
+#. Translators: Preserve `{name}` exactly; it is a user-provided profile
+#. name.
 #: crates/clamui-core/src/profiles.rs:663
 msgid "Could not generate unique name for '{name}'"
 msgstr "Det gick inte att skapa ett unikt namn för '{name}'"
@@ -1852,7 +1899,8 @@ msgstr ""
 "Det gick inte att spara karantänposten i databasen. Filen har återställts "
 "till sin ursprungliga plats."
 
-#. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
+#. Translators: Preserve `{error}` as a localized failure description and
+#. `{path}` as a user-provided file path.
 #: crates/clamui-core/src/quarantine.rs:420
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
@@ -1877,12 +1925,14 @@ msgstr ""
 "Filen togs bort, men det gick inte att ta bort databasposten. Den kan "
 "fortfarande visas i listan tills databasen rensats."
 
-#. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
+#. Translators: Preserve `{path}` as a user-provided file path and `{error}`
+#. as the filesystem diagnostic.
 #: crates/clamui-core/src/quarantine.rs:1411
 msgid "Cannot quarantine {path}: {error}"
 msgstr "Det går inte att sätta {path} i karantän: {error}"
 
-#. Translators: The em dash separates the integrity failure from its consequence.
+#. Translators: The em dash separates the integrity failure from its
+#. consequence.
 #: crates/clamui-core/src/quarantine.rs:1429
 msgid "File hash mismatch — file may be corrupted"
 msgstr "Filens kontrollsumma stämmer inte — filen kan vara skadad"
@@ -1961,7 +2011,8 @@ msgstr[1] ""
 msgid "Scheduled scan cancelled"
 msgstr "Den schemalagda genomsökningen avbröts"
 
-#. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
+#. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command
+#. syntax unchanged; translate the `Usage:` label.
 #: crates/clamui-core/src/scheduler.rs:864
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
@@ -2011,7 +2062,8 @@ msgid "Scheduled scan failed: ClamAV not available"
 msgstr ""
 "Den schemalagda genomsökningen misslyckades: ClamAV är inte tillgängligt"
 
-#. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
+#. Translators: The em dash separates the unavailable component from
+#. `{error}`; preserve the raw diagnostic placeholder.
 #: crates/clamui-core/src/scheduler.rs:1002
 msgid "Error: ClamAV not available — {error}"
 msgstr "Fel: ClamAV är inte tillgängligt — {error}"
@@ -2045,8 +2097,10 @@ msgstr[1] "Den schemalagda genomsökningen hittade {count} hot"
 msgid "Scheduled scan completed with errors"
 msgstr "Den schemalagda genomsökningen slutfördes med fel"
 
-#. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#. Translators: The em dash separates the summary from the count; preserve `{count}`.
+#. Translators: The em dash separates the summary from the count; preserve
+#. `{count}`.
+#. Translators: The em dash separates the summary from the count; preserve
+#. `{count}`.
 #: crates/clamui-core/src/scheduler.rs:1098
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
@@ -2159,8 +2213,10 @@ msgstr ""
 msgid "The freshclam service updated the virus database."
 msgstr "Freshclam-tjänsten uppdaterade virusdatabasen."
 
-#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
-#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
+#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n
+#. 50` unchanged; preserve `{days}` and `{seconds}`.
+#. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n
+#. 50` unchanged; preserve `{days}` and `{seconds}`.
 #: crates/clamui-core/src/updater.rs:1230
 msgid ""
 "The freshclam service accepted the update request, but the virus database is "
@@ -2188,7 +2244,8 @@ msgstr[1] ""
 msgid "Could not find the running freshclam service"
 msgstr "Den körande freshclam-tjänsten hittades inte"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
+#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd
+#. service name.
 #: crates/clamui-core/src/updater.rs:1290
 msgid "Update signal sent to the freshclam service ({unit})"
 msgstr "Uppdateringssignal skickad till freshclam-tjänsten ({unit})"
@@ -2211,7 +2268,8 @@ msgstr ""
 "Administratörsbehörighet begärdes inte: pkexec och systemctl måste vara "
 "betrodda systemprogram i /usr/bin eller /bin."
 
-#. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
+#. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-
+#. freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
@@ -2244,8 +2302,10 @@ msgstr "Databasen uppdaterades av freshclam-tjänsten"
 msgid "Database update requested from the freshclam service"
 msgstr "Databasuppdatering begärdes från freshclam-tjänsten"
 
-#. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#. Translators: The em dash separates the completion state from the count; preserve `{count}`.
+#. Translators: The em dash separates the completion state from the count;
+#. preserve `{count}`.
+#. Translators: The em dash separates the completion state from the count;
+#. preserve `{count}`.
 #: crates/clamui-core/src/updater.rs:1907
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
@@ -2266,7 +2326,8 @@ msgstr "Databasuppdateringen slutfördes med varningar om hastighetsbegränsning
 msgid "Selected freshclam config does not exist: {path}"
 msgstr "Den valda freshclam-konfigurationen finns inte: {path}"
 
-#. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
+#. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and
+#. preserve `{error}` as the raw diagnostic.
 #: crates/clamui-core/src/updater.rs:2115
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
@@ -2330,7 +2391,8 @@ msgstr "Det gick inte att hämta VirusTotal-analysen"
 msgid "Invalid VirusTotal analysis response"
 msgstr "Ogiltigt svar på VirusTotal-analysen"
 
-#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment
+#. variable.
 #: crates/clamui-core/src/virustotal.rs:1689
 msgid ""
 "Could not connect to VirusTotal. If your network requires a proxy, set it in "
@@ -2339,7 +2401,8 @@ msgstr ""
 "Det gick inte att ansluta till VirusTotal. Om ditt nätverk kräver en proxy "
 "anger du den i systemets proxyinställningar eller i HTTPS_PROXY."
 
-#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment variable.
+#. Translators: Keep HTTPS_PROXY unchanged; it is the name of an environment
+#. variable.
 #: crates/clamui-core/src/virustotal.rs:1695
 msgid ""
 "The system proxy settings only offer a SOCKS proxy, which VirusTotal lookups "
@@ -2408,7 +2471,8 @@ msgstr "Upptäckta hot: {detections}/{total}"
 msgid "Error: {error}"
 msgstr "Fel: {error}"
 
-#. Translators: Keep `API` unchanged as the abbreviation for application programming interface.
+#. Translators: Keep `API` unchanged as the abbreviation for application
+#. programming interface.
 #: crates/clamui-core/src/virustotal.rs:1949
 msgid "API key saved"
 msgstr "API-nyckeln sparades"
@@ -2595,7 +2659,8 @@ msgstr "Resultat"
 msgid "Could not open link"
 msgstr "Det gick inte att öppna länken"
 
-#. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
+#. Translators: The em dash separates the two clauses; use your language's
+#. usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
 msgid "Scan in progress — wait for it to finish before changing targets"
@@ -2790,7 +2855,8 @@ msgstr ""
 msgid "Installing the helper requires administrator authorization."
 msgstr "Det krävs administratörsbehörighet för att installera hjälpprogrammet."
 
-#. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
+#. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's
+#. package manager.
 #: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
@@ -3404,7 +3470,8 @@ msgstr "Kopiera"
 msgid "Authorizing…"
 msgstr "Begär behörighet…"
 
-#. Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
+#. Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis
+#. appropriate for the target language.
 #: desktop/src/pages/Audit.tsx:678
 msgid "Checking UFW…"
 msgstr "Kontrollerar UFW…"
@@ -3446,12 +3513,14 @@ msgstr "Skannertjänst"
 msgid "clamscan performs on-demand virus scans."
 msgstr "clamscan utför virusgenomsökningar vid behov."
 
-#. Translators: Keep freshclam unchanged; it is the database-updater command name.
+#. Translators: Keep freshclam unchanged; it is the database-updater command
+#. name.
 #: desktop/src/pages/Components.tsx:100
 msgid "freshclam downloads current virus definitions."
 msgstr "freshclam hämtar aktuella virusdefinitioner."
 
-#. Translators: Keep clamdscan and clamd unchanged; they are command and service names.
+#. Translators: Keep clamdscan and clamd unchanged; they are command and
+#. service names.
 #: desktop/src/pages/Components.tsx:105
 msgid "clamdscan uses the clamd daemon for faster scanning."
 msgstr "clamdscan använder clamd-tjänsten för snabbare genomsökning."
@@ -3461,7 +3530,8 @@ msgstr "clamdscan använder clamd-tjänsten för snabbare genomsökning."
 msgid "clamd is the ClamAV daemon for faster scans."
 msgstr "clamd är ClamAV-tjänsten för snabbare genomsökningar."
 
-#. Translators: Keep freshclam unchanged; it is the database-updater command name.
+#. Translators: Keep freshclam unchanged; it is the database-updater command
+#. name.
 #: desktop/src/pages/Components.tsx:120
 msgid "After installation, update virus definitions with freshclam."
 msgstr "Uppdatera virusdefinitionerna med freshclam efter installationen."
@@ -3480,7 +3550,8 @@ msgstr ""
 msgid "Requires the clamd daemon to be running."
 msgstr "Kräver att clamd-tjänsten körs."
 
-#. Translators: Keep the embedded file path, command, and command-line options unchanged.
+#. Translators: Keep the embedded file path, command, and command-line
+#. options unchanged.
 #: desktop/src/pages/Components.tsx:135
 msgid ""
 "Configuration is auto-detected in Preferences. On Fedora, ClamUI uses /etc/"
@@ -3706,7 +3777,8 @@ msgstr "Ingen konfigurationsfil hittades."
 msgid "Select a .conf configuration file."
 msgstr "Välj en .conf-konfigurationsfil."
 
-#. Translators: Save is the button label in the Preferences header; use its translation.
+#. Translators: Save is the button label in the Preferences header; use its
+#. translation.
 #: desktop/src/pages/ConfigPreferences.tsx:575
 msgid ""
 "Configuration authorized. Your unsaved changes were kept; use Save to "
@@ -3799,7 +3871,8 @@ msgstr "Genomsök arkivfiler"
 msgid "Database Updates"
 msgstr "Databasuppdateringar"
 
-#. Translators: Keep freshclam.conf unchanged; it is a configuration file name.
+#. Translators: Keep freshclam.conf unchanged; it is a configuration file
+#. name.
 #: desktop/src/pages/ConfigPreferences.tsx:855
 msgid "freshclam.conf"
 msgstr "freshclam.conf"
@@ -3856,7 +3929,8 @@ msgstr "Databasspegel"
 msgid "Suggested"
 msgstr "Föreslagen"
 
-#. Translators: Suggested is a button label; use its translation. Keep InterServer unchanged.
+#. Translators: Suggested is a button label; use its translation. Keep
+#. InterServer unchanged.
 #: desktop/src/pages/ConfigPreferences.tsx:877
 msgid ""
 "Suggested adds three InterServer databases to this draft. They are saved "
@@ -3879,7 +3953,8 @@ msgstr "Registrering krävs. URL:erna innehåller din personliga API-nyckel."
 msgid "Open provider"
 msgstr "Öppna leverantörens webbplats"
 
-#. Translators: Keep fangfrisch and clamav-unofficial-sigs unchanged; they are tool names.
+#. Translators: Keep fangfrisch and clamav-unofficial-sigs unchanged; they
+#. are tool names.
 #: desktop/src/pages/ConfigPreferences.tsx:887
 msgid ""
 "Use fangfrisch or clamav-unofficial-sigs; it is not a direct custom URL "
@@ -3930,7 +4005,8 @@ msgstr "Bakände för genomsökning"
 msgid "Auto (prefer daemon)"
 msgstr "Automatisk (föredra tjänst)"
 
-#. Translators: Keep clamd unchanged; it is the daemon command and service name.
+#. Translators: Keep clamd unchanged; it is the daemon command and service
+#. name.
 #: desktop/src/pages/ConfigPreferences.tsx:905
 msgid "ClamAV Daemon (clamd)"
 msgstr "ClamAV-tjänst (clamd)"
@@ -4714,7 +4790,8 @@ msgstr "Motpart"
 msgid "Program"
 msgstr "Program"
 
-#. Translators: Preserve the {label} placeholder. It is the translated endpoint label, such as “Local address”.
+#. Translators: Preserve the {label} placeholder. It is the translated
+#. endpoint label, such as “Local address”.
 #: desktop/src/pages/Network.tsx:88
 msgid "Copy {label}"
 msgstr "Kopiera {label}"
@@ -4723,7 +4800,8 @@ msgstr "Kopiera {label}"
 msgid "Address copied to clipboard"
 msgstr "Adressen kopierades till urklipp"
 
-#. Translators: Preserve the {error} placeholder. It is a technical clipboard error.
+#. Translators: Preserve the {error} placeholder. It is a technical clipboard
+#. error.
 #: desktop/src/pages/Network.tsx:98
 msgid "Could not copy address: {error}"
 msgstr "Det gick inte att kopiera adressen: {error}"
@@ -4760,14 +4838,16 @@ msgstr "Visa alla processer (administratör)"
 msgid "Without process information"
 msgstr "Utan processinformation"
 
-#. Translators: Preserve the {count} placeholder. It is the number of sockets of one program.
+#. Translators: Preserve the {count} placeholder. It is the number of sockets
+#. of one program.
 #: desktop/src/pages/Network.tsx:223
 msgid "{count} entry"
 msgid_plural "{count} entries"
 msgstr[0] "{count} post"
 msgstr[1] "{count} poster"
 
-#. Translators: Preserve the {count} placeholder. It counts the ports of one program that other computers can reach.
+#. Translators: Preserve the {count} placeholder. It counts the ports of one
+#. program that other computers can reach.
 #: desktop/src/pages/Network.tsx:229
 msgid "{count} open to the network"
 msgid_plural "{count} open to the network"
@@ -4778,12 +4858,14 @@ msgstr[1] "{count} öppna mot nätverket"
 msgid "Could not load network connections. Try again."
 msgstr "Det gick inte att läsa in nätverksanslutningarna. Försök igen."
 
-#. Translators: Preserve the {error} placeholder. It is a technical error from the administrator socket snapshot.
+#. Translators: Preserve the {error} placeholder. It is a technical error
+#. from the administrator socket snapshot.
 #: desktop/src/pages/Network.tsx:299
 msgid "Could not load all processes: {error}"
 msgstr "Det gick inte att läsa in alla processer: {error}"
 
-#. Translators: Preserve the {error} placeholder. It is a technical settings error.
+#. Translators: Preserve the {error} placeholder. It is a technical settings
+#. error.
 #: desktop/src/pages/Network.tsx:318
 msgid "Could not save the network layout: {error}"
 msgstr "Det gick inte att spara nätverkslayouten: {error}"
@@ -4792,7 +4874,8 @@ msgstr "Det gick inte att spara nätverkslayouten: {error}"
 msgid "The VirusTotal report address was invalid."
 msgstr "VirusTotal-rapportens adress var ogiltig."
 
-#. Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
+#. Translators: Preserve the {error} placeholder. It is a technical browser-
+#. opening error.
 #: desktop/src/pages/Network.tsx:374
 msgid "Could not open VirusTotal: {error}"
 msgstr "Det gick inte att öppna VirusTotal: {error}"
@@ -4823,7 +4906,8 @@ msgstr "Läser in…"
 msgid "Loading network connections…"
 msgstr "Läser in nätverksanslutningar…"
 
-#. Translators: Preserve the {time} placeholder. It is the local date and time of the snapshot.
+#. Translators: Preserve the {time} placeholder. It is the local date and
+#. time of the snapshot.
 #: desktop/src/pages/Network.tsx:416
 msgid "Captured at {time}"
 msgstr "Avläst {time}"
@@ -4880,14 +4964,16 @@ msgstr "Inga nätverksuttag matchar de aktuella filtren."
 msgid "Network sockets"
 msgstr "Nätverksuttag"
 
-#. Translators: Preserve the {shown} and {count} placeholders. Both are socket counts.
+#. Translators: Preserve the {shown} and {count} placeholders. Both are
+#. socket counts.
 #: desktop/src/pages/Network.tsx:444
 msgid "Showing {shown} of {count} matching socket"
 msgid_plural "Showing {shown} of {count} matching sockets"
 msgstr[0] "Visar {shown} av {count} matchande nätverksuttag"
 msgstr[1] "Visar {shown} av {count} matchande nätverksuttag"
 
-#. Translators: Preserve the {address} placeholder; it is an IP address that will be disclosed to VirusTotal through the browser.
+#. Translators: Preserve the {address} placeholder; it is an IP address that
+#. will be disclosed to VirusTotal through the browser.
 #: desktop/src/pages/Network.tsx:455
 msgid ""
 "Opening this report sends the IP address {address} to VirusTotal through "
@@ -5096,7 +5182,8 @@ msgstr "Ta bort"
 msgid "Delete Profile"
 msgstr "Ta bort profil"
 
-#. Translators: Preserve the {name} placeholder; it is a user-provided profile name. Use quotation marks appropriate for your language.
+#. Translators: Preserve the {name} placeholder; it is a user-provided
+#. profile name. Use quotation marks appropriate for your language.
 #: desktop/src/pages/Profiles.tsx:241
 msgid "Delete profile '{name}'? This cannot be undone."
 msgstr "Ta bort profilen '{name}'? Det går inte att ångra."
@@ -5286,12 +5373,16 @@ msgstr "Återställa filen från karantänen?"
 msgid "Permanently Delete File?"
 msgstr "Ta bort filen permanent?"
 
-#. Translators: Preserve the {threat} and {path} placeholders; they are runtime threat and file-path values. Use quotation marks appropriate for your language.
+#. Translators: Preserve the {threat} and {path} placeholders; they are
+#. runtime threat and file-path values. Use quotation marks appropriate for
+#. your language.
 #: desktop/src/pages/Quarantine.tsx:311
 msgid "This file was detected as '{threat}'. It will be restored to {path}."
 msgstr "Filen identifierades som '{threat}'. Den återställs till {path}."
 
-#. Translators: Preserve the {path} and {threat} placeholders; they are runtime file-path and threat values. Use quotation marks appropriate for your language.
+#. Translators: Preserve the {path} and {threat} placeholders; they are
+#. runtime file-path and threat values. Use quotation marks appropriate for
+#. your language.
 #: desktop/src/pages/Quarantine.tsx:315
 msgid ""
 "The quarantined file from {path} ('{threat}') will be permanently deleted. "
@@ -5507,7 +5598,8 @@ msgstr "Sätt fil i karantän"
 msgid "Quarantine All Threats"
 msgstr "Sätt alla hot i karantän"
 
-#. Translators: Preserve the {path} placeholder; it is a file path, not translatable. Use quotation marks appropriate for your language.
+#. Translators: Preserve the {path} placeholder; it is a file path, not
+#. translatable. Use quotation marks appropriate for your language.
 #: desktop/src/pages/Results.tsx:206
 msgid "Move '{path}' to quarantine?"
 msgstr "Flytta '{path}' till karantän?"
@@ -5582,19 +5674,22 @@ msgstr "Starta en genomsökning för att se resultaten här."
 msgid "Scan complete with warnings"
 msgstr "Genomsökningen är klar med varningar"
 
-#. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
+#. Translators: The em dash separates the two clauses; use your language's
+#. usual dash and spacing.
 #: desktop/src/pages/Scan.tsx:122
 msgid "Scan complete — no threats found"
 msgstr "Genomsökningen är klar — inga hot hittades"
 
-#. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
+#. Translators: The em dash separates the two clauses; use your language's
+#. usual dash and spacing.
 #: desktop/src/pages/Scan.tsx:130
 msgid "Scan complete — {count} threat detected"
 msgid_plural "Scan complete — {count} threats detected"
 msgstr[0] "Genomsökningen är klar — ett hot upptäcktes ({count})"
 msgstr[1] "Genomsökningen är klar — {count} hot upptäcktes"
 
-#. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
+#. Translators: The em dash separates the two clauses; use your language's
+#. usual dash and spacing.
 #: desktop/src/pages/Scan.tsx:140
 msgid "Scan cancelled — partial results are available"
 msgstr "Genomsökningen avbröts — ofullständiga resultat är tillgängliga"
@@ -5691,7 +5786,8 @@ msgstr "Startar genomsökning…"
 msgid "Quick Scan profile has no valid targets"
 msgstr "Snabbgenomsökningsprofilen saknar giltiga mål"
 
-#. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
+#. Translators: The em dash separates the two clauses; use your language's
+#. usual dash and spacing.
 #: desktop/src/pages/Scan.tsx:478 desktop/src/pages/Scan.tsx:581
 #: desktop/src/pages/Scan.tsx:632
 msgid "Scan in progress — wait for it to finish before adding targets"
@@ -5984,7 +6080,8 @@ msgstr "Lägg till åtgärder i snabbmenyn för filhanterare som stöds."
 msgid "Configure Integration"
 msgstr "Konfigurera integration"
 
-#. Translators: 'Scan with ClamUI' is the installed file-manager menu label; keep it in English.
+#. Translators: 'Scan with ClamUI' is the installed file-manager menu label;
+#. keep it in English.
 #: desktop/src/pages/SettingsPreferences.tsx:267
 msgid "Install, repair, or remove 'Scan with ClamUI' context menu actions."
 msgstr ""
@@ -6081,7 +6178,8 @@ msgstr ""
 msgid "Scan Delay (seconds)"
 msgstr "Fördröjning före genomsökning (sekunder)"
 
-#. Translators: The en dash marks the inclusive 0–60-second delay range; use your language's usual range typography.
+#. Translators: The en dash marks the inclusive 0–60-second delay range; use
+#. your language's usual range typography.
 #: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Wait after mounting before scanning (0–60 seconds)."
 msgstr "Vänta efter montering innan genomsökningen startar (0–60 sekunder)."
@@ -6611,7 +6709,8 @@ msgstr "Hela tiden"
 msgid "Scan Statistics"
 msgstr "Genomsökningsstatistik"
 
-#. Translators: Preserve the {range} placeholder; it contains a localized start–end date range.
+#. Translators: Preserve the {range} placeholder; it contains a localized
+#. start–end date range.
 #: desktop/src/pages/Statistics.tsx:252
 msgid "Statistics for: {range}"
 msgstr "Statistik för: {range}"
@@ -6735,12 +6834,10 @@ msgstr "Väntar på VirusTotal-analysen…"
 msgid "Starting VirusTotal scan…"
 msgstr "Startar VirusTotal-genomsökning…"
 
-#~ msgid "File changed during upload"
-#~ msgstr "Filen ändrades under uppladdningen"
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "UFW-brandvägg (senaste administratörskontroll)"
 
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "VirusTotal laddar upp en fil åt gången. Skicka bara filer som du har "
-#~ "behörighet att dela."
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Detta sparade resultat räknas inte in i aktuell status förrän UFW har kontrollerats igen med administratörsbehörighet."

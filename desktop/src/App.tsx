@@ -201,7 +201,11 @@ function toastClass(type: Toast["type"]): string {
   }
 }
 
-export default function App(): ReactNode {
+/**
+ * `initialSystemTitlebar` comes from the startup state read before the first
+ * render, so the headerbar does not change after the window appears.
+ */
+export default function App({ initialSystemTitlebar = null }: { initialSystemTitlebar?: boolean | null } = {}): ReactNode {
   const [activePage, setActivePage] = useState<PageId>("dashboard");
   const activePageRef = useRef<PageId>("dashboard");
   const [previousPage, setPreviousPage] = useState<Exclude<PageId, "preferences">>("dashboard");
@@ -238,7 +242,7 @@ export default function App(): ReactNode {
   const targetMenuButtonRef = useRef<HTMLButtonElement>(null);
   const [startupInfo, setStartupInfo] = useState<StartupInfo>({ version: "", trayAvailable: false });
   // null until the runtime reports which title bar the window uses.
-  const [systemTitlebar, setSystemTitlebar] = useState<boolean | null>(null);
+  const [systemTitlebar, setSystemTitlebar] = useState<boolean | null>(initialSystemTitlebar);
   const [contentScrolled, setContentScrolled] = useState(false);
   const pageScrollRef = useRef<HTMLDivElement>(null);
   const [rememberCloseChoice, setRememberCloseChoice] = useState(false);

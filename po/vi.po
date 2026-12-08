@@ -36,14 +36,16 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-06 14:37+0100\n"
-"PO-Revision-Date: 2026-11-03 21:00+0700\n"
-"Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
-"Language-Team: Vietnamese\n"
+"PO-Revision-Date: 2026-12-06 17:16+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Vietnamese <https://hosted.weblate.org/projects/clamui/app/"
+"vi/>\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:355
 msgid "ClamAV is not installed"
@@ -331,8 +333,7 @@ msgstr "Portmaster đang chạy và bảo vệ các kết nối"
 
 #: crates/clamui-core/src/audit.rs:1400
 msgid "Authorize ClamUI in Portmaster for per-module health"
-msgstr ""
-"Cấp quyền cho ClamUI trong Portmaster để xem tình trạng của từng mô-đun"
+msgstr "Cấp quyền cho ClamUI trong Portmaster để xem tình trạng của từng mô-đun"
 
 #: crates/clamui-core/src/audit.rs:1403
 msgid "Authorize"
@@ -474,8 +475,7 @@ msgstr ""
 
 #: crates/clamui-core/src/audit/firewall.rs:327
 msgid "UFW is active; the default incoming policy is deny."
-msgstr ""
-"UFW đang hoạt động; chính sách mặc định cho kết nối đến là chặn (deny)."
+msgstr "UFW đang hoạt động; chính sách mặc định cho kết nối đến là chặn (deny)."
 
 #: crates/clamui-core/src/audit/firewall.rs:331
 msgid "UFW is active; the default incoming policy is reject."
@@ -525,6 +525,11 @@ msgstr "Tường lửa UFW"
 #: crates/clamui-core/src/audit/firewall.rs:372
 msgid "Check UFW with administrator access"
 msgstr "Kiểm tra UFW bằng quyền quản trị"
+
+#. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
+#: crates/clamui-core/src/audit/firewall.rs:81
+msgid "Last check with administrator access on {date}: {result}"
+msgstr "Lần kiểm tra gần nhất bằng quyền quản trị lúc {date}: {result}"
 
 #: crates/clamui-core/src/audit/firewall.rs:374
 msgid ""
@@ -781,8 +786,7 @@ msgstr ""
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:225
 msgid "No local OpenSnitch graphical interface launch target was detected."
-msgstr ""
-"Không phát hiện mục khởi chạy giao diện đồ họa OpenSnitch trên máy này."
+msgstr "Không phát hiện mục khởi chạy giao diện đồ họa OpenSnitch trên máy này."
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:228
@@ -1846,8 +1850,8 @@ msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
-"Không thể ghi mục cách ly vào cơ sở dữ liệu. Hoàn tác cũng thất bại: "
-"{error}. Tệp có thể bị bỏ lại tại: {path}"
+"Không thể ghi mục cách ly vào cơ sở dữ liệu. Hoàn tác cũng thất bại: {error}"
+". Tệp có thể bị bỏ lại tại: {path}"
 
 #: crates/clamui-core/src/quarantine.rs:468
 msgid ""
@@ -1893,8 +1897,8 @@ msgid ""
 "group), or use the ClamAV daemon backend."
 msgstr ""
 "ClamAV không đọc được cơ sở dữ liệu vi-rút. Hãy kiểm tra xem các tệp cơ sở "
-"dữ liệu có tồn tại và bạn có quyền đọc hay không (chẳng hạn như qua nhóm "
-"«clamav»), hoặc dùng trình nền ClamAV để quét."
+"dữ liệu có tồn tại và bạn có quyền đọc hay không (chẳng hạn như qua nhóm «"
+"clamav»), hoặc dùng trình nền ClamAV để quét."
 
 #: crates/clamui-core/src/scanner.rs:2681
 msgid "No files could be scanned"
@@ -2025,8 +2029,7 @@ msgstr "Quét theo lịch đã hoàn tất nhưng có lỗi"
 #: crates/clamui-core/src/scheduler.rs:1098
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
-msgstr[0] ""
-"Quét theo lịch đã hoàn tất — đã quét {count} tệp, không có mối đe dọa"
+msgstr[0] "Quét theo lịch đã hoàn tất — đã quét {count} tệp, không có mối đe dọa"
 
 #: crates/clamui-core/src/scheduler.rs:1113
 msgid "Scan Duration: {duration:.1f} seconds"
@@ -2210,8 +2213,7 @@ msgstr "Đã yêu cầu dịch vụ freshclam cập nhật cơ sở dữ liệu"
 #: crates/clamui-core/src/updater.rs:1907
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
-msgstr[0] ""
-"Cập nhật cơ sở dữ liệu đã hoàn tất — đã cập nhật {count} cơ sở dữ liệu"
+msgstr[0] "Cập nhật cơ sở dữ liệu đã hoàn tất — đã cập nhật {count} cơ sở dữ liệu"
 
 #. Translators: The em dash separates the completion state from the result.
 #: crates/clamui-core/src/updater.rs:1917
@@ -2313,8 +2315,7 @@ msgstr "Báo cáo của VirusTotal thiếu số liệu thống kê quét"
 
 #: crates/clamui-core/src/virustotal.rs:1703
 msgid "No VirusTotal engine returned a usable result."
-msgstr ""
-"Không có công cụ quét nào của VirusTotal trả về kết quả có thể sử dụng."
+msgstr "Không có công cụ quét nào của VirusTotal trả về kết quả có thể sử dụng."
 
 #: crates/clamui-core/src/virustotal.rs:1705
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
@@ -2558,8 +2559,7 @@ msgstr "Không thể mở liên kết"
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
 msgid "Scan in progress — wait for it to finish before changing targets"
-msgstr ""
-"Đang quét — hãy đợi quá trình quét hoàn tất trước khi thay đổi mục tiêu"
+msgstr "Đang quét — hãy đợi quá trình quét hoàn tất trước khi thay đổi mục tiêu"
 
 #: desktop/src/App.tsx:503
 msgid "The privileged-helper installation returned an invalid status."
@@ -2739,8 +2739,7 @@ msgstr "Cài đặt trình trợ giúp đặc quyền"
 #: desktop/src/App.tsx:1127
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
-msgstr ""
-"ClamUI cần trình trợ giúp đặc quyền tương ứng để lưu cấu hình hệ thống."
+msgstr "ClamUI cần trình trợ giúp đặc quyền tương ứng để lưu cấu hình hệ thống."
 
 #: desktop/src/App.tsx:1129 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
@@ -3295,8 +3294,7 @@ msgstr "Danh sách socket đã bị giới hạn. Ảnh chụp này có thể kh
 
 #: desktop/src/pages/Audit.tsx:632 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
-msgstr ""
-"Không đọc được một số bản ghi socket. Ảnh chụp này có thể không đầy đủ."
+msgstr "Không đọc được một số bản ghi socket. Ảnh chụp này có thể không đầy đủ."
 
 #: desktop/src/pages/Audit.tsx:633
 msgid ""
@@ -3439,8 +3437,8 @@ msgid ""
 msgstr ""
 "Cấu hình được tự động phát hiện trong Tùy chọn. Trên Fedora, ClamUI dùng /"
 "etc/clamd.d/scan.conf. Nếu clamd đang chạy nhưng không khả dụng, hãy kiểm "
-"tra quyền của socket và chạy: clamdscan --config-file=/etc/clamd.d/scan.conf "
-"--ping 3"
+"tra quyền của socket và chạy: clamdscan --config-file=/etc/clamd.d/"
+"scan.conf --ping 3"
 
 #: desktop/src/pages/Components.tsx:147 desktop/src/pages/Logs.tsx:106
 msgid "Running"
@@ -6261,8 +6259,7 @@ msgstr "Quản lý nhật ký"
 #: desktop/src/pages/SettingsPreferences.tsx:479
 msgid ""
 "Export a ZIP archive for support or permanently clear the application logs."
-msgstr ""
-"Xuất tệp nén ZIP để gửi hỗ trợ hoặc xóa vĩnh viễn nhật ký của ứng dụng."
+msgstr "Xuất tệp nén ZIP để gửi hỗ trợ hoặc xóa vĩnh viễn nhật ký của ứng dụng."
 
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Current Log Size"
@@ -6656,105 +6653,10 @@ msgstr "Đang chờ VirusTotal phân tích…"
 msgid "Starting VirusTotal scan…"
 msgstr "Đang bắt đầu quét VirusTotal…"
 
-#~ msgid "VirusTotal Analysis Complete"
-#~ msgstr "Đã hoàn tất phân tích VirusTotal"
+#. Translators: UFW is the name of the firewall application.
+msgid "UFW Firewall (last administrator check)"
+msgstr "Tường lửa UFW (lần kiểm tra quản trị gần nhất)"
 
-#~ msgid "File changed during upload"
-#~ msgstr "Tệp đã thay đổi trong khi tải lên"
-
-#~ msgid ""
-#~ "VirusTotal uploads one file at a time. Only send files you are authorized "
-#~ "to share."
-#~ msgstr ""
-#~ "VirusTotal tải lên từng tệp một. Chỉ gửi những tệp bạn được phép chia sẻ."
-
-#~ msgid "Listening and bound"
-#~ msgstr "Đang lắng nghe và đã liên kết"
-
-#~ msgid "Connection"
-#~ msgstr "Kết nối"
-
-#~ msgid ""
-#~ "VirusTotal reports are unavailable for private, special, scoped, or "
-#~ "wildcard addresses."
-#~ msgstr ""
-#~ "Không có báo cáo VirusTotal cho địa chỉ riêng, địa chỉ đặc biệt, địa chỉ "
-#~ "có phạm vi hoặc địa chỉ đại diện."
-
-#~ msgid "No remote address observed"
-#~ msgstr "Không ghi nhận địa chỉ từ xa"
-
-#~ msgid "No remote address is available to copy."
-#~ msgstr "Không có địa chỉ từ xa để sao chép."
-
-#~ msgid "Search address, port, process, or PID"
-#~ msgstr "Tìm địa chỉ, cổng, tiến trình hoặc PID"
-
-#~ msgid ""
-#~ "Process ownership depends on system permissions. Unavailable process "
-#~ "information does not mean that no process owns the socket."
-#~ msgstr ""
-#~ "Việc xác định tiến trình sở hữu phụ thuộc vào quyền hệ thống. Không có "
-#~ "thông tin tiến trình không có nghĩa là socket không thuộc tiến trình nào."
-
-#~ msgid ""
-#~ "Selecting a file keeps the path in this pending proposal. Save & Apply "
-#~ "persists it only after the complete proposal is valid. Authorization is "
-#~ "requested only when you explicitly choose Authorize read."
-#~ msgstr ""
-#~ "Việc chọn tệp chỉ giữ đường dẫn trong bản đề xuất đang chờ này. “Lưu và "
-#~ "áp dụng” chỉ lưu lại đường dẫn khi toàn bộ đề xuất hợp lệ. Quyền chỉ được "
-#~ "yêu cầu khi bạn chủ động chọn “Cấp quyền đọc”."
-
-#~ msgid "Configuration file selection is pending Save & Apply."
-#~ msgstr "Lựa chọn tệp cấu hình đang chờ “Lưu và áp dụng”."
-
-#~ msgid "No changes to apply."
-#~ msgstr "Không có thay đổi nào để áp dụng."
-
-#~ msgid "Configuration saved and applied."
-#~ msgstr "Đã lưu và áp dụng cấu hình."
-
-#~ msgid "Saved groups"
-#~ msgstr "Nhóm đã lưu"
-
-#~ msgid ""
-#~ "Suggested adds three InterServer databases to this draft. Save & Apply is "
-#~ "still required."
-#~ msgstr ""
-#~ "“Đề xuất” sẽ thêm ba cơ sở dữ liệu InterServer vào bản nháp này. Bạn vẫn "
-#~ "cần nhấn “Lưu và áp dụng”."
-
-#~ msgid "Save & Apply"
-#~ msgstr "Lưu và áp dụng"
-
-#~ msgid "Apply Configuration"
-#~ msgstr "Áp dụng cấu hình"
-
-#~ msgid ""
-#~ "All edited forms are captured at the moment you click Save & Apply. Every "
-#~ "configured file is validated before any write or authorization request."
-#~ msgstr ""
-#~ "Mọi biểu mẫu đã chỉnh sửa được ghi nhận tại thời điểm bạn nhấn “Lưu và áp "
-#~ "dụng”. Mọi tệp đã cấu hình đều được kiểm tra hợp lệ trước khi ghi hoặc "
-#~ "yêu cầu cấp quyền."
-
-#~ msgid ""
-#~ "Scanner and On-Access changes share one clamd.conf proposal; neither form "
-#~ "can overwrite the other's detached changes."
-#~ msgstr ""
-#~ "Các thay đổi trong phần trình quét và quét thời gian thực dùng chung một "
-#~ "bản đề xuất clamd.conf; biểu mẫu này không thể ghi đè các thay đổi riêng "
-#~ "của biểu mẫu kia."
-
-#~ msgid "Portmaster"
-#~ msgstr "Portmaster"
-
-#~ msgid "Portmaster — not detected (optional)"
-#~ msgstr "Portmaster — không phát hiện (không bắt buộc)"
-
-#~ msgid "Portmaster — could not probe"
-#~ msgstr "Portmaster — không thể kiểm tra"
-
-#~ msgid "Estimated file count exceeded"
-#~ msgstr "Đã vượt quá số tệp ước tính"
+#. Translators: UFW is the name of the firewall application.
+msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
+msgstr "Kết quả đã lưu này không được tính vào trạng thái hiện tại cho đến khi UFW được kiểm tra lại bằng quyền quản trị."
