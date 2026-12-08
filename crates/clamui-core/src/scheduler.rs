@@ -1146,13 +1146,24 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             "scheduled": true,
         }),
     );
+    const HISTORY_SAVE_ERROR: &str = "Failed to save scheduled scan history";
     if let Err(error) = &history {
-        eprintln!("Failed to save scheduled scan history: {error}");
+        eprintln!("{HISTORY_SAVE_ERROR}: {error}");
     }
     if interrupted {
         return Ok(130);
     }
-    scheduled_log(&summary, false);
+    let history_failed = history.is_err();
+    let completion = match (history_failed, infected > 0) {
+        (true, true) => format!("{summary}\n{HISTORY_SAVE_ERROR}"),
+        (true, false) => HISTORY_SAVE_ERROR.to_owned(),
+        (false, _) => summary,
+    };
+    if history_failed {
+        println!("{completion}");
+    } else {
+        scheduled_log(&completion, false);
+    }
     if settings
         .get("notifications_enabled")
         .and_then(Value::as_bool)
@@ -1161,8 +1172,14 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         let (title, body, urgency) = if infected > 0 {
             (
                 i18n::translate(&ctx, "Scheduled Scan: Threats Detected!"),
-                summary.clone(),
+                completion,
                 "critical",
+            )
+        } else if history_failed {
+            (
+                i18n::translate(&ctx, "Scheduled Scan Failed"),
+                completion,
+                "normal",
             )
         } else if status == "error" || status == "cancelled" {
             (
@@ -1176,7 +1193,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         } else {
             (
                 i18n::translate(&ctx, "Scheduled Scan Complete"),
-                summary.clone(),
+                completion,
                 "low",
             )
         };
@@ -1202,7 +1219,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             }
         }
     }
-    Ok(if history.is_err() {
+    Ok(if history_failed {
         2
     } else if infected > 0 {
         1

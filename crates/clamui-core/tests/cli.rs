@@ -856,13 +856,16 @@ fn regression_scheduled_scan_writes_one_history_entry_per_run() {
     assert_eq!(entries[0]["scanned_files"], 1);
 }
 
-fn scheduled_scan_with_blocked_history(scan_script: &str) -> Output {
-    let (mut command, root) = scheduled_scan_fixture(scan_script);
+fn block_scheduled_scan_history(root: &std::path::Path) {
     let history_dir = root.join("data/clamui/logs");
     std::fs::create_dir_all(history_dir.parent().unwrap()).unwrap();
     // A regular file blocks directory creation even when tests run as root.
     std::fs::write(history_dir, b"blocked").unwrap();
+}
 
+fn scheduled_scan_with_blocked_history(scan_script: &str) -> Output {
+    let (mut command, root) = scheduled_scan_fixture(scan_script);
+    block_scheduled_scan_history(&root);
     let output = command.output().expect("run scheduled scan");
     std::fs::remove_dir_all(root).unwrap();
     assert!(
@@ -886,4 +889,71 @@ fn cancelled_scheduled_scan_exits_130_when_history_write_fails() {
 exec /bin/sleep 5"#,
     );
     assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
+}
+
+fn assert_scheduled_scan_reports_history_error(scan_script: &str, threat_found: bool) {
+    let (mut command, root) = scheduled_scan_fixture(scan_script);
+    block_scheduled_scan_history(&root);
+    std::fs::write(
+        root.join("config/clamui/settings.json"),
+        r#"{"scan_backend":"clamscan","schedule_skip_on_battery":false,"notifications_enabled":true}"#,
+    )
+    .unwrap();
+    let notify = root.join("bin/notify-send");
+    let captured = root.join("notification");
+    std::fs::write(
+        &notify,
+        r#"#!/bin/sh
+printf '%s\0' "$@" > "$CLAMUI_TEST_NOTIFICATION"
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(notify, std::fs::Permissions::from_mode(0o700)).unwrap();
+
+    let output = command
+        .env("CLAMUI_TEST_NOTIFICATION", &captured)
+        .output()
+        .expect("run scheduled scan");
+    let notification = std::fs::read_to_string(captured).expect("capture notify-send arguments");
+    std::fs::remove_dir_all(root).unwrap();
+
+    let args: Vec<_> = notification.split_terminator('\0').collect();
+    let (title, body) = (args[3], args[4]);
+    let completion = stdout(&output);
+    let diagnostics = stderr(&output);
+    let storage_error = "Failed to save scheduled scan history";
+    assert_eq!(output.status.code(), Some(2), "{diagnostics}");
+    assert!(
+        completion.contains(storage_error) && body.contains(storage_error),
+        "stdout={completion:?}, stderr={diagnostics:?}, notification={args:?}"
+    );
+    assert!(!completion.contains("no threats"), "{completion}");
+    assert!(!diagnostics.contains("no threats"), "{diagnostics}");
+    if threat_found {
+        assert_eq!(title, "Scheduled Scan: Threats Detected!");
+        assert_eq!(args[0], "--urgency=critical");
+        assert!(
+            completion.contains("Scheduled scan found 1 threat"),
+            "{completion}"
+        );
+        assert!(body.contains("Scheduled scan found 1 threat"), "{body}");
+    } else {
+        assert_eq!(title, "Scheduled Scan Failed");
+    }
+}
+
+#[test]
+fn scheduled_scan_reports_history_error_in_completion_and_notification() {
+    assert_scheduled_scan_reports_history_error(CLEAN_SCHEDULED_SCAN, false);
+}
+
+#[test]
+fn scheduled_scan_keeps_threat_warning_when_history_write_fails() {
+    assert_scheduled_scan_reports_history_error(
+        r#"for argument do target="$argument"; done
+printf '%s: Eicar-Test-Signature FOUND\n' "$target"
+printf 'Scanned files: 1\nInfected files: 1\n'
+exit 1"#,
+        true,
+    );
 }
