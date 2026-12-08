@@ -8,7 +8,7 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-07 13:30+0100\n"
-"PO-Revision-Date: 2026-12-08 12:06+0000\n"
+"PO-Revision-Date: 2026-12-08 12:25+0000\n"
 "Last-Translator: Priit Jõerüüt <jrthwlate@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Estonian <https://hosted.weblate.org/projects/clamui/app/et/>"
 "\n"
@@ -754,7 +754,7 @@ msgstr ""
 #: crates/clamui-core/src/cli.rs:1204 crates/clamui-core/src/cli.rs:1230
 #: crates/clamui-core/src/cli.rs:1761 crates/clamui-core/src/cli.rs:1766
 msgid "error"
-msgstr ""
+msgstr "viga"
 
 #: crates/clamui-core/src/cli.rs:58
 msgid "Unknown command: {command}"
@@ -1382,7 +1382,7 @@ msgstr ""
 #. Translators: replace with your name(s) and optionally <email> or a URL, one translator per line. Leave untranslated if you do not want to be credited.
 #: crates/clamui-core/src/credits.rs:15
 msgid "translator-credits"
-msgstr ""
+msgstr "Priit Jõerüüt 2026"
 
 #: crates/clamui-core/src/host.rs:940
 msgid "Daemon not responding: {error}"
@@ -1445,7 +1445,7 @@ msgstr ""
 
 #: crates/clamui-core/src/logs.rs:1179
 msgid "Timestamp"
-msgstr ""
+msgstr "Ajatampel"
 
 #: crates/clamui-core/src/logs.rs:1194
 msgid "Duration"
@@ -2775,7 +2775,7 @@ msgstr ""
 
 #: desktop/src/ScanProgressPanel.tsx:22
 msgid "Scanning"
-msgstr ""
+msgstr "Skaneerin"
 
 #: desktop/src/ScanProgressPanel.tsx:24
 msgid "{count} file scanned overall"
@@ -3284,7 +3284,7 @@ msgstr ""
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Components.tsx:231
 #: desktop/src/pages/Database.tsx:291 desktop/src/pages/Database.tsx:313
 msgid "Checking…"
-msgstr ""
+msgstr "Kontrollin…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
 #: desktop/src/pages/Scan.tsx:660
@@ -3695,7 +3695,7 @@ msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:913
 msgid "Documentation"
-msgstr ""
+msgstr "Dokumentatsioon"
 
 #. Translators: Keep clamd.conf unchanged; it is a configuration file name.
 #: desktop/src/pages/ConfigPreferences.tsx:915
@@ -4527,7 +4527,7 @@ msgstr ""
 #: desktop/src/pages/SettingsPreferences.tsx:477
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Loading…"
-msgstr ""
+msgstr "Laadin…"
 
 #: desktop/src/pages/Network.tsx:407
 msgid "Loading network connections…"
@@ -4619,7 +4619,7 @@ msgstr ""
 
 #: desktop/src/pages/Preferences.tsx:15 desktop/src/pages/Profiles.tsx:100
 msgid "Exclusions"
-msgstr ""
+msgstr "Välistused"
 
 #: desktop/src/pages/Preferences.tsx:17
 msgid "Scanner"
@@ -4787,7 +4787,7 @@ msgstr ""
 
 #: desktop/src/pages/Profiles.tsx:237
 msgid "Edit"
-msgstr ""
+msgstr "Muuda"
 
 #: desktop/src/pages/Profiles.tsx:237
 msgid "Duplicate"
@@ -5432,7 +5432,7 @@ msgstr ""
 
 #: desktop/src/pages/Scan.tsx:665
 msgid "Profile"
-msgstr ""
+msgstr "Profiil"
 
 #: desktop/src/pages/Scan.tsx:671
 msgid "No Profile (Manual)"
@@ -5746,7 +5746,7 @@ msgstr ""
 
 #: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Options"
-msgstr ""
+msgstr "Valikud"
 
 #: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Max Device Size (GB)"
