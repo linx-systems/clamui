@@ -1620,10 +1620,8 @@ fn elevated_update_command(
     if force && database_default.is_none() {
         // Use the same parser as the privileged script, in read-only status mode.
         match read_freshclam_status_database_dir(shell, &script_args("status")) {
-            Ok(_) => {}
-            Err(Some(CONFIG_UNREADABLE)) => {
-                return Err("Cannot verify DatabaseDirectory before authorization: the FreshClam configuration is unreadable. Install the matching clamconf to determine the default.".into());
-            }
+            // The authorized process can read a trusted config that the desktop user cannot.
+            Ok(_) | Err(Some(CONFIG_UNREADABLE)) => {}
             Err(_) => {
                 return Err("Cannot determine the FreshClam database directory before authorization. Set an absolute DatabaseDirectory or install the matching clamconf.".into());
             }
@@ -2367,6 +2365,40 @@ mod tests {
         std::fs::write(&config, "datadir \"/custom/clamav database\" # comment\n").unwrap();
         let authorized_command = command(true).expect("an explicit directory needs no clamconf");
         assert_eq!(authorized_command.get_program(), "/usr/bin/pkexec");
+    }
+
+    #[test]
+    fn regression_elevated_force_update_defers_unreadable_config_to_authorized_process() {
+        use std::{fs, io::ErrorKind, os::unix::fs::PermissionsExt};
+
+        // Root can read mode-000 fixtures. The preflight runs as the desktop user.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+
+        let fixture = tempfile::tempdir().unwrap();
+        let config = fixture.path().join("freshclam.conf");
+        fs::write(&config, "DatabaseDirectory /custom/clamav\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o000)).unwrap();
+        assert_eq!(
+            fs::File::open(&config).unwrap_err().kind(),
+            ErrorKind::PermissionDenied
+        );
+
+        // update_command checks config ownership before reaching this function.
+        let command = super::elevated_update_command(
+            "/bin/sh",
+            "/usr/bin/freshclam",
+            config.to_str().unwrap(),
+            true,
+            |_| false,
+        )
+        .expect("an unreadable trusted config must be left to the authorized process");
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(command.get_program(), "/usr/bin/pkexec");
+        assert_eq!(args[4], "1");
+        assert_eq!(args[6], config.as_os_str());
+        assert_eq!(args[9], "");
     }
 
     #[test]
