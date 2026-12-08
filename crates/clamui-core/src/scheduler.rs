@@ -390,23 +390,37 @@ fn systemd_status() -> AppResult<Value> {
     Ok(json!({"backend":"systemd", "available":true, "active":true, "next_run":next}))
 }
 
-fn cron_status() -> AppResult<Value> {
+fn read_crontab() -> AppResult<Option<String>> {
     let output = run_host("crontab", &["-l"])?;
-    let active = output.status.success()
-        && String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .any(|line| line.trim() == CRON_MARKER);
+    if output.status.success() {
+        return String::from_utf8(output.stdout)
+            .map(Some)
+            .map_err(|_| "Crontab contains invalid UTF-8".into());
+    }
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let no_crontab = stderr
+        .trim_end()
+        .strip_prefix("no crontab for ")
+        .is_some_and(|user| !user.is_empty() && !user.chars().any(char::is_whitespace));
+    if output.status.code() == Some(1) && output.stdout.is_empty() && no_crontab {
+        return Ok(None);
+    }
+    Err(format!(
+        "Failed to read crontab: {}",
+        output_message(&output)
+    ))
+}
+
+fn cron_status() -> AppResult<Value> {
+    let active = read_crontab()?
+        .is_some_and(|existing| existing.lines().any(|line| line.trim() == CRON_MARKER));
     Ok(json!({"backend":"cron", "available":true, "active":active, "next_run":Value::Null}))
 }
 
 fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
     let command = launcher_command()
         .ok_or_else(|| "Could not find clamui-scheduled-scan command".to_string())?;
-    let existing = run_host("crontab", &["-l"])
-        .ok()
-        .filter(|output| output.status.success())
-        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
-        .unwrap_or_default();
+    let existing = read_crontab()?.unwrap_or_default();
     let mut lines = remove_our_cron_lines(&existing);
     lines.push(CRON_MARKER.to_owned());
     lines.push(format!(
@@ -423,11 +437,9 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
 }
 
 fn disable_cron() -> AppResult<()> {
-    let output = run_host("crontab", &["-l"])?;
-    if !output.status.success() {
+    let Some(existing) = read_crontab()? else {
         return Ok(());
-    }
-    let existing = String::from_utf8_lossy(&output.stdout);
+    };
     let lines = remove_our_cron_lines(&existing);
     // Never invoke `crontab -r`: an unrelated/user-owned crontab must not be deleted.
     install_crontab(&format!("{}\n", lines.join("\n")))
@@ -1022,6 +1034,9 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
     )?;
     if ctx.interrupted() {
         return Ok(130);
+    }
+    if let Some(error) = result["history_error"].as_str() {
+        eprintln!("Failed to save scheduled scan history: {error}");
     }
     let infected = result
         .get("infected_count")
