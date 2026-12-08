@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 20:39+0100\n"
+"POT-Creation-Date: 2026-12-08 22:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1059,8 +1059,8 @@ msgstr ""
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:443
-#: crates/clamui-core/src/quarantine.rs:480
+#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:450
+#: crates/clamui-core/src/quarantine.rs:487
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
@@ -1725,42 +1725,42 @@ msgstr ""
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:395
+#: crates/clamui-core/src/quarantine.rs:402
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:417
+#: crates/clamui-core/src/quarantine.rs:424
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:420
+#: crates/clamui-core/src/quarantine.rs:427
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:468
+#: crates/clamui-core/src/quarantine.rs:475
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:495
+#: crates/clamui-core/src/quarantine.rs:502
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1411
+#: crates/clamui-core/src/quarantine.rs:1453
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1429
+#: crates/clamui-core/src/quarantine.rs:1471
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
@@ -2048,63 +2048,63 @@ msgid ""
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1714
+#: crates/clamui-core/src/updater.rs:1764
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1745
+#: crates/clamui-core/src/updater.rs:1795
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1884
+#: crates/clamui-core/src/updater.rs:1934
 msgid "Database update requested from the freshclam service, but not confirmed"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1892
+#: crates/clamui-core/src/updater.rs:1942
 msgid "Database updated by the freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1898
+#: crates/clamui-core/src/updater.rs:1948
 msgid "Database update requested from the freshclam service"
 msgstr ""
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:1907
+#: crates/clamui-core/src/updater.rs:1957
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:1917
+#: crates/clamui-core/src/updater.rs:1967
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1923
+#: crates/clamui-core/src/updater.rs:1973
 #: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2015
+#: crates/clamui-core/src/updater.rs:2065
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:2115
+#: crates/clamui-core/src/updater.rs:2165
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2184
+#: crates/clamui-core/src/updater.rs:2234
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
