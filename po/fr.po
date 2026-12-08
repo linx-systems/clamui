@@ -6904,15 +6904,15 @@ msgstr "Mode test : l’ordinateur ne sera pas réellement éteint."
 msgid "Cancel Shutdown"
 msgstr "Annuler l’arrêt"
 
-#: desktop/src/PowerOffDialog.tsx:43
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "Mode test : ClamUI éteindrait l’ordinateur maintenant."
 
-#: desktop/src/PowerOffDialog.tsx:47
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "The computer was not shut down: {reason}"
 msgstr "L’ordinateur n’a pas été éteint : {reason}"
 
-#: desktop/src/PowerOffDialog.tsx:63
+#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
 msgid "Shutdown cancelled."
 msgstr "Arrêt annulé."
 
@@ -6943,3 +6943,11 @@ msgstr "Ce système n’autorise pas ClamUI à l’éteindre."
 #: desktop/src/powerOff.ts:47
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI n’a pas pu joindre le service système qui éteint l’ordinateur."
+
+#: desktop/src/PowerOffDialog.tsx:70
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr "L’analyse ne s’est pas terminée normalement, l’ordinateur n’a donc pas été éteint."
+
+#: desktop/src/PowerOffDialog.tsx:81
+msgid "The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr "Le compte à rebours avant l’arrêt n’a pas pu être affiché, l’ordinateur n’a donc pas été éteint."

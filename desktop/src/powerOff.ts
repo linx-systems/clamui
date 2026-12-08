@@ -83,7 +83,12 @@ export async function setPowerOffAfterScan(id: string, choice: PowerOffChoice): 
   }
 }
 
-/** Cancels a running countdown. Resolves false when none was running anymore. */
-export async function cancelPowerOff(): Promise<boolean> {
-  return invoke<boolean>("cancel_power_off");
+/** Confirms that the dialog shows this countdown; the runtime counts down only after that. */
+export async function powerOffCountdownShown(generation: number): Promise<boolean> {
+  return invoke<boolean>("power_off_countdown_shown", { generation });
+}
+
+/** Cancels the countdown the dialog shows. Resolves false when it was no longer running. */
+export async function cancelPowerOff(generation: number): Promise<boolean> {
+  return invoke<boolean>("cancel_power_off", { generation });
 }

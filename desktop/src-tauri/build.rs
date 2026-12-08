@@ -14,6 +14,7 @@ fn main() {
             "frontend_report",
             "show_window_menu",
             "power_off_after_scan",
+            "power_off_countdown_shown",
             "cancel_power_off",
         ]),
     ))

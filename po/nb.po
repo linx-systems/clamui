@@ -6803,15 +6803,15 @@ msgstr "Testmodus: datamaskinen blir ikke slått av på ordentlig."
 msgid "Cancel Shutdown"
 msgstr "Avbryt avslåing"
 
-#: desktop/src/PowerOffDialog.tsx:43
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "Testmodus: ClamUI ville ha slått av datamaskinen nå."
 
-#: desktop/src/PowerOffDialog.tsx:47
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "The computer was not shut down: {reason}"
 msgstr "Datamaskinen ble ikke slått av: {reason}"
 
-#: desktop/src/PowerOffDialog.tsx:63
+#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
 msgid "Shutdown cancelled."
 msgstr "Avslåing avbrutt."
 
@@ -6842,3 +6842,11 @@ msgstr "Dette systemet lar ikke ClamUI slå det av."
 #: desktop/src/powerOff.ts:47
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI fikk ikke kontakt med systemtjenesten som slår av datamaskinen."
+
+#: desktop/src/PowerOffDialog.tsx:70
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr "Skanningen ble ikke fullført som normalt, så datamaskinen ble ikke slått av."
+
+#: desktop/src/PowerOffDialog.tsx:81
+msgid "The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr "Nedtellingen før avslåing kunne ikke vises, så datamaskinen ble ikke slått av."

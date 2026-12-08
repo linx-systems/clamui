@@ -6829,15 +6829,15 @@ msgstr "Tesztmód: a számítógép valójában nem áll le."
 msgid "Cancel Shutdown"
 msgstr "Leállítás megszakítása"
 
-#: desktop/src/PowerOffDialog.tsx:43
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "Tesztmód: a ClamUI most leállítaná a számítógépet."
 
-#: desktop/src/PowerOffDialog.tsx:47
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "The computer was not shut down: {reason}"
 msgstr "A számítógép nem állt le: {reason}"
 
-#: desktop/src/PowerOffDialog.tsx:63
+#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
 msgid "Shutdown cancelled."
 msgstr "Leállítás megszakítva."
 
@@ -6868,3 +6868,11 @@ msgstr "Ez a rendszer nem engedi, hogy a ClamUI leállítsa."
 #: desktop/src/powerOff.ts:47
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "A ClamUI nem érte el a számítógépet leállító rendszerszolgáltatást."
+
+#: desktop/src/PowerOffDialog.tsx:70
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr "A vizsgálat nem fejeződött be szabályosan, ezért a számítógép nem lett leállítva."
+
+#: desktop/src/PowerOffDialog.tsx:81
+msgid "The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr "A leállítás visszaszámlálását nem sikerült megjeleníteni, ezért a számítógép nem lett leállítva."

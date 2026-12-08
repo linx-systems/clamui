@@ -45,11 +45,36 @@ pub enum Refusal {
 }
 
 #[derive(Default)]
+struct Running {
+    plan: Option<Plan>,
+    /// The user asked to cancel this scan. The core may still return a
+    /// regular result when the cancel arrives while it saves the history.
+    cancelled: bool,
+}
+
+struct Countdown {
+    generation: u64,
+    scan_id: String,
+    /// The dialog with the cancel button confirmed that it shows this one.
+    shown: bool,
+}
+
+#[derive(Default)]
 struct Inner {
-    /// Running scans, with the plan of those that were armed.
-    running: HashMap<String, Option<Plan>>,
-    /// Generation of the countdown that may still power off, if any.
-    countdown: Option<u64>,
+    running: HashMap<String, Running>,
+    /// The countdown that may still power off, if any.
+    countdown: Option<Countdown>,
+}
+
+/// What follows a finished scan.
+#[derive(Debug, Eq, PartialEq)]
+pub enum Finished {
+    /// Not armed, or the user cancelled the scan.
+    Nothing,
+    /// Armed, but the scan did not end regularly, so the computer stays on.
+    Skipped,
+    /// Armed and regular: a countdown with this generation was reserved.
+    PowerOff { plan: Plan, generation: u64 },
 }
 
 #[derive(Default)]
@@ -65,77 +90,156 @@ impl PowerOff {
 
     /// Records a scan before the core starts it, so it can be armed at once.
     /// Returns false for an id that is already running; the core refuses
-    /// that duplicate, and it must not end the running scan's entry.
-    pub fn scan_started(&self, id: &str, plan: Option<Plan>) -> bool {
-        match self.lock().running.entry(id.to_owned()) {
-            std::collections::hash_map::Entry::Occupied(_) => false,
-            std::collections::hash_map::Entry::Vacant(slot) => {
-                slot.insert(plan);
-                true
-            }
+    /// that duplicate, and it must not end the running scan's entry. A new
+    /// scan also cancels a running countdown: someone is at the computer.
+    pub fn scan_started(&self, id: &str) -> bool {
+        let mut inner = self.lock();
+        if inner.running.contains_key(id) {
+            return false;
         }
+        inner.running.insert(id.to_owned(), Running::default());
+        inner.countdown = None;
+        true
     }
 
     /// Arms (`Some`) or disarms (`None`) a running scan.
     pub fn set_plan(&self, id: &str, plan: Option<Plan>) -> Result<(), Refusal> {
         match self.lock().running.get_mut(id) {
-            Some(slot) => {
-                *slot = plan;
+            Some(running) if !running.cancelled => {
+                running.plan = plan;
                 Ok(())
             }
-            None => Err(Refusal::NotRunning),
+            _ => Err(Refusal::NotRunning),
         }
     }
 
-    /// Forgets the scan and returns its plan when it was armed and ended
-    /// regularly; otherwise nothing happens after it.
-    pub fn scan_finished(&self, id: &str, result: Option<&Value>) -> Option<Plan> {
-        let plan = self.lock().running.remove(id).flatten()?;
-        result.filter(|result| finished_regularly(result))?;
-        Some(plan)
-    }
-
-    /// Starts a countdown and returns its generation. A newer countdown
-    /// replaces an older one, which then never powers off.
-    pub fn start_countdown(&self) -> u64 {
-        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
-        self.lock().countdown = Some(generation);
-        generation
-    }
-
-    /// Cancels the running countdown. Returns whether one was running.
-    pub fn cancel(&self) -> bool {
-        self.lock().countdown.take().is_some()
-    }
-
-    pub fn is_current(&self, generation: u64) -> bool {
-        self.lock().countdown == Some(generation)
-    }
-
-    /// Ends the countdown and tells whether it may power off now. Checked and
-    /// cleared under one lock, so a cancel either wins entirely or not at all.
-    pub fn take_for_power_off(&self, generation: u64) -> bool {
+    /// The user asked to cancel a scan: it never powers off, also when the
+    /// cancel comes too late for the core or after its countdown started.
+    /// Decided under the same lock as `scan_finished`.
+    pub fn scan_cancelled(&self, id: &str) {
         let mut inner = self.lock();
-        if inner.countdown == Some(generation) {
+        if let Some(running) = inner.running.get_mut(id) {
+            running.cancelled = true;
+            running.plan = None;
+        }
+        if inner
+            .countdown
+            .as_ref()
+            .is_some_and(|countdown| countdown.scan_id == id)
+        {
+            inner.countdown = None;
+        }
+    }
+
+    /// Forgets the scan and, when it was armed, not cancelled and ended
+    /// regularly, reserves the countdown that follows it. A newer countdown
+    /// replaces an older one, which then never powers off.
+    pub fn scan_finished(&self, id: &str, result: Option<&Value>) -> Finished {
+        let mut inner = self.lock();
+        let Some(Running {
+            plan: Some(plan),
+            cancelled: false,
+        }) = inner.running.remove(id)
+        else {
+            return Finished::Nothing;
+        };
+        if !result.is_some_and(finished_regularly) {
+            return Finished::Skipped;
+        }
+        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
+        inner.countdown = Some(Countdown {
+            generation,
+            scan_id: id.to_owned(),
+            shown: false,
+        });
+        Finished::PowerOff { plan, generation }
+    }
+
+    /// The dialog confirms that it shows this countdown and its cancel button.
+    pub fn shown(&self, generation: u64) -> bool {
+        match self.lock().countdown.as_mut() {
+            Some(countdown) if countdown.generation == generation => {
+                countdown.shown = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Cancels the countdown with this generation. Returns whether it was
+    /// still running; a newer countdown stays untouched.
+    pub fn cancel(&self, generation: u64) -> bool {
+        let mut inner = self.lock();
+        if is(&inner, generation) {
             inner.countdown = None;
             true
         } else {
             false
         }
     }
+
+    /// Cancels the countdown with this generation unless the dialog
+    /// confirmed it meanwhile. Returns whether it was cancelled.
+    fn cancel_unshown(&self, generation: u64) -> bool {
+        let mut inner = self.lock();
+        let unshown = inner
+            .countdown
+            .as_ref()
+            .is_some_and(|countdown| countdown.generation == generation && !countdown.shown);
+        if unshown {
+            inner.countdown = None;
+        }
+        unshown
+    }
+
+    /// `None` once the countdown was cancelled or replaced, otherwise
+    /// whether the dialog confirmed it.
+    fn state(&self, generation: u64) -> Option<bool> {
+        self.lock()
+            .countdown
+            .as_ref()
+            .filter(|countdown| countdown.generation == generation)
+            .map(|countdown| countdown.shown)
+    }
+
+    /// Ends the countdown and tells whether it may power off now. Checked and
+    /// cleared under one lock, so a cancel either wins entirely or not at all.
+    fn take_for_power_off(&self, generation: u64) -> bool {
+        let mut inner = self.lock();
+        let allowed = inner
+            .countdown
+            .as_ref()
+            .is_some_and(|countdown| countdown.generation == generation && countdown.shown);
+        if allowed {
+            inner.countdown = None;
+        }
+        allowed
+    }
+}
+
+fn is(inner: &Inner, generation: u64) -> bool {
+    inner
+        .countdown
+        .as_ref()
+        .is_some_and(|countdown| countdown.generation == generation)
 }
 
 /// Whether a scan result is a regular end: every target was scanned, clean or
-/// infected. The aggregate status alone is not enough, because "infected"
-/// outranks "cancelled" and "error" there.
+/// infected, without an error. The status alone is not enough, because
+/// "infected" outranks "cancelled" and "error" in the aggregate and outranks a
+/// failed clamd phase inside one target, which keeps its `error_message`.
 pub fn finished_regularly(result: &Value) -> bool {
     let regular = |value: &Value| {
         matches!(
             value.get("status").and_then(Value::as_str),
             Some("clean" | "infected")
-        )
+        ) && value.get("error_message").is_none_or(Value::is_null)
     };
     regular(result)
+        && result
+            .get("errors")
+            .and_then(Value::as_array)
+            .is_none_or(Vec::is_empty)
         && result
             .get("per_target_results")
             .and_then(Value::as_array)
@@ -146,13 +250,21 @@ pub fn finished_regularly(result: &Value) -> bool {
 #[derive(Debug, Eq, PartialEq)]
 pub enum CountdownOutcome {
     Cancelled,
+    /// The dialog never confirmed the countdown, so nobody could cancel it.
+    NotShown,
     PoweredOff,
     Failed(Refusal),
 }
 
-/// Counts down from `seconds`, reporting each remaining second, then powers
-/// off unless the countdown was cancelled or replaced. `wait` sleeps one
-/// second; tests pass their own clock.
+/// How long the runtime waits for the dialog to confirm a countdown.
+pub const SHOW_TIMEOUT: Duration = Duration::from_secs(15);
+const SHOW_STEP: Duration = Duration::from_millis(250);
+
+/// Announces the countdown until the dialog confirms it, then counts down
+/// from `seconds`, reporting each remaining second, and powers off unless the
+/// countdown was cancelled or replaced. Without a confirmation within
+/// `SHOW_TIMEOUT` the computer stays on. `wait` sleeps; tests pass their own
+/// clock.
 pub fn run_countdown(
     state: &PowerOff,
     generation: u64,
@@ -161,8 +273,25 @@ pub fn run_countdown(
     mut wait: impl FnMut(Duration),
     power_off: impl FnOnce() -> Result<(), Refusal>,
 ) -> CountdownOutcome {
+    let mut waited = Duration::ZERO;
+    loop {
+        match state.state(generation) {
+            None => return CountdownOutcome::Cancelled,
+            Some(true) => break,
+            // A confirmation that arrives just now still counts.
+            Some(false) if waited >= SHOW_TIMEOUT && state.cancel_unshown(generation) => {
+                return CountdownOutcome::NotShown;
+            }
+            Some(false) => {
+                // Repeated so a dialog that subscribes late still sees it.
+                tick(seconds);
+                wait(SHOW_STEP);
+                waited += SHOW_STEP;
+            }
+        }
+    }
     for remaining in (1..=seconds).rev() {
-        if !state.is_current(generation) {
+        if state.state(generation).is_none() {
             return CountdownOutcome::Cancelled;
         }
         tick(remaining);
@@ -257,9 +386,39 @@ mod tests {
     use serde_json::json;
     use std::cell::{Cell, RefCell};
 
+    fn clean() -> Value {
+        json!({"status": "clean", "errors": [], "per_target_results": [{"status": "clean", "error_message": null}]})
+    }
+
     fn armed(state: &PowerOff, id: &str) {
-        assert!(state.scan_started(id, None));
+        assert!(state.scan_started(id));
         state.set_plan(id, Some(Plan { quarantine: true })).unwrap();
+    }
+
+    /// Arms a scan, finishes it regularly and confirms the dialog.
+    fn shown_countdown(state: &PowerOff, id: &str) -> u64 {
+        armed(state, id);
+        let Finished::PowerOff { generation, .. } = state.scan_finished(id, Some(&clean())) else {
+            panic!("expected a countdown");
+        };
+        assert!(state.shown(generation));
+        generation
+    }
+
+    #[test]
+    fn the_timeout_cancels_only_an_unconfirmed_countdown() {
+        let state = PowerOff::default();
+        let generation = shown_countdown(&state, "scan-a");
+        assert!(!state.cancel_unshown(generation));
+        assert_eq!(state.state(generation), Some(true));
+
+        armed(&state, "scan-b");
+        let Finished::PowerOff { generation, .. } = state.scan_finished("scan-b", Some(&clean()))
+        else {
+            panic!("expected a countdown");
+        };
+        assert!(state.cancel_unshown(generation));
+        assert!(!state.shown(generation));
     }
 
     #[test]
@@ -267,33 +426,33 @@ mod tests {
         let finished = |result: Value| {
             let state = PowerOff::default();
             armed(&state, "scan-a");
-            state.scan_finished("scan-a", Some(&result)).is_some()
+            state.scan_finished("scan-a", Some(&result))
         };
-        assert!(finished(
-            json!({"status": "clean", "per_target_results": [{"status": "clean"}]})
+        assert!(matches!(finished(clean()), Finished::PowerOff { .. }));
+        assert!(matches!(
+            finished(
+                json!({"status": "infected", "per_target_results": [{"status": "infected"}, {"status": "clean"}]})
+            ),
+            Finished::PowerOff { .. }
         ));
-        assert!(finished(
-            json!({"status": "infected", "per_target_results": [{"status": "infected"}, {"status": "clean"}]})
-        ));
-        assert!(!finished(
-            json!({"status": "cancelled", "per_target_results": [{"status": "cancelled"}]})
-        ));
-        assert!(!finished(
-            json!({"status": "error", "per_target_results": [{"status": "error"}]})
-        ));
-        // Threats outrank a cancel or an error in the aggregate status.
-        assert!(!finished(
-            json!({"status": "infected", "per_target_results": [{"status": "infected"}, {"status": "cancelled"}]})
-        ));
-        assert!(!finished(
-            json!({"status": "infected", "per_target_results": [{"status": "infected"}, {"status": "error"}]})
-        ));
+        for result in [
+            json!({"status": "cancelled", "per_target_results": [{"status": "cancelled"}]}),
+            json!({"status": "error", "per_target_results": [{"status": "error"}]}),
+            // Threats outrank a cancel or an error in the aggregate status.
+            json!({"status": "infected", "per_target_results": [{"status": "infected"}, {"status": "cancelled"}]}),
+            json!({"status": "infected", "per_target_results": [{"status": "infected"}, {"status": "error"}]}),
+            // A failed clamd phase inside an infected target keeps its error.
+            json!({"status": "infected", "errors": ["clamd failed"], "per_target_results": [{"status": "infected", "error_message": "clamd failed"}]}),
+            json!({"status": "infected", "per_target_results": [{"status": "infected", "error_message": "clamd failed"}]}),
+        ] {
+            assert_eq!(finished(result.clone()), Finished::Skipped, "{result}");
+        }
 
         let state = PowerOff::default();
         armed(&state, "scan-b");
         assert_eq!(
             state.scan_finished("scan-b", None),
-            None,
+            Finished::Skipped,
             "a failed request never powers off"
         );
     }
@@ -306,34 +465,36 @@ mod tests {
             Err(Refusal::NotRunning)
         );
 
-        assert!(state.scan_started("scan-a", None));
+        assert!(state.scan_started("scan-a"));
         assert!(
-            !state.scan_started("scan-a", None),
+            !state.scan_started("scan-a"),
             "a duplicate id is not a new scan"
         );
-        let clean = json!({"status": "clean"});
         assert_eq!(
-            state.scan_finished("scan-a", Some(&clean)),
-            None,
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::Nothing,
             "off unless armed"
         );
 
         armed(&state, "scan-b");
         state.set_plan("scan-b", None).unwrap();
         assert_eq!(
-            state.scan_finished("scan-b", Some(&clean)),
-            None,
+            state.scan_finished("scan-b", Some(&clean())),
+            Finished::Nothing,
             "disarmed during the scan"
         );
 
         armed(&state, "scan-c");
+        assert!(matches!(
+            state.scan_finished("scan-c", Some(&clean())),
+            Finished::PowerOff {
+                plan: Plan { quarantine: true },
+                ..
+            }
+        ));
         assert_eq!(
-            state.scan_finished("scan-c", Some(&clean)),
-            Some(Plan { quarantine: true })
-        );
-        assert_eq!(
-            state.scan_finished("scan-c", Some(&clean)),
-            None,
+            state.scan_finished("scan-c", Some(&clean())),
+            Finished::Nothing,
             "the next run starts off again"
         );
         assert_eq!(
@@ -343,9 +504,60 @@ mod tests {
     }
 
     #[test]
+    fn a_cancelled_scan_never_powers_off_even_with_a_regular_result() {
+        // The cancel arrives while the core saves the history and still
+        // returns a clean result.
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        state.scan_cancelled("scan-a");
+        assert_eq!(
+            state.set_plan("scan-a", Some(Plan::default())),
+            Err(Refusal::NotRunning),
+            "a cancelled scan cannot be armed again"
+        );
+        assert_eq!(
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::Nothing
+        );
+
+        // The cancel arrives after the scan finished: it ends its countdown.
+        let generation = shown_countdown(&state, "scan-b");
+        state.scan_cancelled("scan-b");
+        assert_eq!(
+            run_countdown(
+                &state,
+                generation,
+                3,
+                |_| {},
+                |_| {},
+                || panic!("cancelled")
+            ),
+            CountdownOutcome::Cancelled
+        );
+    }
+
+    #[test]
+    fn a_new_scan_cancels_a_running_countdown() {
+        let state = PowerOff::default();
+        let generation = shown_countdown(&state, "scan-a");
+        assert!(state.scan_started("scan-b"));
+        assert_eq!(
+            run_countdown(
+                &state,
+                generation,
+                3,
+                |_| {},
+                |_| {},
+                || panic!("cancelled")
+            ),
+            CountdownOutcome::Cancelled
+        );
+    }
+
+    #[test]
     fn a_countdown_reports_every_second_and_then_powers_off() {
         let state = PowerOff::default();
-        let generation = state.start_countdown();
+        let generation = shown_countdown(&state, "scan-a");
         let ticks = RefCell::new(Vec::new());
         let waited = Cell::new(Duration::ZERO);
         let outcome = run_countdown(
@@ -360,15 +572,65 @@ mod tests {
         assert_eq!(*ticks.borrow(), [3, 2, 1]);
         assert_eq!(waited.get(), Duration::from_secs(3));
         assert!(
-            !state.cancel(),
+            !state.cancel(generation),
             "a finished countdown cannot be cancelled again"
         );
     }
 
     #[test]
+    fn the_countdown_starts_only_once_the_dialog_shows_it() {
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        let Finished::PowerOff { generation, .. } = state.scan_finished("scan-a", Some(&clean()))
+        else {
+            panic!("expected a countdown");
+        };
+        let ticks = RefCell::new(Vec::new());
+        let mut waits = 0;
+        let outcome = run_countdown(
+            &state,
+            generation,
+            2,
+            |remaining| ticks.borrow_mut().push(remaining),
+            |_| {
+                waits += 1;
+                if waits == 3 {
+                    assert!(state.shown(generation));
+                }
+            },
+            || Ok(()),
+        );
+        assert_eq!(outcome, CountdownOutcome::PoweredOff);
+        // Announced three times with the full time, then counted down.
+        assert_eq!(*ticks.borrow(), [2, 2, 2, 2, 1]);
+    }
+
+    #[test]
+    fn a_countdown_nobody_sees_never_powers_off() {
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        let Finished::PowerOff { generation, .. } = state.scan_finished("scan-a", Some(&clean()))
+        else {
+            panic!("expected a countdown");
+        };
+        let waited = Cell::new(Duration::ZERO);
+        let outcome = run_countdown(
+            &state,
+            generation,
+            COUNTDOWN_SECONDS,
+            |_| {},
+            |step| waited.set(waited.get() + step),
+            || panic!("an unseen countdown must not power off"),
+        );
+        assert_eq!(outcome, CountdownOutcome::NotShown);
+        assert_eq!(waited.get(), SHOW_TIMEOUT);
+        assert!(!state.shown(generation), "a late dialog cannot revive it");
+    }
+
+    #[test]
     fn a_cancelled_countdown_never_powers_off() {
         let state = PowerOff::default();
-        let generation = state.start_countdown();
+        let generation = shown_countdown(&state, "scan-a");
         let mut seconds = 0;
         let outcome = run_countdown(
             &state,
@@ -378,7 +640,7 @@ mod tests {
             |_| {
                 seconds += 1;
                 if seconds == 10 {
-                    assert!(state.cancel());
+                    assert!(state.cancel(generation));
                 }
             },
             || panic!("cancelled countdowns must not power off"),
@@ -389,31 +651,48 @@ mod tests {
     #[test]
     fn a_cancel_in_the_last_second_still_wins() {
         let state = PowerOff::default();
-        let generation = state.start_countdown();
+        let generation = shown_countdown(&state, "scan-a");
         let outcome = run_countdown(
             &state,
             generation,
             1,
             |_| {},
-            |_| assert!(state.cancel()),
+            |_| assert!(state.cancel(generation)),
             || panic!("cancelled countdowns must not power off"),
         );
         assert_eq!(outcome, CountdownOutcome::Cancelled);
     }
 
     #[test]
-    fn a_newer_countdown_replaces_the_older_one() {
+    fn a_cancel_only_ends_the_countdown_it_names() {
         let state = PowerOff::default();
-        let older = state.start_countdown();
-        let newer = state.start_countdown();
-        assert!(!state.take_for_power_off(older));
+        armed(&state, "scan-a");
+        armed(&state, "scan-b");
+        let Finished::PowerOff {
+            generation: older, ..
+        } = state.scan_finished("scan-a", Some(&clean()))
+        else {
+            panic!("expected a countdown");
+        };
+        let Finished::PowerOff {
+            generation: newer, ..
+        } = state.scan_finished("scan-b", Some(&clean()))
+        else {
+            panic!("expected a countdown");
+        };
+        assert!(!state.shown(older), "the newer countdown replaced it");
+        assert!(
+            !state.cancel(older),
+            "a stale dialog cannot cancel the newer one"
+        );
+        assert!(state.shown(newer));
         assert!(state.take_for_power_off(newer));
     }
 
     #[test]
     fn a_refused_power_off_is_reported_instead_of_panicking() {
         let state = PowerOff::default();
-        let generation = state.start_countdown();
+        let generation = shown_countdown(&state, "scan-a");
         let outcome = run_countdown(
             &state,
             generation,

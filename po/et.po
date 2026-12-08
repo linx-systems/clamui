@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-08 20:11+0100\n"
+"POT-Creation-Date: 2026-12-08 20:58+0100\n"
 "PO-Revision-Date: 2026-12-08 12:25+0000\n"
 "Last-Translator: Priit Jõerüüt <jrthwlate@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Estonian <https://hosted.weblate.org/projects/clamui/app/et/"
@@ -2334,35 +2334,35 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:948
+#: desktop/src-tauri/src/runtime.rs:1017
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:950
+#: desktop/src-tauri/src/runtime.rs:1019
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:994
+#: desktop/src-tauri/src/runtime.rs:1063
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1252
+#: desktop/src-tauri/src/runtime.rs:1321
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1253
+#: desktop/src-tauri/src/runtime.rs:1322
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1254
+#: desktop/src-tauri/src/runtime.rs:1323
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1255
+#: desktop/src-tauri/src/runtime.rs:1324
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1268
+#: desktop/src-tauri/src/runtime.rs:1337
 msgid "Open"
 msgstr ""
 
@@ -2803,16 +2803,25 @@ msgstr ""
 msgid "Cancel Shutdown"
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:43
+#: desktop/src/PowerOffDialog.tsx:70
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
+msgid "Shutdown cancelled."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:81
+msgid ""
+"The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:47
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "The computer was not shut down: {reason}"
-msgstr ""
-
-#: desktop/src/PowerOffDialog.tsx:63
-msgid "Shutdown cancelled."
 msgstr ""
 
 #: desktop/src/ScanProgressPanel.tsx:18

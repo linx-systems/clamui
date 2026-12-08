@@ -30,6 +30,7 @@
     "allow-frontend-report",
     "allow-show-window-menu",
     "allow-power-off-after-scan",
+    "allow-power-off-countdown-shown",
     "allow-cancel-power-off"
   ]
 }

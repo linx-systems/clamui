@@ -6865,15 +6865,15 @@ msgstr "Modo de prueba: el equipo no se apagará realmente."
 msgid "Cancel Shutdown"
 msgstr "Cancelar apagado"
 
-#: desktop/src/PowerOffDialog.tsx:43
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "Modo de prueba: ClamUI apagaría el equipo ahora."
 
-#: desktop/src/PowerOffDialog.tsx:47
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "The computer was not shut down: {reason}"
 msgstr "El equipo no se ha apagado: {reason}"
 
-#: desktop/src/PowerOffDialog.tsx:63
+#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
 msgid "Shutdown cancelled."
 msgstr "Apagado cancelado."
 
@@ -6904,3 +6904,11 @@ msgstr "Este sistema no permite que ClamUI lo apague."
 #: desktop/src/powerOff.ts:47
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI no ha podido contactar con el servicio del sistema que apaga el equipo."
+
+#: desktop/src/PowerOffDialog.tsx:70
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr "El análisis no terminó con normalidad, así que el equipo no se apagó."
+
+#: desktop/src/PowerOffDialog.tsx:81
+msgid "The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr "No se pudo mostrar la cuenta atrás del apagado, así que el equipo no se apagó."

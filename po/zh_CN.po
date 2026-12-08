@@ -6462,15 +6462,15 @@ msgstr "测试模式：计算机不会真正关机。"
 msgid "Cancel Shutdown"
 msgstr "取消关机"
 
-#: desktop/src/PowerOffDialog.tsx:43
+#: desktop/src/PowerOffDialog.tsx:84
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr "测试模式：ClamUI 现在会关闭计算机。"
 
-#: desktop/src/PowerOffDialog.tsx:47
+#: desktop/src/PowerOffDialog.tsx:87
 msgid "The computer was not shut down: {reason}"
 msgstr "计算机未关机：{reason}"
 
-#: desktop/src/PowerOffDialog.tsx:63
+#: desktop/src/PowerOffDialog.tsx:79 desktop/src/PowerOffDialog.tsx:106
 msgid "Shutdown cancelled."
 msgstr "已取消关机。"
 
@@ -6501,3 +6501,11 @@ msgstr "此系统不允许 ClamUI 关闭计算机。"
 #: desktop/src/powerOff.ts:47
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI 无法连接负责关闭计算机的系统服务。"
+
+#: desktop/src/PowerOffDialog.tsx:70
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr "扫描未正常完成，因此计算机未关机。"
+
+#: desktop/src/PowerOffDialog.tsx:81
+msgid "The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr "无法显示关机倒计时，因此计算机未关机。"

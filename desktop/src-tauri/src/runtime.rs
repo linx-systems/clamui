@@ -2,7 +2,7 @@ use crate::{
     model::{ChoosePathsOptions, ChosenPaths, CloseResult, SavedExport, StartupState},
     notifications::Notifications,
     policy::{decode_open_target, is_safe_external_url, select_close_action, CloseAction},
-    power_off::{self, CountdownOutcome, Plan, PowerOff, Refusal},
+    power_off::{self, CountdownOutcome, Finished, Plan, PowerOff, Refusal},
     restart,
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
@@ -437,6 +437,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             startup_state,
             show_window_menu,
             power_off_after_scan,
+            power_off_countdown_shown,
             cancel_power_off
         ])
         .on_window_event(|window, event| match event {
@@ -733,11 +734,18 @@ async fn request(
     let power_off_scan = if action == "scanner.scan" {
         args.get("id")
             .and_then(Value::as_str)
-            .filter(|id| state.power_off.scan_started(id, None))
+            .filter(|id| state.power_off.scan_started(id))
             .map(str::to_owned)
     } else {
         None
     };
+    if action == "scanner.cancel" {
+        // Before the core sees the cancel, so a scan that still returns a
+        // regular result never powers off.
+        if let Some(id) = args.get("id").and_then(Value::as_str) {
+            state.power_off.scan_cancelled(id);
+        }
+    }
     let ctx = state.ctx.clone();
     let action_for_work = action.clone();
     let result =
@@ -749,10 +757,19 @@ async fn request(
             Ok(Ok(value)) => Some(value),
             _ => None,
         };
-        if let Some(plan) = state.power_off.scan_finished(&scan_id, finished) {
-            // Only reached with a result, which the core saved to the history.
-            if let Some(result) = finished {
-                power_off_after(app.clone(), plan, result.clone());
+        match (state.power_off.scan_finished(&scan_id, finished), finished) {
+            // Only with a result, which the core saved to the history.
+            (Finished::PowerOff { plan, generation }, Some(result)) => {
+                power_off_after(app.clone(), plan, generation, result.clone());
+            }
+            (Finished::Nothing, _) => {}
+            _ => {
+                power_off_log(
+                    &state.ctx,
+                    "WARNING",
+                    "scan did not finish regularly; the computer stays on",
+                );
+                emit_power_off(&app, "power-off-skipped", json!({ "id": scan_id }));
             }
         }
     }
@@ -792,35 +809,55 @@ async fn power_off_after_scan(
     if id.is_empty() || id.len() > 128 {
         return Err(Refusal::NotRunning);
     }
-    if !enabled {
-        return state.power_off.set_plan(&id, None);
-    }
-    power_off::can_power_off().await?;
-    let result = state.power_off.set_plan(&id, Some(Plan { quarantine }));
-    if result.is_ok() {
-        power_off_debug(
+    let id_label = sanitize_line(&id);
+    let result = if enabled {
+        match power_off::can_power_off().await {
+            Ok(()) => state.power_off.set_plan(&id, Some(Plan { quarantine })),
+            Err(refusal) => Err(refusal),
+        }
+    } else {
+        state.power_off.set_plan(&id, None)
+    };
+    match &result {
+        Ok(()) if enabled => power_off_log(
             &state.ctx,
-            &format!(
-                "shutdown armed for {} (quarantine: {quarantine})",
-                sanitize_line(&id)
-            ),
-        );
+            "INFO",
+            &format!("shutdown armed for {id_label} (quarantine: {quarantine})"),
+        ),
+        Ok(()) => power_off_log(
+            &state.ctx,
+            "INFO",
+            &format!("shutdown disarmed for {id_label}"),
+        ),
+        Err(refusal) => power_off_log(
+            &state.ctx,
+            "WARNING",
+            &format!("shutdown for {id_label} refused: {refusal:?}"),
+        ),
     }
     result
 }
 
-/// Cancels a running shutdown countdown. Returns whether one was running.
+/// The dialog confirms that it shows this countdown and its cancel button.
+/// The runtime counts down only after this.
 #[tauri::command]
-fn cancel_power_off(state: State<'_, AppState>) -> bool {
-    let cancelled = state.power_off.cancel();
+fn power_off_countdown_shown(state: State<'_, AppState>, generation: u64) -> bool {
+    state.power_off.shown(generation)
+}
+
+/// Cancels the countdown the dialog shows. Returns whether it was still
+/// running.
+#[tauri::command]
+fn cancel_power_off(state: State<'_, AppState>, generation: u64) -> bool {
+    let cancelled = state.power_off.cancel(generation);
     if cancelled {
-        power_off_debug(&state.ctx, "shutdown countdown cancelled");
+        power_off_log(&state.ctx, "INFO", "shutdown countdown cancelled");
     }
     cancelled
 }
 
-fn power_off_debug(ctx: &Context, message: &str) {
-    let _ = clamui_core::logs::write_debug(ctx, "INFO", "power-off", message);
+fn power_off_log(ctx: &Context, level: &str, message: &str) {
+    let _ = clamui_core::logs::write_debug(ctx, level, "power-off", message);
 }
 
 fn emit_power_off(app: &AppHandle, event: &str, data: Value) {
@@ -829,7 +866,7 @@ fn emit_power_off(app: &AppHandle, event: &str, data: Value) {
 
 /// Moves the threats of a finished scan to quarantine, then counts down and
 /// powers off unless the user cancels.
-fn power_off_after(app: AppHandle, plan: Plan, result: Value) {
+fn power_off_after(app: AppHandle, plan: Plan, generation: u64, result: Value) {
     thread::spawn(move || {
         let state = app.state::<AppState>();
         let (quarantined, quarantine_failed) = if plan.quarantine {
@@ -837,58 +874,87 @@ fn power_off_after(app: AppHandle, plan: Plan, result: Value) {
         } else {
             (0, 0)
         };
-        let generation = state.power_off.start_countdown();
         let dry_run = power_off::dry_run();
-        power_off_debug(
+        power_off_log(
             &state.ctx,
+            "INFO",
             &format!(
                 "scan finished; shutdown in {}s (quarantined {quarantined}, failed {quarantine_failed}, dry run: {dry_run})",
                 power_off::COUNTDOWN_SECONDS
             ),
         );
-        let _ = show_window(&app);
-        let outcome = power_off::run_countdown(
-            &state.power_off,
-            generation,
-            power_off::COUNTDOWN_SECONDS,
-            |remaining| {
-                emit_power_off(
-                    &app,
-                    "power-off-countdown",
-                    json!({
-                        "generation": generation,
-                        "remaining": remaining,
-                        "total": power_off::COUNTDOWN_SECONDS,
-                        "quarantined": quarantined,
-                        "quarantine_failed": quarantine_failed,
-                        "dry_run": dry_run,
-                    }),
-                );
-            },
-            thread::sleep,
-            || {
-                if dry_run {
-                    power_off_debug(&state.ctx, "dry run: would power off now");
-                    Ok(())
-                } else {
-                    power_off_debug(&state.ctx, "requesting power-off from logind");
-                    tauri::async_runtime::block_on(power_off::power_off())
-                }
-            },
-        );
+        // Nobody could cancel a countdown in a window that cannot be shown.
+        let outcome = if let Err(error) = reveal_window(&app) {
+            state.power_off.cancel(generation);
+            power_off_log(
+                &state.ctx,
+                "WARNING",
+                &format!(
+                    "window could not be shown: {}; the computer stays on",
+                    sanitize_line(&error)
+                ),
+            );
+            CountdownOutcome::NotShown
+        } else {
+            power_off::run_countdown(
+                &state.power_off,
+                generation,
+                power_off::COUNTDOWN_SECONDS,
+                |remaining| {
+                    emit_power_off(
+                        &app,
+                        "power-off-countdown",
+                        json!({
+                            "generation": generation,
+                            "remaining": remaining,
+                            "total": power_off::COUNTDOWN_SECONDS,
+                            "quarantined": quarantined,
+                            "quarantine_failed": quarantine_failed,
+                            "dry_run": dry_run,
+                        }),
+                    );
+                },
+                thread::sleep,
+                || {
+                    if dry_run {
+                        power_off_log(&state.ctx, "INFO", "dry run: would power off now");
+                        Ok(())
+                    } else {
+                        power_off_log(&state.ctx, "INFO", "requesting power-off from logind");
+                        tauri::async_runtime::block_on(power_off::power_off())
+                    }
+                },
+            )
+        };
         match outcome {
             CountdownOutcome::Cancelled => emit_power_off(
                 &app,
                 "power-off-cancelled",
                 json!({ "generation": generation }),
             ),
+            CountdownOutcome::NotShown => {
+                power_off_log(
+                    &state.ctx,
+                    "WARNING",
+                    "the countdown was not shown; the computer stays on",
+                );
+                emit_power_off(
+                    &app,
+                    "power-off-not-shown",
+                    json!({ "generation": generation }),
+                );
+            }
             CountdownOutcome::PoweredOff => emit_power_off(
                 &app,
                 "power-off-started",
                 json!({ "generation": generation, "dry_run": dry_run }),
             ),
             CountdownOutcome::Failed(refusal) => {
-                power_off_debug(&state.ctx, &format!("power-off refused: {refusal:?}"));
+                power_off_log(
+                    &state.ctx,
+                    "WARNING",
+                    &format!("power-off refused: {refusal:?}"),
+                );
                 emit_power_off(
                     &app,
                     "power-off-failed",
@@ -1440,6 +1506,19 @@ fn show_window(app: &AppHandle) -> Result<(), String> {
         .ok_or_else(|| "main window is unavailable".to_owned())?;
     window.show().map_err(|error| error.to_string())?;
     window.set_focus().map_err(|error| error.to_string())
+}
+
+/// Brings the window up for the shutdown countdown, also from minimized.
+/// Focus is only a wish: Wayland may refuse it while the window shows.
+fn reveal_window(app: &AppHandle) -> Result<(), String> {
+    let window = app
+        .get_webview_window("main")
+        .ok_or_else(|| "main window is unavailable".to_owned())?;
+    if show_window(app).is_err() {
+        // Shown without focus is enough; only a failed show is an error.
+        window.show().map_err(|error| error.to_string())?;
+    }
+    window.unminimize().map_err(|error| error.to_string())
 }
 
 fn toggle_window(app: &AppHandle) {
