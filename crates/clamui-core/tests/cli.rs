@@ -808,3 +808,43 @@ exec /bin/sleep 30
     );
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn regression_scheduled_scan_writes_one_history_entry_per_run() {
+    let mut command = scheduled();
+    let root = isolated_xdg(&mut command);
+    let bin = root.join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let scanner = bin.join("clamscan");
+    std::fs::write(&scanner, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'ClamAV fixture'; else printf 'Scanned files: 1\\nInfected files: 0\\n'; fi\n").unwrap();
+    std::fs::set_permissions(scanner, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let settings = root.join("config/clamui");
+    std::fs::create_dir_all(&settings).unwrap();
+    std::fs::write(settings.join("settings.json"), r#"{"scan_backend":"clamscan","schedule_skip_on_battery":false,"notifications_enabled":false}"#).unwrap();
+    let target = root.join("scan.txt");
+    std::fs::write(&target, b"fixture").unwrap();
+
+    let output = command
+        .env("PATH", &bin)
+        .arg("--target")
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout={} stderr={}",
+        stdout(&output),
+        stderr(&output)
+    );
+    let history = cli_with_xdg(&root)
+        .args(["history", "--json"])
+        .output()
+        .unwrap();
+    assert!(history.status.success(), "{}", stderr(&history));
+    let entries: serde_json::Value = serde_json::from_slice(&history.stdout).unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    let entries = entries.as_array().unwrap();
+    assert_eq!(entries.len(), 1, "{entries:?}");
+    assert_eq!(entries[0]["scheduled"], true);
+    assert_eq!(entries[0]["scanned_files"], 1);
+}

@@ -1015,14 +1015,8 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         return Ok(2);
     }
     let target_summary = valid.join(", ");
-    let result = scanner::dispatch(
-        &ctx,
-        "scan",
-        json!({"paths": valid.clone(), "recursive":true, "scheduled":true}),
-    )?;
-    if ctx.interrupted() {
-        return Ok(130);
-    }
+    let result = scanner::scan_for_scheduler(&ctx, valid)?;
+    let interrupted = ctx.interrupted();
     let infected = result
         .get("infected_count")
         .and_then(Value::as_u64)
@@ -1033,7 +1027,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         .unwrap_or("error");
     let mut quarantine_failures = Vec::new();
     let mut quarantined = 0_u64;
-    if auto_quarantine && infected > 0 {
+    if !interrupted && auto_quarantine && infected > 0 {
         for threat in result
             .get("threat_details")
             .and_then(Value::as_array)
@@ -1046,21 +1040,19 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             let Some(threat_name) = threat.get("threat_name").and_then(Value::as_str) else {
                 continue;
             };
-            let response = quarantine::dispatch(
+            match quarantine::dispatch(
                 &ctx,
                 "quarantine",
                 json!({"path":path, "threat_name":threat_name}),
-            )?;
-            if response.get("status").and_then(Value::as_str) == Some("success") {
-                quarantined += 1;
-            } else {
-                quarantine_failures.push(format!(
+            ) {
+                Ok(response) if response["status"] == "success" => quarantined += 1,
+                Ok(response) => quarantine_failures.push(format!(
                     "{path}: {}",
-                    response
-                        .get("error_message")
-                        .and_then(Value::as_str)
+                    response["error_message"]
+                        .as_str()
                         .unwrap_or("quarantine failed")
-                ));
+                )),
+                Err(error) => quarantine_failures.push(format!("{path}: {error}")),
             }
         }
     }
@@ -1128,7 +1120,18 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             );
         }
     }
-    let _ = logs::dispatch(
+    if let Some(threats) = result["threat_details"].as_array() {
+        details.extend(threats.iter().filter_map(|threat| {
+            threat["threat_name"]
+                .as_str()
+                .map(|name| format!("  - {name}"))
+        }));
+    }
+    if let Some(error) = result["error_message"].as_str() {
+        details.push(format!("Error: {error}"));
+    }
+    // The scheduler owns the single history entry, including quarantine results.
+    if let Err(error) = logs::dispatch(
         &ctx,
         "create",
         json!({
@@ -1142,7 +1145,12 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             "infected_count": infected,
             "scheduled": true,
         }),
-    );
+    ) {
+        eprintln!("Failed to save scheduled scan history: {error}");
+    }
+    if interrupted {
+        return Ok(130);
+    }
     scheduled_log(&summary, false);
     if settings
         .get("notifications_enabled")
@@ -1173,8 +1181,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         };
         let _ = notify(&title, &body, urgency);
     }
-    // Scanner persists the scheduled aggregate log; keep the old concise
-    // failure count on stderr and reveal individual paths only in verbose mode.
+    // Keep individual quarantine failure paths for verbose output.
     if !quarantine_failures.is_empty() {
         let failure_count = quarantine_failures.len() as u64;
         let failure_count_text = failure_count.to_string();
