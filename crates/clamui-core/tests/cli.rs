@@ -809,14 +809,17 @@ exec /bin/sleep 30
     let _ = std::fs::remove_dir_all(root);
 }
 
-#[test]
-fn regression_scheduled_scan_writes_one_history_entry_per_run() {
+fn scheduled_scan_fixture(scan_script: &str) -> (Command, PathBuf) {
     let mut command = scheduled();
     let root = isolated_xdg(&mut command);
     let bin = root.join("bin");
     std::fs::create_dir(&bin).unwrap();
     let scanner = bin.join("clamscan");
-    std::fs::write(&scanner, "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'ClamAV fixture'; else printf 'Scanned files: 1\\nInfected files: 0\\n'; fi\n").unwrap();
+    std::fs::write(
+        &scanner,
+        format!("#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'ClamAV fixture'; exit 0; fi\n{scan_script}\n"),
+    )
+    .unwrap();
     std::fs::set_permissions(scanner, std::fs::Permissions::from_mode(0o700)).unwrap();
     let settings = root.join("config/clamui");
     std::fs::create_dir_all(&settings).unwrap();
@@ -824,12 +827,16 @@ fn regression_scheduled_scan_writes_one_history_entry_per_run() {
     let target = root.join("scan.txt");
     std::fs::write(&target, b"fixture").unwrap();
 
-    let output = command
-        .env("PATH", &bin)
-        .arg("--target")
-        .arg(&target)
-        .output()
-        .unwrap();
+    command.env("PATH", &bin).arg("--target").arg(&target);
+    (command, root)
+}
+
+const CLEAN_SCHEDULED_SCAN: &str = "printf 'Scanned files: 1\nInfected files: 0\n'";
+
+#[test]
+fn regression_scheduled_scan_writes_one_history_entry_per_run() {
+    let (mut command, root) = scheduled_scan_fixture(CLEAN_SCHEDULED_SCAN);
+    let output = command.output().unwrap();
     assert!(
         output.status.success(),
         "stdout={} stderr={}",
@@ -847,4 +854,36 @@ fn regression_scheduled_scan_writes_one_history_entry_per_run() {
     assert_eq!(entries.len(), 1, "{entries:?}");
     assert_eq!(entries[0]["scheduled"], true);
     assert_eq!(entries[0]["scanned_files"], 1);
+}
+
+fn scheduled_scan_with_blocked_history(scan_script: &str) -> Output {
+    let (mut command, root) = scheduled_scan_fixture(scan_script);
+    let history_dir = root.join("data/clamui/logs");
+    std::fs::create_dir_all(history_dir.parent().unwrap()).unwrap();
+    // A regular file blocks directory creation even when tests run as root.
+    std::fs::write(history_dir, b"blocked").unwrap();
+
+    let output = command.output().expect("run scheduled scan");
+    std::fs::remove_dir_all(root).unwrap();
+    assert!(
+        stderr(&output).contains("Failed to save scheduled scan history:"),
+        "{}",
+        stderr(&output)
+    );
+    output
+}
+
+#[test]
+fn scheduled_scan_exits_2_when_history_write_fails() {
+    let output = scheduled_scan_with_blocked_history(CLEAN_SCHEDULED_SCAN);
+    assert_eq!(output.status.code(), Some(2), "{}", stderr(&output));
+}
+
+#[test]
+fn cancelled_scheduled_scan_exits_130_when_history_write_fails() {
+    let output = scheduled_scan_with_blocked_history(
+        r#"/bin/kill -INT "$PPID" || exit 99
+exec /bin/sleep 5"#,
+    );
+    assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
 }

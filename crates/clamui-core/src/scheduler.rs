@@ -1131,7 +1131,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         details.push(format!("Error: {error}"));
     }
     // The scheduler owns the single history entry, including quarantine results.
-    if let Err(error) = logs::dispatch(
+    let history = logs::dispatch(
         &ctx,
         "create",
         json!({
@@ -1145,7 +1145,8 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             "infected_count": infected,
             "scheduled": true,
         }),
-    ) {
+    );
+    if let Err(error) = &history {
         eprintln!("Failed to save scheduled scan history: {error}");
     }
     if interrupted {
@@ -1201,7 +1202,9 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             }
         }
     }
-    Ok(if infected > 0 {
+    Ok(if history.is_err() {
+        2
+    } else if infected > 0 {
         1
     } else if status == "error" || status == "cancelled" {
         2
