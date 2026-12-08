@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 import { _, ngettext } from "../i18n";
-import { navigate, notify, onEvent, openPaths, request, saveText } from "../api";
+import { navigate, notify, onEvent, openPaths, request, saveText, errorMessage } from "../api";
 import { profileDescription, profileLabel } from "../profilePresentation";
 
 
@@ -49,7 +49,7 @@ function ProfileEditor({ profile, onClose, onSaved }: { profile: Profile | null;
         ? { ...current, targets: uniqueValues([...current.targets, ...selected]) }
         : { ...current, exclusionPaths: uniqueValues([...current.exclusionPaths, ...selected]) });
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     }
   };
   const save = async () => {
@@ -63,7 +63,7 @@ function ProfileEditor({ profile, onClose, onSaved }: { profile: Profile | null;
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error(_("Options must be a JSON object"));
       options = parsed as Record<string, unknown>;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason));
+      setError(errorMessage(reason));
       return;
     }
     setBusy(true);
@@ -79,7 +79,7 @@ function ProfileEditor({ profile, onClose, onSaved }: { profile: Profile | null;
       onSaved(saved);
       onClose();
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     } finally {
       setBusy(false);
     }
@@ -126,7 +126,7 @@ export default function Profiles() {
       setProfiles((await request<{ profiles: Profile[] }>("profiles.list")).profiles);
       setError(null);
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     } finally {
       setLoading(false);
     }
@@ -160,7 +160,7 @@ export default function Profiles() {
       window.dispatchEvent(new CustomEvent("clamui-profiles-updated"));
       notify(_("Profile duplicated"), "success");
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     } finally {
       setBusyId(null);
     }
@@ -176,7 +176,7 @@ export default function Profiles() {
       window.dispatchEvent(new CustomEvent("clamui-profiles-updated"));
       notify(_("Profile deleted"), "success");
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     } finally {
       setBusyId(null);
     }
@@ -190,7 +190,7 @@ export default function Profiles() {
       window.dispatchEvent(new CustomEvent("clamui-profiles-updated"));
       notify(_("Profile imported"), "success");
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     }
   };
   const exportProfile = async (profile: Profile) => {
@@ -202,7 +202,7 @@ export default function Profiles() {
       const safeName = profile.name.replace(/[^a-z0-9_-]+/gi, "_") || "profile";
       if (await saveText(response.content, `${safeName}.json`, [{ name: _("JSON Files"), extensions: ["json"] }])) notify(_("Profile exported"), "success");
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     } finally {
       setBusyId(null);
     }
@@ -216,7 +216,7 @@ export default function Profiles() {
       window.dispatchEvent(new CustomEvent("clamui-profiles-updated"));
       notify(_("Default profiles restored"), "success");
     } catch (reason) {
-      setError(String(reason));
+      setError(errorMessage(reason));
     } finally {
       setBusyId(null);
     }

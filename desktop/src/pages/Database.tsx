@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type JSX } from "react";
 
 import { _, ngettext } from "../i18n";
-import { notify, onEvent, request } from "../api";
+import { notify, onEvent, request, errorMessage } from "../api";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 
@@ -52,9 +52,6 @@ type DatabaseProps = {
 };
 
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function serviceDescription(service: ServiceStatus): string {
   switch (service.status) {
@@ -144,7 +141,7 @@ export default function Database({ startRequest, onOpenCustomSources }: Database
     try {
       setStatus(await request<UpdaterStatus>("updater.status"));
     } catch (error) {
-      setStatusError(errorText(error));
+      setStatusError(errorMessage(error));
     } finally {
       setLoadingStatus(false);
     }
@@ -223,7 +220,7 @@ export default function Database({ startRequest, onOpenCustomSources }: Database
         setEventsReady(true);
       } else cleanup();
     }).catch((error) => {
-      if (active) setActionError(_("Could not listen for update progress: {error}", { error: errorText(error) }));
+      if (active) setActionError(_("Could not listen for update progress: {error}", { error: errorMessage(error) }));
     });
     return () => {
       active = false;
@@ -247,7 +244,7 @@ export default function Database({ startRequest, onOpenCustomSources }: Database
       notify(...updateResultNotification(update));
       await refreshStatus();
     } catch (error) {
-      if (sequence.current === run) setActionError(errorText(error));
+      if (sequence.current === run) setActionError(errorMessage(error));
     } finally {
       if (sequence.current === run) {
         currentOperationId.current = null;
@@ -274,7 +271,7 @@ export default function Database({ startRequest, onOpenCustomSources }: Database
       if (!response.cancelled) setActionError(_("No matching update operation could be cancelled."));
       else notify(_("Cancellation requested; waiting for freshclam to stop."), "warning");
     } catch (error) {
-      setActionError(errorText(error));
+      setActionError(errorMessage(error));
     }
   };
 

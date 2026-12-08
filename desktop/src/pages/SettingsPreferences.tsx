@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { copyText, notify, openExternal, openPath, openPaths, request, requestRestart, saveBinary } from "../api";
+import { copyText, notify, openExternal, openPath, openPaths, request, requestRestart, saveBinary, errorMessage } from "../api";
 import { _, activeCatalog, ngettext } from "../i18n";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
@@ -147,7 +147,7 @@ export default function SettingsPreferences({
 
   useEffect(() => {
     if (suppliedSettings) return;
-    void request<Settings>("settings.get").then(setOwnedSettings).catch((error: unknown) => notify(_("Unable to load preferences: {error}", { error: String(error) }), "error"));
+    void request<Settings>("settings.get").then(setOwnedSettings).catch((error: unknown) => notify(_("Unable to load preferences: {error}", { error: errorMessage(error) }), "error"));
   }, [suppliedSettings]);
 
   const saveSetting = useCallback<SaveSetting>(async (key, value) => {
@@ -161,7 +161,7 @@ export default function SettingsPreferences({
       return true;
     } catch (error) {
       setOwnedSettings({ ...optimistic, [key]: before });
-      notify(_("Could not save preference: {error}", { error: String(error) }), "error");
+      notify(_("Could not save preference: {error}", { error: errorMessage(error) }), "error");
       return false;
     }
   }, [ownedSettings, suppliedSave]);
@@ -195,7 +195,7 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
       const result = await request<{ integrations: Integration[] }>("platform.integrations_status");
       setIntegrations(result.integrations);
     } catch (error) {
-      notify(_("Unable to read file manager integrations: {error}", { error: String(error) }), "error");
+      notify(_("Unable to read file manager integrations: {error}", { error: errorMessage(error) }), "error");
     }
   }, []);
 
@@ -218,7 +218,7 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
           : _("{name} integration installed", { name: integration.display_name }), "success");
       await refreshIntegrations();
     } catch (error) {
-      notify(_("Integration {action} failed: {error}", { action, error: String(error) }), "error");
+      notify(_("Integration {action} failed: {error}", { action, error: errorMessage(error) }), "error");
     } finally {
       setBusyManager(null);
     }
@@ -319,7 +319,7 @@ function ExclusionsPage({ settings, saveSetting }: { settings: Settings; saveSet
       const next = addPickedExclusions(pendingExclusions.current, paths, directory ? "directory" : "file");
       if (next !== pendingExclusions.current) void update(() => next);
     } catch (error) {
-      notify(_("Unable to choose exclusions: {error}", { error: String(error) }), "error");
+      notify(_("Unable to choose exclusions: {error}", { error: errorMessage(error) }), "error");
     } finally {
       pickerPendingRef.current = false;
       setPickerPending(false);
@@ -410,7 +410,7 @@ function DebugPage({ settings, saveSetting }: { settings: Settings; saveSetting:
     try {
       setDebug(await request<DebugInfo>("logs.debug_info"));
     } catch (error) {
-      notify(_("Unable to read debug logs: {error}", { error: String(error) }), "error");
+      notify(_("Unable to read debug logs: {error}", { error: errorMessage(error) }), "error");
     }
   }, []);
 
@@ -418,7 +418,7 @@ function DebugPage({ settings, saveSetting }: { settings: Settings; saveSetting:
     void refresh();
     void request<SystemInfo>("platform.system_info")
       .then(setSystem)
-      .catch((error: unknown) => notify(_("Unable to read system information: {error}", { error: String(error) }), "error"));
+      .catch((error: unknown) => notify(_("Unable to read system information: {error}", { error: errorMessage(error) }), "error"));
   }, [refresh]);
 
   const exportLogs = async () => {
@@ -430,7 +430,7 @@ function DebugPage({ settings, saveSetting }: { settings: Settings; saveSetting:
       ]);
       if (saved) notify(_("Logs exported successfully"), "success");
     } catch (error) {
-      notify(_("Unable to export logs: {error}", { error: String(error) }), "error");
+      notify(_("Unable to export logs: {error}", { error: errorMessage(error) }), "error");
     }
   };
 
@@ -445,7 +445,7 @@ function DebugPage({ settings, saveSetting }: { settings: Settings; saveSetting:
       notify(result.message || ngettext("{count} log file cleared", "{count} log files cleared", result.cleared, { count: result.cleared }), "success");
       await refresh();
     } catch (error) {
-      notify(_("Unable to clear logs: {error}", { error: String(error) }), "error");
+      notify(_("Unable to clear logs: {error}", { error: errorMessage(error) }), "error");
     }
   };
 
@@ -467,7 +467,7 @@ function DebugPage({ settings, saveSetting }: { settings: Settings; saveSetting:
       await copyText(lines.join("\n"));
       notify(_("System information copied to clipboard"), "success");
     } catch (error) {
-      notify(_("Unable to copy system information: {error}", { error: String(error) }), "error");
+      notify(_("Unable to copy system information: {error}", { error: errorMessage(error) }), "error");
     }
   };
 

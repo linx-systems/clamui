@@ -11,6 +11,7 @@ import {
   type NetworkReachability,
   type NetworkSnapshot,
   type NetworkSocket,
+  errorMessage,
 } from "../api";
 import { Icon } from "../Icon";
 import { _, ngettext } from "../i18n";
@@ -42,9 +43,6 @@ type OnVirusTotal = (endpoint: NetworkEndpoint) => void;
 
 const PAGE_SIZE = 50;
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function reachabilityLabel(reachability: NetworkReachability): string {
   switch (reachability) {
@@ -98,7 +96,7 @@ function EndpointCell({ endpoint, label, onVirusTotal }: { endpoint: NetworkEndp
       notify(_(
         // Translators: Preserve the {error} placeholder. It is a technical clipboard error.
         "Could not copy address: {error}",
-        { error: errorText(error) },
+        { error: errorMessage(error) },
       ), "error");
     }
   };
@@ -318,7 +316,7 @@ export default function Network(): JSX.Element {
     (saveError) => notify(_(
       // Translators: Preserve the {error} placeholder. It is a technical settings error.
       "Could not save the network layout: {error}",
-      { error: errorText(saveError) },
+      { error: errorMessage(saveError) },
     ), "error"),
   );
 
@@ -374,7 +372,7 @@ export default function Network(): JSX.Element {
       setReportError(_(
         // Translators: Preserve the {error} placeholder. It is a technical browser-opening error.
         "Could not open VirusTotal: {error}",
-        { error: errorText(openError) },
+        { error: errorMessage(openError) },
       ));
     } finally {
       setOpeningReport(false);

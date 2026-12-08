@@ -15,6 +15,7 @@ import {
   startupState,
   type NativeEvent,
   type Credits,
+  errorMessage,
 } from "./api";
 import {
   ConfigurationRecoveryDialog,
@@ -51,7 +52,7 @@ import Statistics from "./pages/Statistics";
 import { useHeaderbarContextMenu, useHeaderbarDrag, WindowControls } from "./WindowControls";
 
 function reportWindowError(error: unknown): void {
-  notify(error instanceof Error ? error.message : String(error), "error");
+  notify(errorMessage(error), "error");
 }
 
 type NavigationDetail = { page: PageId; args: Record<string, unknown> };
@@ -377,7 +378,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       await flushPreferencesBeforeClose();
       await closeApplication("quit");
     } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [flushPreferencesBeforeClose, scanJobId]);
 
@@ -387,7 +388,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       await closeApplication(choice, remember);
       setCloseOpen(false);
     } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [flushPreferencesBeforeClose]);
 
@@ -400,7 +401,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       await flushPreferencesBeforeClose();
       await closeApplication(closeIntent === "quit" ? "quit" : undefined);
     } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [closeIntent, flushPreferencesBeforeClose, scanJobId]);
   const startUpdate = useCallback((): void => {
@@ -451,7 +452,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       selectPage("scan");
       localEvent("open-targets", { paths });
     } catch (error) {
-      notify(error instanceof Error ? error.message : String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [selectPage]);
 
@@ -516,7 +517,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         setHelperError(result.detail ?? _("The privileged helper is still unavailable. Try again or install it manually."));
       }
     } catch (error) {
-      setHelperError(error instanceof Error ? error.message : String(error));
+      setHelperError(errorMessage(error));
     } finally {
       helperInstallInFlightRef.current = false;
       setHelperInstalling(false);
@@ -528,7 +529,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       try {
         await request("settings.update", { privileged_helper_prompt_skipped_version: helperStatus.version });
       } catch (error) {
-        notify(error instanceof Error ? error.message : String(error), "error");
+        notify(errorMessage(error), "error");
         return;
       }
     }
@@ -571,7 +572,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       })
       .catch((error: unknown) => {
         if (!disposed) {
-          setAboutCreditsError(error instanceof Error ? error.message : String(error));
+          setAboutCreditsError(errorMessage(error));
         }
       });
     return () => {
@@ -719,7 +720,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         } else {
           void flushPreferencesBeforeClose()
             .then(() => closeApplication("quit"))
-            .catch((error: unknown) => notify(error instanceof Error ? error.message : String(error), "error"));
+            .catch((error: unknown) => notify(errorMessage(error), "error"));
         }
         return;
       }
@@ -782,7 +783,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         }
         stopEvents = unlisten;
       })
-      .catch((error: unknown) => notify(error instanceof Error ? error.message : String(error), "error"));
+      .catch((error: unknown) => notify(errorMessage(error), "error"));
 
     const startup = startupState();
     // The window controls must not wait for the slower helper status below.
@@ -800,7 +801,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         return;
       }
       if (startupResult.status === "rejected") {
-        notify(startupResult.reason instanceof Error ? startupResult.reason.message : String(startupResult.reason), "error");
+        notify(errorMessage(startupResult.reason), "error");
         return;
       }
 
@@ -821,7 +822,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           skippedHelperVersion = settings.privileged_helper_prompt_skipped_version;
         }
       } else {
-        notify(settingsResult.reason instanceof Error ? settingsResult.reason.message : String(settingsResult.reason), "error");
+        notify(errorMessage(settingsResult.reason), "error");
       }
       if (helperResult.status === "fulfilled") {
         const result = helperStatusFrom(helperResult.value);
@@ -834,7 +835,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           }
         }
       } else {
-        notify(helperResult.reason instanceof Error ? helperResult.reason.message : String(helperResult.reason), "error");
+        notify(errorMessage(helperResult.reason), "error");
       }
       const scanJob = state.active_jobs?.find((job) => job.startsWith("scanner.scan#"));
       if (scanJob) {
