@@ -280,15 +280,51 @@ fn rust_string(value: &str) -> String {
     format!("{value:?}")
 }
 
+/// One language code per line, `#` starts a comment. Only ASCII whitespace is
+/// trimmed and anything but a single code such as `de`, `pt_BR` or `sr@latin`
+/// is rejected, the same format scripts/check-translations.sh and
+/// debian/build-deb.sh accept: `e t` is never read as `et`.
+fn manifest_codes<'a>(name: &'a str, manifest: &'a str) -> impl Iterator<Item = &'a str> + 'a {
+    manifest
+        .lines()
+        .map(|line| {
+            line.split('#')
+                .next()
+                .unwrap_or_default()
+                .trim_matches(|c| matches!(c, ' ' | '\t' | '\n' | '\x0B' | '\x0C' | '\r'))
+        })
+        .filter(|code| !code.is_empty())
+        .inspect(move |code| {
+            if !is_language_code(code) {
+                panic!("{name}: not a language code: {code:?}");
+            }
+        })
+}
+
+/// `ll`, `ll_RR` or `ll_RR@variant`: two or three ASCII letters, then optional
+/// ASCII alphanumeric region and variant parts.
+fn is_language_code(code: &str) -> bool {
+    let part =
+        |value: &str| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_alphanumeric());
+    let (base, variant) = match code.split_once('@') {
+        Some((base, variant)) => (base, Some(variant)),
+        None => (code, None),
+    };
+    let (language, region) = match base.split_once('_') {
+        Some((language, region)) => (language, Some(region)),
+        None => (base, None),
+    };
+    (2..=3).contains(&language.len())
+        && language.bytes().all(|byte| byte.is_ascii_alphabetic())
+        && region.is_none_or(part)
+        && variant.is_none_or(part)
+}
+
 /// English is the source language: `po/en.po` always ships, while `po/LINGUAS`
 /// lists only translations, as Weblate's LINGUAS add-on maintains it.
 fn catalog_codes(linguas: &str) -> Vec<String> {
     let mut codes = vec![SOURCE_LANGUAGE.to_owned()];
-    for code in linguas
-        .lines()
-        .map(|line| line.split('#').next().unwrap_or_default().trim())
-        .filter(|code| !code.is_empty())
-    {
+    for code in manifest_codes("po/LINGUAS", linguas) {
         if code == SOURCE_LANGUAGE {
             panic!("po/LINGUAS must not list the source language {SOURCE_LANGUAGE}");
         }
@@ -304,10 +340,7 @@ fn catalog_codes(linguas: &str) -> Vec<String> {
 /// Languages Weblate already tracks in `po/LINGUAS` that do not ship until
 /// their catalog is complete.
 fn draft_codes(drafts: &str) -> Vec<String> {
-    drafts
-        .lines()
-        .map(|line| line.split('#').next().unwrap_or_default().trim())
-        .filter(|code| !code.is_empty())
+    manifest_codes("po/DRAFT_LINGUAS", drafts)
         .map(|code| {
             if code == SOURCE_LANGUAGE {
                 panic!("po/DRAFT_LINGUAS must not list the source language {SOURCE_LANGUAGE}");
