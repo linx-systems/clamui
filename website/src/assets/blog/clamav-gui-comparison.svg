@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" font-family="Inter, 'Noto Sans', system-ui, sans-serif">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f1a27"/>
+      <stop offset="1" stop-color="#16324b"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="400" fill="url(#bg)"/>
+  <rect width="1200" height="400" fill="url(#grid)"/>
+  <!-- ClamUI logo -->
+  <g transform="translate(64 96) scale(1.25)">
+    <rect x="8" y="8" width="112" height="112" rx="24" fill="#2c3e50"/>
+    <path fill="#ffffff" d="M30,30 L98,30 C102,30 108,50 105,70 C100,95 64,115 64,115 C64,115 28,95 23,70 C20,50 26,30 30,30 Z"/>
+    <g transform="translate(27 35) scale(0.7)">
+      <path fill="#3498db" d="M10,20 C10,20 0,45 10,70 C15,85 30,95 50,95 C75,95 95,75 100,55 C105,35 90,15 70,5 C50,-5 25,0 10,20 Z"/>
+      <g fill="none" stroke="#2980b9" stroke-width="4" stroke-linecap="round">
+        <path d="M25,15 C40,5 70,10 85,30"/>
+        <path d="M18,45 C30,40 60,40 90,55"/>
+        <path d="M20,75 C35,85 65,85 85,70"/>
+      </g>
+      <path fill="none" stroke="#2c3e50" stroke-width="3" stroke-linecap="round" d="M12,24 C8,45 8,55 12,70"/>
+    </g>
+  </g>
+  <text x="250" y="190" font-size="56" font-weight="700" fill="#ffffff">ClamUI</text>
+  <text x="252" y="232" font-size="24" fill="#9cc8ea" letter-spacing="4">BLOG</text>
+  <rect x="252" y="252" width="64" height="5" rx="2.5" fill="#3498db"/>
+  <!-- Comparison grid: ClamUI next to other ClamAV GUIs -->
+  <g transform="translate(600 46)">
+    <rect width="540" height="308" rx="16" fill="#1b2a3a" stroke="#2c4256" stroke-width="2"/>
+    <g font-size="15" font-weight="600" fill="#9cc8ea" text-anchor="middle">
+      <text x="220" y="38">Scan</text>
+      <text x="305" y="38">Schedule</text>
+      <text x="390" y="38">On-access</text>
+      <text x="475" y="38">Flathub</text>
+    </g>
+    <rect x="10" y="58" width="520" height="44" rx="10" fill="#3498db" fill-opacity="0.18" stroke="#3498db" stroke-width="2"/>
+    <text x="28" y="87" font-size="20" font-weight="700" fill="#ffffff">ClamUI</text>
+    <path d="M211 80l6 6l12 -13" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M296 80l6 6l12 -13" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M381 80l6 6l12 -13" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M466 80l6 6l12 -13" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 104H516" stroke="#2c4256" stroke-width="1"/>
+    <text x="28" y="135" font-size="20" font-weight="600" fill="#e2edf6">ClamTk</text>
+    <path d="M211 128l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M296 128l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M382 128h16" stroke="#5c7389" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M467 128h16" stroke="#5c7389" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M24 152H516" stroke="#2c4256" stroke-width="1"/>
+    <text x="28" y="183" font-size="20" font-weight="600" fill="#e2edf6">ClamAV-GUI</text>
+    <path d="M211 176l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M296 176l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M381 176l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M467 176h16" stroke="#5c7389" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M24 200H516" stroke="#2c4256" stroke-width="1"/>
+    <text x="28" y="231" font-size="20" font-weight="600" fill="#e2edf6">KlamAV</text>
+    <path d="M211 224l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M296 224l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M381 224l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M467 224h16" stroke="#5c7389" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M24 248H516" stroke="#2c4256" stroke-width="1"/>
+    <text x="28" y="279" font-size="20" font-weight="600" fill="#e2edf6">Others</text>
+    <path d="M211 272l6 6l12 -13" fill="none" stroke="#7fd1a8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="305" cy="272" r="7" fill="none" stroke="#9cc8ea" stroke-width="3"/>
+    <circle cx="390" cy="272" r="7" fill="none" stroke="#9cc8ea" stroke-width="3"/>
+    <path d="M467 272h16" stroke="#5c7389" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+</svg>
