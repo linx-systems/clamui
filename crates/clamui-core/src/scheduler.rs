@@ -439,7 +439,7 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
     let existing = read_crontab()?.unwrap_or_default();
     let mut lines = remove_our_cron_lines(&existing);
     lines.push(CRON_MARKER.to_owned());
-    lines.push(format!(
+    let entry = format!(
         "{} {}",
         cron_expression(
             schedule.frequency,
@@ -448,8 +448,9 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
             schedule.day_of_month
         ),
         cron_command(&command, schedule)
-    ));
-    install_crontab(&format!("{}\n", lines.join("\n")))
+    );
+    lines.push(entry.clone());
+    install_crontab(&format!("{}\n", lines.join("\n")), Some(&entry))
 }
 
 fn disable_cron() -> AppResult<()> {
@@ -458,10 +459,10 @@ fn disable_cron() -> AppResult<()> {
     };
     let lines = remove_our_cron_lines(&existing);
     // Never invoke `crontab -r`: an unrelated/user-owned crontab must not be deleted.
-    install_crontab(&format!("{}\n", lines.join("\n")))
+    install_crontab(&format!("{}\n", lines.join("\n")), None)
 }
 
-fn install_crontab(content: &str) -> AppResult<()> {
+fn install_crontab(content: &str, expected_entry: Option<&str>) -> AppResult<()> {
     let owned: Vec<String> = vec!["-".to_owned()];
     let output = host_command("crontab", &owned)
         .stdin(Stdio::piped())
@@ -480,13 +481,30 @@ fn install_crontab(content: &str) -> AppResult<()> {
     let output = child
         .wait_with_output()
         .map_err(|error| format!("Could not update crontab: {error}"))?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err(format!(
+    if !output.status.success() {
+        return Err(format!(
             "Failed to update crontab: {}",
             output_message(&output)
-        ))
+        ));
+    }
+
+    // Some crontab implementations report a write error but still exit successfully.
+    let installed = read_crontab()?.unwrap_or_default();
+    let mut lines = installed.lines();
+    let marker = lines.find(|line| line.trim() == CRON_MARKER);
+    let matches = match expected_entry {
+        Some(entry) => marker.is_some() && lines.next() == Some(entry),
+        None => marker.is_none(),
+    };
+    if matches {
+        return Ok(());
+    }
+
+    let diagnostic = output_message(&output);
+    if diagnostic.is_empty() {
+        Err("Failed to verify the ClamUI entry after updating crontab".into())
+    } else {
+        Err(format!("Failed to update crontab: {diagnostic}"))
     }
 }
 

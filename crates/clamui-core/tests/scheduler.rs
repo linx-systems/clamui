@@ -307,61 +307,120 @@ fn regression_scheduler_preserves_crontab_on_failed_read() {
     );
 }
 
-#[test]
-fn regression_scheduler_accepts_missing_busybox_crontab() {
-    use clamui_core::{Context, Paths};
+fn busybox_crontab_fixture(test_name: &str, retain_write: bool) -> Option<std::path::PathBuf> {
     use std::os::unix::fs::PermissionsExt;
 
-    let temp = tempdir().unwrap();
-    // Isolate PATH changes from all other tests in this executable.
-    if std::env::var_os("CLAMUI_CRON_FIXTURE").is_none() {
-        let path = temp.path();
-        for (name, body) in [
-            ("systemctl", "exit 1"),
-            ("id", "echo clamui-test"),
-            ("clamui-scheduled-scan", "exit 0"),
-            ("crontab", "if [ \"$1\" = '-l' ]; then echo \"crontab: can't open 'clamui-test': No such file or directory\" >&2; exit 1; fi\n: > \"$CLAMUI_CRON_FIXTURE/write\""),
-        ] {
-            let program = path.join(name);
-            fs::write(&program, format!("#!/bin/sh\n{body}\n")).unwrap();
-            fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
-        }
-        let output = Command::new(std::env::current_exe().unwrap())
-            .args([
-                "--exact",
-                "regression_scheduler_accepts_missing_busybox_crontab",
-                "--nocapture",
-            ])
-            .env("PATH", path)
-            .env("CLAMUI_CRON_FIXTURE", path)
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        return;
+    if let Some(path) = std::env::var_os("CLAMUI_CRON_FIXTURE") {
+        return Some(path.into());
     }
-    let path = std::path::PathBuf::from(std::env::var_os("CLAMUI_CRON_FIXTURE").unwrap());
-    let ctx = Context::with_paths(Paths {
-        home: path.clone(),
+    let temp = tempdir().unwrap();
+    let path = temp.path();
+    // Isolate PATH changes from all other tests in this executable.
+    for (name, body) in [
+        ("systemctl", "exit 1"),
+        ("id", "echo clamui-test"),
+        ("clamui-scheduled-scan", "exit 0"),
+        (
+            "crontab",
+            r#"case "$1" in
+-l)
+    if [ -f "$CLAMUI_CRON_FIXTURE/installed" ]; then
+        exec /bin/cat "$CLAMUI_CRON_FIXTURE/installed"
+    fi
+    echo "crontab: can't open 'clamui-test': No such file or directory" >&2
+    exit 1
+    ;;
+-)
+    /bin/cat > "$CLAMUI_CRON_FIXTURE/write" || exit 1
+    if [ "$CLAMUI_CRON_RETAIN_WRITE" = yes ]; then
+        exec /bin/cp "$CLAMUI_CRON_FIXTURE/write" "$CLAMUI_CRON_FIXTURE/installed"
+    fi
+    echo "crontab: cannot save crontab" >&2
+    exit 0
+    ;;
+esac
+exit 2"#,
+        ),
+    ] {
+        let program = path.join(name);
+        fs::write(&program, format!("#!/bin/sh\n{body}\n")).unwrap();
+        fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args(["--exact", test_name, "--nocapture"])
+        .env("PATH", path)
+        .env("CLAMUI_CRON_FIXTURE", path)
+        .env(
+            "CLAMUI_CRON_RETAIN_WRITE",
+            if retain_write { "yes" } else { "no" },
+        )
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "stdout={} stderr={}",
+        String::from_utf8_lossy(&output.stdout),
+        String::from_utf8_lossy(&output.stderr)
+    );
+    None
+}
+
+fn busybox_schedule(path: &std::path::Path) -> (clamui_core::Context, ScheduleConfig) {
+    let ctx = clamui_core::Context::with_paths(clamui_core::Paths {
+        home: path.to_path_buf(),
         config_dir: path.join("config"),
         data_dir: path.join("data"),
     })
     .unwrap();
     let mut schedule = schedule();
     schedule.targets = vec![path.display().to_string()];
+    (ctx, schedule)
+}
+
+#[test]
+fn regression_scheduler_accepts_missing_busybox_crontab() {
+    let Some(path) =
+        busybox_crontab_fixture("regression_scheduler_accepts_missing_busybox_crontab", true)
+    else {
+        return;
+    };
+    let (ctx, mut schedule) = busybox_schedule(&path);
     let enabled = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    assert_eq!(enabled["success"].as_bool(), Some(true), "{enabled}");
+    let command = cron_command(
+        &[path.join("clamui-scheduled-scan").display().to_string()],
+        &schedule,
+    );
+    let installed = fs::read_to_string(path.join("installed")).unwrap();
+    assert_eq!(installed, format!("{CRON_MARKER}\n30 14 * * 3 {command}\n"));
+
     schedule.enabled = false;
     let disabled = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    assert_eq!(disabled["success"].as_bool(), Some(true), "{disabled}");
+    assert!(fs::read_to_string(path.join("installed"))
+        .unwrap()
+        .trim()
+        .is_empty());
+}
+
+#[test]
+fn regression_scheduler_checks_crontab_after_install() {
+    let Some(path) =
+        busybox_crontab_fixture("regression_scheduler_checks_crontab_after_install", false)
+    else {
+        return;
+    };
+    let (ctx, mut schedule) = busybox_schedule(&path);
+    let enabled = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    let attempted = fs::read(path.join("write")).unwrap();
+    fs::write(path.join("installed"), attempted).unwrap();
+
+    schedule.enabled = false;
+    let disabled = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+
     assert_eq!(
-        (
-            enabled["success"].as_bool(),
-            disabled["success"].as_bool(),
-            path.join("write").exists()
-        ),
-        (Some(true), Some(true), true),
+        (enabled["success"].as_bool(), disabled["success"].as_bool()),
+        (Some(false), Some(false)),
         "enable={enabled} disable={disabled}"
     );
 }
