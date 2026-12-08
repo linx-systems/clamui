@@ -8,26 +8,28 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-07 13:30+0100\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"PO-Revision-Date: 2026-12-08 12:25+0000\n"
+"Last-Translator: Priit Jõerüüt <jrthwlate@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Estonian <https://hosted.weblate.org/projects/clamui/app/et/>"
+"\n"
 "Language: et\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:424
 msgid "ClamAV is not installed"
-msgstr ""
+msgstr "ClamAV pole paigaldatud"
 
 #: crates/clamui-core/src/audit.rs:426
 msgid "Install ClamAV to enable virus scanning"
-msgstr ""
+msgstr "Viiruste tuvastamiseks paigalda ClamAV"
 
 #: crates/clamui-core/src/audit.rs:444
 msgid "Installed: {version}"
-msgstr ""
+msgstr "Paigaldatud versioon: {version}"
 
 #: crates/clamui-core/src/audit.rs:456
 msgid "Up to date ({days} day old, built {date})"
@@ -55,51 +57,51 @@ msgstr ""
 
 #: crates/clamui-core/src/audit.rs:525
 msgid "No virus database found"
-msgstr ""
+msgstr "Ühtegi viiruste andmebaasi ei leidu"
 
 #: crates/clamui-core/src/audit.rs:529
 msgid "Download virus database"
-msgstr ""
+msgstr "Laadi viiruste andmebaas alla"
 
 #: crates/clamui-core/src/audit.rs:547
 msgid "Service {name} is running"
-msgstr ""
+msgstr "Taustateenus „{name}“ töötab"
 
 #: crates/clamui-core/src/audit.rs:559
 msgid "Daemon is responding"
-msgstr ""
+msgstr "Taustateenus vastab päringutele"
 
 #: crates/clamui-core/src/audit.rs:567
 msgid "ClamAV daemon is not running"
-msgstr ""
+msgstr "ClamAV taustateenus ei tööta"
 
 #: crates/clamui-core/src/audit.rs:569
 msgid "Start the daemon for faster scanning"
-msgstr ""
+msgstr "Kiiremaks viiruseotsinguks käivita tauatsteenus"
 
 #: crates/clamui-core/src/audit.rs:586
 msgid "Freshclam service is active"
-msgstr ""
+msgstr "Freshclami teenus on aktiivne"
 
 #: crates/clamui-core/src/audit.rs:594
 msgid "Freshclam automatic update service is not running"
-msgstr ""
+msgstr "Freshclami autommatsete uuenduste teenus ei tööta"
 
 #: crates/clamui-core/src/audit.rs:596
 msgid "Enable automatic database updates"
-msgstr ""
+msgstr "Lülita viiruste andmebaasi automaatne uuendamine sisse"
 
 #: crates/clamui-core/src/audit.rs:620
 msgid "Scheduled scans are enabled"
-msgstr ""
+msgstr "Ajastatud viiruseotsing on lülitatud sisse"
 
 #: crates/clamui-core/src/audit.rs:628
 msgid "Scheduled scans are not enabled"
-msgstr ""
+msgstr "Ajastatud viiruseotsing pole lülitatud sisse"
 
 #: crates/clamui-core/src/audit.rs:630
 msgid "Enable scheduled scans in Preferences → Schedule"
-msgstr ""
+msgstr "Lülita ajastatud viiruseotsing sisse valikust: Eelistused → Ajastamine"
 
 #: crates/clamui-core/src/audit.rs:638
 msgid "No scheduling backend is available on this system"
@@ -531,7 +533,7 @@ msgstr ""
 
 #: crates/clamui-core/src/audit/firewall.rs:557
 msgid "firewall-cmd"
-msgstr ""
+msgstr "firewall-cmd"
 
 #: crates/clamui-core/src/audit/firewall.rs:563
 msgid "firewall-cmd is installed; it was not executed."
@@ -600,37 +602,39 @@ msgstr ""
 
 #: crates/clamui-core/src/audit/firewall.rs:842
 msgid "Firewall"
-msgstr ""
+msgstr "Tulemüür"
 
 #: crates/clamui-core/src/audit/firewall.rs:845
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
 msgstr ""
+"Nii UFW, kui Firewalld on mõlemad aktiivsed; palun otsusta, kumb neist peaks "
+"haldama sinu arvuti/seadme tulemüürireegleid."
 
 #: crates/clamui-core/src/audit/firewall.rs:851
 msgid "Firewalld is active and managing the firewall."
-msgstr ""
+msgstr "Firewalld on aktiivne ja haldab tulemüüri."
 
 #: crates/clamui-core/src/audit/firewall.rs:856
 msgid "No active firewall manager was detected."
-msgstr ""
+msgstr "Ühegi aktiivse tulemüürihalduri tuvastamine ei õnnestunud."
 
 #: crates/clamui-core/src/audit/firewall.rs:861
 msgid "Enable UFW or Firewalld to protect the system."
-msgstr ""
+msgstr "Süsteemi kaitsmiseks lülita sisse kas UFW või Firewalld."
 
 #: crates/clamui-core/src/audit/firewall.rs:864
 msgid "The active firewall manager could not be verified."
-msgstr ""
+msgstr "Aktiivse tulemüürihalduri tuvastamine ja kontrollimine ei õnnestunud."
 
 #: crates/clamui-core/src/audit/firewall.rs:880
 msgid "Gufw"
-msgstr ""
+msgstr "Gufw"
 
 #: crates/clamui-core/src/audit/firewall.rs:886
 msgid "Gufw is available."
-msgstr ""
+msgstr "Gufw on saadaval."
 
 #: crates/clamui-core/src/audit/firewall.rs:889
 msgid ""
@@ -640,7 +644,7 @@ msgstr ""
 
 #: crates/clamui-core/src/audit/firewall.rs:897
 msgid "Open Gufw"
-msgstr ""
+msgstr "Ava Gufw"
 
 #: crates/clamui-core/src/audit/firewall.rs:903
 msgid "Firewall Config"
@@ -750,7 +754,7 @@ msgstr ""
 #: crates/clamui-core/src/cli.rs:1204 crates/clamui-core/src/cli.rs:1230
 #: crates/clamui-core/src/cli.rs:1761 crates/clamui-core/src/cli.rs:1766
 msgid "error"
-msgstr ""
+msgstr "viga"
 
 #: crates/clamui-core/src/cli.rs:58
 msgid "Unknown command: {command}"
@@ -1178,7 +1182,7 @@ msgstr ""
 
 #: crates/clamui-core/src/cli.rs:1395
 msgid "Exclusions:"
-msgstr ""
+msgstr "Välistused:"
 
 #: crates/clamui-core/src/cli.rs:1400
 msgid "  path:    {path}"
@@ -1190,7 +1194,7 @@ msgstr ""
 
 #: crates/clamui-core/src/cli.rs:1419
 msgid "Options:"
-msgstr ""
+msgstr "Valikud:"
 
 #. Translators: Keep `clamui` and `--json` unchanged; they are CLI syntax.
 #: crates/clamui-core/src/cli.rs:1433
@@ -1199,7 +1203,7 @@ msgstr ""
 
 #: crates/clamui-core/src/cli.rs:1488
 msgid "ClamAV"
-msgstr ""
+msgstr "ClamAV"
 
 #: crates/clamui-core/src/cli.rs:1493
 msgid "  Version:  {version}"
@@ -1223,7 +1227,7 @@ msgstr ""
 
 #: crates/clamui-core/src/cli.rs:1521
 msgid "Quarantine"
-msgstr ""
+msgstr "Karantiin"
 
 #: crates/clamui-core/src/cli.rs:1525 crates/clamui-core/src/cli.rs:1544
 msgid "  Entries:  {count}"
@@ -1253,15 +1257,15 @@ msgstr ""
 
 #: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1184
 msgid "Type"
-msgstr ""
+msgstr "Tüüp"
 
 #: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1189
 msgid "Status"
-msgstr ""
+msgstr "Olek"
 
 #: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1208
 msgid "Summary"
-msgstr ""
+msgstr "Kokkuvõte"
 
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
@@ -1378,7 +1382,7 @@ msgstr ""
 #. Translators: replace with your name(s) and optionally <email> or a URL, one translator per line. Leave untranslated if you do not want to be credited.
 #: crates/clamui-core/src/credits.rs:15
 msgid "translator-credits"
-msgstr ""
+msgstr "Priit Jõerüüt 2026"
 
 #: crates/clamui-core/src/host.rs:940
 msgid "Daemon not responding: {error}"
@@ -1441,7 +1445,7 @@ msgstr ""
 
 #: crates/clamui-core/src/logs.rs:1179
 msgid "Timestamp"
-msgstr ""
+msgstr "Ajatampel"
 
 #: crates/clamui-core/src/logs.rs:1194
 msgid "Duration"
@@ -2439,7 +2443,7 @@ msgstr ""
 
 #: desktop/src/App.tsx:950
 msgid "Back"
-msgstr ""
+msgstr "Tagasi"
 
 #: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:293
@@ -2452,7 +2456,7 @@ msgstr ""
 
 #: desktop/src/App.tsx:962
 msgid "Overview"
-msgstr ""
+msgstr "Ülevaade"
 
 #: desktop/src/App.tsx:971 desktop/src/App.tsx:972 desktop/src/App.tsx:986
 msgid "Scan File or Folder"
@@ -2476,7 +2480,7 @@ msgstr ""
 
 #: desktop/src/App.tsx:1019 desktop/src/App.tsx:1020
 msgid "About"
-msgstr ""
+msgstr "Rakenduse teave"
 
 #: desktop/src/App.tsx:1029
 msgid "Main navigation"
@@ -2493,7 +2497,7 @@ msgstr ""
 #: desktop/src/App.tsx:1059 desktop/src/App.tsx:1068
 #: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
-msgstr ""
+msgstr "Loobu"
 
 #: desktop/src/App.tsx:1087
 msgid "About ClamUI"
@@ -2514,7 +2518,7 @@ msgstr ""
 
 #: desktop/src/App.tsx:1092
 msgid "License"
-msgstr ""
+msgstr "Litsents"
 
 #: desktop/src/App.tsx:1095
 msgid "Project website"
@@ -2771,7 +2775,7 @@ msgstr ""
 
 #: desktop/src/ScanProgressPanel.tsx:22
 msgid "Scanning"
-msgstr ""
+msgstr "Skaneerin"
 
 #: desktop/src/ScanProgressPanel.tsx:24
 msgid "{count} file scanned overall"
@@ -3252,7 +3256,7 @@ msgstr ""
 
 #: desktop/src/pages/Components.tsx:147 desktop/src/pages/Logs.tsx:106
 msgid "Running"
-msgstr ""
+msgstr "Töötab"
 
 #: desktop/src/pages/Components.tsx:147
 #: desktop/src/pages/SettingsPreferences.tsx:273
@@ -3280,7 +3284,7 @@ msgstr ""
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Components.tsx:231
 #: desktop/src/pages/Database.tsx:291 desktop/src/pages/Database.tsx:313
 msgid "Checking…"
-msgstr ""
+msgstr "Kontrollin…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
 #: desktop/src/pages/Scan.tsx:660
@@ -3691,7 +3695,7 @@ msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:913
 msgid "Documentation"
-msgstr ""
+msgstr "Dokumentatsioon"
 
 #. Translators: Keep clamd.conf unchanged; it is a configuration file name.
 #: desktop/src/pages/ConfigPreferences.tsx:915
@@ -3923,7 +3927,7 @@ msgstr ""
 
 #: desktop/src/pages/Database.tsx:62
 msgid "Active"
-msgstr ""
+msgstr "Aktiivne"
 
 #: desktop/src/pages/Database.tsx:64
 msgid "Installed but stopped"
@@ -4003,7 +4007,7 @@ msgstr ""
 
 #: desktop/src/pages/Database.tsx:93 desktop/src/pages/Database.tsx:97
 msgid "until"
-msgstr ""
+msgstr "kuni"
 
 #: desktop/src/pages/Database.tsx:98
 msgid "Rate limited until {cooldown}"
@@ -4087,7 +4091,7 @@ msgstr ""
 
 #: desktop/src/pages/Database.tsx:309
 msgid "Available"
-msgstr ""
+msgstr "Saadaval"
 
 #: desktop/src/pages/Database.tsx:312
 msgid "Update service"
@@ -4162,11 +4166,11 @@ msgstr[1] ""
 #: desktop/src/pages/Logs.tsx:95 desktop/src/pages/Profiles.tsx:103
 #: desktop/src/pages/Quarantine.tsx:304
 msgid "Path"
-msgstr ""
+msgstr "Asukoht"
 
 #: desktop/src/pages/Logs.tsx:126
 msgid "Success"
-msgstr ""
+msgstr "Õnnestus"
 
 #: desktop/src/pages/Logs.tsx:127
 msgid "Up to date"
@@ -4174,7 +4178,7 @@ msgstr ""
 
 #: desktop/src/pages/Logs.tsx:131 desktop/src/pages/Results.tsx:66
 msgid "Pending"
-msgstr ""
+msgstr "Ootel"
 
 #: desktop/src/pages/Logs.tsx:195
 msgid "Failed to load historical logs: {error}"
@@ -4211,7 +4215,7 @@ msgstr ""
 #: desktop/src/pages/Logs.tsx:319 desktop/src/pages/Logs.tsx:329
 #: desktop/src/pages/Logs.tsx:438
 msgid "Text"
-msgstr ""
+msgstr "Tekst"
 
 #: desktop/src/pages/Logs.tsx:320 desktop/src/pages/Logs.tsx:330
 msgid "Exported selected log."
@@ -4299,7 +4303,7 @@ msgstr ""
 #: desktop/src/pages/SettingsPreferences.tsx:480
 #: desktop/src/pages/Statistics.tsx:234
 msgid "Refresh"
-msgstr ""
+msgstr "Uuenda"
 
 #: desktop/src/pages/Logs.tsx:405 desktop/src/pages/Logs.tsx:427
 msgid "Export CSV"
@@ -4523,7 +4527,7 @@ msgstr ""
 #: desktop/src/pages/SettingsPreferences.tsx:477
 #: desktop/src/pages/SettingsPreferences.tsx:480
 msgid "Loading…"
-msgstr ""
+msgstr "Laadin…"
 
 #: desktop/src/pages/Network.tsx:407
 msgid "Loading network connections…"
@@ -4615,7 +4619,7 @@ msgstr ""
 
 #: desktop/src/pages/Preferences.tsx:15 desktop/src/pages/Profiles.tsx:100
 msgid "Exclusions"
-msgstr ""
+msgstr "Välistused"
 
 #: desktop/src/pages/Preferences.tsx:17
 msgid "Scanner"
@@ -4783,7 +4787,7 @@ msgstr ""
 
 #: desktop/src/pages/Profiles.tsx:237
 msgid "Edit"
-msgstr ""
+msgstr "Muuda"
 
 #: desktop/src/pages/Profiles.tsx:237
 msgid "Duplicate"
@@ -4793,7 +4797,7 @@ msgstr ""
 #: desktop/src/pages/Quarantine.tsx:307 desktop/src/pages/Quarantine.tsx:319
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Delete"
-msgstr ""
+msgstr "Kustuta"
 
 #: desktop/src/pages/Profiles.tsx:241
 msgid "Delete Profile"
@@ -4806,7 +4810,7 @@ msgstr ""
 
 #: desktop/src/pages/Profiles.tsx:245
 msgid "Deleting…"
-msgstr ""
+msgstr "Kustutan…"
 
 #: desktop/src/pages/Profiles.tsx:246
 msgid "Restore Default Profiles"
@@ -4906,11 +4910,11 @@ msgstr ""
 
 #: desktop/src/pages/Quarantine.tsx:286
 msgid "Calculating…"
-msgstr ""
+msgstr "Arvutan…"
 
 #: desktop/src/pages/Quarantine.tsx:287
 msgid "Items"
-msgstr ""
+msgstr "Objekte"
 
 #: desktop/src/pages/Quarantine.tsx:288
 msgid "{filtered} of {total} item"
@@ -4969,15 +4973,15 @@ msgstr ""
 #: desktop/src/pages/Quarantine.tsx:303 desktop/src/pages/Quarantine.tsx:305
 #: desktop/src/pages/Results.tsx:200
 msgid "Quarantined"
-msgstr ""
+msgstr "Karantiinis"
 
 #: desktop/src/pages/Quarantine.tsx:309
 msgid "Previous"
-msgstr ""
+msgstr "Eelmine"
 
 #: desktop/src/pages/Quarantine.tsx:309
 msgid "Next"
-msgstr ""
+msgstr "Järgmine"
 
 #: desktop/src/pages/Quarantine.tsx:311
 msgid "Restore Quarantined File?"
@@ -5005,55 +5009,55 @@ msgstr ""
 
 #: desktop/src/pages/Results.tsx:38
 msgid "Critical"
-msgstr ""
+msgstr "Kriitiline"
 
 #: desktop/src/pages/Results.tsx:39
 msgid "High"
-msgstr ""
+msgstr "Kõrge"
 
 #: desktop/src/pages/Results.tsx:40
 msgid "Medium"
-msgstr ""
+msgstr "Keskmine"
 
 #: desktop/src/pages/Results.tsx:41
 msgid "Low"
-msgstr ""
+msgstr "Madal"
 
 #: desktop/src/pages/Results.tsx:42
 msgid "Ransomware"
-msgstr ""
+msgstr "Lunavara"
 
 #: desktop/src/pages/Results.tsx:43
 msgid "Rootkit"
-msgstr ""
+msgstr "Juurkasutaja õigustega kahjurvara (juurkratt/käomuna)"
 
 #: desktop/src/pages/Results.tsx:44
 msgid "Trojan"
-msgstr ""
+msgstr "Troojan"
 
 #: desktop/src/pages/Results.tsx:45
 msgid "Worm"
-msgstr ""
+msgstr "Võrguuss"
 
 #: desktop/src/pages/Results.tsx:46
 msgid "Backdoor"
-msgstr ""
+msgstr "Tagauks"
 
 #: desktop/src/pages/Results.tsx:47
 msgid "Exploit"
-msgstr ""
+msgstr "Turvavea ärakasutamine"
 
 #: desktop/src/pages/Results.tsx:48
 msgid "Adware"
-msgstr ""
+msgstr "Reklaamvara"
 
 #: desktop/src/pages/Results.tsx:49
 msgid "Spyware"
-msgstr ""
+msgstr "Nuhkvara"
 
 #: desktop/src/pages/Results.tsx:50
 msgid "Test"
-msgstr ""
+msgstr "Testi"
 
 #: desktop/src/pages/Results.tsx:51
 msgid "Macro"
@@ -5420,7 +5424,7 @@ msgstr ""
 
 #: desktop/src/pages/Scan.tsx:659
 msgid "Backend"
-msgstr ""
+msgstr "Taustateenus"
 
 #: desktop/src/pages/Scan.tsx:660
 msgid "Manage Profiles"
@@ -5428,7 +5432,7 @@ msgstr ""
 
 #: desktop/src/pages/Scan.tsx:665
 msgid "Profile"
-msgstr ""
+msgstr "Profiil"
 
 #: desktop/src/pages/Scan.tsx:671
 msgid "No Profile (Manual)"
@@ -5680,11 +5684,11 @@ msgstr ""
 
 #: desktop/src/pages/SettingsPreferences.tsx:278
 msgid "missing"
-msgstr ""
+msgstr "puudu"
 
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Repair"
-msgstr ""
+msgstr "Paranda"
 
 #: desktop/src/pages/SettingsPreferences.tsx:306
 msgid "This exclusion already exists"
@@ -5742,7 +5746,7 @@ msgstr ""
 
 #: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Options"
-msgstr ""
+msgstr "Valikud"
 
 #: desktop/src/pages/SettingsPreferences.tsx:372
 msgid "Max Device Size (GB)"
@@ -6056,7 +6060,7 @@ msgstr ""
 
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Platform"
-msgstr ""
+msgstr "Platvorm"
 
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy System Info"
@@ -6162,11 +6166,11 @@ msgstr[1] ""
 
 #: desktop/src/pages/Statistics.tsx:170
 msgid "Scans"
-msgstr ""
+msgstr "Skaneerimised"
 
 #: desktop/src/pages/Statistics.tsx:170
 msgid "Threats"
-msgstr ""
+msgstr "Ohud"
 
 #: desktop/src/pages/Statistics.tsx:187
 msgid "ClamUI returned invalid statistics data."
@@ -6246,7 +6250,7 @@ msgstr ""
 
 #: desktop/src/pages/Statistics.tsx:248
 msgid "Timeframe"
-msgstr ""
+msgstr "Ajavahemik"
 
 #: desktop/src/pages/Statistics.tsx:249
 msgid "Statistics timeframe"
@@ -6254,15 +6258,15 @@ msgstr ""
 
 #: desktop/src/pages/Statistics.tsx:249
 msgid "Day"
-msgstr ""
+msgstr "Päev"
 
 #: desktop/src/pages/Statistics.tsx:249
 msgid "Week"
-msgstr ""
+msgstr "Nädal"
 
 #: desktop/src/pages/Statistics.tsx:249
 msgid "Month"
-msgstr ""
+msgstr "Kuu"
 
 #: desktop/src/pages/Statistics.tsx:249
 msgid "All Time"
