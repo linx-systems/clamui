@@ -784,6 +784,16 @@ fn scan_target(
                 } else {
                     format!("{} files could not be accessed", count.unreadable.len())
                 };
+                if result.status == ScanStatus::Error && result.error_message.is_none() {
+                    let count = count.unreadable.len() as u64;
+                    result.error_message = Some(trnf(
+                        ctx,
+                        "{count} file could not be accessed",
+                        "{count} files could not be accessed",
+                        count,
+                        &[("{count}", &count.to_string())],
+                    ));
+                }
                 if result.warning_message.is_none() {
                     result.warning_message = Some(message);
                 }

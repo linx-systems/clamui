@@ -306,3 +306,62 @@ fn regression_scheduler_preserves_crontab_on_failed_read() {
         "enable={enabled} disable={disabled}"
     );
 }
+
+#[test]
+fn regression_scheduler_accepts_missing_busybox_crontab() {
+    use clamui_core::{Context, Paths};
+    use std::os::unix::fs::PermissionsExt;
+
+    let temp = tempdir().unwrap();
+    // Isolate PATH changes from all other tests in this executable.
+    if std::env::var_os("CLAMUI_CRON_FIXTURE").is_none() {
+        let path = temp.path();
+        for (name, body) in [
+            ("systemctl", "exit 1"),
+            ("id", "echo clamui-test"),
+            ("clamui-scheduled-scan", "exit 0"),
+            ("crontab", "if [ \"$1\" = '-l' ]; then echo \"crontab: can't open 'clamui-test': No such file or directory\" >&2; exit 1; fi\n: > \"$CLAMUI_CRON_FIXTURE/write\""),
+        ] {
+            let program = path.join(name);
+            fs::write(&program, format!("#!/bin/sh\n{body}\n")).unwrap();
+            fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "regression_scheduler_accepts_missing_busybox_crontab",
+                "--nocapture",
+            ])
+            .env("PATH", path)
+            .env("CLAMUI_CRON_FIXTURE", path)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        return;
+    }
+    let path = std::path::PathBuf::from(std::env::var_os("CLAMUI_CRON_FIXTURE").unwrap());
+    let ctx = Context::with_paths(Paths {
+        home: path.clone(),
+        config_dir: path.join("config"),
+        data_dir: path.join("data"),
+    })
+    .unwrap();
+    let mut schedule = schedule();
+    schedule.targets = vec![path.display().to_string()];
+    let enabled = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    schedule.enabled = false;
+    let disabled = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    assert_eq!(
+        (
+            enabled["success"].as_bool(),
+            disabled["success"].as_bool(),
+            path.join("write").exists()
+        ),
+        (Some(true), Some(true), true),
+        "enable={enabled} disable={disabled}"
+    );
+}

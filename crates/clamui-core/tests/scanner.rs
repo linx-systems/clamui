@@ -2328,6 +2328,7 @@ fn regression_daemon_reports_an_unreadable_subdirectory() {
     let result = result.unwrap();
     assert_eq!(result["status"], "error", "{result}");
     assert_eq!(result["skipped_files"], json!([hidden]));
+    assert_eq!(result["error_message"], "1 file could not be accessed");
 }
 
 #[test]

@@ -397,18 +397,34 @@ fn read_crontab() -> AppResult<Option<String>> {
             .map(Some)
             .map_err(|_| "Crontab contains invalid UTF-8".into());
     }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let no_crontab = stderr
-        .trim_end()
-        .strip_prefix("no crontab for ")
-        .is_some_and(|user| !user.is_empty() && !user.chars().any(char::is_whitespace));
-    if output.status.code() == Some(1) && output.stdout.is_empty() && no_crontab {
-        return Ok(None);
+    if output.status.code() == Some(1) && output.stdout.is_empty() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let message = stderr.trim_end();
+        let no_crontab = message
+            .strip_prefix("no crontab for ")
+            .is_some_and(|user| !user.is_empty() && !user.chars().any(char::is_whitespace));
+        if no_crontab || missing_busybox_crontab(message) {
+            return Ok(None);
+        }
     }
     Err(format!(
         "Failed to read crontab: {}",
         output_message(&output)
     ))
+}
+
+// BusyBox changes to the spool directory before opening the current user's file.
+fn missing_busybox_crontab(message: &str) -> bool {
+    let Some(user) = message
+        .strip_prefix("crontab: can't open '")
+        .and_then(|message| message.strip_suffix("': No such file or directory"))
+        .filter(|user| !user.is_empty() && !user.contains('/') && !user.contains('\n'))
+    else {
+        return false;
+    };
+    run_host("id", &["-run"]).is_ok_and(|output| {
+        output.status.success() && output.stdout.strip_suffix(b"\n") == Some(user.as_bytes())
+    })
 }
 
 fn cron_status() -> AppResult<Value> {
