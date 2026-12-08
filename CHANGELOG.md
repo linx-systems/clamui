@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- An AppImage for 64-bit ARM (`ClamUI-<version>-aarch64.AppImage`) with its own update channel. (#195)
+
 ## [0.6.2] - 2026-12-04
 
 ### Added

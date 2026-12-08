@@ -140,7 +140,7 @@ Never use `--nogpgcheck`, turn off global signature checks, or substitute a repo
 
 <Versioned>
 
-The asset is `ClamUI-@VERSION@-x86_64.AppImage` with `ClamUI-@VERSION@-x86_64.AppImage.zsync`.
+The assets are `ClamUI-@VERSION@-<arch>.AppImage` with `ClamUI-@VERSION@-<arch>.AppImage.zsync`, where `<arch>` is `x86_64` or, in releases after 0.6.2, `aarch64`.
 
 </Versioned>
 
@@ -168,7 +168,7 @@ Do **not** run the AppImage with `--appimage-signature`: that executes the unver
 
 ```bash title="Verify the AppImage without running it"
 set -euo pipefail
-APPIMAGE="$(realpath ClamUI-@VERSION@-x86_64.AppImage)"
+APPIMAGE="$(realpath ClamUI-@VERSION@-$(uname -m).AppImage)"
 VALIDATE="$(realpath build/src/validate)"
 VALIDATOR_LIBRARY_PATH="${VALIDATOR_LIBRARY_PATH:-}"
 EXPECTED_FINGERPRINT=037273A518BE90BA6EA27B3CDEF2A3E473DE1E26
