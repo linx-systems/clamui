@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 20:39+0100\n"
+"POT-Creation-Date: 2026-12-08 23:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2406,8 +2406,8 @@ msgstr ""
 msgid "Profiles"
 msgstr ""
 
-#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:299
-#: desktop/src/pages/Results.tsx:300
+#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:290
+#: desktop/src/pages/Results.tsx:291
 msgid "Results"
 msgstr ""
 
@@ -2492,7 +2492,7 @@ msgid "Menu"
 msgstr ""
 
 #: desktop/src/App.tsx:1063 desktop/src/App.tsx:1072
-#: desktop/src/pages/Quarantine.tsx:282
+#: desktop/src/pages/Quarantine.tsx:283
 msgid "Dismiss"
 msgstr ""
 
@@ -2559,8 +2559,8 @@ msgstr ""
 #: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:449
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
-#: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:280
+#: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:320
+#: desktop/src/pages/Results.tsx:201 desktop/src/pages/Scan.tsx:280
 #: desktop/src/pages/Scan.tsx:286 desktop/src/pages/Scan.tsx:685
 #: desktop/src/pages/SettingsPreferences.tsx:398
 #: desktop/src/pages/SettingsPreferences.tsx:487
@@ -2656,8 +2656,8 @@ msgstr ""
 msgid "Could not copy configuration path."
 msgstr ""
 
-#: desktop/src/ConfigurationRecovery.tsx:82 desktop/src/pages/Results.tsx:200
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/ConfigurationRecovery.tsx:82 desktop/src/pages/Results.tsx:191
+#: desktop/src/pages/Results.tsx:234
 msgid "Copy Path"
 msgstr ""
 
@@ -2765,8 +2765,8 @@ msgstr ""
 msgid "Target {index}/{count}: {path}"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:646
+#: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:111
+#: desktop/src/pages/Results.tsx:168 desktop/src/pages/Scan.tsx:646
 msgid "Scan target"
 msgstr ""
 
@@ -2833,7 +2833,7 @@ msgstr ""
 msgid "Choose a file or folder first"
 msgstr ""
 
-#: desktop/src/i18n.ts:103 desktop/src/pages/Results.tsx:63
+#: desktop/src/i18n.ts:103 desktop/src/pages/Results.tsx:64
 msgid "Clean"
 msgstr ""
 
@@ -2841,7 +2841,7 @@ msgstr ""
 msgid "Infected"
 msgstr ""
 
-#: desktop/src/i18n.ts:105 desktop/src/pages/Results.tsx:65
+#: desktop/src/i18n.ts:105 desktop/src/pages/Results.tsx:66
 #: desktop/src/pages/Statistics.tsx:141
 msgid "Error"
 msgstr ""
@@ -2853,8 +2853,8 @@ msgstr ""
 #: desktop/src/i18n.ts:107 desktop/src/pages/Audit.tsx:71
 #: desktop/src/pages/Components.tsx:150 desktop/src/pages/Logs.tsx:112
 #: desktop/src/pages/Logs.tsx:130 desktop/src/pages/Network.tsx:121
-#: desktop/src/pages/Results.tsx:56 desktop/src/pages/Results.tsx:70
-#: desktop/src/pages/Results.tsx:77 desktop/src/pages/ScanOverview.tsx:59
+#: desktop/src/pages/Results.tsx:57 desktop/src/pages/Results.tsx:71
+#: desktop/src/pages/Results.tsx:78 desktop/src/pages/ScanOverview.tsx:59
 #: desktop/src/pages/ScanOverview.tsx:60
 #: desktop/src/pages/SettingsPreferences.tsx:461
 #: desktop/src/pages/SettingsPreferences.tsx:485
@@ -4161,7 +4161,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: desktop/src/pages/Logs.tsx:95 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Quarantine.tsx:304
+#: desktop/src/pages/Quarantine.tsx:305
 msgid "Path"
 msgstr ""
 
@@ -4173,7 +4173,7 @@ msgstr ""
 msgid "Up to date"
 msgstr ""
 
-#: desktop/src/pages/Logs.tsx:131 desktop/src/pages/Results.tsx:66
+#: desktop/src/pages/Logs.tsx:131 desktop/src/pages/Results.tsx:67
 msgid "Pending"
 msgstr ""
 
@@ -4295,7 +4295,7 @@ msgid "Previous scan and update operations"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:404 desktop/src/pages/Logs.tsx:437
-#: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:296
+#: desktop/src/pages/Network.tsx:402 desktop/src/pages/Quarantine.tsx:297
 #: desktop/src/pages/SettingsPreferences.tsx:398
 #: desktop/src/pages/SettingsPreferences.tsx:480
 #: desktop/src/pages/Statistics.tsx:234
@@ -4307,7 +4307,7 @@ msgid "Export CSV"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:406 desktop/src/pages/Logs.tsx:428
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/pages/Results.tsx:234
 msgid "Export JSON"
 msgstr ""
 
@@ -4347,7 +4347,7 @@ msgid "Export Text"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:429 desktop/src/pages/Logs.tsx:439
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:683
+#: desktop/src/pages/Results.tsx:195 desktop/src/pages/Scan.tsx:683
 msgid "Fullscreen"
 msgstr ""
 
@@ -4736,7 +4736,7 @@ msgstr ""
 msgid "Profile export did not return data"
 msgstr ""
 
-#: desktop/src/pages/Profiles.tsx:203 desktop/src/pages/Results.tsx:235
+#: desktop/src/pages/Profiles.tsx:203 desktop/src/pages/Results.tsx:226
 msgid "JSON Files"
 msgstr ""
 
@@ -4791,7 +4791,7 @@ msgid "Duplicate"
 msgstr ""
 
 #: desktop/src/pages/Profiles.tsx:237 desktop/src/pages/Profiles.tsx:245
-#: desktop/src/pages/Quarantine.tsx:307 desktop/src/pages/Quarantine.tsx:319
+#: desktop/src/pages/Quarantine.tsx:308 desktop/src/pages/Quarantine.tsx:320
 #: desktop/src/pages/SettingsPreferences.tsx:398
 msgid "Delete"
 msgstr ""
@@ -4823,453 +4823,453 @@ msgstr ""
 msgid "Restoring…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:127 desktop/src/pages/Quarantine.tsx:165
+#: desktop/src/pages/Quarantine.tsx:128 desktop/src/pages/Quarantine.tsx:166
 msgid "ClamUI returned invalid quarantine data."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:135 desktop/src/pages/Quarantine.tsx:172
+#: desktop/src/pages/Quarantine.tsx:136 desktop/src/pages/Quarantine.tsx:173
 msgid "Failed to load quarantine: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:201
+#: desktop/src/pages/Quarantine.tsx:202
 msgid "Quarantine updates are unavailable: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:223
+#: desktop/src/pages/Quarantine.tsx:224
 msgid "ClamUI returned an invalid cleanup result."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:228
+#: desktop/src/pages/Quarantine.tsx:229
 msgid "Removed {count} old quarantine entry."
 msgid_plural "Removed {count} old quarantine entries."
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Quarantine.tsx:234
+#: desktop/src/pages/Quarantine.tsx:235
 msgid "No old entries found to remove."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:240
+#: desktop/src/pages/Quarantine.tsx:241
 msgid "Failed to clear old items: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:241
+#: desktop/src/pages/Quarantine.tsx:242
 msgid "Failed to clear old quarantine items: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:251
+#: desktop/src/pages/Quarantine.tsx:252
 msgid "ClamUI returned an invalid quarantine result."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:254
+#: desktop/src/pages/Quarantine.tsx:255
 msgid "File restored successfully."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:254
+#: desktop/src/pages/Quarantine.tsx:255
 msgid "File deleted successfully."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:259
+#: desktop/src/pages/Quarantine.tsx:260
 msgid "File restored, but the database entry could not be removed."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:259
+#: desktop/src/pages/Quarantine.tsx:260
 msgid "File deleted, but the database entry could not be removed."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:263
+#: desktop/src/pages/Quarantine.tsx:264
 msgid "Failed to restore quarantined file ({status})."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:263
+#: desktop/src/pages/Quarantine.tsx:264
 msgid "Failed to delete quarantined file ({status})."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:267
+#: desktop/src/pages/Quarantine.tsx:268
 msgid "Failed to restore quarantined file: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:268
+#: desktop/src/pages/Quarantine.tsx:269
 msgid "Failed to delete quarantined file: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:279
+#: desktop/src/pages/Quarantine.tsx:280
 msgid "Secure storage for isolated threats."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:284
+#: desktop/src/pages/Quarantine.tsx:285
 msgid "Quarantine Storage"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:286
+#: desktop/src/pages/Quarantine.tsx:287
 msgid "Total Size"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:286
+#: desktop/src/pages/Quarantine.tsx:287
 msgid "Calculating…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:287
+#: desktop/src/pages/Quarantine.tsx:288
 msgid "Items"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:288
+#: desktop/src/pages/Quarantine.tsx:289
 msgid "{filtered} of {total} item"
 msgid_plural "{filtered} of {total} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Quarantine.tsx:289
+#: desktop/src/pages/Quarantine.tsx:290
 msgid "{count} item"
 msgid_plural "{count} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Quarantine.tsx:294
+#: desktop/src/pages/Quarantine.tsx:295
 msgid "Quarantined Files"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:294
+#: desktop/src/pages/Quarantine.tsx:295
 msgid "Detected threats isolated from your system."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:297
+#: desktop/src/pages/Quarantine.tsx:298
 msgid "Clear Old Items"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:300
+#: desktop/src/pages/Quarantine.tsx:301
 msgid "Search by threat name or path"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:300
+#: desktop/src/pages/Quarantine.tsx:301
 msgid "Search by threat name or path…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:301
+#: desktop/src/pages/Quarantine.tsx:302
 msgid "Loading quarantine entries…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:301
+#: desktop/src/pages/Quarantine.tsx:302
 msgid ""
 "No Quarantined Files. Detected threats will be isolated here for review."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:301
+#: desktop/src/pages/Quarantine.tsx:302
 msgid "No matching entries. Try a different search term."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:301
+#: desktop/src/pages/Quarantine.tsx:302
 msgid "No entries on this page."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:303 desktop/src/pages/Quarantine.tsx:314
-#: desktop/src/pages/Quarantine.tsx:318
+#: desktop/src/pages/Quarantine.tsx:304 desktop/src/pages/Quarantine.tsx:315
+#: desktop/src/pages/Quarantine.tsx:319
 msgid "Unknown Threat"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:303 desktop/src/pages/Quarantine.tsx:305
-#: desktop/src/pages/Results.tsx:200
+#: desktop/src/pages/Quarantine.tsx:304 desktop/src/pages/Quarantine.tsx:306
+#: desktop/src/pages/Results.tsx:191
 msgid "Quarantined"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:309
+#: desktop/src/pages/Quarantine.tsx:310
 msgid "Previous"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:309
+#: desktop/src/pages/Quarantine.tsx:310
 msgid "Next"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:311
+#: desktop/src/pages/Quarantine.tsx:312
 msgid "Restore Quarantined File?"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:311
+#: desktop/src/pages/Quarantine.tsx:312
 msgid "Permanently Delete File?"
 msgstr ""
 
 #. Translators: Preserve the {threat} and {path} placeholders; they are runtime threat and file-path values. Use quotation marks appropriate for your language.
-#: desktop/src/pages/Quarantine.tsx:311
+#: desktop/src/pages/Quarantine.tsx:312
 msgid "This file was detected as '{threat}'. It will be restored to {path}."
 msgstr ""
 
 #. Translators: Preserve the {path} and {threat} placeholders; they are runtime file-path and threat values. Use quotation marks appropriate for your language.
-#: desktop/src/pages/Quarantine.tsx:315
+#: desktop/src/pages/Quarantine.tsx:316
 msgid ""
 "The quarantined file from {path} ('{threat}') will be permanently deleted. "
 "This action cannot be undone."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:319
+#: desktop/src/pages/Quarantine.tsx:320
 msgid "Restore Anyway"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:38
+#: desktop/src/pages/Results.tsx:39
 msgid "Critical"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:39
+#: desktop/src/pages/Results.tsx:40
 msgid "High"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:40
+#: desktop/src/pages/Results.tsx:41
 msgid "Medium"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:41
+#: desktop/src/pages/Results.tsx:42
 msgid "Low"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:42
+#: desktop/src/pages/Results.tsx:43
 msgid "Ransomware"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:43
+#: desktop/src/pages/Results.tsx:44
 msgid "Rootkit"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:44
+#: desktop/src/pages/Results.tsx:45
 msgid "Trojan"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:45
+#: desktop/src/pages/Results.tsx:46
 msgid "Worm"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:46
+#: desktop/src/pages/Results.tsx:47
 msgid "Backdoor"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:47
+#: desktop/src/pages/Results.tsx:48
 msgid "Exploit"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:48
+#: desktop/src/pages/Results.tsx:49
 msgid "Adware"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:49
+#: desktop/src/pages/Results.tsx:50
 msgid "Spyware"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:50
+#: desktop/src/pages/Results.tsx:51
 msgid "Test"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:51
+#: desktop/src/pages/Results.tsx:52
 msgid "Macro"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:52
+#: desktop/src/pages/Results.tsx:53
 msgid "Phishing"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:53
+#: desktop/src/pages/Results.tsx:54
 msgid "Heuristic"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:54
+#: desktop/src/pages/Results.tsx:55
 msgid "PUA"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:55
+#: desktop/src/pages/Results.tsx:56
 msgid "Virus"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:64
+#: desktop/src/pages/Results.tsx:65
 msgid "Detected"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:68
+#: desktop/src/pages/Results.tsx:69
 msgid "Not found"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:69
+#: desktop/src/pages/Results.tsx:70
 msgid "File too large"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:75
+#: desktop/src/pages/Results.tsx:76
 msgid "Malicious"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:76
+#: desktop/src/pages/Results.tsx:77
 msgid "Suspicious"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:85
+#: desktop/src/pages/Results.tsx:86
 msgid "{count} threat found"
 msgid_plural "{count} threats found"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Results.tsx:85
+#: desktop/src/pages/Results.tsx:86
 msgid "Review the files below and move them to quarantine or exclude them."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:86
+#: desktop/src/pages/Results.tsx:87
 msgid "No threats found"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:86
+#: desktop/src/pages/Results.tsx:87
 msgid "ClamAV checked the scanned files and found nothing harmful."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:87
+#: desktop/src/pages/Results.tsx:88
 msgid ""
 "The scan was stopped before it finished, so these results are incomplete."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:88
+#: desktop/src/pages/Results.tsx:89
 msgid "Scan failed"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:88
+#: desktop/src/pages/Results.tsx:89
 msgid ""
 "The scan could not finish. Open the scan details below for more information."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:116
+#: desktop/src/pages/Results.tsx:117
 msgid "No scan output is available"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:118
+#: desktop/src/pages/Results.tsx:119
 msgid "Text Files"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:180 desktop/src/pages/Results.tsx:204
-#: desktop/src/pages/Results.tsx:256
+#: desktop/src/pages/Results.tsx:171 desktop/src/pages/Results.tsx:195
+#: desktop/src/pages/Results.tsx:247
 msgid "Copy or Export"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:181
+#: desktop/src/pages/Results.tsx:172
 msgid "Quarantine All"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:185 desktop/src/pages/ScanOverview.tsx:73
+#: desktop/src/pages/Results.tsx:176 desktop/src/pages/ScanOverview.tsx:73
 msgid "Files scanned"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:186
+#: desktop/src/pages/Results.tsx:177
 msgid "Directories"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:187 desktop/src/pages/ScanOverview.tsx:74
+#: desktop/src/pages/Results.tsx:178 desktop/src/pages/ScanOverview.tsx:74
 msgid "Threats found"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:188
+#: desktop/src/pages/Results.tsx:179
 msgid "Not accessible"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:196
+#: desktop/src/pages/Results.tsx:187
 msgid "Detected Threats"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:196
+#: desktop/src/pages/Results.tsx:187
 msgid "Large result set: displaying threats in batches."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:200
+#: desktop/src/pages/Results.tsx:191
 msgid "Excluded"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:200
+#: desktop/src/pages/Results.tsx:191
 msgid "Exclude"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:201 desktop/src/pages/Results.tsx:246
+#: desktop/src/pages/Results.tsx:192 desktop/src/pages/Results.tsx:237
 msgid "Show {count} more"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:203
+#: desktop/src/pages/Results.tsx:194
 msgid "Files Not Accessible"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:203
+#: desktop/src/pages/Results.tsx:194
 msgid "Additional inaccessible files are omitted from this view."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
+#: desktop/src/pages/Results.tsx:195 desktop/src/pages/Results.tsx:196
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 msgid "Scan details"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:206
+#: desktop/src/pages/Results.tsx:197
 msgid "Quarantine File"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:206
+#: desktop/src/pages/Results.tsx:197
 msgid "Quarantine All Threats"
 msgstr ""
 
 #. Translators: Preserve the {path} placeholder; it is a file path, not translatable. Use quotation marks appropriate for your language.
-#: desktop/src/pages/Results.tsx:206
+#: desktop/src/pages/Results.tsx:197
 msgid "Move '{path}' to quarantine?"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:210
+#: desktop/src/pages/Results.tsx:201
 msgid "Move {count} detected file to quarantine?"
 msgid_plural "Move {count} detected files to quarantine?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Results.tsx:210
+#: desktop/src/pages/Results.tsx:201
 msgid "This removes each original file from its current location."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:210
+#: desktop/src/pages/Results.tsx:201
 msgid "Quarantining…"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/pages/Results.tsx:234
 msgid "VirusTotal Results"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/pages/Results.tsx:234
 msgid "Detections"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:243 desktop/src/pages/ScanOverview.tsx:72
+#: desktop/src/pages/Results.tsx:234 desktop/src/pages/ScanOverview.tsx:72
 msgid "Last scanned"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/pages/Results.tsx:234
 msgid "Copy JSON"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/pages/Results.tsx:234
 msgid "Copy Hash"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:243
+#: desktop/src/pages/Results.tsx:234
 msgid "View on VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:246
+#: desktop/src/pages/Results.tsx:237
 msgid "Detection Details"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:246
+#: desktop/src/pages/Results.tsx:237
 msgid "Large result set: displaying detections in batches."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:246
+#: desktop/src/pages/Results.tsx:237
 msgid "No result"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:300
+#: desktop/src/pages/Results.tsx:291
 msgid "Review scan findings and take action on detected threats."
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:300
+#: desktop/src/pages/Results.tsx:291
 msgid "Back to Scan"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:301
+#: desktop/src/pages/Results.tsx:292
 msgid "No results yet"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:301
+#: desktop/src/pages/Results.tsx:292
 msgid "Start a scan to see its results here."
 msgstr ""
 

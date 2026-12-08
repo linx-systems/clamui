@@ -7,6 +7,7 @@ import { formatScanOutput } from "../scanOutput";
 import { scanLogChunks } from "../scanLog";
 import { ScanLogViewport } from "../ScanLogViewport";
 import { resultStore } from "../resultStore";
+import { quarantineThreats } from "../quarantineThreats";
 
 type Threat = { file_path: string; threat_name: string; category?: string; severity?: string };
 type ScanResult = { id?: string; status: string; path?: string; stdout?: string; stderr?: string; scanned_files?: number; scanned_dirs?: number; infected_count?: number; threat_details?: Threat[]; skipped_files?: string[]; skipped_count?: number; warning_message?: string; nonfatal_warnings?: string[]; error_message?: string | null; per_target_results?: ScanResult[] };
@@ -146,17 +147,7 @@ function ScanResultPanel({ result }: { result: ScanResult }) {
     setBusy(true);
     setError(null);
     const threatsToMove = target.kind === "single" ? [target.threat] : target.threats;
-    const failures: string[] = [];
-    const completed: string[] = [];
-    for (const threat of threatsToMove) {
-      try {
-        const response = await request<{ status: string; error_message?: string }>("quarantine.quarantine", { path: threat.file_path, threat_name: threat.threat_name });
-        if (response.status === "success") completed.push(threat.file_path);
-        else failures.push(`${threat.file_path}: ${response.error_message || response.status}`);
-      } catch (reason) {
-        failures.push(`${threat.file_path}: ${String(reason)}`);
-      }
-    }
+    const { completed, failures } = await quarantineThreats(threatsToMove);
     setQuarantined((current) => {
       const next = new Set(current);
       completed.forEach((path) => next.add(path));
