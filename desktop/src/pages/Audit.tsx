@@ -283,16 +283,26 @@ function parseAuditProgress(value: unknown): AuditSection | null {
   return section as AuditSection;
 }
 
-function HeroBanner({ sections, running }: { sections: AuditSection[]; running: boolean }): JSX.Element {
+// While the audit is still running, a green partial result (for example
+// ClamAV done, firewall pending) must not show "Protected" yet. A failing or
+// warning essential check is shown right away.
+export function heroState(sections: AuditSection[], running: boolean): "checking" | "protected" | "attention" {
   const essentials = essentialChecks(sections);
-  if (running && essentials.length === 0) {
+  if (running && essentials.length === 0) return "checking";
+  const status = overallOf(essentials);
+  if (status === "pass") return running ? "checking" : "protected";
+  return "attention";
+}
+
+function HeroBanner({ sections, running }: { sections: AuditSection[]; running: boolean }): JSX.Element {
+  const state = heroState(sections, running);
+  if (state === "checking") {
     return <div className="audit-hero checking" role="status">
       <Icon name="refresh" />
       <div><h2>{_("Checking your system…")}</h2><p>{_("Running the essential security checks.")}</p></div>
     </div>;
   }
-  const status = overallOf(essentials);
-  const isProtected = status === "pass";
+  const isProtected = state === "protected";
   return <div className={`audit-hero ${isProtected ? "protected" : "attention"}`} role="status">
     <Icon name={isProtected ? "check-circle" : "warning"} />
     <div>

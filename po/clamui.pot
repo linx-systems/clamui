@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-08 23:42+0100\n"
+"POT-Creation-Date: 2026-12-08 23:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2697,7 +2697,7 @@ msgstr ""
 msgid "Update Helper"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:703
+#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:713
 msgid "Could not open documentation: {error}"
 msgstr ""
 
@@ -2882,15 +2882,15 @@ msgstr ""
 msgid "SSH Security"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:66 desktop/src/pages/Audit.tsx:610
+#: desktop/src/pages/Audit.tsx:66 desktop/src/pages/Audit.tsx:620
 msgid "Checking"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:616
+#: desktop/src/pages/Audit.tsx:67 desktop/src/pages/Audit.tsx:626
 msgid "Pass"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:68 desktop/src/pages/Audit.tsx:616
+#: desktop/src/pages/Audit.tsx:68 desktop/src/pages/Audit.tsx:626
 #: desktop/src/pages/Database.tsx:85 desktop/src/pages/Logs.tsx:128
 msgid "Warning"
 msgstr ""
@@ -2915,278 +2915,278 @@ msgstr ""
 msgid "Specific address or interface"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:291
+#: desktop/src/pages/Audit.tsx:302
 msgid "Checking your system…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:291
+#: desktop/src/pages/Audit.tsx:302
 msgid "Running the essential security checks."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:299 desktop/src/pages/Statistics.tsx:137
+#: desktop/src/pages/Audit.tsx:309 desktop/src/pages/Statistics.tsx:137
 msgid "Protected"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:299
+#: desktop/src/pages/Audit.tsx:309
 msgid "Action recommended"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:301
+#: desktop/src/pages/Audit.tsx:311
 msgid ""
 "Your firewall, virus scanner and definitions are active and up to date. No "
 "action is needed right now."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:302
+#: desktop/src/pages/Audit.tsx:312
 msgid ""
 "One or more essential checks need your attention. Review Essentials below."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:311
+#: desktop/src/pages/Audit.tsx:321
 msgid "Essentials"
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name. Use an ellipsis appropriate for the target language.
-#: desktop/src/pages/Audit.tsx:319
+#: desktop/src/pages/Audit.tsx:329
 msgid "Checking UFW…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:329
+#: desktop/src/pages/Audit.tsx:339
 msgid "Acknowledged"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:330
+#: desktop/src/pages/Audit.tsx:340
 msgid ""
 "These checks were reviewed and acknowledged. They no longer count toward the "
 "Protected status above."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:336
+#: desktop/src/pages/Audit.tsx:346
 msgid "Revoking…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:336
+#: desktop/src/pages/Audit.tsx:346
 msgid "Revoke"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:392
+#: desktop/src/pages/Audit.tsx:402
 msgid "{count} security issue needs attention"
 msgid_plural "{count} security issues need attention"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Audit.tsx:393
+#: desktop/src/pages/Audit.tsx:403
 msgid "{count} audit check needs review"
 msgid_plural "{count} audit checks need review"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Audit.tsx:394
+#: desktop/src/pages/Audit.tsx:404
 msgid "Security audit completed"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:438
+#: desktop/src/pages/Audit.tsx:448
 msgid "Could not receive progressive audit results: {error}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:458
+#: desktop/src/pages/Audit.tsx:468
 msgid "{tool} check completed"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:470
+#: desktop/src/pages/Audit.tsx:480
 msgid "The audit supplied an unsupported GUI launch action."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:475
+#: desktop/src/pages/Audit.tsx:485
 msgid "The selected application did not start"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:489
+#: desktop/src/pages/Audit.tsx:499
 msgid "Portmaster authorization granted; refreshing audit."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:492
+#: desktop/src/pages/Audit.tsx:502
 msgid "Portmaster authorization was cancelled."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:494
+#: desktop/src/pages/Audit.tsx:504
 msgid "Portmaster authorization was not granted."
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name.
-#: desktop/src/pages/Audit.tsx:514
+#: desktop/src/pages/Audit.tsx:524
 msgid "UFW status authorization was cancelled."
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name.
-#: desktop/src/pages/Audit.tsx:522
+#: desktop/src/pages/Audit.tsx:532
 msgid "The UFW status check did not return a firewall result."
 msgstr ""
 
 #. Translators: Keep UFW unchanged; it is a tool name.
-#: desktop/src/pages/Audit.tsx:529
+#: desktop/src/pages/Audit.tsx:539
 msgid "UFW status check completed"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:597
+#: desktop/src/pages/Audit.tsx:607
 msgid "System security audit"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:598
+#: desktop/src/pages/Audit.tsx:608
 msgid ""
 "Inspect your security posture and copy recommendations. Audit checks never "
 "change system configuration."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:600
+#: desktop/src/pages/Audit.tsx:610
 msgid "Auditing…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:600
+#: desktop/src/pages/Audit.tsx:610
 msgid "Refresh audit"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:613
+#: desktop/src/pages/Audit.tsx:623
 msgid "Optional hardening"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:614
+#: desktop/src/pages/Audit.tsx:624
 msgid ""
 "These checks are informational. They do not affect the Protected status "
 "above."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:616
+#: desktop/src/pages/Audit.tsx:626
 msgid "{count} issue"
 msgid_plural "{count} issues"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Audit.tsx:616
+#: desktop/src/pages/Audit.tsx:626
 msgid "unavailable or skipped"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:618
+#: desktop/src/pages/Audit.tsx:628
 msgid "Hide missing optional items"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:623
+#: desktop/src/pages/Audit.tsx:633
 msgid "Deep scans"
 msgstr ""
 
 #. Translators: Keep Lynis and chkrootkit unchanged; they are tool names.
-#: desktop/src/pages/Audit.tsx:623
+#: desktop/src/pages/Audit.tsx:633
 msgid ""
 "Lynis and chkrootkit are never run automatically. Each check may request "
 "administrator authorization only after you explicitly start that check."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:628
+#: desktop/src/pages/Audit.tsx:638
 msgid "Running Lynis…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:628
+#: desktop/src/pages/Audit.tsx:638
 msgid "Run Lynis security audit"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:629
+#: desktop/src/pages/Audit.tsx:639
 msgid "Running chkrootkit…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:629
+#: desktop/src/pages/Audit.tsx:639
 msgid "Run rootkit detection"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:661
+#: desktop/src/pages/Audit.tsx:671
 msgid "No audit details were returned."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:667 desktop/src/pages/Audit.tsx:677
+#: desktop/src/pages/Audit.tsx:677 desktop/src/pages/Audit.tsx:687
 #: desktop/src/pages/Database.tsx:309
 msgid "Unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:670 desktop/src/pages/Network.tsx:409
+#: desktop/src/pages/Audit.tsx:680 desktop/src/pages/Network.tsx:409
 msgid ""
 "Network information is unavailable. Check that the system socket tool is "
 "installed and try again."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:671 desktop/src/pages/Network.tsx:412
+#: desktop/src/pages/Audit.tsx:681 desktop/src/pages/Network.tsx:412
 msgid "The socket list was limited. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:671 desktop/src/pages/Network.tsx:412
+#: desktop/src/pages/Audit.tsx:681 desktop/src/pages/Network.tsx:412
 msgid "Some socket records could not be read. This snapshot may be incomplete."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:672
+#: desktop/src/pages/Audit.tsx:682
 msgid ""
 "Listening sockets do not prove that a port is reachable through the firewall."
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:67
+#: desktop/src/pages/Audit.tsx:684 desktop/src/pages/Network.tsx:67
 msgid "Protocol"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:69
+#: desktop/src/pages/Audit.tsx:684 desktop/src/pages/Network.tsx:69
 msgid "Port"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:674 desktop/src/pages/Network.tsx:171
+#: desktop/src/pages/Audit.tsx:684 desktop/src/pages/Network.tsx:171
 msgid "Local address"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:674
+#: desktop/src/pages/Audit.tsx:684
 msgid "Binding"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:674
+#: desktop/src/pages/Audit.tsx:684
 msgid "Process"
 msgstr ""
 
 #. Translators: Preserve the {pid} placeholder. It is a numeric process ID.
-#: desktop/src/pages/Audit.tsx:680 desktop/src/pages/Network.tsx:126
+#: desktop/src/pages/Audit.tsx:690 desktop/src/pages/Network.tsx:126
 #: desktop/src/pages/Network.tsx:218
 msgid "PID {pid}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:684
+#: desktop/src/pages/Audit.tsx:694
 msgid "Process information unavailable"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:694 desktop/src/pages/Components.tsx:192
+#: desktop/src/pages/Audit.tsx:704 desktop/src/pages/Components.tsx:192
 msgid "Command copied to clipboard"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:696 desktop/src/pages/Components.tsx:195
+#: desktop/src/pages/Audit.tsx:706 desktop/src/pages/Components.tsx:195
 msgid "Could not copy command: {error}"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:714 desktop/src/pages/Components.tsx:277
+#: desktop/src/pages/Audit.tsx:724 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:425 desktop/src/pages/Logs.tsx:450
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:716
+#: desktop/src/pages/Audit.tsx:726
 msgid "Authorizing…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:719 desktop/src/pages/Network.tsx:462
+#: desktop/src/pages/Audit.tsx:729 desktop/src/pages/Network.tsx:462
 msgid "Open in browser"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:719
+#: desktop/src/pages/Audit.tsx:729
 msgid "Learn more"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:720
+#: desktop/src/pages/Audit.tsx:730
 msgid "Acknowledging…"
 msgstr ""
 
-#: desktop/src/pages/Audit.tsx:720
+#: desktop/src/pages/Audit.tsx:730
 msgid "Acknowledge"
 msgstr ""
 
