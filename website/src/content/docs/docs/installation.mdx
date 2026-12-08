@@ -16,7 +16,7 @@ Installing takes two parts: **ClamAV on the host** and **ClamUI itself**. ClamUI
 | Debian, Ubuntu, Mint, Pop!_OS | [Debian packages](#debian-packages) | amd64, arm64 |
 | Fedora | Flathub or AppImage, plus the [helper RPM](#fedora-helper-rpm) | x86_64, aarch64 |
 | Arch Linux | [Official package](#arch-linux) | x86_64 |
-| Any distro, no install | [AppImage](#appimage) | x86_64 |
+| Any distro, no install | [AppImage](#appimage) | x86_64, aarch64 (after 0.6.2) |
 | Offline Flatpak | [Flatpak bundle](#flatpak-bundle) | x86_64, aarch64 |
 | Snap (preview) | [Snap](#snap-preview) | amd64, arm64 |
 | Development | [Source](#source) | host |
@@ -178,11 +178,13 @@ sudo pacman -S clamui
 <Versioned>
 
 ```bash title="Run the AppImage"
-chmod +x ClamUI-@VERSION@-x86_64.AppImage
-./ClamUI-@VERSION@-x86_64.AppImage
+chmod +x ClamUI-@VERSION@-$(uname -m).AppImage
+./ClamUI-@VERSION@-$(uname -m).AppImage
 ```
 
-[Verify it](/docs/contributing/signing/#appimage) before running. `ClamUI-@VERSION@-x86_64.AppImage.zsync` enables delta updates with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate).
+AppImages exist for x86_64 and, in releases after 0.6.2, aarch64 (64-bit ARM).
+
+[Verify it](/docs/contributing/signing/#appimage) before running. The matching `.AppImage.zsync` file enables delta updates with [AppImageUpdate](https://github.com/AppImageCommunity/AppImageUpdate).
 
 </Versioned>
 

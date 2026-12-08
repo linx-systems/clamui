@@ -11,7 +11,7 @@ Open **ClamUI** from your application menu, or run the command for your package:
 flatpak run io.github.linx_systems.ClamUI
 clamui
 # Replace VERSION with the downloaded release version.
-./ClamUI-VERSION-x86_64.AppImage
+./ClamUI-VERSION-$(uname -m).AppImage
 ```
 
 Pass a file or folder to pre-load it as a scan target:

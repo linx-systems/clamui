@@ -121,11 +121,11 @@ const clamui: Tab[] = [
   {
     id: "appimage",
     label: "AppImage",
-    sub: "x86_64",
-    intro: "A single file that runs without installing. Download it from GitHub Releases.",
+    sub: "x86_64 / ARM",
+    intro: "A single file that runs without installing. Download it from GitHub Releases. 64-bit ARM (aarch64) builds ship in releases after 0.6.2.",
     blocks: [
       {
-        code: "chmod +x ClamUI-@VERSION@-x86_64.AppImage\n./ClamUI-@VERSION@-x86_64.AppImage",
+        code: "chmod +x ClamUI-@VERSION@-$(uname -m).AppImage\n./ClamUI-@VERSION@-$(uname -m).AppImage",
       },
     ],
   },

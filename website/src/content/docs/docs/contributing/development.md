@@ -144,14 +144,14 @@ Packaging sources: [`debian/`](https://github.com/linx-systems/clamui/tree/maste
 | --- | --- | --- |
 | Debian | App and helper `.deb` pair | amd64, arm64 |
 | Flatpak | Bundle or Flathub build | x86_64, aarch64 (a local build proves only your own) |
-| AppImage | `ClamUI-<VERSION>-x86_64.AppImage` + `.zsync` | x86_64 |
+| AppImage | `ClamUI-<VERSION>-<arch>.AppImage` + `.zsync` | x86_64, aarch64 (built natively) |
 | Fedora RPM | Helper only | x86_64, aarch64 |
 
 ```bash title="Debian and AppImage"
 ./debian/build-deb.sh
 # Package binaries built on the Ubuntu 22.04-compatible baseline:
 CLAMUI_ARTIFACT_DIR=/absolute/path/to/ubuntu22/target/release ./debian/build-deb.sh dist
-UPDATE_INFORMATION='gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-x86_64.AppImage.zsync' ./appimage/build-appimage.sh
+UPDATE_INFORMATION="gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-$(uname -m).AppImage.zsync" ./appimage/build-appimage.sh
 ```
 
 `CLAMUI_ARTIFACT_DIR` must contain executable `clamui`, `clamui-scheduled-scan`, and `clamui-apply-preferences` from the baseline build.
