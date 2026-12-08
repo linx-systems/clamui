@@ -283,25 +283,30 @@ function parseAuditProgress(value: unknown): AuditSection | null {
   return section as AuditSection;
 }
 
-// While the audit is still running, a green partial result (for example
-// ClamAV done, firewall pending) must not show "Protected" yet. A failing or
-// warning essential check is shown right away.
-export function heroState(sections: AuditSection[], running: boolean): "checking" | "protected" | "attention" {
+// "Protected" needs a finished audit. While it runs, a green partial result
+// (for example ClamAV done, firewall pending) stays "checking"; if the audit
+// fails, the partial result is "incomplete" and shows no verdict. A failing or warning essential
+// check is shown right away.
+export function heroState(sections: AuditSection[], running: boolean, complete: boolean): "checking" | "protected" | "attention" | "incomplete" {
   const essentials = essentialChecks(sections);
   if (running && essentials.length === 0) return "checking";
   const status = overallOf(essentials);
-  if (status === "pass") return running ? "checking" : "protected";
-  return "attention";
+  if (status !== "pass") return "attention";
+  if (running) return "checking";
+  return complete ? "protected" : "incomplete";
 }
 
-function HeroBanner({ sections, running }: { sections: AuditSection[]; running: boolean }): JSX.Element {
-  const state = heroState(sections, running);
+function HeroBanner({ sections, running, complete }: { sections: AuditSection[]; running: boolean; complete: boolean }): JSX.Element | null {
+  const state = heroState(sections, running, complete);
   if (state === "checking") {
     return <div className="audit-hero checking" role="status">
       <Icon name="refresh" />
       <div><h2>{_("Checking your system…")}</h2><p>{_("Running the essential security checks.")}</p></div>
     </div>;
   }
+  // The page error banner explains why the audit stopped; a partial result
+  // gets no verdict.
+  if (state === "incomplete") return null;
   const isProtected = state === "protected";
   return <div className={`audit-hero ${isProtected ? "protected" : "attention"}`} role="status">
     <Icon name={isProtected ? "check-circle" : "warning"} />
@@ -353,6 +358,7 @@ function AcknowledgedSection({ sections, onRevoke, onCheckUfw, actionsDisabled, 
 export default function Audit(): JSX.Element {
   const [sections, setSections] = useState<AuditSection[]>([]);
   const [running, setRunning] = useState(false);
+  const [auditComplete, setAuditComplete] = useState(false);
   const [deepRunning, setDeepRunning] = useState<"lynis" | "chkrootkit" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [authorizationRunning, setAuthorizationRunning] = useState(false);
@@ -388,6 +394,7 @@ export default function Audit(): JSX.Element {
   const performAudit = async (): Promise<void> => {
     const sequence = ++runSequence.current;
     setRunning(true);
+    setAuditComplete(false);
     setError(null);
     setActionErrors({});
     // Deep scans are only run on request, so their last results stay visible.
@@ -395,6 +402,7 @@ export default function Audit(): JSX.Element {
     try {
       const report = await request<AuditReport>("audit.run");
       if (runSequence.current !== sequence) return;
+      setAuditComplete(true);
       setSections((current) => [...report.sections, ...current.filter(isDeepSection)].sort((left, right) => categoryIndex(left.category) - categoryIndex(right.category)));
       // The toast must agree with the hero, which only reflects the essential
       // checks; optional hardening findings are shown in their own section.
@@ -611,7 +619,7 @@ export default function Audit(): JSX.Element {
       </header>
 
       {error && <p className="error-banner" role="alert">{error}</p>}
-      <HeroBanner running={running} sections={sections} />
+      <HeroBanner complete={auditComplete} running={running} sections={sections} />
 
       <EssentialsList acknowledgingIds={acknowledgingIds} actionErrors={actionErrors} actionsDisabled={actionsDisabled} authorizationRunning={authorizationRunning} onAcknowledge={acknowledgeCheck} onAuthorize={authorizePortmaster} onCheckUfw={checkUfw} onLaunch={launch} sections={sections} ufwChecking={ufwChecking} />
 

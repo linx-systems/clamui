@@ -44,12 +44,17 @@ describe("heroState", () => {
 
   test("does not report protected while essential checks are still running", () => {
     const partial = [withChecks("clamav_health", [essential("pass")])];
-    expect(heroState(partial as never, true)).toBe("checking");
-    expect(heroState(partial as never, false)).toBe("protected");
+    expect(heroState(partial as never, true, false)).toBe("checking");
+    expect(heroState(partial as never, false, true)).toBe("protected");
+  });
+
+  test("does not report protected when the audit stopped before finishing", () => {
+    const partial = [withChecks("clamav_health", [essential("pass")])];
+    expect(heroState(partial as never, false, false)).toBe("incomplete");
   });
 
   test("reports attention right away and checking without results", () => {
-    expect(heroState([withChecks("clamav_health", [essential("fail")])] as never, true)).toBe("attention");
-    expect(heroState([], true)).toBe("checking");
+    expect(heroState([withChecks("clamav_health", [essential("fail")])] as never, true, false)).toBe("attention");
+    expect(heroState([], true, false)).toBe("checking");
   });
 });
