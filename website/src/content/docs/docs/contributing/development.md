@@ -125,11 +125,23 @@ Work against the real XDG layout ([locations](/docs/reference/configuration/#loc
 ## Test before a pull request
 
 ```bash title="Run from the repository root"
-bun run --cwd desktop check
-bun run --cwd desktop build          # before clippy: Tauri embeds desktop/dist
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
+bun run --cwd desktop build          # includes type-checking; Tauri embeds desktop/dist
+cargo fmt --check --all
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked
+```
+
+The test workflow also runs the GTK clipboard and WebKit restart integration tests on an isolated display and session bus. With `xvfb`, `xauth`, and `dbus-run-session` installed, run the same tests locally after building the frontend:
+
+```bash
+LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a dbus-run-session -- cargo test -p clamui --locked \
+  --test linux_clipboard --test restart_startup -- --ignored
+```
+
+Run the three scanner integration tests for FUSE on a Linux host with `fuse-overlayfs`, `fusermount3`, and working unprivileged mounts. A missing or failed mount fails these tests when explicitly selected:
+
+```bash
+cargo test -p clamui-core --locked --test scanner -- --ignored
 ```
 
 Beyond unit tests, exercise the real CLI: clean scan, [EICAR](https://www.eicar.org/download-anti-malware-testfile/), cancellation, `clamui-scheduled-scan --dry-run`, helper rejection, and CLI output compatibility. For desktop work, check startup, navigation, native dialogs, tray, and file-argument forwarding by hand.
