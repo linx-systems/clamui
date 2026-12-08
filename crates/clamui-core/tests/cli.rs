@@ -509,15 +509,19 @@ fn persistent_cli_json_contracts_are_machine_readable() {
 
 #[test]
 fn privileged_helper_rejects_missing_invalid_and_root_caller_ids() {
-    for uid in [None, Some("invalid"), Some("0")] {
+    for (case, uid) in [
+        ("missing caller id", None),
+        ("non-numeric caller id", Some("invalid")),
+        ("root caller id", Some("0")),
+    ] {
         let mut command = preferences_helper();
         command.arg("--protocol=4").env_remove("PKEXEC_UID");
         if let Some(uid) = uid {
             command.env("PKEXEC_UID", uid);
         }
         let output = command.output().expect("run clamui-apply-preferences");
-        assert_eq!(output.status.code(), Some(3), "PKEXEC_UID={uid:?}");
-        assert!(output.stdout.is_empty(), "PKEXEC_UID={uid:?}");
+        assert_eq!(output.status.code(), Some(3), "{case}");
+        assert!(output.stdout.is_empty(), "{case}");
     }
 }
 
