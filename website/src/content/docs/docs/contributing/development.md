@@ -125,6 +125,7 @@ Work against the real XDG layout ([locations](/docs/reference/configuration/#loc
 ## Test before a pull request
 
 ```bash title="Run from the repository root"
+bun run --cwd desktop test
 bun run --cwd desktop build          # includes type-checking; Tauri embeds desktop/dist
 cargo fmt --check --all
 cargo clippy --workspace --all-targets --locked -- -D warnings
