@@ -39,8 +39,8 @@ Desktop and Flatpak runtime
   system library dependencies). The Debian application control file names
   libgtk-3-0 and libwebkit2gtk-4.1-0; its package dependencies also include
   clamav, clamav-freshclam, pkexec or policykit-1, and the matching helper.
-- The x86_64 AppImage bundles its GTK/WebKitGTK runtime; host ClamAV and
-  optional host integrations remain separate.
+- The x86_64 and aarch64 AppImages bundle their GTK/WebKitGTK runtime; host
+  ClamAV and optional host integrations remain separate.
 - Flatpak app ID: io.github.linx_systems.ClamUI. Runtime: org.gnome.Platform
   51. Recipes target x86_64 and aarch64. The GNOME runtime supplies the
   sandbox desktop libraries, not the host ClamAV engine or definitions.
@@ -57,8 +57,8 @@ Build and release tooling (not end-user interpreter requirements)
   OpenSSL and libxdo. Debian packaging additionally uses gettext, dpkg-dev,
   fakeroot and dpkg-sig for signed packages. Release CI builds Debian on the
   Ubuntu 22.04-compatible amd64 and arm64 baseline.
-- AppImage release CI builds x86_64 on Ubuntu 22.04, uses appimagetool 1.9.1,
-  FUSE 2 and patchelf, and signs with GnuPG when requested. Helper RPM builds
+- AppImage release CI builds x86_64 and aarch64 natively on Ubuntu 22.04, uses
+  appimagetool 1.9.1, FUSE 2, xdg-utils and patchelf, and signs with GnuPG when requested. Helper RPM builds
   use the Rust core, GLib development files, pkg-config, rpm and GnuPG.
 - Flatpak builds use org.gnome.Sdk 51, Flatpak Builder, and the
   org.freedesktop.Sdk.Extension.node24 and rust-stable extensions, both 26.08.

@@ -37,7 +37,7 @@ Then pick a package:
 | --- | --- |
 | Most desktops | [Flathub](https://flathub.org/apps/io.github.linx_systems.ClamUI) |
 | Debian, Ubuntu, Mint, Pop!_OS | `.deb` app + helper pair from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
-| Any distro | `ClamUI-<version>-x86_64.AppImage` from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
+| Any distro | `ClamUI-<version>-x86_64.AppImage` (`aarch64` in releases after 0.6.2) from the [latest release](https://github.com/linx-systems/clamui/releases/latest) |
 | Fedora | Flathub or AppImage, plus the helper RPM |
 | Arch Linux | `sudo pacman -S clamui` from the official [extra repository](https://archlinux.org/packages/extra/x86_64/clamui/) |
 

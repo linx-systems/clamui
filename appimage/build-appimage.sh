@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the x86_64 ClamUI AppImage from the Rust/Tauri workspace.
+# Build the ClamUI AppImage for the host architecture from the Rust/Tauri workspace.
 # ClamAV and its signature database remain host-owned integrations.
 set -euo pipefail
 
@@ -10,6 +10,7 @@ readonly BUILD_DIR="$PROJECT_ROOT/build-appimage-temp"
 readonly APPDIR="$BUILD_DIR/ClamUI.AppDir"
 readonly TAURI_CONFIG="$PROJECT_ROOT/desktop/src-tauri/tauri.conf.json"
 readonly RELEASE_DIR="$PROJECT_ROOT/target/release"
+readonly HOST_ARCH="$(uname -m)"
 
 log() {
     printf '[appimage] %s\n' "$*"
@@ -24,16 +25,18 @@ show_help() {
     cat <<'EOF'
 Usage: ./appimage/build-appimage.sh [--help]
 
-Builds the x86_64 ClamUI AppImage with the Tauri bundler. Build on the oldest
-supported Linux baseline (Ubuntu 22.04-compatible) so bundled WebKitGTK/GTK
-libraries retain that compatibility floor.
+Builds the ClamUI AppImage for the host architecture (x86_64 or aarch64) with the
+Tauri bundler; there is no cross-compilation. Build on the oldest supported Linux
+baseline (Ubuntu 22.04-compatible) so bundled WebKitGTK/GTK libraries retain that
+compatibility floor.
 
 Required host tools: cargo, bun, appimagetool and pkg-config.
 
 UPDATE_INFORMATION may contain AppImageUpdate metadata, for example:
-  gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-x86_64.AppImage.zsync
+  gh-releases-zsync|linx-systems|clamui|latest|ClamUI-*-ARCH.AppImage.zsync
+where ARCH is the host architecture, so updates never cross architectures.
 
-Output: ClamUI-VERSION-x86_64.AppImage (and a .zsync sidecar when update
+Output: ClamUI-VERSION-ARCH.AppImage (and a .zsync sidecar when update
 information is supplied). The release workflow signs those artifacts after
 this script returns; this script never handles private keys.
 EOF
@@ -61,7 +64,10 @@ workspace_version() {
 }
 
 check_prerequisites() {
-    [ "$(uname -m)" = "x86_64" ] || die "this builder produces x86_64 AppImages and must run on x86_64"
+    case "$HOST_ARCH" in
+        x86_64|aarch64) ;;
+        *) die "unsupported architecture: $HOST_ARCH (expected x86_64 or aarch64)" ;;
+    esac
     require_file "$PROJECT_ROOT/Cargo.toml"
     require_file "$PROJECT_ROOT/Cargo.lock"
     require_file "$PROJECT_ROOT/desktop/package.json"
@@ -232,14 +238,14 @@ $closed"
 create_appimage() {
     local version="$1"
     local appimagetool="$2"
-    local output="$PROJECT_ROOT/ClamUI-${version}-x86_64.AppImage"
+    local output="$PROJECT_ROOT/ClamUI-${version}-${HOST_ARCH}.AppImage"
     local -a args=(--appimage-extract-and-run)
 
     rm -f "$output" "$output.zsync"
     if [ -n "${UPDATE_INFORMATION:-}" ]; then
         args+=(-u "$UPDATE_INFORMATION")
     fi
-    "$appimagetool" "${args[@]}" "$APPDIR" "$output"
+    ARCH="$HOST_ARCH" "$appimagetool" "${args[@]}" "$APPDIR" "$output"
     [ -f "$output" ] || die "appimagetool did not produce $output"
     chmod 0755 "$output"
     check_appimage_permissions "$output"
