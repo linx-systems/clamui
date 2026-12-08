@@ -1138,6 +1138,15 @@ details.audit-row > .audit-details {
 
 .check-row { flex-wrap: wrap; }
 
+.scan-power-off {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  margin-block-start: 8px;
+}
+
+.scan-power-off > p { margin: 0; }
+
 .switch-control input[type="checkbox"] {
   inline-size: 36px;
   block-size: 20px;

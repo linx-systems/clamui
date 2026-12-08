@@ -7,11 +7,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 13:30+0100\n"
+"POT-Creation-Date: 2026-12-08 20:11+0100\n"
 "PO-Revision-Date: 2026-12-08 12:25+0000\n"
 "Last-Translator: Priit Jõerüüt <jrthwlate@users.noreply.hosted.weblate.org>\n"
-"Language-Team: Estonian <https://hosted.weblate.org/projects/clamui/app/et/>"
-"\n"
+"Language-Team: Estonian <https://hosted.weblate.org/projects/clamui/app/et/"
+">\n"
 "Language: et\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -307,304 +307,304 @@ msgstr ""
 msgid "Portmaster is running and protecting connections"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1469
+#: crates/clamui-core/src/audit.rs:1472
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1472
+#: crates/clamui-core/src/audit.rs:1475
 msgid "Authorize"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1483
+#: crates/clamui-core/src/audit.rs:1486
 msgid "Portmaster is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1485
+#: crates/clamui-core/src/audit.rs:1488
 msgid "Start the Portmaster service to enable network protection"
 msgstr ""
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1499
+#: crates/clamui-core/src/audit.rs:1502
 msgid "Not detected — optional network monitor and application firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1515
+#: crates/clamui-core/src/audit.rs:1518
 msgid "Could not probe Portmaster: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1565
+#: crates/clamui-core/src/audit.rs:1568
 msgid "{name} is not installed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1572
+#: crates/clamui-core/src/audit.rs:1575
 msgid "Install {name} for comprehensive security auditing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1578
+#: crates/clamui-core/src/audit.rs:1581
 msgid "Install chkrootkit for rootkit detection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1598
+#: crates/clamui-core/src/audit.rs:1601
 msgid "Authentication was cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1606
+#: crates/clamui-core/src/audit.rs:1609
 msgid "Lynis audit timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1608
+#: crates/clamui-core/src/audit.rs:1611
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1627 crates/clamui-core/src/audit.rs:1673
+#: crates/clamui-core/src/audit.rs:1631 crates/clamui-core/src/audit.rs:1677
 msgid "Failed to run Lynis: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1633
+#: crates/clamui-core/src/audit.rs:1637
 msgid "Failed to run chkrootkit: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1702
+#: crates/clamui-core/src/audit.rs:1706
 msgid "Score: {score}/100"
 msgstr ""
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1706
+#: crates/clamui-core/src/audit.rs:1710
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1723
+#: crates/clamui-core/src/audit.rs:1727
 msgid "Audit completed (exit code {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1762 crates/clamui-core/src/audit.rs:1776
+#: crates/clamui-core/src/audit.rs:1766 crates/clamui-core/src/audit.rs:1780
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1813
+#: crates/clamui-core/src/audit.rs:1817
 msgid "No rootkits detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1825
+#: crates/clamui-core/src/audit.rs:1829
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:1833
+#: crates/clamui-core/src/audit.rs:1837
 msgid "Investigate the detected threats immediately"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:95
+#: crates/clamui-core/src/audit/firewall.rs:96
 msgid "UFW Firewall (last administrator check)"
 msgstr ""
 
 #. Translators: {date} is a date and time, {result} the earlier UFW result sentence.
-#: crates/clamui-core/src/audit/firewall.rs:104
+#: crates/clamui-core/src/audit/firewall.rs:105
 msgid "Last check with administrator access on {date}: {result}"
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:113
+#: crates/clamui-core/src/audit/firewall.rs:114
 msgid ""
 "This saved result does not count toward the current status until UFW is "
 "checked again with administrator access."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:189
+#: crates/clamui-core/src/audit/firewall.rs:190
 msgid "Firewall manager overlap"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:190
+#: crates/clamui-core/src/audit/firewall.rs:191
 msgid ""
 "UFW is active while Firewalld owns its D-Bus name; their rule interaction "
 "was not evaluated."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:221
+#: crates/clamui-core/src/audit/firewall.rs:222
 msgid "UFW was not found at a trusted system path."
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:228
-#: crates/clamui-core/src/audit/firewall.rs:280
+#: crates/clamui-core/src/audit/firewall.rs:229
+#: crates/clamui-core/src/audit/firewall.rs:281
 msgid ""
 "Administrator authorization for the UFW status check was denied or "
 "unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:266
+#: crates/clamui-core/src/audit/firewall.rs:267
 msgid "The UFW status check timed out."
 msgstr ""
 
 #. Translators: UFW is the name of the firewall application.
-#: crates/clamui-core/src/audit/firewall.rs:269
-#: crates/clamui-core/src/audit/firewall.rs:301
+#: crates/clamui-core/src/audit/firewall.rs:270
+#: crates/clamui-core/src/audit/firewall.rs:302
 msgid "The UFW status check returned incomplete or invalid output."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:289
+#: crates/clamui-core/src/audit/firewall.rs:290
 msgid "The UFW status check failed."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:427
+#: crates/clamui-core/src/audit/firewall.rs:428
 msgid ""
 "UFW is active; the default incoming policy is deny. Listed rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:434
+#: crates/clamui-core/src/audit/firewall.rs:435
 msgid ""
 "UFW is active; the default incoming policy is reject. Listed rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:441
+#: crates/clamui-core/src/audit/firewall.rs:442
 msgid "UFW is active; the default incoming policy is deny."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:445
+#: crates/clamui-core/src/audit/firewall.rs:446
 msgid "UFW is active; the default incoming policy is reject."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:449
+#: crates/clamui-core/src/audit/firewall.rs:450
 msgid "UFW is active, but the default incoming policy allows traffic."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:457
+#: crates/clamui-core/src/audit/firewall.rs:458
 msgid "UFW is active, but its default incoming policy could not be verified."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:461
+#: crates/clamui-core/src/audit/firewall.rs:462
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:465
+#: crates/clamui-core/src/audit/firewall.rs:466
 msgid "UFW reports inactive."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:466
+#: crates/clamui-core/src/audit/firewall.rs:467
 msgid ""
 "UFW's service is active, but its default firewall policy could not be "
 "verified without administrator access."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:471
+#: crates/clamui-core/src/audit/firewall.rs:472
 msgid "UFW status could not be inspected safely."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:483
+#: crates/clamui-core/src/audit/firewall.rs:484
 msgid "UFW Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:488
+#: crates/clamui-core/src/audit/firewall.rs:489
 msgid ""
 "Administrator access may be required to read UFW status. This check does not "
 "change firewall settings."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:497
+#: crates/clamui-core/src/audit/firewall.rs:498
 msgid "Check UFW with administrator access"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:532
+#: crates/clamui-core/src/audit/firewall.rs:533
 msgid "Firewalld"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:534
+#: crates/clamui-core/src/audit/firewall.rs:535
 msgid ""
 "Firewalld owns its D-Bus name; readiness and firewall policy were not "
 "queried."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:538
+#: crates/clamui-core/src/audit/firewall.rs:539
 msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:542
+#: crates/clamui-core/src/audit/firewall.rs:543
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:557
+#: crates/clamui-core/src/audit/firewall.rs:558
 msgid "firewall-cmd"
 msgstr "firewall-cmd"
 
-#: crates/clamui-core/src/audit/firewall.rs:563
+#: crates/clamui-core/src/audit/firewall.rs:564
 msgid "firewall-cmd is installed; it was not executed."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:570
+#: crates/clamui-core/src/audit/firewall.rs:571
 msgid "firewall-cmd could not be confirmed without executing it."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:708
+#: crates/clamui-core/src/audit/firewall.rs:709
 msgid "nftables (native rules)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:710
+#: crates/clamui-core/src/audit/firewall.rs:711
 msgid ""
 "nftables has restrictive default input policies for IPv4 and IPv6; "
 "individual rules may allow exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:714
+#: crates/clamui-core/src/audit/firewall.rs:715
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:718
+#: crates/clamui-core/src/audit/firewall.rs:719
 msgid ""
 "nftables input policy coverage could not be verified for both IPv4 and IPv6"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:778
+#: crates/clamui-core/src/audit/firewall.rs:779
 msgid "iptables (IPv4)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:780
+#: crates/clamui-core/src/audit/firewall.rs:781
 msgid ""
 "iptables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:784
+#: crates/clamui-core/src/audit/firewall.rs:785
 msgid "iptables has a permissive INPUT default policy"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:785
+#: crates/clamui-core/src/audit/firewall.rs:786
 msgid "iptables INPUT policy could not be verified"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:791
+#: crates/clamui-core/src/audit/firewall.rs:792
 msgid "iptables (IPv6)"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:793
+#: crates/clamui-core/src/audit/firewall.rs:794
 msgid ""
 "ip6tables has a restrictive INPUT default policy; individual rules may allow "
 "exceptions."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:797
+#: crates/clamui-core/src/audit/firewall.rs:798
 msgid "ip6tables has a permissive INPUT default policy"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:798
+#: crates/clamui-core/src/audit/firewall.rs:799
 msgid "ip6tables INPUT policy could not be verified"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:842
+#: crates/clamui-core/src/audit/firewall.rs:843
 msgid "Firewall"
 msgstr "Tulemüür"
 
-#: crates/clamui-core/src/audit/firewall.rs:845
+#: crates/clamui-core/src/audit/firewall.rs:846
 msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
@@ -612,67 +612,67 @@ msgstr ""
 "Nii UFW, kui Firewalld on mõlemad aktiivsed; palun otsusta, kumb neist peaks "
 "haldama sinu arvuti/seadme tulemüürireegleid."
 
-#: crates/clamui-core/src/audit/firewall.rs:851
+#: crates/clamui-core/src/audit/firewall.rs:852
 msgid "Firewalld is active and managing the firewall."
 msgstr "Firewalld on aktiivne ja haldab tulemüüri."
 
-#: crates/clamui-core/src/audit/firewall.rs:856
+#: crates/clamui-core/src/audit/firewall.rs:857
 msgid "No active firewall manager was detected."
 msgstr "Ühegi aktiivse tulemüürihalduri tuvastamine ei õnnestunud."
 
-#: crates/clamui-core/src/audit/firewall.rs:861
+#: crates/clamui-core/src/audit/firewall.rs:862
 msgid "Enable UFW or Firewalld to protect the system."
 msgstr "Süsteemi kaitsmiseks lülita sisse kas UFW või Firewalld."
 
-#: crates/clamui-core/src/audit/firewall.rs:864
+#: crates/clamui-core/src/audit/firewall.rs:865
 msgid "The active firewall manager could not be verified."
 msgstr "Aktiivse tulemüürihalduri tuvastamine ja kontrollimine ei õnnestunud."
 
-#: crates/clamui-core/src/audit/firewall.rs:880
+#: crates/clamui-core/src/audit/firewall.rs:881
 msgid "Gufw"
 msgstr "Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:886
+#: crates/clamui-core/src/audit/firewall.rs:887
 msgid "Gufw is available."
 msgstr "Gufw on saadaval."
 
-#: crates/clamui-core/src/audit/firewall.rs:889
+#: crates/clamui-core/src/audit/firewall.rs:890
 msgid ""
 "Gufw was not confirmed; this optional inventory does not affect firewall "
 "policy analysis."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:897
+#: crates/clamui-core/src/audit/firewall.rs:898
 msgid "Open Gufw"
 msgstr "Ava Gufw"
 
-#: crates/clamui-core/src/audit/firewall.rs:903
+#: crates/clamui-core/src/audit/firewall.rs:904
 msgid "Firewall Config"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:909
+#: crates/clamui-core/src/audit/firewall.rs:910
 msgid "Firewall Config is available."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:912
+#: crates/clamui-core/src/audit/firewall.rs:913
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:920
+#: crates/clamui-core/src/audit/firewall.rs:921
 msgid "Open Firewall Config"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:958
+#: crates/clamui-core/src/audit/firewall.rs:959
 msgid "Plasma Firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:964
+#: crates/clamui-core/src/audit/firewall.rs:965
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
 msgstr ""
 
-#: crates/clamui-core/src/audit/firewall.rs:974
+#: crates/clamui-core/src/audit/firewall.rs:975
 msgid "Plasma Firewall was not confirmed; it is only a management module."
 msgstr ""
 
@@ -2296,341 +2296,341 @@ msgstr ""
 msgid "Security Audit Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:283
+#: desktop/src-tauri/src/runtime.rs:322
 msgid "Quick Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:284
+#: desktop/src-tauri/src/runtime.rs:323
 msgid "Full Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:285
+#: desktop/src-tauri/src/runtime.rs:324
 msgid "Home Folder"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:286
+#: desktop/src-tauri/src/runtime.rs:325
 msgid "Update Database"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:287
+#: desktop/src-tauri/src/runtime.rs:326
 msgid "Scan Profile"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:288
+#: desktop/src-tauri/src/runtime.rs:327
 msgid "Quit"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:289
+#: desktop/src-tauri/src/runtime.rs:328
 msgid "Scanning…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:290
+#: desktop/src-tauri/src/runtime.rs:329
 msgid "Updating…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:294
+#: desktop/src-tauri/src/runtime.rs:333
 msgid "{count} file scanned"
 msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:693
+#: desktop/src-tauri/src/runtime.rs:948
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:695
+#: desktop/src-tauri/src/runtime.rs:950
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:739
+#: desktop/src-tauri/src/runtime.rs:994
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:975
+#: desktop/src-tauri/src/runtime.rs:1252
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:976
+#: desktop/src-tauri/src/runtime.rs:1253
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:977
+#: desktop/src-tauri/src/runtime.rs:1254
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:978
+#: desktop/src-tauri/src/runtime.rs:1255
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:991
+#: desktop/src-tauri/src/runtime.rs:1268
 msgid "Open"
 msgstr ""
 
-#: desktop/src/App.tsx:117 desktop/src/pages/Dashboard.tsx:38
+#: desktop/src/App.tsx:118 desktop/src/pages/Dashboard.tsx:38
 msgid "Dashboard"
 msgstr ""
 
-#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:655
+#: desktop/src/App.tsx:120 desktop/src/pages/Scan.tsx:679
 msgid "Scan"
 msgstr ""
 
-#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:287
+#: desktop/src/App.tsx:122 desktop/src/pages/Database.tsx:287
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr ""
 
-#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:395
+#: desktop/src/App.tsx:124 desktop/src/pages/Logs.tsx:395
 #: desktop/src/pages/ScanOverview.tsx:80
 msgid "Logs"
 msgstr ""
 
-#: desktop/src/App.tsx:125
+#: desktop/src/App.tsx:126
 msgid "Components"
 msgstr ""
 
-#: desktop/src/App.tsx:129 desktop/src/pages/Statistics.tsx:233
+#: desktop/src/App.tsx:130 desktop/src/pages/Statistics.tsx:233
 msgid "Statistics"
 msgstr ""
 
-#: desktop/src/App.tsx:131
+#: desktop/src/App.tsx:132
 msgid "Audit"
 msgstr ""
 
-#: desktop/src/App.tsx:133
+#: desktop/src/App.tsx:134
 msgid "Network"
 msgstr ""
 
-#: desktop/src/App.tsx:135 desktop/src/App.tsx:952
+#: desktop/src/App.tsx:136 desktop/src/App.tsx:957
 #: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr ""
 
-#: desktop/src/App.tsx:137
+#: desktop/src/App.tsx:138
 msgid "Profiles"
 msgstr ""
 
-#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:299
+#: desktop/src/App.tsx:140 desktop/src/pages/Results.tsx:299
 #: desktop/src/pages/Results.tsx:300
 msgid "Results"
 msgstr ""
 
-#: desktop/src/App.tsx:340 desktop/src/pages/ConfigPreferences.tsx:608
+#: desktop/src/App.tsx:345 desktop/src/pages/ConfigPreferences.tsx:608
 msgid "Could not open link"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
-#: desktop/src/pages/Scan.tsx:446
+#: desktop/src/App.tsx:429 desktop/src/App.tsx:444 desktop/src/App.tsx:462
+#: desktop/src/pages/Scan.tsx:470
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 
-#: desktop/src/App.tsx:503
+#: desktop/src/App.tsx:508
 msgid "The privileged-helper installation returned an invalid status."
 msgstr ""
 
-#: desktop/src/App.tsx:510
+#: desktop/src/App.tsx:515
 msgid "The privileged helper was installed successfully."
 msgstr ""
 
-#: desktop/src/App.tsx:512
+#: desktop/src/App.tsx:517
 msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr ""
 
-#: desktop/src/App.tsx:825
+#: desktop/src/App.tsx:830
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 
-#: desktop/src/App.tsx:950
+#: desktop/src/App.tsx:955
 msgid "Back"
 msgstr "Tagasi"
 
-#: desktop/src/App.tsx:958 desktop/src/pages/Profiles.tsx:109
-#: desktop/src/pages/Scan.tsx:293
+#: desktop/src/App.tsx:963 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/pages/Scan.tsx:294
 msgid "Saving…"
 msgstr ""
 
-#: desktop/src/App.tsx:958
+#: desktop/src/App.tsx:963
 msgid "Save"
 msgstr ""
 
-#: desktop/src/App.tsx:962
+#: desktop/src/App.tsx:967
 msgid "Overview"
 msgstr "Ülevaade"
 
-#: desktop/src/App.tsx:971 desktop/src/App.tsx:972 desktop/src/App.tsx:986
+#: desktop/src/App.tsx:976 desktop/src/App.tsx:977 desktop/src/App.tsx:991
 msgid "Scan File or Folder"
 msgstr ""
 
-#: desktop/src/App.tsx:993
+#: desktop/src/App.tsx:998
 msgid "Choose scan targets"
 msgstr ""
 
-#: desktop/src/App.tsx:1003
+#: desktop/src/App.tsx:1008
 msgid "Scan Files"
 msgstr ""
 
-#: desktop/src/App.tsx:1007
+#: desktop/src/App.tsx:1012
 msgid "Scan Folders"
 msgstr ""
 
-#: desktop/src/App.tsx:1012 desktop/src/App.tsx:1014
+#: desktop/src/App.tsx:1017 desktop/src/App.tsx:1019
 msgid "Scan System (Quick Scan)"
 msgstr ""
 
-#: desktop/src/App.tsx:1019 desktop/src/App.tsx:1020
+#: desktop/src/App.tsx:1024 desktop/src/App.tsx:1025
 msgid "About"
 msgstr "Rakenduse teave"
 
-#: desktop/src/App.tsx:1029
+#: desktop/src/App.tsx:1034
 msgid "Main navigation"
 msgstr ""
 
-#: desktop/src/App.tsx:1031
+#: desktop/src/App.tsx:1036
 msgid "Views"
 msgstr ""
 
-#: desktop/src/App.tsx:1048
+#: desktop/src/App.tsx:1053
 msgid "Menu"
 msgstr ""
 
-#: desktop/src/App.tsx:1059 desktop/src/App.tsx:1068
+#: desktop/src/App.tsx:1064 desktop/src/App.tsx:1073
 #: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
 msgstr "Loobu"
 
-#: desktop/src/App.tsx:1087
+#: desktop/src/App.tsx:1093
 msgid "About ClamUI"
 msgstr ""
 
-#: desktop/src/App.tsx:1088
+#: desktop/src/App.tsx:1094
 msgid "A native desktop interface for ClamAV."
 msgstr ""
 
-#: desktop/src/App.tsx:1090
+#: desktop/src/App.tsx:1096
 msgid "Version"
 msgstr ""
 
-#: desktop/src/App.tsx:1091 desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/App.tsx:1097 desktop/src/pages/SettingsPreferences.tsx:233
 #: desktop/src/pages/SettingsPreferences.tsx:234
 msgid "Language"
 msgstr ""
 
-#: desktop/src/App.tsx:1092
+#: desktop/src/App.tsx:1098
 msgid "License"
 msgstr "Litsents"
 
-#: desktop/src/App.tsx:1095
+#: desktop/src/App.tsx:1101
 msgid "Project website"
 msgstr ""
 
-#: desktop/src/App.tsx:1096
+#: desktop/src/App.tsx:1102
 msgid "Issue tracker"
 msgstr ""
 
-#: desktop/src/App.tsx:1098
+#: desktop/src/App.tsx:1104
 msgid "Could not load contributor credits: {error}"
 msgstr ""
 
-#: desktop/src/App.tsx:1103
+#: desktop/src/App.tsx:1109
 msgid "Contributors"
 msgstr ""
 
-#: desktop/src/App.tsx:1112
+#: desktop/src/App.tsx:1118
 msgid "Translator credits"
 msgstr ""
 
-#: desktop/src/App.tsx:1115
+#: desktop/src/App.tsx:1121
 msgid "Loading contributor credits…"
 msgstr ""
 
-#: desktop/src/App.tsx:1117
+#: desktop/src/App.tsx:1123
 msgid "Close ClamUI?"
 msgstr ""
 
-#: desktop/src/App.tsx:1118
+#: desktop/src/App.tsx:1124
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr ""
 
-#: desktop/src/App.tsx:1119 desktop/src/pages/Scan.tsx:294
+#: desktop/src/App.tsx:1125 desktop/src/pages/Scan.tsx:295
 msgid "Remember my choice"
 msgstr ""
 
-#: desktop/src/App.tsx:1120 desktop/src/App.tsx:1124
-#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
+#: desktop/src/App.tsx:1126 desktop/src/App.tsx:1130
+#: desktop/src/ScanProgressPanel.tsx:53 desktop/src/pages/Database.tsx:337
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:449
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:280
-#: desktop/src/pages/Scan.tsx:286 desktop/src/pages/Scan.tsx:685
+#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:281
+#: desktop/src/pages/Scan.tsx:287 desktop/src/pages/Scan.tsx:709
 #: desktop/src/pages/SettingsPreferences.tsx:398
 #: desktop/src/pages/SettingsPreferences.tsx:487
 msgid "Cancel"
 msgstr ""
 
-#: desktop/src/App.tsx:1120
+#: desktop/src/App.tsx:1126
 msgid "Minimize to tray"
 msgstr ""
 
-#: desktop/src/App.tsx:1122 desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/App.tsx:1128 desktop/src/pages/ScanOverview.tsx:66
 msgid "Scan in Progress"
 msgstr ""
 
-#: desktop/src/App.tsx:1123
+#: desktop/src/App.tsx:1129
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr ""
 
-#: desktop/src/App.tsx:1124
+#: desktop/src/App.tsx:1130
 msgid "Keep Scanning"
 msgstr ""
 
-#: desktop/src/App.tsx:1124
+#: desktop/src/App.tsx:1130
 msgid "Cancel Scan and Close"
 msgstr ""
 
-#: desktop/src/App.tsx:1126
+#: desktop/src/App.tsx:1132
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1127
+#: desktop/src/App.tsx:1133
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr ""
 
-#: desktop/src/App.tsx:1129 desktop/src/HelperTrustErrorDialog.tsx:72
+#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1130 desktop/src/HelperTrustErrorDialog.tsx:73
+#: desktop/src/App.tsx:1136 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:96
+#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
 msgstr ""
 
-#: desktop/src/App.tsx:1137
+#: desktop/src/App.tsx:1143
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/App.tsx:1143 desktop/src/HelperTrustErrorDialog.tsx:47
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:49
+#: desktop/src/App.tsx:1143 desktop/src/HelperTrustErrorDialog.tsx:49
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1137 desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/App.tsx:1143 desktop/src/HelperTrustErrorDialog.tsx:45
 msgid "Install Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1137
+#: desktop/src/App.tsx:1143
 msgid "Open Preferences"
 msgstr ""
 
@@ -2764,58 +2764,123 @@ msgstr ""
 msgid "See Configuration"
 msgstr ""
 
+#: desktop/src/PowerOffDialog.tsx:8
+msgid "Shutting Down"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:9
+msgid "The scan has finished. The computer shuts down in {count} second."
+msgid_plural ""
+"The scan has finished. The computer shuts down in {count} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/PowerOffDialog.tsx:15
+msgid "Time until shutdown"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:16
+msgid "{count} threat was moved to quarantine."
+msgid_plural "{count} threats were moved to quarantine."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/PowerOffDialog.tsx:17
+msgid "{count} threat could not be moved to quarantine."
+msgid_plural "{count} threats could not be moved to quarantine."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/PowerOffDialog.tsx:18
+msgid "The scan result is saved in the history."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:19
+msgid "Test mode: the computer will not actually shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:20
+msgid "Cancel Shutdown"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:43
+msgid "Test mode: ClamUI would shut down the computer now."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:47
+msgid "The computer was not shut down: {reason}"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:63
+msgid "Shutdown cancelled."
+msgstr ""
+
 #: desktop/src/ScanProgressPanel.tsx:18
+msgid "Shut down the computer when the scan finishes"
+msgstr ""
+
+#: desktop/src/ScanProgressPanel.tsx:19
+msgid "Move threats to quarantine before shutting down"
+msgstr ""
+
+#: desktop/src/ScanProgressPanel.tsx:20
+msgid ""
+"A cancelled or failed scan does not shut down the computer. You can still "
+"cancel during a one-minute countdown."
+msgstr ""
+
+#: desktop/src/ScanProgressPanel.tsx:38
 msgid "Target {index}/{count}: {path}"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:646
+#: desktop/src/ScanProgressPanel.tsx:39 desktop/src/pages/Results.tsx:110
+#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:670
 msgid "Scan target"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:22
+#: desktop/src/ScanProgressPanel.tsx:42
 msgid "Scanning"
 msgstr "Skaneerin"
 
-#: desktop/src/ScanProgressPanel.tsx:24
+#: desktop/src/ScanProgressPanel.tsx:44
 msgid "{count} file scanned overall"
 msgid_plural "{count} files scanned overall"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/ScanProgressPanel.tsx:26
+#: desktop/src/ScanProgressPanel.tsx:46
 msgid "Waiting for scan data…"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:27
+#: desktop/src/ScanProgressPanel.tsx:47
 msgid "Scan progress"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:683
+#: desktop/src/ScanProgressPanel.tsx:48 desktop/src/pages/Scan.tsx:707
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/ScanProgressPanel.tsx:29
+#: desktop/src/ScanProgressPanel.tsx:49
 msgid "File estimate is approximate; progress is indeterminate."
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:31
+#: desktop/src/ScanProgressPanel.tsx:51
 msgid ""
 "Live progress is disabled. The completed scan result will remain available."
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:32
+#: desktop/src/ScanProgressPanel.tsx:53
 msgid "Cancel All"
 msgstr ""
 
-#: desktop/src/StartupBoundary.tsx:18 desktop/src/main.tsx:39
+#: desktop/src/StartupBoundary.tsx:18 desktop/src/main.tsx:50
 msgid "ClamUI could not start"
 msgstr ""
 
-#: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:42
+#: desktop/src/StartupBoundary.tsx:21 desktop/src/main.tsx:53
 #: desktop/src/pages/Network.tsx:408 desktop/src/pages/Network.tsx:409
 msgid "Retry"
 msgstr ""
@@ -3168,7 +3233,7 @@ msgstr ""
 
 #: desktop/src/pages/Audit.tsx:714 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:425 desktop/src/pages/Logs.tsx:450
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/Scan.tsx:711
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
 msgstr ""
@@ -3287,7 +3352,7 @@ msgid "Checking…"
 msgstr "Kontrollin…"
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
-#: desktop/src/pages/Scan.tsx:660
+#: desktop/src/pages/Scan.tsx:684
 msgid "Refresh status"
 msgstr ""
 
@@ -3421,7 +3486,7 @@ msgstr ""
 #: desktop/src/pages/ConfigPreferences.tsx:327
 #: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:676
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:700
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr ""
@@ -3890,7 +3955,7 @@ msgid "Used for monthly scans."
 msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:982
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:699
 msgid "Scan Targets"
 msgstr ""
 
@@ -4315,7 +4380,7 @@ msgid "Export JSON"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:407 desktop/src/pages/Logs.tsx:449
-#: desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Scan.tsx:699
 msgid "Clear All"
 msgstr ""
 
@@ -4350,7 +4415,7 @@ msgid "Export Text"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:429 desktop/src/pages/Logs.tsx:439
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:683
+#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:707
 msgid "Fullscreen"
 msgstr ""
 
@@ -4691,7 +4756,7 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:676
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:700
 msgid "No targets added"
 msgstr ""
 
@@ -5193,7 +5258,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr ""
 
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/Scan.tsx:711
 msgid "Scan details"
 msgstr ""
 
@@ -5276,201 +5341,201 @@ msgstr ""
 msgid "Start a scan to see its results here."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:121
+#: desktop/src/pages/Scan.tsx:122
 msgid "Scan complete with warnings"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:122
+#: desktop/src/pages/Scan.tsx:123
 msgid "Scan complete — no threats found"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:130
+#: desktop/src/pages/Scan.tsx:131
 msgid "Scan complete — {count} threat detected"
 msgid_plural "Scan complete — {count} threats detected"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:140
+#: desktop/src/pages/Scan.tsx:141
 msgid "Scan cancelled — partial results are available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:648
+#: desktop/src/pages/Scan.tsx:146 desktop/src/pages/Scan.tsx:672
 msgid "Scan error"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:145
+#: desktop/src/pages/Scan.tsx:146
 msgid "Unknown error"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:243
+#: desktop/src/pages/Scan.tsx:244
 msgid "API key must contain exactly 64 hexadecimal characters"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:273
+#: desktop/src/pages/Scan.tsx:274
 msgid "VirusTotal Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:274
+#: desktop/src/pages/Scan.tsx:275
 msgid "ClamUI checks the file hash on VirusTotal first."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:279
+#: desktop/src/pages/Scan.tsx:280
 msgid "VirusTotal scan progress"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:282
+#: desktop/src/pages/Scan.tsx:283
 msgid "VirusTotal does not know this file. Upload it?"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:283
+#: desktop/src/pages/Scan.tsx:284
 msgid "VirusTotal may share uploaded files with its premium customers."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:285
+#: desktop/src/pages/Scan.tsx:286
 msgid "Upload"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:289
+#: desktop/src/pages/Scan.tsx:290
 msgid "API key available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:290 desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:291 desktop/src/pages/Scan.tsx:705
 msgid "Scan with VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:292 desktop/src/pages/SettingsPreferences.tsx:398
+#: desktop/src/pages/Scan.tsx:293 desktop/src/pages/SettingsPreferences.tsx:398
 msgid "API Key"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:293
+#: desktop/src/pages/Scan.tsx:294
 msgid "Save & Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:295
+#: desktop/src/pages/Scan.tsx:296
 msgid "Upload file manually"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:327
+#: desktop/src/pages/Scan.tsx:328
 msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:332
+#: desktop/src/pages/Scan.tsx:333
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:346
+#: desktop/src/pages/Scan.tsx:367
 msgid "Unable to load scan profiles"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:353
+#: desktop/src/pages/Scan.tsx:374
 msgid "Unable to check scanner status"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:383 desktop/src/pages/Scan.tsx:464
+#: desktop/src/pages/Scan.tsx:405 desktop/src/pages/Scan.tsx:488
 msgid "Please select a file or folder to scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:397
+#: desktop/src/pages/Scan.tsx:421
 msgid "Starting scan…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:464
+#: desktop/src/pages/Scan.tsx:488
 msgid "Quick Scan profile has no valid targets"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:478 desktop/src/pages/Scan.tsx:581
-#: desktop/src/pages/Scan.tsx:632
+#: desktop/src/pages/Scan.tsx:502 desktop/src/pages/Scan.tsx:605
+#: desktop/src/pages/Scan.tsx:656
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:498
+#: desktop/src/pages/Scan.tsx:522
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Scan.tsx:513 desktop/src/pages/Scan.tsx:641
+#: desktop/src/pages/Scan.tsx:537 desktop/src/pages/Scan.tsx:665
 msgid "Only local files and folders can be scanned"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:590
+#: desktop/src/pages/Scan.tsx:614
 msgid "Unable to choose scan targets"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:597
+#: desktop/src/pages/Scan.tsx:621
 msgid "Cancelling scan…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:599
+#: desktop/src/pages/Scan.tsx:623
 msgid "Unable to cancel scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:615
+#: desktop/src/pages/Scan.tsx:639
 msgid "Running EICAR test…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:656 desktop/src/pages/Scan.tsx:683
+#: desktop/src/pages/Scan.tsx:680 desktop/src/pages/Scan.tsx:707
 msgid "Details"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:659
+#: desktop/src/pages/Scan.tsx:683
 msgid "Backend"
 msgstr "Taustateenus"
 
-#: desktop/src/pages/Scan.tsx:660
+#: desktop/src/pages/Scan.tsx:684
 msgid "Manage Profiles"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:665
+#: desktop/src/pages/Scan.tsx:689
 msgid "Profile"
 msgstr "Profiil"
 
-#: desktop/src/pages/Scan.tsx:671
+#: desktop/src/pages/Scan.tsx:695
 msgid "No Profile (Manual)"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Scan.tsx:699
 msgid "Drop local files or folders here, or add them below."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:705
 msgid "Start Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:705
 msgid "Run EICAR Test"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:705
 msgid "Select one file before using VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:80
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/ScanOverview.tsx:80
 msgid "View Results"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:685
+#: desktop/src/pages/Scan.tsx:709
 msgid "Virus database is not available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:685 desktop/src/pages/ScanOverview.tsx:67
+#: desktop/src/pages/Scan.tsx:709 desktop/src/pages/ScanOverview.tsx:67
 msgid "Update the database before starting a scan."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:685
+#: desktop/src/pages/Scan.tsx:709
 msgid "Open Database Updates"
 msgstr ""
 
@@ -6317,6 +6382,24 @@ msgstr ""
 
 #: desktop/src/pages/Statistics.tsx:265
 msgid "See detailed scan history"
+msgstr ""
+
+#: desktop/src/powerOff.ts:41
+msgid "The scan has already finished."
+msgstr ""
+
+#: desktop/src/powerOff.ts:43
+msgid ""
+"This system asks for a password before shutting down, so ClamUI cannot shut "
+"it down unattended."
+msgstr ""
+
+#: desktop/src/powerOff.ts:45
+msgid "This system does not allow ClamUI to shut it down."
+msgstr ""
+
+#: desktop/src/powerOff.ts:47
+msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr ""
 
 #: desktop/src/profilePresentation.ts:30

@@ -23,6 +23,7 @@ finish-args:
   - --share=network
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.secrets
+  - --system-talk-name=org.freedesktop.login1
   - --talk-name=org.kde.StatusNotifierWatcher
   - --talk-name=org.x.StatusNotifierWatcher
   - --talk-name=org.freedesktop.StatusNotifierWatcher

@@ -6841,3 +6841,81 @@ msgstr "UFW-brandvägg (senaste administratörskontroll)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Detta sparade resultat räknas inte in i aktuell status förrän UFW har kontrollerats igen med administratörsbehörighet."
+
+#: desktop/src/PowerOffDialog.tsx:8
+msgid "Shutting Down"
+msgstr "Stänger av"
+
+#: desktop/src/PowerOffDialog.tsx:9
+msgid "The scan has finished. The computer shuts down in {count} second."
+msgid_plural "The scan has finished. The computer shuts down in {count} seconds."
+msgstr[0] "Genomsökningen är klar. Datorn stängs av om {count} sekund."
+msgstr[1] "Genomsökningen är klar. Datorn stängs av om {count} sekunder."
+
+#: desktop/src/PowerOffDialog.tsx:15
+msgid "Time until shutdown"
+msgstr "Tid till avstängning"
+
+#: desktop/src/PowerOffDialog.tsx:16
+msgid "{count} threat was moved to quarantine."
+msgid_plural "{count} threats were moved to quarantine."
+msgstr[0] "{count} hot flyttades till karantän."
+msgstr[1] "{count} hot flyttades till karantän."
+
+#: desktop/src/PowerOffDialog.tsx:17
+msgid "{count} threat could not be moved to quarantine."
+msgid_plural "{count} threats could not be moved to quarantine."
+msgstr[0] "{count} hot kunde inte flyttas till karantän."
+msgstr[1] "{count} hot kunde inte flyttas till karantän."
+
+#: desktop/src/PowerOffDialog.tsx:18
+msgid "The scan result is saved in the history."
+msgstr "Genomsökningsresultatet är sparat i historiken."
+
+#: desktop/src/PowerOffDialog.tsx:19
+msgid "Test mode: the computer will not actually shut down."
+msgstr "Testläge: datorn stängs inte av på riktigt."
+
+#: desktop/src/PowerOffDialog.tsx:20
+msgid "Cancel Shutdown"
+msgstr "Avbryt avstängning"
+
+#: desktop/src/PowerOffDialog.tsx:43
+msgid "Test mode: ClamUI would shut down the computer now."
+msgstr "Testläge: ClamUI skulle stänga av datorn nu."
+
+#: desktop/src/PowerOffDialog.tsx:47
+msgid "The computer was not shut down: {reason}"
+msgstr "Datorn stängdes inte av: {reason}"
+
+#: desktop/src/PowerOffDialog.tsx:63
+msgid "Shutdown cancelled."
+msgstr "Avstängningen avbröts."
+
+#: desktop/src/ScanProgressPanel.tsx:18
+msgid "Shut down the computer when the scan finishes"
+msgstr "Stäng av datorn när genomsökningen är klar"
+
+#: desktop/src/ScanProgressPanel.tsx:19
+msgid "Move threats to quarantine before shutting down"
+msgstr "Flytta hot till karantän före avstängning"
+
+#: desktop/src/ScanProgressPanel.tsx:20
+msgid "A cancelled or failed scan does not shut down the computer. You can still cancel during a one-minute countdown."
+msgstr "En avbruten eller misslyckad genomsökning stänger inte av datorn. Du kan fortfarande avbryta under en nedräkning på en minut."
+
+#: desktop/src/powerOff.ts:41
+msgid "The scan has already finished."
+msgstr "Genomsökningen är redan klar."
+
+#: desktop/src/powerOff.ts:43
+msgid "This system asks for a password before shutting down, so ClamUI cannot shut it down unattended."
+msgstr "Det här systemet kräver ett lösenord före avstängning, så ClamUI kan inte stänga av det utan tillsyn."
+
+#: desktop/src/powerOff.ts:45
+msgid "This system does not allow ClamUI to shut it down."
+msgstr "Det här systemet tillåter inte att ClamUI stänger av det."
+
+#: desktop/src/powerOff.ts:47
+msgid "ClamUI could not reach the system service that shuts down the computer."
+msgstr "ClamUI kunde inte nå systemtjänsten som stänger av datorn."

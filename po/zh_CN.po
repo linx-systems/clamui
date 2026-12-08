@@ -6426,3 +6426,78 @@ msgstr "UFW 防火墙（上次管理员检查）"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "在再次使用管理员权限检查 UFW 之前，此已保存的结果不计入当前状态。"
+
+#: desktop/src/PowerOffDialog.tsx:8
+msgid "Shutting Down"
+msgstr "正在关机"
+
+#: desktop/src/PowerOffDialog.tsx:9
+msgid "The scan has finished. The computer shuts down in {count} second."
+msgid_plural "The scan has finished. The computer shuts down in {count} seconds."
+msgstr[0] "扫描已完成。计算机将在 {count} 秒后关机。"
+
+#: desktop/src/PowerOffDialog.tsx:15
+msgid "Time until shutdown"
+msgstr "距离关机的时间"
+
+#: desktop/src/PowerOffDialog.tsx:16
+msgid "{count} threat was moved to quarantine."
+msgid_plural "{count} threats were moved to quarantine."
+msgstr[0] "已将 {count} 个威胁移至隔离区。"
+
+#: desktop/src/PowerOffDialog.tsx:17
+msgid "{count} threat could not be moved to quarantine."
+msgid_plural "{count} threats could not be moved to quarantine."
+msgstr[0] "{count} 个威胁无法移至隔离区。"
+
+#: desktop/src/PowerOffDialog.tsx:18
+msgid "The scan result is saved in the history."
+msgstr "扫描结果已保存到历史记录中。"
+
+#: desktop/src/PowerOffDialog.tsx:19
+msgid "Test mode: the computer will not actually shut down."
+msgstr "测试模式：计算机不会真正关机。"
+
+#: desktop/src/PowerOffDialog.tsx:20
+msgid "Cancel Shutdown"
+msgstr "取消关机"
+
+#: desktop/src/PowerOffDialog.tsx:43
+msgid "Test mode: ClamUI would shut down the computer now."
+msgstr "测试模式：ClamUI 现在会关闭计算机。"
+
+#: desktop/src/PowerOffDialog.tsx:47
+msgid "The computer was not shut down: {reason}"
+msgstr "计算机未关机：{reason}"
+
+#: desktop/src/PowerOffDialog.tsx:63
+msgid "Shutdown cancelled."
+msgstr "已取消关机。"
+
+#: desktop/src/ScanProgressPanel.tsx:18
+msgid "Shut down the computer when the scan finishes"
+msgstr "扫描完成后关闭计算机"
+
+#: desktop/src/ScanProgressPanel.tsx:19
+msgid "Move threats to quarantine before shutting down"
+msgstr "关机前将威胁移至隔离区"
+
+#: desktop/src/ScanProgressPanel.tsx:20
+msgid "A cancelled or failed scan does not shut down the computer. You can still cancel during a one-minute countdown."
+msgstr "已取消或失败的扫描不会关闭计算机。在一分钟的倒计时内仍可取消。"
+
+#: desktop/src/powerOff.ts:41
+msgid "The scan has already finished."
+msgstr "扫描已经结束。"
+
+#: desktop/src/powerOff.ts:43
+msgid "This system asks for a password before shutting down, so ClamUI cannot shut it down unattended."
+msgstr "此系统在关机前要求输入密码，因此 ClamUI 无法在无人值守时关机。"
+
+#: desktop/src/powerOff.ts:45
+msgid "This system does not allow ClamUI to shut it down."
+msgstr "此系统不允许 ClamUI 关闭计算机。"
+
+#: desktop/src/powerOff.ts:47
+msgid "ClamUI could not reach the system service that shuts down the computer."
+msgstr "ClamUI 无法连接负责关闭计算机的系统服务。"

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-cancel-power-off"
+description = "Enables the cancel_power_off command without any pre-configured scope."
+commands.allow = ["cancel_power_off"]
+
+[[permission]]
+identifier = "deny-cancel-power-off"
+description = "Denies the cancel_power_off command without any pre-configured scope."
+commands.deny = ["cancel_power_off"]

@@ -2,6 +2,7 @@ use crate::{
     model::{ChoosePathsOptions, ChosenPaths, CloseResult, SavedExport, StartupState},
     notifications::Notifications,
     policy::{decode_open_target, is_safe_external_url, select_close_action, CloseAction},
+    power_off::{self, CountdownOutcome, Plan, PowerOff, Refusal},
     restart,
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
@@ -11,7 +12,7 @@ use crate::{
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clamui_core::{
-    common::{path_from_wire, path_to_wire, Context, Event},
+    common::{path_from_wire, path_to_wire, sanitize_line, Context, Event},
     dispatch,
     i18n::{translate, translate_plural},
 };
@@ -62,6 +63,8 @@ pub struct AppState {
     /// When the reveal timeout shows the hidden main window, set as it starts.
     reveal_deadline: OnceLock<Instant>,
     tray: Arc<TrayController>,
+    /// Scans armed to shut down the computer when they finish (#216).
+    power_off: Arc<PowerOff>,
     /// Size and maximized state of the main window, saved for the next start.
     window_state: window_state::Tracker,
     monitor: Mutex<Option<clamui_core::platform::MonitorHandle>>,
@@ -372,6 +375,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         startup_reveal_pending: AtomicBool::new(!restarted),
         reveal_deadline: OnceLock::new(),
         tray,
+        power_off: Arc::new(PowerOff::default()),
         // An invalid file is replaced on the next save instead of being
         // reported again on every start.
         window_state: window_state::Tracker::new(saved_window, window_state_invalid),
@@ -431,7 +435,9 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             app_close,
             app_restart,
             startup_state,
-            show_window_menu
+            show_window_menu,
+            power_off_after_scan,
+            cancel_power_off
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::Resized(size) if window.label() == "main" => {
@@ -724,12 +730,32 @@ async fn request(
     } else {
         None
     };
+    let power_off_scan = if action == "scanner.scan" {
+        args.get("id")
+            .and_then(Value::as_str)
+            .filter(|id| state.power_off.scan_started(id, None))
+            .map(str::to_owned)
+    } else {
+        None
+    };
     let ctx = state.ctx.clone();
     let action_for_work = action.clone();
     let result =
         tauri::async_runtime::spawn_blocking(move || dispatch(&ctx, &action_for_work, args))
             .await
             .map_err(|error| format!("operation task failed: {error}"));
+    if let Some(scan_id) = power_off_scan {
+        let finished = match &result {
+            Ok(Ok(value)) => Some(value),
+            _ => None,
+        };
+        if let Some(plan) = state.power_off.scan_finished(&scan_id, finished) {
+            // Only reached with a result, which the core saved to the history.
+            if let Some(result) = finished {
+                power_off_after(app.clone(), plan, result.clone());
+            }
+        }
+    }
     if action.starts_with("scanner.") || action.starts_with("updater.") {
         // A rejected duplicate leaves the running job alone; only work whose
         // core job is gone without a completion event leaves the tray.
@@ -751,6 +777,158 @@ async fn request(
         sync_profiles(&state.ctx, &state.tray);
     }
     Ok(value)
+}
+
+/// Arms or disarms "Shut down when the scan finishes" for one running scan.
+/// Arming first asks logind whether this session may power off unattended,
+/// so a refusal shows up now and not after a night of scanning.
+#[tauri::command]
+async fn power_off_after_scan(
+    state: State<'_, AppState>,
+    id: String,
+    enabled: bool,
+    quarantine: bool,
+) -> Result<(), Refusal> {
+    if id.is_empty() || id.len() > 128 {
+        return Err(Refusal::NotRunning);
+    }
+    if !enabled {
+        return state.power_off.set_plan(&id, None);
+    }
+    power_off::can_power_off().await?;
+    let result = state.power_off.set_plan(&id, Some(Plan { quarantine }));
+    if result.is_ok() {
+        power_off_debug(
+            &state.ctx,
+            &format!(
+                "shutdown armed for {} (quarantine: {quarantine})",
+                sanitize_line(&id)
+            ),
+        );
+    }
+    result
+}
+
+/// Cancels a running shutdown countdown. Returns whether one was running.
+#[tauri::command]
+fn cancel_power_off(state: State<'_, AppState>) -> bool {
+    let cancelled = state.power_off.cancel();
+    if cancelled {
+        power_off_debug(&state.ctx, "shutdown countdown cancelled");
+    }
+    cancelled
+}
+
+fn power_off_debug(ctx: &Context, message: &str) {
+    let _ = clamui_core::logs::write_debug(ctx, "INFO", "power-off", message);
+}
+
+fn emit_power_off(app: &AppHandle, event: &str, data: Value) {
+    let _ = app.emit("clamui-event", json!({ "event": event, "data": data }));
+}
+
+/// Moves the threats of a finished scan to quarantine, then counts down and
+/// powers off unless the user cancels.
+fn power_off_after(app: AppHandle, plan: Plan, result: Value) {
+    thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let (quarantined, quarantine_failed) = if plan.quarantine {
+            quarantine_threats(&state.ctx, &result)
+        } else {
+            (0, 0)
+        };
+        let generation = state.power_off.start_countdown();
+        let dry_run = power_off::dry_run();
+        power_off_debug(
+            &state.ctx,
+            &format!(
+                "scan finished; shutdown in {}s (quarantined {quarantined}, failed {quarantine_failed}, dry run: {dry_run})",
+                power_off::COUNTDOWN_SECONDS
+            ),
+        );
+        let _ = show_window(&app);
+        let outcome = power_off::run_countdown(
+            &state.power_off,
+            generation,
+            power_off::COUNTDOWN_SECONDS,
+            |remaining| {
+                emit_power_off(
+                    &app,
+                    "power-off-countdown",
+                    json!({
+                        "generation": generation,
+                        "remaining": remaining,
+                        "total": power_off::COUNTDOWN_SECONDS,
+                        "quarantined": quarantined,
+                        "quarantine_failed": quarantine_failed,
+                        "dry_run": dry_run,
+                    }),
+                );
+            },
+            thread::sleep,
+            || {
+                if dry_run {
+                    power_off_debug(&state.ctx, "dry run: would power off now");
+                    Ok(())
+                } else {
+                    power_off_debug(&state.ctx, "requesting power-off from logind");
+                    tauri::async_runtime::block_on(power_off::power_off())
+                }
+            },
+        );
+        match outcome {
+            CountdownOutcome::Cancelled => emit_power_off(
+                &app,
+                "power-off-cancelled",
+                json!({ "generation": generation }),
+            ),
+            CountdownOutcome::PoweredOff => emit_power_off(
+                &app,
+                "power-off-started",
+                json!({ "generation": generation, "dry_run": dry_run }),
+            ),
+            CountdownOutcome::Failed(refusal) => {
+                power_off_debug(&state.ctx, &format!("power-off refused: {refusal:?}"));
+                emit_power_off(
+                    &app,
+                    "power-off-failed",
+                    json!({ "generation": generation, "error": refusal }),
+                );
+            }
+        }
+    });
+}
+
+/// Quarantines every threat of a scan result. Returns (moved, failed).
+fn quarantine_threats(ctx: &Context, result: &Value) -> (u64, u64) {
+    let mut moved = 0;
+    let mut failed = 0;
+    for threat in result
+        .get("threat_details")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let (Some(path), Some(threat_name)) = (
+            threat.get("file_path").and_then(Value::as_str),
+            threat.get("threat_name").and_then(Value::as_str),
+        ) else {
+            failed += 1;
+            continue;
+        };
+        let response = dispatch(
+            ctx,
+            "quarantine.quarantine",
+            json!({ "path": path, "threat_name": threat_name }),
+        );
+        match response {
+            Ok(value) if value.get("status").and_then(Value::as_str) == Some("success") => {
+                moved += 1;
+            }
+            _ => failed += 1,
+        }
+    }
+    (moved, failed)
 }
 
 #[tauri::command]
