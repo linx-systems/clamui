@@ -1605,14 +1605,21 @@ fn elevated_update_command(
         None
     };
     let distro_installation = resolved.is_some() && matches!(prefix, "/" | "/usr");
+    let belongs_to_installation = |path: &Path| {
+        if distro_installation {
+            // Distribution installs use the system config directories.
+            path.starts_with("/etc") || path.starts_with("/usr/etc")
+        } else {
+            path.starts_with(prefix)
+        }
+    };
     let matching_config = |path: &str| {
-        trusted_config(path)
-            && (distro_installation
-                || (resolved.is_some()
-                    && !prefix.is_empty()
-                    && Path::new(path).starts_with(prefix)
-                    && resolved_host_path(READLINK, path)
-                        .is_some_and(|target| Path::new(&target).starts_with(prefix))))
+        resolved.is_some()
+            && !prefix.is_empty()
+            && belongs_to_installation(Path::new(path))
+            && trusted_config(path)
+            && resolved_host_path(READLINK, path)
+                .is_some_and(|target| belongs_to_installation(Path::new(&target)))
     };
     let reported_config = if config.is_none() {
         companion
@@ -2373,6 +2380,35 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::{mpsc, Arc, Mutex};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn regression_elevated_distro_update_requires_a_config_for_its_installation() {
+        let freshclam = "/usr/bin/freshclam";
+        let local_config = "/usr/local/etc/freshclam.conf";
+        let trusted_program = |path: &str| {
+            matches!(
+                path,
+                "/usr/bin/sh" | "/usr/bin/readlink" | "/usr/bin/freshclam"
+            )
+        };
+        let trusted_config = |path: &str| path == local_config;
+        let command = |force, config| {
+            super::trusted_update_command(freshclam, force, config, trusted_program, trusted_config)
+        };
+
+        // This checks the command builder without relying on what is installed in /etc.
+        for force in [false, true] {
+            let error = command(force, None).expect_err("automatic configuration must be refused");
+            assert!(
+                error.contains("Select the FreshClam configuration file explicitly"),
+                "{error}"
+            );
+        }
+
+        let explicit =
+            command(false, Some(local_config)).expect("an explicit trusted choice is allowed");
+        assert_eq!(explicit.get_args().nth(6).unwrap(), local_config);
+    }
 
     #[test]
     fn regression_elevated_update_requires_config_for_custom_prefix() {
