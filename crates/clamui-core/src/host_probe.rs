@@ -182,6 +182,183 @@ fn run_host_probe(
 }
 
 pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>) -> bool {
+    trusted_host_path_owner(path, cancelled, TrustedPath::Executable) == Some(0)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ConfigOwner {
+    Root,
+    Service { uid: u32, gid: u32 },
+}
+
+pub(crate) fn trusted_host_config(path: &str) -> Option<ConfigOwner> {
+    let uid = trusted_host_path_owner(path, None, TrustedPath::File)?;
+    if uid == 0 {
+        return Some(ConfigOwner::Root);
+    }
+
+    let caller_uid = read_trusted_host_tool("/usr/bin/id", &["-u"])?
+        .trim()
+        .parse::<u32>()
+        .ok()?;
+    let uid_min = host_login_uid_min()?;
+    if uid == caller_uid || uid >= uid_min {
+        return None;
+    }
+
+    ["clamav", "clamupdate"].into_iter().find_map(|name| {
+        let passwd = read_trusted_host_tool("/usr/bin/getent", &["passwd", name])?;
+        let mut fields = passwd.trim_end().split(':');
+        let account = fields.next()?;
+        let account_uid = fields.nth(1)?.parse::<u32>().ok()?;
+        let gid = fields.next()?.parse::<u32>().ok()?;
+        (account == name && uid == account_uid && gid != 0)
+            .then_some(ConfigOwner::Service { uid, gid })
+    })
+}
+
+fn read_trusted_host_tool(program: &str, args: &[&str]) -> Option<String> {
+    if !trusted_host_executable(program, None) {
+        return None;
+    }
+    let output = run_host_probe(
+        program,
+        args,
+        TRUST_PROBE_TIMEOUT,
+        TRUST_PROBE_OUTPUT_LIMIT,
+        None,
+    );
+    (output.code == Some(0) && !output.truncated && !output.invalid_utf8).then_some(output.stdout)
+}
+
+fn host_login_uid_min() -> Option<u32> {
+    const FIND: &str = "/usr/bin/find";
+    const AWK: &str = "/usr/bin/awk";
+
+    let mut directories = vec!["/etc"];
+    // A successful parent lookup distinguishes absence from a path that
+    // exists but fails the trust or read check, including dangling links.
+    if !read_trusted_host_tool(
+        FIND,
+        &["-H", "/usr", "-maxdepth", "1", "-name", "etc", "-print"],
+    )?
+    .is_empty()
+    {
+        directories.push("/usr/etc");
+    }
+
+    let mut limit = 1000;
+    for directory in directories {
+        if trusted_host_path_owner(directory, None, TrustedPath::Directory) != Some(0) {
+            return None;
+        }
+        let entries = read_trusted_host_tool(
+            FIND,
+            &[
+                "-H",
+                directory,
+                "-mindepth",
+                "1",
+                "-maxdepth",
+                "1",
+                "(",
+                "-name",
+                "login.defs",
+                "-o",
+                "-name",
+                "login.defs.d",
+                ")",
+                "-print0",
+            ],
+        )?;
+        let base = format!("{directory}/login.defs");
+        let drop_ins = format!("{directory}/login.defs.d");
+        let mut files = Vec::new();
+        if entries.split_terminator('\0').any(|entry| entry == base) {
+            files.push(base);
+        }
+        if entries
+            .split_terminator('\0')
+            .any(|entry| entry == drop_ins)
+        {
+            if trusted_host_path_owner(&drop_ins, None, TrustedPath::Directory) != Some(0) {
+                return None;
+            }
+            let paths = read_trusted_host_tool(
+                FIND,
+                &[
+                    "-H",
+                    &drop_ins,
+                    "-mindepth",
+                    "1",
+                    "-maxdepth",
+                    "1",
+                    "(",
+                    "-type",
+                    "f",
+                    "-o",
+                    "-type",
+                    "l",
+                    ")",
+                    "-print0",
+                ],
+            )?;
+            files.extend(paths.split_terminator('\0').map(str::to_owned));
+        }
+
+        for path in files {
+            if trusted_host_path_owner(&path, None, TrustedPath::File) != Some(0) {
+                return None;
+            }
+            // Only matching values cross the host probe's output boundary.
+            let values = read_trusted_host_tool(
+                AWK,
+                &[
+                    r#"{ sub(/#.*/, "") } $1 == "UID_MIN" { if (NF != 2) exit 1; print $2 }"#,
+                    &path,
+                ],
+            )?;
+            for value in values.lines() {
+                limit = limit.min(parse_login_uid(value)?);
+            }
+        }
+    }
+    Some(limit)
+}
+
+fn parse_login_uid(value: &str) -> Option<u32> {
+    let value = value.strip_prefix('+').unwrap_or(value);
+    let (digits, radix) = if let Some(hex) = value
+        .strip_prefix("0x")
+        .or_else(|| value.strip_prefix("0X"))
+    {
+        (hex, 16)
+    } else if value.starts_with('0') {
+        (value, 8)
+    } else {
+        (value, 10)
+    };
+    if digits.starts_with('+') {
+        return None;
+    }
+    u32::from_str_radix(digits, radix).ok()
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum TrustedPath {
+    Directory,
+    File,
+    Executable,
+}
+
+fn trusted_host_path_owner(
+    path: &str,
+    cancelled: Option<&AtomicBool>,
+    kind: TrustedPath,
+) -> Option<u32> {
+    if !Path::new(path).is_absolute() {
+        return None;
+    }
     let probe = |program, args: &[&str]| {
         let output = run_host_probe(
             program,
@@ -192,8 +369,9 @@ pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>
         );
         (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
     };
-    trusted_path_with(
+    trusted_path_owner_with(
         path,
+        kind,
         |path| {
             let path = path.to_str()?;
             let output = probe("/usr/bin/stat", &["--format=%u:%f", "--", path])?;
@@ -211,32 +389,29 @@ pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>
     )
 }
 
-fn trusted_path_with(
+fn trusted_path_owner_with(
     path: &str,
+    kind: TrustedPath,
     metadata: impl Fn(&Path) -> Option<(u32, u32)>,
     read_link: impl Fn(&Path) -> Option<String>,
-) -> bool {
+) -> Option<u32> {
     fn components(path: &str) -> Option<VecDeque<String>> {
         Path::new(path)
             .components()
             .map(|part| part.as_os_str().to_str().map(str::to_owned))
             .collect()
     }
-    let Some(mut pending) = components(path) else {
-        return false;
-    };
+    let mut pending = components(path)?;
     let Some((0, root_mode)) = metadata(Path::new("/")) else {
-        return false;
+        return None;
     };
     if root_mode & 0o170000 != 0o040000 || root_mode & 0o022 != 0 {
-        return false;
+        return None;
     }
     let mut current = PathBuf::from("/");
     // Bound both symlink cycles and hostile host path lengths.
     for _ in 0..40 {
-        let Some(part) = pending.pop_front() else {
-            return false;
-        };
+        let part = pending.pop_front()?;
         match part.as_str() {
             "/" => {
                 current = PathBuf::from("/");
@@ -249,32 +424,35 @@ fn trusted_path_with(
             }
             _ => current.push(part),
         }
-        let Some((0, mode)) = metadata(&current) else {
-            return false;
-        };
+        let (uid, mode) = metadata(&current)?;
         match mode & 0o170000 {
-            0o120000 => {
-                let Some(target) = read_link(&current) else {
-                    return false;
-                };
-                let Some(mut target_parts) = components(&target) else {
-                    return false;
-                };
+            0o120000 if uid == 0 => {
+                let target = read_link(&current)?;
+                let mut target_parts = components(&target)?;
                 if target_parts.is_empty() {
-                    return false;
+                    return None;
                 }
                 current.pop();
                 target_parts.append(&mut pending);
                 pending = target_parts;
             }
-            0o040000 if !pending.is_empty() && mode & 0o022 == 0 => {}
-            0o100000 if pending.is_empty() && mode & 0o022 == 0 && mode & 0o100 != 0 => {
-                return true;
+            0o040000 if uid == 0 && mode & 0o022 == 0 => {
+                if pending.is_empty() {
+                    return (kind == TrustedPath::Directory).then_some(uid);
+                }
             }
-            _ => return false,
+            0o100000
+                if pending.is_empty()
+                    && mode & 0o022 == 0
+                    && kind != TrustedPath::Directory
+                    && (kind != TrustedPath::Executable || (uid == 0 && mode & 0o100 != 0)) =>
+            {
+                return Some(uid);
+            }
+            _ => return None,
         }
     }
-    false
+    None
 }
 
 /// Collect stdout only when the command exits successfully with complete UTF-8
@@ -606,6 +784,28 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "requires an isolated root-owned /fixture and login.defs sources with UID_MIN at or below 900"]
+    fn service_owned_config_respects_effective_uid_min() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+
+        let fixture = tempfile::tempdir_in("/fixture").unwrap();
+        fs::set_permissions(fixture.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        let config = fixture.path().join("freshclam.conf");
+        fs::write(&config, "# Configuration fixture\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o444)).unwrap();
+        assert!(Command::new("/usr/bin/chown")
+            .arg("900:4")
+            .arg(&config)
+            .status()
+            .unwrap()
+            .success());
+        assert!(
+            trusted_host_config(config.to_str().unwrap()).is_none(),
+            "a clamav account at the configured UID_MIN must be refused"
+        );
+    }
+
+    #[test]
     fn trusted_host_path_rejects_unsafe_owners_modes_and_symlink_resolution() {
         use std::collections::BTreeMap;
 
@@ -619,11 +819,12 @@ mod tests {
             ("/tmp", (0, 0o041777)),
         ]);
         let trusted = |entries: &BTreeMap<&str, (u32, u32)>, target: &str| {
-            trusted_path_with(
+            trusted_path_owner_with(
                 "/usr/sbin/ufw",
+                TrustedPath::Executable,
                 |path| entries.get(path.to_str()?).copied(),
                 |_| Some(target.to_owned()),
-            )
+            ) == Some(0)
         };
         assert!(trusted(&entries, "../lib/ufw"));
         assert!(!trusted(&entries, "/tmp/ufw"));
