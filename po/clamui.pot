@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-09 13:24+0100\n"
+"POT-Creation-Date: 2026-12-09 18:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1764,51 +1764,51 @@ msgstr ""
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:520
+#: crates/clamui-core/src/scanner.rs:521
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:789 crates/clamui-core/src/scanner.rs:2789
+#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2811
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2725
+#: crates/clamui-core/src/scanner.rs:2747
 msgid "Scan cancelled by user"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2732
+#: crates/clamui-core/src/scanner.rs:2754
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2745
+#: crates/clamui-core/src/scanner.rs:2767
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2751
+#: crates/clamui-core/src/scanner.rs:2773
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2758
+#: crates/clamui-core/src/scanner.rs:2780
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2777
+#: crates/clamui-core/src/scanner.rs:2799
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2802
+#: crates/clamui-core/src/scanner.rs:2824
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2821
+#: crates/clamui-core/src/scanner.rs:2843
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1818,7 +1818,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2839
+#: crates/clamui-core/src/scanner.rs:2861
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
@@ -1830,151 +1830,152 @@ msgid "Scheduled scan cancelled"
 msgstr ""
 
 #. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/scheduler.rs:910
+#: crates/clamui-core/src/scheduler.rs:911
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
 "target PATH] [--dry-run] [--verbose|-v]"
 msgstr ""
 
 #. Translators: The ellipsis indicates that the scheduled scan is starting.
-#: crates/clamui-core/src/scheduler.rs:951
+#: crates/clamui-core/src/scheduler.rs:952
 msgid "ClamUI scheduled scan starting…"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:960
+#: crates/clamui-core/src/scheduler.rs:961
 msgid "Scheduled scan skipped (on battery power)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:977
+#: crates/clamui-core/src/scheduler.rs:978
 msgid "Warning: Target does not exist: {target}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:989
+#: crates/clamui-core/src/scheduler.rs:990
 msgid "Error: No valid scan targets found"
 msgstr ""
 
 #. Translators: The em dash separates the dry-run state from its consequence.
-#: crates/clamui-core/src/scheduler.rs:993
+#: crates/clamui-core/src/scheduler.rs:994
 msgid "Dry run mode — scan not executed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1001
+#: crates/clamui-core/src/scheduler.rs:1002
 msgid "  Skip on battery: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1006
+#: crates/clamui-core/src/scheduler.rs:1007
 msgid "  Auto quarantine: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1014
+#: crates/clamui-core/src/scheduler.rs:1015
 msgid "  {count} target: {targets:?}"
 msgid_plural "  {count} targets: {targets:?}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1038
+#: crates/clamui-core/src/scheduler.rs:1039
 msgid "Scheduled scan failed: ClamAV not available"
 msgstr ""
 
 #. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
-#: crates/clamui-core/src/scheduler.rs:1048
+#: crates/clamui-core/src/scheduler.rs:1049
 msgid "Error: ClamAV not available — {error}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1057
+#: crates/clamui-core/src/scheduler.rs:1058
+#: crates/clamui-core/src/scheduler.rs:1224
 msgid "Scheduled Scan Failed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1058
+#: crates/clamui-core/src/scheduler.rs:1059
 msgid "ClamAV is not available. Please install ClamAV."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1124
+#: crates/clamui-core/src/scheduler.rs:1114
 msgid "Scheduled scan found {infected} threat, {quarantined} quarantined"
 msgid_plural ""
 "Scheduled scan found {infected} threats, {quarantined} quarantined"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1135
+#: crates/clamui-core/src/scheduler.rs:1125
 msgid "Scheduled scan found {count} threat"
 msgid_plural "Scheduled scan found {count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1144
+#: crates/clamui-core/src/scheduler.rs:1134
 msgid "Scheduled scan completed with errors"
 msgstr ""
 
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#: crates/clamui-core/src/scheduler.rs:1147
+#: crates/clamui-core/src/scheduler.rs:1137
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1162
+#: crates/clamui-core/src/scheduler.rs:1152
 msgid "Scan Duration: {duration:.1f} seconds"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1164
+#: crates/clamui-core/src/scheduler.rs:1154
 msgid "Files Scanned: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1165
+#: crates/clamui-core/src/scheduler.rs:1155
 msgid "Threats Found: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1166
+#: crates/clamui-core/src/scheduler.rs:1156
 msgid "Targets: {targets}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1170
+#: crates/clamui-core/src/scheduler.rs:1160
 msgid "Quarantined: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1175
+#: crates/clamui-core/src/scheduler.rs:1165
 msgid "Quarantine Failed: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1203
+#: crates/clamui-core/src/scheduler.rs:1218
 msgid "Scheduled Scan: Threats Detected!"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1209
+#: crates/clamui-core/src/scheduler.rs:1230
 msgid "Scheduled Scan Completed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1210
+#: crates/clamui-core/src/scheduler.rs:1231
 msgid "Scan completed with some errors. Check logs for details."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1218
+#: crates/clamui-core/src/scheduler.rs:1239
 msgid "Scheduled Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1231
+#: crates/clamui-core/src/scheduler.rs:1251
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1257
+#: crates/clamui-core/src/scheduler.rs:1278
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1262
+#: crates/clamui-core/src/scheduler.rs:1283
 msgid "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1268
+#: crates/clamui-core/src/scheduler.rs:1289
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1273
+#: crates/clamui-core/src/scheduler.rs:1294
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
