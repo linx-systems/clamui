@@ -4,6 +4,7 @@ use crate::host::{
     detect_freshclam_conf_path, freshclam_database_dir, host_binary, run_host, FRESHCLAM_CONFIGS,
 };
 use crate::host_probe::run_limited_command;
+use crate::host_probe::ConfigOwner;
 use crate::AppResult;
 use jiff::{
     civil::{Date, Time},
@@ -1551,7 +1552,7 @@ fn trusted_update_command(
     force: bool,
     config_path: Option<&str>,
     trusted: impl Fn(&str) -> bool,
-    trusted_host_config: impl Fn(&str) -> bool,
+    trusted_host_config: impl Fn(&str) -> Option<ConfigOwner>,
 ) -> AppResult<Command> {
     let shell = ["/usr/bin/sh", "/bin/sh"]
         .into_iter()
@@ -1576,16 +1577,17 @@ fn elevated_update_command(
     config: Option<&str>,
     force: bool,
     trusted: impl Fn(&str) -> bool,
-    trusted_config: impl Fn(&str) -> bool,
+    trusted_config: impl Fn(&str) -> Option<ConfigOwner>,
 ) -> AppResult<Command> {
     use crate::host_probe::PKEXEC_PATH;
 
     const READLINK: &str = "/usr/bin/readlink";
-    if config.is_some_and(|path| !trusted_config(path)) {
-        return Err(
-            "Administrator authorization requires a trusted FreshClam configuration".into(),
-        );
-    }
+    let explicit_owner = config
+        .map(|path| {
+            trusted_config(path)
+                .ok_or("Administrator authorization requires a trusted FreshClam configuration")
+        })
+        .transpose()?;
     let resolved = trusted(READLINK)
         .then(|| resolved_host_path(READLINK, freshclam))
         .flatten();
@@ -1633,17 +1635,20 @@ fn elevated_update_command(
         }
     };
     let matching_config = |path: &str| {
-        resolved.is_some()
-            && !prefix.is_empty()
-            && belongs_to_installation(Path::new(path))
-            && trusted_config(path)
-            && resolved_host_path(READLINK, path)
+        if resolved.is_none()
+            || prefix.is_empty()
+            || !belongs_to_installation(Path::new(path))
+            || !resolved_host_path(READLINK, path)
                 .is_some_and(|target| belongs_to_installation(Path::new(&target)))
+        {
+            return None;
+        }
+        trusted_config(path)
     };
     let reported_config = if config.is_none() {
         companion
             .and_then(clamconf_config_path)
-            .filter(|path| matching_config(path))
+            .and_then(|path| matching_config(&path).map(|owner| (path, owner)))
     } else {
         None
     };
@@ -1653,15 +1658,16 @@ fn elevated_update_command(
             candidates.extend(
                 FRESHCLAM_CONFIGS
                     .into_iter()
-                    .filter(|path| matching_config(path))
-                    .map(str::to_owned),
+                    .filter_map(|path| matching_config(path).map(|owner| (path.to_owned(), owner))),
             );
         }
         if !prefix.is_empty() {
             for suffix in ["etc/freshclam.conf", "etc/clamav/freshclam.conf"] {
                 let path = format!("{}/{suffix}", prefix.trim_end_matches('/'));
-                if !candidates.contains(&path) && matching_config(&path) {
-                    candidates.push(path);
+                if !candidates.iter().any(|(candidate, _)| candidate == &path) {
+                    if let Some(owner) = matching_config(&path) {
+                        candidates.push((path, owner));
+                    }
                 }
             }
         }
@@ -1673,7 +1679,7 @@ fn elevated_update_command(
         "PATH=/usr/bin:/usr/sbin:/bin:/sbin; export PATH\n{}",
         force_update_script()
     );
-    let script_args = |mode| {
+    let script_args = |mode, config: Option<&str>| {
         [
             "-c",
             script.as_str(),
@@ -1681,18 +1687,78 @@ fn elevated_update_command(
             mode,
             freshclam,
             config.unwrap_or_default(),
-            reported_config.as_deref().unwrap_or_default(),
+            reported_config
+                .as_ref()
+                .map(|(path, _)| path.as_str())
+                .unwrap_or_default(),
             prefix,
             database_default.as_deref().unwrap_or_default(),
             "--trusted-configs",
         ]
         .into_iter()
-        .chain(candidates.iter().map(String::as_str))
+        .chain(candidates.iter().map(|(path, _)| path.as_str()))
+        .map(str::to_owned)
         .collect::<Vec<_>>()
     };
-    if force && database_default.is_none() {
+    // If any automatic choice needs a privilege drop, resolve the exact
+    // config using the same shell selector before building the root command.
+    // Selection only inspects paths; the service account opens the file.
+    let automatic_configs = || reported_config.iter().chain(candidates.iter());
+    let selected = if automatic_configs().any(|(_, owner)| *owner != ConfigOwner::Root) {
+        let selection_args = script_args("select", None);
+        let selection = run_limited_command(
+            shell,
+            &selection_args
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            Duration::from_secs(5),
+            4096,
+        );
+        if selection.code == Some(4) {
+            return Err("Multiple FreshClam configuration files were found. Select the FreshClam configuration file explicitly.".into());
+        }
+        let path = selection
+            .stdout
+            .strip_suffix('\n')
+            .unwrap_or(&selection.stdout);
+        let selected = automatic_configs().find(|(candidate, _)| candidate == path);
+        if selection.code != Some(0)
+            || selection.truncated
+            || selection.invalid_utf8
+            || selected.is_none()
+        {
+            return Err("Cannot locate the FreshClam configuration file. Select the FreshClam configuration file explicitly.".into());
+        }
+        selected
+    } else {
+        None
+    };
+    let config = config.or_else(|| selected.map(|(path, _)| path.as_str()));
+    let owner = explicit_owner.or_else(|| selected.map(|(_, owner)| *owner));
+    let mut args = Vec::new();
+    if let Some(ConfigOwner::Service { uid, gid }) = owner {
+        let setpriv = ["/usr/bin/setpriv", "/bin/setpriv"]
+            .into_iter()
+            .find(|path| trusted(path))
+            .ok_or("Administrator authorization requires a trusted setpriv for a service-owned FreshClam configuration")?;
+        args.extend([
+            setpriv.to_owned(),
+            format!("--reuid={uid}"),
+            format!("--regid={gid}"),
+            "--clear-groups".to_owned(),
+            "--no-new-privs".to_owned(),
+            "--inh-caps=-all".to_owned(),
+            "--ambient-caps=-all".to_owned(),
+            "--bounding-set=-all".to_owned(),
+            "--reset-env".to_owned(),
+            "--".to_owned(),
+        ]);
+    } else if force && database_default.is_none() {
         // Use the same parser as the privileged script, in read-only status mode.
-        match read_freshclam_status_database_dir(shell, &script_args("status")) {
+        let status_args = script_args("status", config);
+        let status_args = status_args.iter().map(String::as_str).collect::<Vec<_>>();
+        match read_freshclam_status_database_dir(shell, &status_args) {
             // The authorized process can read a trusted config that the desktop user cannot.
             Ok(_) | Err(Some(CONFIG_UNREADABLE)) => {}
             Err(Some(AMBIGUOUS_CONFIG)) => {
@@ -1703,10 +1769,8 @@ fn elevated_update_command(
             }
         }
     }
-    let args = std::iter::once(shell)
-        .chain(script_args(if force { "1" } else { "0" }))
-        .map(str::to_owned)
-        .collect::<Vec<_>>();
+    args.push(shell.to_owned());
+    args.extend(script_args(if force { "1" } else { "0" }, config));
     Ok(host_command(PKEXEC_PATH, &args))
 }
 
@@ -2401,6 +2465,99 @@ mod tests {
     use std::time::{Duration, Instant};
 
     #[test]
+    #[ignore = "requires an isolated root-owned fixture mount and a clamav account"]
+    fn regression_elevated_update_supports_service_owned_configuration() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+
+        let fixture = tempfile::tempdir_in("/fixture").unwrap();
+        let root = fixture.path();
+        fs::set_permissions(root, fs::Permissions::from_mode(0o755)).unwrap();
+        let config = root.join("etc/clamav/freshclam.conf");
+        let binary = root.join("bin/freshclam");
+        let database = root.join("database");
+        let protected = root.join("protected");
+        for dir in [
+            config.parent().unwrap(),
+            binary.parent().unwrap(),
+            &database,
+            &protected,
+        ] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let status = |program: &str, args: &[&std::ffi::OsStr]| {
+            assert!(Command::new(program).args(args).status().unwrap().success());
+        };
+        fs::write(
+            &binary,
+            r#"#!/bin/sh
+set -eu
+[ "$(id -u)" = 900 ]
+[ "$(id -g)" = 900 ]
+[ "$(id -G)" = 900 ]
+grep -q '^NoNewPrivs:[[:space:]]*1$' /proc/self/status
+case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
+"#,
+        )
+        .unwrap();
+        fs::set_permissions(&binary, fs::Permissions::from_mode(0o755)).unwrap();
+        let set_config = |db: &std::path::Path, owner: &str, mode| {
+            fs::set_permissions(&config, fs::Permissions::from_mode(0o644)).ok();
+            fs::write(&config, format!("DatabaseDirectory {}\n", db.display())).unwrap();
+            status("/usr/bin/chown", &[owner.as_ref(), config.as_os_str()]);
+            fs::set_permissions(&config, fs::Permissions::from_mode(mode)).unwrap();
+        };
+        status(
+            "/usr/bin/chown",
+            &["900:900".as_ref(), database.as_os_str()],
+        );
+        let build = |force, explicit| {
+            super::trusted_update_command(
+                binary.to_str().unwrap(),
+                force,
+                explicit,
+                |path| crate::host_probe::trusted_host_executable(path, None),
+                crate::host_probe::trusted_host_config,
+            )
+        };
+        let run = |cmd: Command| {
+            // Exercise the post-authorization command as root in the test container.
+            let mut args = cmd.get_args();
+            Command::new(args.next().unwrap())
+                .args(args)
+                .output()
+                .unwrap()
+        };
+        set_config(&database, "900:4", 0o444);
+        for explicit in [None, config.to_str()] {
+            for force in [false, true] {
+                let cmd = build(force, explicit).expect("Ubuntu config should be accepted");
+                let output = run(cmd);
+                assert!(output.status.success(), "{output:?}");
+            }
+        }
+        assert_eq!(fs::read(database.join("daily.cvd")).unwrap(), b"staged");
+
+        for (owner, mode) in [("900:4", 0o464), ("1000:4", 0o444)] {
+            set_config(&database, owner, mode);
+            for force in [false, true] {
+                assert!(build(force, None).is_err());
+                assert!(build(force, config.to_str()).is_err());
+            }
+        }
+
+        fs::write(protected.join("daily.cvd"), "original").unwrap();
+        set_config(&protected, "900:4", 0o444);
+        let output = run(build(true, None).expect("safe to attempt as service account"));
+        assert!(!output.status.success());
+        assert_eq!(fs::read(protected.join("daily.cvd")).unwrap(), b"original");
+        assert_eq!(fs::read_dir(protected).unwrap().count(), 1);
+    }
+
+    fn root_config(trusted: impl Fn(&str) -> bool) -> impl Fn(&str) -> Option<super::ConfigOwner> {
+        move |path| trusted(path).then_some(super::ConfigOwner::Root)
+    }
+
+    #[test]
     fn regression_elevated_distro_update_requires_a_config_for_its_installation() {
         let freshclam = "/usr/bin/freshclam";
         let local_config = "/usr/local/etc/freshclam.conf";
@@ -2412,7 +2569,13 @@ mod tests {
         };
         let trusted_config = |path: &str| path == local_config;
         let command = |force, config| {
-            super::trusted_update_command(freshclam, force, config, trusted_program, trusted_config)
+            super::trusted_update_command(
+                freshclam,
+                force,
+                config,
+                trusted_program,
+                root_config(trusted_config),
+            )
         };
 
         // This checks the command builder without relying on what is installed in /etc.
@@ -2468,7 +2631,13 @@ fi
         };
         let trusted_config = |path: &str| path == distro_config;
         let command = |config| {
-            super::trusted_update_command(detected, true, config, trusted_program, trusted_config)
+            super::trusted_update_command(
+                detected,
+                true,
+                config,
+                trusted_program,
+                root_config(trusted_config),
+            )
         };
 
         let error = command(None).expect_err("custom FreshClam needs its own configuration");
@@ -2488,9 +2657,14 @@ fi
         symlink(&external_config, &local_config).unwrap();
         let trust_local_name =
             |path: &str| trusted_config(path) || std::path::Path::new(path) == local_config;
-        let error =
-            super::trusted_update_command(detected, true, None, trusted_program, trust_local_name)
-                .unwrap_err();
+        let error = super::trusted_update_command(
+            detected,
+            true,
+            None,
+            trusted_program,
+            root_config(trust_local_name),
+        )
+        .unwrap_err();
         assert!(
             error.contains("Select the FreshClam configuration file explicitly"),
             "{error}"
@@ -2532,9 +2706,14 @@ fi
                 || path == std::path::Path::new("/etc/clamav/freshclam.conf")
         };
 
-        let command =
-            super::trusted_update_command(detected, false, None, trusted_program, trusted_config)
-                .unwrap();
+        let command = super::trusted_update_command(
+            detected,
+            false,
+            None,
+            trusted_program,
+            root_config(trusted_config),
+        )
+        .unwrap();
         let status = |args: &[&std::ffi::OsStr]| {
             Command::new(args[0])
                 .args(&args[1..4])
@@ -2553,9 +2732,14 @@ fi
             .contains("Multiple FreshClam configuration files"));
 
         let only_secondary = |path: &str| std::path::Path::new(path) == secondary;
-        let command =
-            super::trusted_update_command(detected, true, None, trusted_program, only_secondary)
-                .unwrap();
+        let command = super::trusted_update_command(
+            detected,
+            true,
+            None,
+            trusted_program,
+            root_config(only_secondary),
+        )
+        .unwrap();
         let args: Vec<_> = command.get_args().collect();
         assert!(!args.contains(&primary.as_os_str()));
         let selected = status(&args);
@@ -2571,9 +2755,14 @@ fi
         )
         .unwrap();
         fs::set_permissions(&clamconf, fs::Permissions::from_mode(0o700)).unwrap();
-        let command =
-            super::trusted_update_command(detected, false, None, trusted_program, trusted_config)
-                .unwrap();
+        let command = super::trusted_update_command(
+            detected,
+            false,
+            None,
+            trusted_program,
+            root_config(trusted_config),
+        )
+        .unwrap();
         let args: Vec<_> = command.get_args().collect();
         assert_eq!(args[7], secondary.as_os_str());
         let selected = status(&args);
@@ -2585,7 +2774,7 @@ fi
             false,
             None,
             trusted_program,
-            trusted_config,
+            root_config(trusted_config),
         )
         .unwrap_err();
         assert!(error.contains("trusted FreshClam executable"), "{error}");
@@ -2618,7 +2807,7 @@ fi
                     || std::path::Path::new(path) == freshclam
                     || path == "/usr/bin/readlink"
             },
-            |_| true,
+            root_config(|_| true),
         )
         .unwrap();
         let args: Vec<_> = command.get_args().collect();
@@ -2669,7 +2858,7 @@ fi
                             .iter()
                             .any(|program| std::path::Path::new(path) == program.as_path())
                 },
-                |path| std::path::Path::new(path) == config,
+                root_config(|path| std::path::Path::new(path) == config),
             )
         };
 
@@ -2702,7 +2891,7 @@ fi
                 Some(config_path),
                 force,
                 |_| false,
-                |_| true,
+                root_config(|_| true),
             )
         };
 
@@ -2741,7 +2930,7 @@ fi
             config.to_str(),
             true,
             |_| false,
-            |_| true,
+            root_config(|_| true),
         )
         .expect("an unreadable trusted config must be left to the authorized process");
         let args: Vec<_> = command.get_args().collect();

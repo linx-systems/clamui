@@ -182,16 +182,68 @@ fn run_host_probe(
 }
 
 pub(crate) fn trusted_host_executable(path: &str, cancelled: Option<&AtomicBool>) -> bool {
-    trusted_host_file(path, cancelled, true)
+    trusted_host_file_owner(path, cancelled, true) == Some(0)
 }
 
-pub(crate) fn trusted_host_config(path: &str) -> bool {
-    trusted_host_file(path, None, false)
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum ConfigOwner {
+    Root,
+    Service { uid: u32, gid: u32 },
 }
 
-fn trusted_host_file(path: &str, cancelled: Option<&AtomicBool>, executable: bool) -> bool {
+pub(crate) fn trusted_host_config(path: &str) -> Option<ConfigOwner> {
+    let uid = trusted_host_file_owner(path, None, false)?;
+    if uid == 0 {
+        return Some(ConfigOwner::Root);
+    }
+
+    let read = |program, args: &[&str]| {
+        if !trusted_host_executable(program, None) {
+            return None;
+        }
+        let output = run_host_probe(
+            program,
+            args,
+            TRUST_PROBE_TIMEOUT,
+            TRUST_PROBE_OUTPUT_LIMIT,
+            None,
+        );
+        (output.code == Some(0) && !output.truncated && !output.invalid_utf8)
+            .then_some(output.stdout)
+    };
+    let caller_uid = read("/usr/bin/id", &["-u"])?.trim().parse::<u32>().ok()?;
+    let uid_min = (trusted_host_file_owner("/etc/login.defs", None, false) == Some(0))
+        .then(|| read("/usr/bin/cat", &["--", "/etc/login.defs"]))
+        .flatten()
+        .and_then(|definitions| {
+            definitions.lines().find_map(|line| {
+                let mut fields = line.split_whitespace();
+                (fields.next()? == "UID_MIN").then(|| fields.next()?.parse::<u32>().ok())?
+            })
+        })
+        .unwrap_or(1000);
+    if uid == caller_uid || uid >= uid_min {
+        return None;
+    }
+
+    ["clamav", "clamupdate"].into_iter().find_map(|name| {
+        let passwd = read("/usr/bin/getent", &["passwd", name])?;
+        let mut fields = passwd.trim_end().split(':');
+        let account = fields.next()?;
+        let account_uid = fields.nth(1)?.parse::<u32>().ok()?;
+        let gid = fields.next()?.parse::<u32>().ok()?;
+        (account == name && uid == account_uid && gid != 0)
+            .then_some(ConfigOwner::Service { uid, gid })
+    })
+}
+
+fn trusted_host_file_owner(
+    path: &str,
+    cancelled: Option<&AtomicBool>,
+    executable: bool,
+) -> Option<u32> {
     if !Path::new(path).is_absolute() {
-        return false;
+        return None;
     }
     let probe = |program, args: &[&str]| {
         let output = run_host_probe(
@@ -203,7 +255,7 @@ fn trusted_host_file(path: &str, cancelled: Option<&AtomicBool>, executable: boo
         );
         (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
     };
-    trusted_path_with(
+    trusted_path_owner_with(
         path,
         executable,
         |path| {
@@ -223,33 +275,29 @@ fn trusted_host_file(path: &str, cancelled: Option<&AtomicBool>, executable: boo
     )
 }
 
-fn trusted_path_with(
+fn trusted_path_owner_with(
     path: &str,
     executable: bool,
     metadata: impl Fn(&Path) -> Option<(u32, u32)>,
     read_link: impl Fn(&Path) -> Option<String>,
-) -> bool {
+) -> Option<u32> {
     fn components(path: &str) -> Option<VecDeque<String>> {
         Path::new(path)
             .components()
             .map(|part| part.as_os_str().to_str().map(str::to_owned))
             .collect()
     }
-    let Some(mut pending) = components(path) else {
-        return false;
-    };
+    let mut pending = components(path)?;
     let Some((0, root_mode)) = metadata(Path::new("/")) else {
-        return false;
+        return None;
     };
     if root_mode & 0o170000 != 0o040000 || root_mode & 0o022 != 0 {
-        return false;
+        return None;
     }
     let mut current = PathBuf::from("/");
     // Bound both symlink cycles and hostile host path lengths.
     for _ in 0..40 {
-        let Some(part) = pending.pop_front() else {
-            return false;
-        };
+        let part = pending.pop_front()?;
         match part.as_str() {
             "/" => {
                 current = PathBuf::from("/");
@@ -262,36 +310,30 @@ fn trusted_path_with(
             }
             _ => current.push(part),
         }
-        let Some((0, mode)) = metadata(&current) else {
-            return false;
-        };
+        let (uid, mode) = metadata(&current)?;
         match mode & 0o170000 {
-            0o120000 => {
-                let Some(target) = read_link(&current) else {
-                    return false;
-                };
-                let Some(mut target_parts) = components(&target) else {
-                    return false;
-                };
+            0o120000 if uid == 0 => {
+                let target = read_link(&current)?;
+                let mut target_parts = components(&target)?;
                 if target_parts.is_empty() {
-                    return false;
+                    return None;
                 }
                 current.pop();
                 target_parts.append(&mut pending);
                 pending = target_parts;
             }
-            0o040000 if !pending.is_empty() && mode & 0o022 == 0 => {}
+            0o040000 if uid == 0 && !pending.is_empty() && mode & 0o022 == 0 => {}
             0o100000
                 if pending.is_empty()
                     && mode & 0o022 == 0
-                    && (!executable || mode & 0o100 != 0) =>
+                    && (!executable || (uid == 0 && mode & 0o100 != 0)) =>
             {
-                return true;
+                return Some(uid);
             }
-            _ => return false,
+            _ => return None,
         }
     }
-    false
+    None
 }
 
 /// Collect stdout only when the command exits successfully with complete UTF-8
@@ -636,12 +678,12 @@ mod tests {
             ("/tmp", (0, 0o041777)),
         ]);
         let trusted = |entries: &BTreeMap<&str, (u32, u32)>, target: &str| {
-            trusted_path_with(
+            trusted_path_owner_with(
                 "/usr/sbin/ufw",
                 true,
                 |path| entries.get(path.to_str()?).copied(),
                 |_| Some(target.to_owned()),
-            )
+            ) == Some(0)
         };
         assert!(trusted(&entries, "../lib/ufw"));
         assert!(!trusted(&entries, "/tmp/ufw"));

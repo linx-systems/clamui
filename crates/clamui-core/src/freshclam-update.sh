@@ -67,7 +67,7 @@ if [ -z "$config" ]; then
       [ -f "$candidate" ] && config_allowed "$candidate" "$@" || continue
       if [ -n "$config" ]; then
         printf '%s\n' 'Multiple FreshClam configuration files were found. Select the FreshClam configuration file explicitly.' >&2
-        if [ "$force" = status ]; then exit 4; fi
+        case "$force" in status|select) exit 4 ;; esac
         exit 1
       fi
       config=$candidate
@@ -86,6 +86,10 @@ fi
 if [ ! -f "$config" ]; then
   printf '%s\n' 'Cannot locate the FreshClam configuration file. Select the FreshClam configuration file explicitly.' >&2
   exit 1
+fi
+if [ "$force" = select ]; then
+  printf '%s\n' "$config"
+  exit 0
 fi
 # FreshClam takes the first value, strips outer quotes and inline comments,
 # and accepts datadir as an alias. An invalid value must never select the default.
