@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-09 00:20+0100\n"
+"POT-Creation-Date: 2026-12-09 08:49+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1882,7 +1882,7 @@ msgid "Error: ClamAV not available — {error}"
 msgstr ""
 
 #: crates/clamui-core/src/scheduler.rs:1012
-#: crates/clamui-core/src/scheduler.rs:1182
+#: crates/clamui-core/src/scheduler.rs:1178
 msgid "Scheduled Scan Failed"
 msgstr ""
 
@@ -1939,43 +1939,43 @@ msgstr ""
 msgid "Quarantine Failed: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1176
+#: crates/clamui-core/src/scheduler.rs:1172
 msgid "Scheduled Scan: Threats Detected!"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1188
+#: crates/clamui-core/src/scheduler.rs:1184
 msgid "Scheduled Scan Completed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1189
+#: crates/clamui-core/src/scheduler.rs:1185
 msgid "Scan completed with some errors. Check logs for details."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1197
+#: crates/clamui-core/src/scheduler.rs:1193
 msgid "Scheduled Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1209
+#: crates/clamui-core/src/scheduler.rs:1205
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1237
+#: crates/clamui-core/src/scheduler.rs:1232
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1242
+#: crates/clamui-core/src/scheduler.rs:1237
 msgid "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1248
+#: crates/clamui-core/src/scheduler.rs:1243
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1253
+#: crates/clamui-core/src/scheduler.rs:1248
 msgid "Skipping scan: running on battery power"
 msgstr ""
 

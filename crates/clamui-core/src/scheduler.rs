@@ -1160,12 +1160,8 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         (true, false) => HISTORY_SAVE_ERROR.to_owned(),
         (false, _) => summary,
     };
-    if history_failed {
-        // A failed output stream must not suppress the notification or change the exit code.
-        let _ = writeln!(io::stdout().lock(), "{completion}");
-    } else {
-        scheduled_log(&completion, false);
-    }
+    // scheduled_log tolerates a broken stderr, so the notification and exit code still follow.
+    scheduled_log(&completion, false);
     if settings
         .get("notifications_enabled")
         .and_then(Value::as_bool)
@@ -1221,11 +1217,10 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             }
         }
     }
-    Ok(if history_failed {
-        2
-    } else if infected > 0 {
+    // A detection keeps exit code 1 so callers still see it; the storage error is reported above.
+    Ok(if infected > 0 {
         1
-    } else if status == "error" || status == "cancelled" {
+    } else if history_failed || status == "error" || status == "cancelled" {
         2
     } else {
         0

@@ -922,10 +922,12 @@ fn assert_scheduled_scan_reports_history_error(scan_script: &str, threat_found: 
 
     let args: Vec<_> = notification.split_terminator('\0').collect();
     let (title, body) = (args[3], args[4]);
-    let completion = stdout(&output);
-    let diagnostics = stderr(&output);
+    // The completion summary stays on stderr with the other scheduled scan log lines.
+    let completion = stderr(&output);
+    let diagnostics = stdout(&output);
     let storage_error = "Failed to save scheduled scan history";
-    assert_eq!(output.status.code(), Some(2), "{diagnostics}");
+    let expected_code = if threat_found { 1 } else { 2 };
+    assert_eq!(output.status.code(), Some(expected_code), "{completion}");
     assert!(
         completion.contains(storage_error) && body.contains(storage_error),
         "stdout={completion:?}, stderr={diagnostics:?}, notification={args:?}"
@@ -961,22 +963,22 @@ fn scheduled_scan_keeps_threat_warning_when_history_write_fails() {
 }
 
 #[test]
-fn scheduled_scan_keeps_threat_warning_when_stdout_write_fails() {
+fn scheduled_scan_keeps_threat_warning_when_stderr_write_fails() {
     let (mut command, root, captured) =
         scheduled_scan_notification_fixture(INFECTED_SCHEDULED_SCAN);
     let full = std::fs::OpenOptions::new()
         .write(true)
         .open("/dev/full")
         .unwrap();
-    let output = command.stdout(full).output().expect("run scheduled scan");
+    let output = command.stderr(full).output().expect("run scheduled scan");
     let notification = std::fs::read_to_string(captured);
     std::fs::remove_dir_all(root).unwrap();
 
     assert_eq!(
         output.status.code(),
-        Some(2),
-        "{}, {notification:?}",
-        stderr(&output)
+        Some(1),
+        "{:?}, {notification:?}",
+        output.status
     );
     let notification = notification.expect("capture notify-send arguments");
     let args: Vec<_> = notification.split_terminator('\0').collect();
