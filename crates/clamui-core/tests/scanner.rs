@@ -2297,3 +2297,96 @@ fn daemon_scan_honors_exclusions_copied_from_non_utf8_result_paths() {
     assert_eq!(result["scanned_files"], 1);
     assert_eq!(result["infected_count"], 0);
 }
+
+#[test]
+fn regression_daemon_reports_an_unreadable_subdirectory() {
+    if unsafe { libc::geteuid() } == 0 {
+        return; // Root bypasses the file permissions being exercised.
+    }
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let root = temp.path().join("scan");
+    let hidden = root.join("unreadable");
+    fs::create_dir_all(&hidden).unwrap();
+    fs::write(hidden.join("file"), b"clean").unwrap();
+    fs::set_permissions(&hidden, fs::Permissions::from_mode(0o000)).unwrap();
+    let _fixture = install_daemon_fixture(&temp);
+    let result = scanner::dispatch(
+        &ctx,
+        "scan",
+        json!({"paths": [root], "backend_override": "daemon"}),
+    );
+    fs::set_permissions(&hidden, fs::Permissions::from_mode(0o700)).unwrap();
+    let result = result.unwrap();
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(result["skipped_files"], json!([hidden]));
+    assert_eq!(result["error_message"], "1 file could not be accessed");
+}
+
+#[test]
+fn regression_daemon_respects_nonrecursive_scan() {
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let root = temp.path().join("scan");
+    let nested = root.join("nested");
+    fs::create_dir_all(&nested).unwrap();
+    fs::write(nested.join("file"), b"INFECTED").unwrap();
+    fs::write(root.join("file"), b"clean").unwrap();
+    let _fixture = install_daemon_fixture(&temp);
+    let result = scanner::dispatch(
+        &ctx,
+        "scan",
+        json!({"paths": [root], "recursive": false, "backend_override": "daemon"}),
+    )
+    .unwrap();
+    assert_eq!(result["status"], "clean", "{result}");
+    assert_eq!(result["scanned_files"], 1);
+}
+
+#[test]
+fn regression_clamscan_preserves_raw_target_bytes() {
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let root = temp.path().join(std::ffi::OsStr::from_bytes(b"scan-\xff"));
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("file"), b"INFECTED").unwrap();
+    let bin = temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    install_clamscan_progress_fixture(&temp);
+    let _fixture = prepend_fixture_path(&bin);
+    let result = scanner::dispatch(
+        &ctx, "scan", json!({"paths": [clamui_core::common::path_to_wire(&root)], "backend_override": "clamscan"}),
+    ).unwrap();
+    assert_eq!(result["status"], "infected", "{result}");
+}
+
+#[test]
+fn regression_history_failure_preserves_scan_result_and_completion() {
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&events);
+    let ctx = ctx.with_emitter(move |event| recorded.lock().unwrap().push(event));
+    fs::create_dir_all(&ctx.paths.data_dir).unwrap();
+    fs::write(ctx.paths.data_dir.join("logs"), b"blocks log directory").unwrap();
+    let root = temp.path().join("scan");
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("file"), b"INFECTED").unwrap();
+    let bin = temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    install_clamscan_progress_fixture(&temp);
+    let _fixture = prepend_fixture_path(&bin);
+    let result = scanner::dispatch(
+        &ctx,
+        "scan",
+        json!({"paths": [root], "backend_override": "clamscan"}),
+    )
+    .expect("scan result even when history is unavailable");
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["infected_count"], 1);
+    let events = events.lock().unwrap();
+    assert!(events
+        .iter()
+        .any(|event| event.event == "scan-complete" && event.data["result"] == result));
+    assert!(result["history_error"].is_string());
+}
