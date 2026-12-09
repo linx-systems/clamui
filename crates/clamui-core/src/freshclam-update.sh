@@ -6,6 +6,11 @@ reported_config=$4
 prefix=$5
 database_default=$6
 shift 6
+trusted_configs=0
+if [ "${1:-}" = --trusted-configs ]; then
+  trusted_configs=1
+  shift
+fi
 export LC_ALL=C
 private=
 staging=
@@ -29,6 +34,16 @@ cleanup() {
 }
 trap cleanup 0
 trap 'exit 130' INT TERM HUP QUIT
+# Elevated calls supply a list that also covers prefix-derived paths.
+config_allowed() {
+  path=$1
+  shift
+  [ "$trusted_configs" -eq 1 ] || return 0
+  for allowed do
+    [ "$path" != "$allowed" ] || return 0
+  done
+  return 1
+}
 distro_config=0
 if [ -z "$config" ]; then
   if [ -f "$reported_config" ]; then
@@ -49,9 +64,10 @@ if [ -z "$config" ]; then
     done
   elif [ -n "$prefix" ]; then
     for candidate in "${prefix%/}/etc/freshclam.conf" "${prefix%/}/etc/clamav/freshclam.conf"; do
-      [ -f "$candidate" ] || continue
+      [ -f "$candidate" ] && config_allowed "$candidate" "$@" || continue
       if [ -n "$config" ]; then
         printf '%s\n' 'Multiple FreshClam configuration files were found. Select the FreshClam configuration file explicitly.' >&2
+        if [ "$force" = status ]; then exit 4; fi
         exit 1
       fi
       config=$candidate
@@ -98,7 +114,7 @@ if [ "$force" = status ]; then
     exit 0
   elif [ "$?" -eq 2 ]; then
     # A distro config can be readable only to the privileged updater.
-    if [ "$distro_config" -eq 1 ]; then
+    if [ "$distro_config" -eq 1 ] && [ "$trusted_configs" -eq 0 ]; then
       printf '%s\n' "$database_default"
       exit 3
     fi

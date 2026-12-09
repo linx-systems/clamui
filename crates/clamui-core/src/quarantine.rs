@@ -880,19 +880,22 @@ impl QuarantineManager {
         }
         target.sync_all()?;
         ensure_name_identity(&payload_parent, &source_metadata)?;
-        // Publish atomically and preserve any existing destination.
-        if unsafe {
-            libc::renameat2(
-                directory.as_raw_fd(),
-                c"payload".as_ptr(),
-                parent.as_raw_fd(),
-                name.as_ptr(),
-                libc::RENAME_NOREPLACE,
-            )
-        } != 0
-        {
-            return Err(io::Error::last_os_error());
-        }
+        publish_restored_payload(&directory, &parent, &name, || {
+            if unsafe {
+                libc::renameat2(
+                    directory.as_raw_fd(),
+                    c"payload".as_ptr(),
+                    parent.as_raw_fd(),
+                    name.as_ptr(),
+                    libc::RENAME_NOREPLACE,
+                )
+            } == 0
+            {
+                Ok(())
+            } else {
+                Err(io::Error::last_os_error())
+            }
+        })?;
         parent.sync_all()?;
         ensure_name_identity(&payload_parent, &source_metadata)?;
         unlink_name(payload_parent.directory.as_raw_fd(), &payload_parent.name)?;
@@ -1165,6 +1168,35 @@ fn open_at(
         return Err(io::Error::last_os_error());
     }
     Ok(unsafe { File::from_raw_fd(fd) })
+}
+
+fn publish_restored_payload(
+    staging: &File,
+    parent: &File,
+    name: &CStr,
+    rename: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
+    match rename() {
+        Err(error) if matches!(error.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS)) => {}
+        result => return result,
+    }
+    // Some filesystems reject RENAME_NOREPLACE. A hard link also
+    // publishes atomically without replacing an existing name.
+    if unsafe {
+        libc::linkat(
+            staging.as_raw_fd(),
+            c"payload".as_ptr(),
+            parent.as_raw_fd(),
+            name.as_ptr(),
+            0,
+        )
+    } != 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    // The destination is already published. TempDir retries staging cleanup on drop.
+    let _ = unlink_name(staging.as_raw_fd(), c"payload");
+    Ok(())
 }
 
 fn unlink_name(directory_fd: libc::c_int, name: &CStr) -> io::Result<()> {
@@ -1512,6 +1544,35 @@ fn restore_error_status(error: &io::Error) -> Status {
 mod tests {
     use super::*;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn regression_restore_falls_back_to_no_replace_link() {
+        for unsupported in [libc::EINVAL, libc::ENOSYS] {
+            let root = tempfile::tempdir().unwrap();
+            let staging = tempfile::tempdir_in(root.path()).unwrap();
+            let staged = staging.path().join("payload");
+            let destination = root.path().join("restored");
+            fs::write(&staged, b"restored payload").unwrap();
+            fs::write(&destination, b"existing file").unwrap();
+            let staging_fd = File::open(staging.path()).unwrap();
+            let parent_fd = File::open(root.path()).unwrap();
+            let publish = || {
+                publish_restored_payload(&staging_fd, &parent_fd, c"restored", || {
+                    Err(io::Error::from_raw_os_error(unsupported))
+                })
+            };
+
+            let error = publish().unwrap_err();
+            assert_eq!(error.raw_os_error(), Some(libc::EEXIST));
+            assert_eq!(fs::read(&destination).unwrap(), b"existing file");
+            assert!(staged.exists());
+
+            fs::remove_file(&destination).unwrap();
+            publish().unwrap();
+            assert_eq!(fs::read(&destination).unwrap(), b"restored payload");
+            assert!(!staged.exists());
+        }
+    }
 
     #[test]
     fn pinned_payload_parent_cannot_be_redirected_before_unlink() {
