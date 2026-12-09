@@ -1597,9 +1597,9 @@ fn elevated_update_command(
     let prefix = freshclam_prefix(executable);
     let is_distro_prefix = |prefix: &str| matches!(prefix, "/" | "/usr");
     let distro_installation = resolved.is_some() && is_distro_prefix(prefix);
-    let companion = resolved
-        .as_ref()
-        .map(|_| executable.with_file_name("clamconf"));
+    let companion = (resolved.is_some() && (force || config.is_none()))
+        .then(|| executable.with_file_name("clamconf"));
+
     let companion = companion
         .as_deref()
         .and_then(Path::to_str)
@@ -2658,11 +2658,11 @@ fi
             fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
         }
         symlink(&other_clamconf, &clamconf).unwrap();
-        let command = |force| {
+        let command = |force, explicit| {
             super::trusted_update_command(
                 freshclam.to_str().unwrap(),
                 force,
-                None,
+                explicit,
                 |path| {
                     matches!(path, "/usr/bin/sh" | "/usr/bin/readlink")
                         || [&freshclam, &clamconf, &other_clamconf]
@@ -2674,14 +2674,19 @@ fi
         };
 
         for force in [true, false] {
-            let error =
-                command(force).expect_err("companion must belong to the selected installation");
+            let error = command(force, None)
+                .expect_err("companion must belong to the selected installation");
             assert!(error.contains("matching clamconf"), "{error}");
         }
 
+        assert!(
+            command(false, config.to_str()).is_ok(),
+            "a regular update with an explicit config does not need clamconf"
+        );
+
         fs::remove_file(&clamconf).unwrap();
         fs::rename(&other_clamconf, &clamconf).unwrap();
-        let authorized = command(true).expect("a matching companion can supply the default");
+        let authorized = command(true, None).expect("a matching companion can supply the default");
         assert_eq!(authorized.get_args().nth(9).unwrap(), "/fixture/database");
     }
 
