@@ -1588,23 +1588,42 @@ fn elevated_update_command(
     }
     let resolved = trusted(READLINK)
         .then(|| resolved_host_path(READLINK, freshclam))
-        .flatten()
-        .filter(|executable| trusted(executable));
-    let executable = Path::new(resolved.as_deref().unwrap_or(freshclam));
+        .flatten();
+    if resolved.as_deref().is_some_and(|path| !trusted(path)) {
+        return Err("Administrator authorization requires a trusted FreshClam executable".into());
+    }
+    let freshclam = resolved.as_deref().unwrap_or(freshclam);
+    let executable = Path::new(freshclam);
     let prefix = freshclam_prefix(executable);
+    let is_distro_prefix = |prefix: &str| matches!(prefix, "/" | "/usr");
+    let distro_installation = resolved.is_some() && is_distro_prefix(prefix);
     let companion = resolved
         .as_ref()
-        .map(|path| Path::new(path).with_file_name("clamconf"));
+        .map(|_| executable.with_file_name("clamconf"));
     let companion = companion
         .as_deref()
         .and_then(Path::to_str)
         .filter(|path| trusted(path));
+    let companion = if let Some(companion) = companion {
+        let target = resolved_host_path(READLINK, companion).filter(|path| trusted(path));
+        let target = target.filter(|path| {
+            let path = Path::new(path);
+            let target_prefix = freshclam_prefix(path);
+            // The system tool directories can resolve through /usr on merged-/usr systems.
+            path.parent() == executable.parent()
+                || (!prefix.is_empty() && prefix == target_prefix)
+                || (distro_installation && is_distro_prefix(target_prefix))
+        });
+        Some(target.ok_or("Cannot verify the matching clamconf for this FreshClam installation.")?)
+    } else {
+        None
+    };
+    let companion = companion.as_deref();
     let database_default = if force {
         companion.and_then(clamconf_database_default)
     } else {
         None
     };
-    let distro_installation = resolved.is_some() && matches!(prefix, "/" | "/usr");
     let belongs_to_installation = |path: &Path| {
         if distro_installation {
             // Distribution installs use the system config directories.
@@ -2608,6 +2627,62 @@ fi
         assert_eq!(args[5], freshclam.as_os_str());
         assert_eq!(args[6], "/etc/clamav/freshclam.conf");
         assert_eq!(args[9], "/custom/clamav database");
+    }
+
+    #[test]
+    fn regression_elevated_update_rejects_companion_from_another_installation() {
+        use std::{
+            fs,
+            os::unix::fs::{symlink, PermissionsExt},
+        };
+
+        let fixture = tempfile::tempdir().unwrap();
+        let bin = fixture.path().join("bin");
+        let other_bin = fixture.path().join("other/bin");
+        let etc = fixture.path().join("etc");
+        for dir in [&bin, &other_bin, &etc] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        let freshclam = bin.join("freshclam");
+        let clamconf = bin.join("clamconf");
+        let other_clamconf = other_bin.join("clamconf");
+        let config = etc.join("freshclam.conf");
+        fs::write(&freshclam, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::write(&config, "# Use the compiled default\n").unwrap();
+        fs::write(
+            &other_clamconf,
+            "#!/bin/sh\nprintf '%s\\n' '# Default: /fixture/database' '#DatabaseDirectory /fixture/database'\n",
+        )
+        .unwrap();
+        for program in [&freshclam, &other_clamconf] {
+            fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        symlink(&other_clamconf, &clamconf).unwrap();
+        let command = |force| {
+            super::trusted_update_command(
+                freshclam.to_str().unwrap(),
+                force,
+                None,
+                |path| {
+                    matches!(path, "/usr/bin/sh" | "/usr/bin/readlink")
+                        || [&freshclam, &clamconf, &other_clamconf]
+                            .iter()
+                            .any(|program| std::path::Path::new(path) == program.as_path())
+                },
+                |path| std::path::Path::new(path) == config,
+            )
+        };
+
+        for force in [true, false] {
+            let error =
+                command(force).expect_err("companion must belong to the selected installation");
+            assert!(error.contains("matching clamconf"), "{error}");
+        }
+
+        fs::remove_file(&clamconf).unwrap();
+        fs::rename(&other_clamconf, &clamconf).unwrap();
+        let authorized = command(true).expect("a matching companion can supply the default");
+        assert_eq!(authorized.get_args().nth(9).unwrap(), "/fixture/database");
     }
 
     #[test]
