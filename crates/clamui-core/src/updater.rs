@@ -1418,18 +1418,9 @@ pub fn force_update_script() -> &'static str {
     include_str!("freshclam-update.sh")
 }
 
-fn resolved_freshclam(freshclam: &str) -> Option<String> {
-    // Resolve on the host so symlinks and Flatpak find the same installation.
-    resolved_freshclam_with("readlink", freshclam)
-}
-
-fn resolved_freshclam_with(readlink: &str, freshclam: &str) -> Option<String> {
-    let resolved = run_limited_command(
-        readlink,
-        &["-f", "--", freshclam],
-        Duration::from_secs(2),
-        4096,
-    );
+// Resolve on the host so symlinks and Flatpak find the same installation.
+fn resolved_host_path(readlink: &str, path: &str) -> Option<String> {
+    let resolved = run_limited_command(readlink, &["-f", "--", path], Duration::from_secs(2), 4096);
     let executable = resolved
         .stdout
         .strip_suffix('\n')
@@ -1501,7 +1492,7 @@ fn freshclam_prefix(executable: &Path) -> &str {
 }
 
 fn freshclam_command_args(freshclam: &str, mode: &str, config_path: Option<&str>) -> Vec<String> {
-    let resolved = resolved_freshclam(freshclam);
+    let resolved = resolved_host_path("readlink", freshclam);
     let executable = Path::new(resolved.as_deref().unwrap_or(freshclam));
     let prefix = freshclam_prefix(executable);
     let clamconf = executable.with_file_name("clamconf");
@@ -1596,7 +1587,7 @@ fn elevated_update_command(
         );
     }
     let resolved = trusted(READLINK)
-        .then(|| resolved_freshclam_with(READLINK, freshclam))
+        .then(|| resolved_host_path(READLINK, freshclam))
         .flatten()
         .filter(|executable| trusted(executable));
     let executable = Path::new(resolved.as_deref().unwrap_or(freshclam));
@@ -1613,31 +1604,43 @@ fn elevated_update_command(
     } else {
         None
     };
+    let distro_installation = resolved.is_some() && matches!(prefix, "/" | "/usr");
+    let matching_config = |path: &str| {
+        trusted_config(path)
+            && (distro_installation
+                || (resolved.is_some()
+                    && !prefix.is_empty()
+                    && Path::new(path).starts_with(prefix)
+                    && resolved_host_path(READLINK, path)
+                        .is_some_and(|target| Path::new(&target).starts_with(prefix))))
+    };
     let reported_config = if config.is_none() {
         companion
             .and_then(clamconf_config_path)
-            .filter(|path| trusted_config(path))
+            .filter(|path| matching_config(path))
     } else {
         None
     };
     let mut candidates = Vec::new();
     if config.is_none() {
-        candidates.extend(
-            FRESHCLAM_CONFIGS
-                .into_iter()
-                .filter(|path| trusted_config(path))
-                .map(str::to_owned),
-        );
+        if distro_installation {
+            candidates.extend(
+                FRESHCLAM_CONFIGS
+                    .into_iter()
+                    .filter(|path| matching_config(path))
+                    .map(str::to_owned),
+            );
+        }
         if !prefix.is_empty() {
             for suffix in ["etc/freshclam.conf", "etc/clamav/freshclam.conf"] {
                 let path = format!("{}/{suffix}", prefix.trim_end_matches('/'));
-                if !candidates.contains(&path) && trusted_config(&path) {
+                if !candidates.contains(&path) && matching_config(&path) {
                     candidates.push(path);
                 }
             }
         }
         if reported_config.is_none() && candidates.is_empty() {
-            return Err("Trusted FreshClam configuration not found".into());
+            return Err("No trusted configuration was found for this FreshClam installation. Select the FreshClam configuration file explicitly.".into());
         }
     }
     let script = format!(
@@ -2370,6 +2373,77 @@ mod tests {
     use std::sync::atomic::AtomicBool;
     use std::sync::{mpsc, Arc, Mutex};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn regression_elevated_update_requires_config_for_custom_prefix() {
+        use std::{
+            fs,
+            os::unix::fs::{symlink, PermissionsExt},
+        };
+
+        let fixture = tempfile::tempdir().unwrap();
+        let custom = fixture.path().join("custom");
+        let bin = custom.join("bin");
+        fs::create_dir_all(&bin).unwrap();
+        let freshclam = bin.join("freshclam");
+        let clamconf = bin.join("clamconf");
+        fs::write(&freshclam, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::write(
+            &clamconf,
+            r#"#!/bin/sh
+if [ "$#" -eq 0 ]; then
+    printf '%s\n' 'Checking configuration files in /etc/clamav'
+else
+    printf '%s\n' '# Default: /custom/database' '#DatabaseDirectory /custom/database'
+fi
+"#,
+        )
+        .unwrap();
+        for program in [&freshclam, &clamconf] {
+            fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let detected = freshclam.to_str().unwrap();
+        let distro_config = "/etc/clamav/freshclam.conf";
+        let trusted_program = |path: &str| {
+            matches!(
+                path,
+                "/usr/bin/sh" | "/usr/bin/readlink" | "/usr/bin/freshclam"
+            ) || path == detected
+                || std::path::Path::new(path) == clamconf
+        };
+        let trusted_config = |path: &str| path == distro_config;
+        let command = |config| {
+            super::trusted_update_command(detected, true, config, trusted_program, trusted_config)
+        };
+
+        let error = command(None).expect_err("custom FreshClam needs its own configuration");
+        assert!(
+            error.contains("Select the FreshClam configuration file explicitly"),
+            "{error}"
+        );
+
+        let local_config = custom.join("etc/freshclam.conf");
+        let external_config = fixture.path().join("distribution.conf");
+        fs::write(
+            &external_config,
+            "DatabaseDirectory /distribution/database\n",
+        )
+        .unwrap();
+        fs::create_dir(custom.join("etc")).unwrap();
+        symlink(&external_config, &local_config).unwrap();
+        let trust_local_name =
+            |path: &str| trusted_config(path) || std::path::Path::new(path) == local_config;
+        let error =
+            super::trusted_update_command(detected, true, None, trusted_program, trust_local_name)
+                .unwrap_err();
+        assert!(
+            error.contains("Select the FreshClam configuration file explicitly"),
+            "{error}"
+        );
+
+        let explicit = command(Some(distro_config)).expect("an explicit trusted choice is allowed");
+        assert_eq!(explicit.get_args().nth(6).unwrap(), distro_config);
+    }
 
     #[test]
     fn regression_elevated_update_uses_the_detected_installation() {
