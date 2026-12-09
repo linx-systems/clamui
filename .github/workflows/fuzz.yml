@@ -6,9 +6,14 @@ on:
     paths:
       - "crates/**"
       - "fuzz/**"
-      - "po/**"
       - "Cargo.toml"
       - "Cargo.lock"
+      - ".github/workflows/fuzz.yml"
+  push:
+    branches: [master]
+    paths:
+      - "Cargo.lock"
+      - "fuzz/Cargo.toml"
       - ".github/workflows/fuzz.yml"
   schedule:
     - cron: "17 4 * * 1"
@@ -43,16 +48,28 @@ jobs:
       - name: Install native build dependencies
         run: sudo apt-get update && sudo apt-get install -y build-essential libglib2.0-dev pkg-config
 
+      # Start from the shipped lockfile so fuzzing uses the same dependency
+      # versions as the app; cargo only adds the fuzz-only crates.
+      - name: Seed fuzz lockfile
+        run: cp Cargo.lock fuzz/Cargo.lock
+
       - name: Install Rust nightly and cargo-fuzz
         run: |
           rustup toolchain install "$RUST_NIGHTLY" --profile minimal
+          # Also selects the toolchain that the cache key is derived from.
+          echo "RUSTUP_TOOLCHAIN=$RUST_NIGHTLY" >> "$GITHUB_ENV"
           cargo "+$RUST_NIGHTLY" install cargo-fuzz --version 0.13.2 --locked
+
+      - name: Cache fuzz build
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: fuzz -> target
+          # The targets share their dependencies, so one cache serves all.
+          shared-key: fuzz
+          save-if: ${{ github.ref == 'refs/heads/master' && matrix.target == 'scan_output' }}
 
       - name: Run target with AddressSanitizer
         run: |
-          # Start from the shipped lockfile so fuzzing uses the same dependency
-          # versions as the app; cargo only adds the fuzz-only crates.
-          cp Cargo.lock fuzz/Cargo.lock
           cargo "+$RUST_NIGHTLY" fetch --manifest-path fuzz/Cargo.toml
           mkdir -p "fuzz/corpus/$FUZZ_TARGET"
           cargo "+$RUST_NIGHTLY" fuzz run --codegen-units 8 "$FUZZ_TARGET" \

@@ -8,9 +8,8 @@ use crate::scan_parser::{
 use crate::AppResult;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::{HashMap, HashSet};
-#[cfg(test)]
-use std::ffi::OsStr;
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
@@ -186,6 +185,7 @@ struct Exclusions {
 
 #[derive(Default)]
 struct TargetCount {
+    unreadable: BTreeSet<String>,
     files: u64,
     directories: u64,
     /// Files clamd can scan by descriptor passing (`--fdpass`).
@@ -650,13 +650,17 @@ fn scan(ctx: &Context, mut request: ScanRequest, save_history: bool) -> AppResul
             break;
         }
     }
-    let aggregate = aggregate_result(&id, results, started.elapsed(), request.scheduled);
+    let mut result = aggregate_result(&id, results, started.elapsed(), request.scheduled);
     if save_history {
-        save_result(ctx, &aggregate, request.scheduled)?;
+        if let Err(error) = save_result(ctx, &result, request.scheduled) {
+            result["history_error"] = json!(error);
+            if let Some(warnings) = result["nonfatal_warnings"].as_array_mut() {
+                warnings.push(json!(error));
+            }
+        }
     }
-    let value = serde_json::to_value(&aggregate).map_err(|error| error.to_string())?;
-    ctx.emit("scan-complete", json!({"id": id, "result": value}));
-    Ok(value)
+    ctx.emit("scan-complete", json!({"id": id, "result": result}));
+    Ok(result)
 }
 
 fn eicar(ctx: &Context, args: Value) -> AppResult<Value> {
@@ -747,7 +751,7 @@ fn scan_target(
                 ..TargetCount::default()
             })
     } else {
-        match count_targets(&path, exclusions, &job.cancelled, traversal_mode) {
+        match count_targets(&path, exclusions, &job.cancelled, traversal_mode, recursive) {
             Ok(count) => Some(count),
             Err(error) => return ScanResult::error(raw_path, error, backend),
         }
@@ -769,8 +773,8 @@ fn scan_target(
         let Some(count) = count else {
             return ScanResult::error(raw_path, "Unable to count scan targets", backend);
         };
-        if count.files == 0 {
-            return ScanResult {
+        let mut result = if count.files == 0 {
+            ScanResult {
                 status: ScanStatus::Clean,
                 path: raw_path.into(),
                 stdout: String::new(),
@@ -787,9 +791,39 @@ fn scan_target(
                 warning_message: None,
                 nonfatal_warnings: Vec::new(),
                 backend: backend.into(),
-            };
+            }
+        } else {
+            scan_daemon_target(reporter, &count, force_stream)
+        };
+        if !count.unreadable.is_empty() {
+            if result.status == ScanStatus::Clean {
+                result.status = ScanStatus::Error;
+                result.exit_code = 2;
+            }
+            if result.status != ScanStatus::Cancelled {
+                let message = if count.unreadable.len() == 1 {
+                    "1 file could not be accessed".to_owned()
+                } else {
+                    format!("{} files could not be accessed", count.unreadable.len())
+                };
+                if result.status == ScanStatus::Error && result.error_message.is_none() {
+                    let count = count.unreadable.len() as u64;
+                    result.error_message = Some(trnf(
+                        ctx,
+                        "{count} file could not be accessed",
+                        "{count} files could not be accessed",
+                        count,
+                        &[("{count}", &count.to_string())],
+                    ));
+                }
+                if result.warning_message.is_none() {
+                    result.warning_message = Some(message);
+                }
+            }
+            result.skipped_files.extend(count.unreadable);
+            result.skipped_count = result.skipped_files.len() as u64;
         }
-        return scan_daemon_target(reporter, &count, force_stream);
+        return result;
     }
 
     let command = "clamscan".to_owned();
@@ -1832,7 +1866,7 @@ fn clamscan_arguments(
     recursive: bool,
     flatpak: bool,
     exclusions: &Exclusions,
-) -> Vec<String> {
+) -> Vec<OsString> {
     let mut args = Vec::new();
     if recursive && (flatpak || path.is_dir()) {
         args.push("-r".into());
@@ -1845,17 +1879,17 @@ fn clamscan_arguments(
         ("MaxFiles", "--max-files"),
     ] {
         if let Some(value) = clamd_limit(ctx, key) {
-            args.push(format!("{flag}={value}"));
+            args.push(format!("{flag}={value}").into());
         }
     }
     for directory in &exclusions.directories {
-        args.extend(["--exclude-dir".into(), directory_regex(directory)]);
+        args.extend(["--exclude-dir".into(), directory_regex(directory).into()]);
     }
     for pattern in &exclusions.patterns {
-        args.extend(["--exclude".into(), glob_regex(pattern)]);
+        args.extend(["--exclude".into(), glob_regex(pattern).into()]);
     }
     args.push("--".into());
-    args.push(path.to_string_lossy().into_owned());
+    args.push(path.as_os_str().to_os_string());
     args
 }
 
@@ -2053,6 +2087,7 @@ fn count_targets(
     exclusions: &Exclusions,
     cancelled: &AtomicBool,
     mode: TraversalMode,
+    recursive: bool,
 ) -> AppResult<TargetCount> {
     let name = path
         .file_name()
@@ -2084,7 +2119,9 @@ fn count_targets(
         return Ok(TargetCount::default());
     }
     let mut count = TargetCount::default();
-    walk_targets(path, exclusions, cancelled, &mut count, mode, true)?;
+    walk_targets(
+        path, exclusions, cancelled, &mut count, mode, true, recursive,
+    )?;
     if count.files > 0 || count.directories > 0 {
         count.directories += 1;
     }
@@ -2098,20 +2135,27 @@ fn walk_targets(
     count: &mut TargetCount,
     mode: TraversalMode,
     root: bool,
+    recursive: bool,
 ) -> AppResult<()> {
     if cancelled.load(Ordering::Acquire) {
         return Ok(());
     }
     let entries = match fs::read_dir(path) {
         Ok(entries) => entries,
-        Err(error) if root => {
+        Err(error) if root && matches!(mode, TraversalMode::CountOnly) => {
             return Err(format!(
                 "Unable to enumerate scan target {}: {error}",
                 path.display()
             ))
         }
-        Err(_) => return Ok(()),
+        Err(_) => {
+            record_unreadable(count, mode, path);
+            return Ok(());
+        }
     };
+    if !root {
+        count.directories += 1;
+    }
     // Files cannot sit on another filesystem than their directory, so one
     // check per directory (cached per device) classifies all of its files.
     let on_fuse = matches!(mode, TraversalMode::CollectPaths) && count.fuse.is_fuse(path);
@@ -2121,20 +2165,33 @@ fn walk_targets(
         }
         let entry = match entry {
             Ok(entry) => entry,
-            Err(_) => continue,
+            Err(_) => {
+                record_unreadable(count, mode, path);
+                continue;
+            }
         };
         let entry_path = entry.path();
         let name = entry.file_name().to_string_lossy().into_owned();
         let kind = match entry.file_type() {
             Ok(kind) => kind,
-            Err(_) => continue,
-        };
-        if kind.is_dir() {
-            if is_excluded(&entry_path, &name, &exclusions.directories) {
+            Err(_) => {
+                record_unreadable(count, mode, &entry_path);
                 continue;
             }
-            count.directories += 1;
-            let _ = walk_targets(&entry_path, exclusions, cancelled, count, mode, false);
+        };
+        if kind.is_dir() {
+            if !recursive || is_excluded(&entry_path, &name, &exclusions.directories) {
+                continue;
+            }
+            walk_targets(
+                &entry_path,
+                exclusions,
+                cancelled,
+                count,
+                mode,
+                false,
+                recursive,
+            )?;
         } else if kind.is_file() && !is_excluded(&entry_path, &name, &exclusions.patterns) {
             count.files += 1;
             if matches!(mode, TraversalMode::CollectPaths) {
@@ -2147,6 +2204,12 @@ fn walk_targets(
         }
     }
     Ok(())
+}
+
+fn record_unreadable(count: &mut TargetCount, mode: TraversalMode, path: &Path) {
+    if matches!(mode, TraversalMode::CollectPaths) {
+        count.unreadable.insert(path_to_wire(path));
+    }
 }
 
 fn is_excluded(path: &Path, name: &str, exclusions: &[String]) -> bool {
@@ -2244,12 +2307,13 @@ fn update_progress(
 
 fn execute(
     program: &str,
-    args: &[String],
+    args: &[impl AsRef<OsStr>],
     stdin: Option<File>,
     cancelled: &AtomicBool,
     mut line: impl FnMut(&[u8]),
 ) -> AppResult<CapturedOutput> {
-    let mut command = host_command(program, args);
+    let mut command = host_command(program, &[]);
+    command.args(args);
     command
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -2997,6 +3061,7 @@ mod tests {
                 &mut count,
                 TraversalMode::CollectPaths,
                 true,
+                true,
             )
             .expect("walk");
             assert_eq!(count.files, 2);
@@ -3011,6 +3076,7 @@ mod tests {
             &cancelled,
             &mut count,
             TraversalMode::CountOnly,
+            true,
             true,
         )
         .expect("walk");
@@ -3291,10 +3357,7 @@ mod tests {
         assert!(args(true, true).iter().any(|arg| arg == "-r"));
         assert!(!args(false, true).iter().any(|arg| arg == "-r"));
         assert!(!args(true, false).iter().any(|arg| arg == "-r"));
-        assert_eq!(
-            args(true, true).last(),
-            Some(&host_only.to_string_lossy().into_owned())
-        );
+        assert_eq!(args(true, true).last(), Some(&host_only.into_os_string()));
     }
 
     #[test]

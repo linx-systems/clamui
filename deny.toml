@@ -1,12 +1,8 @@
 [advisories]
 # Keep the IDs and reasons in sync with osv-scanner.toml.
 # Removal of the zbus exceptions is tracked in linx-systems/clamui#416.
-# RustSec may warn about OSV's GHSA alias; the RUSTSEC ID covers that advisory.
 ignore = [
     { id = "RUSTSEC-2026-0543", reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Present in Cargo.lock through serde_with via tauri-utils. The optional chrono feature is disabled in the workspace build." },
-    { id = "RUSTSEC-2024-0370", reason = "Informational 'unmaintained' notice. Compile-time only transitive dependency of glib-macros 0.18 via Tauri's GTK 3 bindings; not part of the runtime. Cannot be updated until Tauri leaves gtk-rs 0.18." },
-    { id = "RUSTSEC-2024-0429", reason = "Unsound glib::VariantStrIter in glib 0.18.5, only reachable through Tauri's GTK 3 stack. No call site in ClamUI or in the Tauri/GTK crates that use it (checked with a source search); fix requires glib >= 0.20 which Tauri 2 cannot use yet. ClamUI's own glib is 0.22." },
-    { id = "GHSA-wrw7-89jp-8q8g", reason = "Alias of RUSTSEC-2024-0429, see above. Both IDs are listed because OSV-Scanner reports the GHSA id and other tools report the RUSTSEC id." },
     { id = "RUSTSEC-2026-0370", reason = "Informational 'unmaintained' notice for zvariant (merged into zbus 6). No vulnerability. Pulled in by zbus 5.19, which ClamUI, secret-service 5 and notify-rust 4.18 keep for Flatpak (linx-systems/clamui#494), and by ksni and two Tauri plugins; cargo update finds no newer compatible release. Remove once those crates move to zbus 6 (linx-systems/clamui#416)." },
     { id = "RUSTSEC-2026-0371", reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370; waits on #494 and on ksni and the Tauri plugins moving to zbus 6." },
     { id = "RUSTSEC-2026-0372", reason = "Informational 'unmaintained' notice for zvariant_derive (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370." },
