@@ -1410,3 +1410,45 @@ fn clear_removes_entries_and_reports_a_machine_readable_result() {
         0
     );
 }
+
+#[test]
+fn regression_debug_export_accepts_only_regular_rotation_files() {
+    let (temp, ctx) = context();
+    let dir = ctx.paths.data_dir.join("debug");
+    fs::create_dir_all(&dir).unwrap();
+    let unrelated = temp.path().join("unrelated");
+    fs::write(&unrelated, "unrelated fixture content").unwrap();
+    fs::write(dir.join("clamui.log"), "current\n").unwrap();
+    fs::write(dir.join("clamui.log.1"), "rotated\n").unwrap();
+    fs::write(dir.join("clamui.log.notes"), "notes\n").unwrap();
+    fs::write(dir.join("clamui.log.01"), "other\n").unwrap();
+    std::os::unix::fs::symlink(&unrelated, dir.join("clamui.log.2")).unwrap();
+    let result = logs::dispatch(&ctx, "debug_export", json!({})).unwrap();
+    let bytes = BASE64
+        .decode(result["content_base64"].as_str().unwrap())
+        .unwrap();
+    let archive = zip::ZipArchive::new(Cursor::new(bytes)).unwrap();
+    let mut names = archive.file_names().map(Result::unwrap).collect::<Vec<_>>();
+    names.sort_unstable();
+    assert_eq!(names, ["clamui.log", "clamui.log.1"]);
+    assert!(dir
+        .join("clamui.log.2")
+        .symlink_metadata()
+        .unwrap()
+        .is_symlink());
+}
+
+#[test]
+fn regression_debug_export_limits_total_input_size() {
+    let (_temp, ctx) = context();
+    let dir = ctx.paths.data_dir.join("debug");
+    fs::create_dir_all(&dir).unwrap();
+    for name in ["clamui.log", "clamui.log.1"] {
+        fs::File::create(dir.join(name))
+            .unwrap()
+            .set_len(17 * 1024 * 1024)
+            .unwrap();
+    }
+    let result = logs::dispatch(&ctx, "debug_export", json!({}));
+    assert!(result.unwrap_err().contains("size limit"));
+}
