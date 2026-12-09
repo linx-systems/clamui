@@ -2,9 +2,8 @@ name: Build RPM Helper Package
 
 on:
   # Pull requests and pushes to master are started by packages.yml, which only
-  # builds when package-relevant paths changed.
-  push:
-    tags: ["v*"]
+  # builds when package-relevant paths changed. Release tags are built and
+  # signed through release.yml.
   workflow_dispatch:
     inputs:
       sign:

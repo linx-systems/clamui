@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      pages: write
+      pages: read
     outputs:
       urls: ${{ steps.urls.outputs.urls }}
     steps:
