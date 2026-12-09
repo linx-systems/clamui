@@ -285,11 +285,12 @@ function parseAuditProgress(value: unknown): AuditSection | null {
 
 // "Protected" needs a finished audit. While it runs, a green partial result
 // (for example ClamAV done, firewall pending) stays "checking"; if the audit
-// fails, the partial result is "incomplete" and shows no verdict. A failing or warning essential
+// fails, the partial result is "incomplete" and shows no verdict, as does a result without any
+// essential check. A failing or warning essential
 // check is shown right away.
 export function heroState(sections: AuditSection[], running: boolean, complete: boolean): "checking" | "protected" | "attention" | "incomplete" {
   const essentials = essentialChecks(sections);
-  if (running && essentials.length === 0) return "checking";
+  if (essentials.length === 0) return running ? "checking" : "incomplete";
   const status = overallOf(essentials);
   if (status !== "pass") return "attention";
   if (running) return "checking";

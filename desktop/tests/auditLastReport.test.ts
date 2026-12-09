@@ -57,4 +57,9 @@ describe("heroState", () => {
     expect(heroState([withChecks("clamav_health", [essential("fail")])] as never, true, false)).toBe("attention");
     expect(heroState([], true, false)).toBe("checking");
   });
+
+  test("shows no verdict when no essential check produced a result", () => {
+    expect(heroState([], false, false)).toBe("incomplete");
+    expect(heroState([], false, true)).toBe("incomplete");
+  });
 });
