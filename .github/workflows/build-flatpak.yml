@@ -51,7 +51,10 @@ jobs:
           manifest-path: flathub/io.github.linx_systems.ClamUI.local.yml
           bundle: clamui-${{ matrix.arch }}.flatpak
           arch: ${{ matrix.arch }}
-          cache-key: flatpak-builder-${{ matrix.runner }}-${{ matrix.arch }}
+          # The action only saves on a key miss, so the key has to follow the
+          # dependency inputs. Only master saves, to stay within the cache limit.
+          cache-key: flatpak-builder-${{ matrix.arch }}-${{ hashFiles('flathub/io.github.linx_systems.ClamUI.local.yml', 'flathub/cargo-sources.json', 'flathub/bun-sources.json') }}
+          save-cache: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Upload Flatpak bundle artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
