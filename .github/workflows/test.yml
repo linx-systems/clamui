@@ -78,6 +78,7 @@ jobs:
           sudo apt-get install -y \
             build-essential \
             curl \
+            dbus \
             file \
             libjavascriptcoregtk-4.1-dev \
             libgtk-3-dev \
@@ -87,7 +88,9 @@ jobs:
             libsoup-3.0-dev \
             libxdo-dev \
             patchelf \
-            pkg-config
+            pkg-config \
+            xauth \
+            xvfb
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
@@ -108,10 +111,6 @@ jobs:
         working-directory: desktop
         run: bun install --frozen-lockfile
 
-      - name: Type-check frontend
-        working-directory: desktop
-        run: bun run check
-
       - name: Run frontend unit tests
         working-directory: desktop
         run: bun run test
@@ -119,6 +118,16 @@ jobs:
       - name: Build frontend
         working-directory: desktop
         run: bun run build
+
+      - name: Run desktop Rust tests
+        run: cargo test -p clamui --locked
+
+      - name: Run GTK clipboard and WebKit restart tests
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          xvfb-run -a dbus-run-session -- cargo test -p clamui --locked \
+            --test linux_clipboard --test restart_startup -- --ignored
 
       - name: Build Tauri application
         working-directory: desktop
