@@ -80,11 +80,6 @@ jobs:
         with:
           bun-version: "1.3.14"
 
-      - name: Cache Rust build
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/master' }}
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -98,9 +93,6 @@ jobs:
       - name: Build TypeScript frontend
         working-directory: desktop
         run: bun run build
-
-      - name: Build Rust workspace
-        run: cargo build --workspace --locked
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5

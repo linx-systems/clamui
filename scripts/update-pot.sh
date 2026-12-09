@@ -87,8 +87,15 @@ rust_index=0
 # Keep source comments out of the reconstructed call while preserving URL
 # literals such as https://... . The Rust source convention is a standalone
 # `// Translators:` line directly above a literal argument.
+#
+# Both helpers run for every Rust source line, so they return through a global
+# instead of a command substitution, which would fork once per call.
 strip_rust_line_comment() {
     local input="$1"
+    if [[ "$input" != *//* ]]; then
+        STRIPPED_LINE="$input"
+        return
+    fi
     local output=""
     local in_string=0
     local escaped=0
@@ -116,7 +123,7 @@ strip_rust_line_comment() {
             output+="$character"
         fi
     done
-    printf '%s' "$output"
+    STRIPPED_LINE="$output"
 }
 
 # The C projection keeps Rust escape sequences verbatim, but must find a
@@ -153,9 +160,9 @@ collect_rust_string_literals() {
     done
 }
 
-leading_whitespace() {
+strip_leading_whitespace() {
     local input="$1"
-    printf '%s' "${input#"${input%%[![:space:]]*}"}"
+    TRIMMED="${input#"${input%%[![:space:]]*}"}"
 }
 
 while IFS= read -r source; do
@@ -173,16 +180,15 @@ while IFS= read -r source; do
     translator_comment_lines=0
     raw_line=""
     raw_trimmed=""
-    trimmed_line=""
-    line_without_comment=""
     was_collecting=0
 
     while IFS= read -r line || [ -n "$line" ]; do
         line_number=$((line_number + 1))
         raw_line="$line"
-        raw_trimmed="$(leading_whitespace "$raw_line")"
-        line_without_comment="$(strip_rust_line_comment "$raw_line")"
-        line="$line_without_comment"
+        strip_leading_whitespace "$raw_line"
+        raw_trimmed="$TRIMMED"
+        strip_rust_line_comment "$raw_line"
+        line="$STRIPPED_LINE"
         was_collecting="$collecting"
         if [ "$collecting" -eq 0 ]; then
             pending_translator_comments=""
@@ -269,8 +275,8 @@ while IFS= read -r source; do
                 pending_translator_comments=""
                 pending_translator_comment_lines=0
             elif [ -n "$pending_translator_comments" ]; then
-                trimmed_line="$(leading_whitespace "$line")"
-                case "$trimmed_line" in
+                strip_leading_whitespace "$line"
+                case "$TRIMMED" in
                     \"*|N_\(\"*)
                         translator_comments+="$pending_translator_comments"
                         translator_comment_lines=$((translator_comment_lines + pending_translator_comment_lines))

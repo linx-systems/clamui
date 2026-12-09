@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-07 20:39+0100\n"
+"POT-Creation-Date: 2026-12-08 23:10+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -966,7 +966,7 @@ msgid ""
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1490
+#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1562
 msgid "Threats Detected"
 msgstr ""
 
@@ -1004,7 +1004,7 @@ msgstr ""
 msgid "No quarantined files."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1174
+#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1246
 msgid "ID"
 msgstr ""
 
@@ -1252,15 +1252,15 @@ msgstr ""
 msgid "No scan history found."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1184
+#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1256
 msgid "Type"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1189
+#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1261
 msgid "Status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1208
+#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1280
 msgid "Summary"
 msgstr ""
 
@@ -1277,97 +1277,101 @@ msgstr[1] ""
 msgid "Usage: clamui install-privileged-helper"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:341 crates/clamui-core/src/config.rs:360
+#: crates/clamui-core/src/config.rs:342 crates/clamui-core/src/config.rs:361
 msgid "Configuration file not found"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:425
+#: crates/clamui-core/src/config.rs:426
 msgid "Invalid scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:484 crates/clamui-core/src/config.rs:545
+#: crates/clamui-core/src/config.rs:485 crates/clamui-core/src/config.rs:546
 msgid "Not attempted because an earlier direct configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:524
+#: crates/clamui-core/src/config.rs:525
 msgid "Protected configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:600
+#: crates/clamui-core/src/config.rs:601
 msgid "Cannot save configuration paths: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:630 crates/clamui-core/src/config.rs:664
+#: crates/clamui-core/src/config.rs:631 crates/clamui-core/src/config.rs:665
 msgid "Cannot save scheduled scan preferences: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:643 crates/clamui-core/src/config.rs:652
+#: crates/clamui-core/src/config.rs:644 crates/clamui-core/src/config.rs:653
 msgid "Failed to apply scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:727
+#: crates/clamui-core/src/config.rs:728
 msgid "Configuration path appears more than once: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:735
+#: crates/clamui-core/src/config.rs:736
 msgid "Configuration kinds sharing {setting} must use the same path"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:746
+#: crates/clamui-core/src/config.rs:750
 msgid "Cannot prepare {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:836
+#: crates/clamui-core/src/config.rs:840
 msgid "Cannot read {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:846
+#: crates/clamui-core/src/config.rs:850
 msgid "Configuration is not a regular file: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:852
+#: crates/clamui-core/src/config.rs:856
 msgid "Cannot create {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:861
+#: crates/clamui-core/src/config.rs:865
 msgid "Cannot write {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:960
+#: crates/clamui-core/src/config.rs:972
 msgid ""
 "On-Access scanning requires at least one loop-prevention exclusion: Exclude "
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:985
+#: crates/clamui-core/src/config.rs:1003 crates/clamui-core/src/profiles.rs:632
+msgid "Invalid {kind}: contains invalid characters"
+msgstr ""
+
+#: crates/clamui-core/src/config.rs:1011
 msgid "{key}: invalid boolean value: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1014
+#: crates/clamui-core/src/config.rs:1040
 msgid "{key}: value {value} is below minimum {minimum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1022
+#: crates/clamui-core/src/config.rs:1048
 msgid "{key}: value {value} exceeds maximum {maximum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1031
+#: crates/clamui-core/src/config.rs:1057
 msgid "{key}: not a valid integer: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1040
+#: crates/clamui-core/src/config.rs:1066
 msgid "{key}: size must start with a number: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1057
+#: crates/clamui-core/src/config.rs:1083
 msgid "{key}: path cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1072
+#: crates/clamui-core/src/config.rs:1098
 msgid "{key}: string value cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1083
+#: crates/clamui-core/src/config.rs:1109
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr ""
 
@@ -1432,66 +1436,66 @@ msgid ""
 "start."
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1167
+#: crates/clamui-core/src/logs.rs:1239
 msgid "SCAN LOG"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1169
+#: crates/clamui-core/src/logs.rs:1241
 msgid "UPDATE LOG"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1179
+#: crates/clamui-core/src/logs.rs:1251
 msgid "Timestamp"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1194
+#: crates/clamui-core/src/logs.rs:1266
 msgid "Duration"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1202
+#: crates/clamui-core/src/logs.rs:1274
 msgid "Full Output"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1233
+#: crates/clamui-core/src/logs.rs:1305
 msgid "{count} second"
 msgid_plural "{count} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1477
+#: crates/clamui-core/src/logs.rs:1549
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1480
+#: crates/clamui-core/src/logs.rs:1552
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1495
+#: crates/clamui-core/src/logs.rs:1567
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1498
+#: crates/clamui-core/src/logs.rs:1570
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1509
+#: crates/clamui-core/src/logs.rs:1581
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1516
+#: crates/clamui-core/src/logs.rs:1588
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1527
+#: crates/clamui-core/src/logs.rs:1599
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] ""
@@ -1610,7 +1614,7 @@ msgid "Reading configuration"
 msgstr ""
 
 #. Translators: "privileged-helper" identifies the ClamUI helper component.
-#: crates/clamui-core/src/privileged.rs:3165
+#: crates/clamui-core/src/privileged.rs:3181
 msgid ""
 "The privileged-helper installation failed. Try again or install it manually."
 msgstr ""
@@ -1710,10 +1714,6 @@ msgstr ""
 
 #: crates/clamui-core/src/profiles.rs:629
 msgid "{kind} cannot be empty"
-msgstr ""
-
-#: crates/clamui-core/src/profiles.rs:632
-msgid "Invalid {kind}: contains invalid characters"
 msgstr ""
 
 #: crates/clamui-core/src/profiles.rs:641
