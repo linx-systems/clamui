@@ -212,16 +212,51 @@ pub(crate) fn trusted_host_config(path: &str) -> Option<ConfigOwner> {
             .then_some(output.stdout)
     };
     let caller_uid = read("/usr/bin/id", &["-u"])?.trim().parse::<u32>().ok()?;
-    let uid_min = (trusted_host_file_owner("/etc/login.defs", None, false) == Some(0))
-        .then(|| read("/usr/bin/cat", &["--", "/etc/login.defs"]))
-        .flatten()
-        .and_then(|definitions| {
-            definitions.lines().find_map(|line| {
-                let mut fields = line.split_whitespace();
-                (fields.next()? == "UID_MIN").then(|| fields.next()?.parse::<u32>().ok())?
-            })
-        })
-        .unwrap_or(1000);
+    const LOGIN_DEFS: &str = "/etc/login.defs";
+    let uid_min = if trusted_host_file_owner(LOGIN_DEFS, None, false) == Some(0) {
+        let value = read(
+            "/usr/bin/awk",
+            &[
+                r#"$1 == "UID_MIN" { if (NF != 2) exit 1; print $2 }"#,
+                LOGIN_DEFS,
+            ],
+        )?;
+        let value = value.trim();
+        let value = value.strip_prefix('+').unwrap_or(value);
+        let (digits, radix) = if let Some(hex) = value
+            .strip_prefix("0x")
+            .or_else(|| value.strip_prefix("0X"))
+        {
+            (hex, 16)
+        } else if value.starts_with('0') {
+            (value, 8)
+        } else {
+            (value, 10)
+        };
+        if digits.starts_with('+') {
+            return None;
+        }
+        u32::from_str_radix(digits, radix).ok()?
+    } else {
+        // Only a successful directory lookup can distinguish a missing
+        // file from a path that exists but failed the trust check.
+        let entry = read(
+            "/usr/bin/find",
+            &[
+                "-H",
+                "/etc",
+                "-maxdepth",
+                "1",
+                "-name",
+                "login.defs",
+                "-print",
+            ],
+        )?;
+        if !entry.is_empty() {
+            return None;
+        }
+        1000
+    };
     if uid == caller_uid || uid >= uid_min {
         return None;
     }
@@ -662,6 +697,28 @@ mod tests {
                 "{code:?} {stdout}"
             );
         }
+    }
+
+    #[test]
+    #[ignore = "requires an isolated root-owned /fixture and login.defs with UID_MIN 900 after 4 KiB"]
+    fn service_owned_config_respects_uid_min_in_large_login_defs() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+
+        let fixture = tempfile::tempdir_in("/fixture").unwrap();
+        fs::set_permissions(fixture.path(), fs::Permissions::from_mode(0o755)).unwrap();
+        let config = fixture.path().join("freshclam.conf");
+        fs::write(&config, "# Configuration fixture\n").unwrap();
+        fs::set_permissions(&config, fs::Permissions::from_mode(0o444)).unwrap();
+        assert!(Command::new("/usr/bin/chown")
+            .arg("900:4")
+            .arg(&config)
+            .status()
+            .unwrap()
+            .success());
+        assert!(
+            trusted_host_config(config.to_str().unwrap()).is_none(),
+            "a clamav account at the configured UID_MIN must be refused"
+        );
     }
 
     #[test]
