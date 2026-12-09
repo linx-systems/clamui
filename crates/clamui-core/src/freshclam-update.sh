@@ -30,23 +30,29 @@ cleanup() {
 trap cleanup 0
 trap 'exit 130' INT TERM HUP QUIT
 distro_config=0
-if [ -z "$config" ]; then
+distro_candidate() {
+  for candidate do
+    [ "$config" = "$candidate" ] || continue
+    # A non-system prefix can also occur in the distribution candidate list.
+    case "$prefix" in
+      ''|/) ;;
+      *)
+        case "$config" in
+          "${prefix%/}/etc/freshclam.conf"|"${prefix%/}/etc/clamav/freshclam.conf") return 1 ;;
+        esac
+        ;;
+    esac
+    return 0
+  done
+  return 1
+}
+if [ -n "$config" ]; then
+  # A saved distro config path can be readable only to the updater, too.
+  if distro_candidate "$@"; then distro_config=1; fi
+else
   if [ -f "$reported_config" ]; then
     config=$reported_config
-    for candidate do
-      [ "$config" = "$candidate" ] || continue
-      # A non-system prefix can also occur in the distribution candidate list.
-      case "$prefix" in
-        ''|/) ;;
-        *)
-          case "$config" in
-            "${prefix%/}/etc/freshclam.conf"|"${prefix%/}/etc/clamav/freshclam.conf") break ;;
-          esac
-          ;;
-      esac
-      distro_config=1
-      break
-    done
+    if distro_candidate "$@"; then distro_config=1; fi
   elif [ -n "$prefix" ]; then
     for candidate in "${prefix%/}/etc/freshclam.conf" "${prefix%/}/etc/clamav/freshclam.conf"; do
       [ -f "$candidate" ] || continue
