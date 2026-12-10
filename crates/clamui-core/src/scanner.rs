@@ -454,6 +454,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             ctx,
             serde_json::from_value(args)
                 .map_err(|error| format!("Invalid scanner.scan arguments: {error}"))?,
+            true,
         ),
         "cancel" => {
             let id = args
@@ -543,7 +544,25 @@ fn status(ctx: &Context) -> AppResult<Value> {
     }))
 }
 
-fn scan(ctx: &Context, mut request: ScanRequest) -> AppResult<Value> {
+pub(crate) fn scan_for_scheduler(ctx: &Context, paths: Vec<String>) -> AppResult<Value> {
+    scan(
+        ctx,
+        ScanRequest {
+            id: None,
+            paths,
+            recursive: true,
+            profile_id: None,
+            profile_name: None,
+            backend_override: None,
+            force_stream: false,
+            exclusions: None,
+            scheduled: true,
+        },
+        false,
+    )
+}
+
+fn scan(ctx: &Context, mut request: ScanRequest, save_history: bool) -> AppResult<Value> {
     if request.paths.is_empty() {
         return Err("scanner.scan requires at least one path".into());
     }
@@ -632,10 +651,12 @@ fn scan(ctx: &Context, mut request: ScanRequest) -> AppResult<Value> {
         }
     }
     let mut result = aggregate_result(&id, results, started.elapsed(), request.scheduled);
-    if let Err(error) = save_result(ctx, &result, request.scheduled) {
-        result["history_error"] = json!(error);
-        if let Some(warnings) = result["nonfatal_warnings"].as_array_mut() {
-            warnings.push(json!(error));
+    if save_history {
+        if let Err(error) = save_result(ctx, &result, request.scheduled) {
+            result["history_error"] = json!(error);
+            if let Some(warnings) = result["nonfatal_warnings"].as_array_mut() {
+                warnings.push(json!(error));
+            }
         }
     }
     ctx.emit("scan-complete", json!({"id": id, "result": result}));
@@ -685,6 +706,7 @@ fn eicar(ctx: &Context, args: Value) -> AppResult<Value> {
                 exclusions: None,
                 scheduled: false,
             },
+            true,
         )
     })();
     let _ = fs::remove_file(&filename);
