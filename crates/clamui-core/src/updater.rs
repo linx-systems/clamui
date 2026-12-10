@@ -4182,6 +4182,70 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
     }
 
     #[test]
+    fn database_status_checks_default_when_saved_distribution_config_is_unreadable() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        // Root can read mode-000 files, unlike the desktop user in this case.
+        if unsafe { libc::geteuid() } == 0 {
+            return;
+        }
+        let root = tempfile::tempdir().unwrap();
+        let ctx = context(root.path());
+        ctx.update_settings(json!({"language": "en"})).unwrap();
+        let configured_database = root.path().join("custom-database");
+        let default_database = root.path().join("var/lib/clamav");
+        fs::create_dir(&configured_database).unwrap();
+        fs::create_dir_all(&default_database).unwrap();
+        fs::write(configured_database.join("daily.cvd"), "configured database").unwrap();
+        let daily = default_database.join("daily.cvd");
+        fs::write(&daily, "default database").unwrap();
+        let distro_config = root.path().join("etc/freshclam.conf");
+        let custom_config = root.path().join("custom/freshclam.conf");
+        for config in [&distro_config, &custom_config] {
+            fs::create_dir_all(config.parent().unwrap()).unwrap();
+            fs::write(
+                config,
+                format!("DatabaseDirectory {}\n", configured_database.display()),
+            )
+            .unwrap();
+            fs::set_permissions(config, fs::Permissions::from_mode(0o000)).unwrap();
+        }
+
+        let distro_config = distro_config.to_str().unwrap();
+        let status = |saved: &str| {
+            // A path saved in the settings that is also a distro candidate.
+            let args = [
+                "-c",
+                super::force_update_script(),
+                "clamui-freshclam",
+                "status",
+                "/bin/false",
+                saved,
+                "",
+                "/usr",
+                default_database.to_str().unwrap(),
+                distro_config,
+            ]
+            .map(str::to_owned);
+            super::freshclam_database_status(&ctx, &args)
+        };
+        let saved_distro = status(distro_config);
+        assert_eq!(saved_distro["available"], true, "{saved_distro}");
+        assert_eq!(saved_distro["path"], daily.to_str().unwrap());
+
+        // Only the built-in default is checked, never a directory from a
+        // custom config that cannot be read.
+        let saved_custom = status(custom_config.to_str().unwrap());
+        assert_eq!(saved_custom["available"], false, "{saved_custom}");
+        assert_eq!(
+            saved_custom["detail"],
+            "Cannot read the FreshClam configuration file."
+        );
+        assert!(saved_custom["path"].is_null(), "{saved_custom}");
+    }
+
+    #[test]
     fn database_status_checks_default_when_clamconf_reports_unreadable_distribution_config() {
         use std::fs;
         use std::os::unix::fs::PermissionsExt;
