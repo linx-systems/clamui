@@ -5,6 +5,7 @@ use serde_json::{json, Map, Value};
 use std::env;
 use std::ffi::OsStr;
 use std::fs;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::{Duration, Instant};
@@ -390,26 +391,56 @@ fn systemd_status() -> AppResult<Value> {
     Ok(json!({"backend":"systemd", "available":true, "active":true, "next_run":next}))
 }
 
-fn cron_status() -> AppResult<Value> {
+fn read_crontab() -> AppResult<Option<String>> {
     let output = run_host("crontab", &["-l"])?;
-    let active = output.status.success()
-        && String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .any(|line| line.trim() == CRON_MARKER);
+    if output.status.success() {
+        return String::from_utf8(output.stdout)
+            .map(Some)
+            .map_err(|_| "Crontab contains invalid UTF-8".into());
+    }
+    if output.status.code() == Some(1) && output.stdout.is_empty() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let message = stderr.trim_end();
+        let no_crontab = message
+            .strip_prefix("no crontab for ")
+            .is_some_and(|user| !user.is_empty() && !user.chars().any(char::is_whitespace));
+        if no_crontab || missing_busybox_crontab(message) {
+            return Ok(None);
+        }
+    }
+    Err(format!(
+        "Failed to read crontab: {}",
+        output_message(&output)
+    ))
+}
+
+// BusyBox changes to the spool directory before opening the current user's file.
+fn missing_busybox_crontab(message: &str) -> bool {
+    let Some(user) = message
+        .strip_prefix("crontab: can't open '")
+        .and_then(|message| message.strip_suffix("': No such file or directory"))
+        .filter(|user| !user.is_empty() && !user.contains('/') && !user.contains('\n'))
+    else {
+        return false;
+    };
+    run_host("id", &["-run"]).is_ok_and(|output| {
+        output.status.success() && output.stdout.strip_suffix(b"\n") == Some(user.as_bytes())
+    })
+}
+
+fn cron_status() -> AppResult<Value> {
+    let active = read_crontab()?
+        .is_some_and(|existing| existing.lines().any(|line| line.trim() == CRON_MARKER));
     Ok(json!({"backend":"cron", "available":true, "active":active, "next_run":Value::Null}))
 }
 
 fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
     let command = launcher_command()
         .ok_or_else(|| "Could not find clamui-scheduled-scan command".to_string())?;
-    let existing = run_host("crontab", &["-l"])
-        .ok()
-        .filter(|output| output.status.success())
-        .map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
-        .unwrap_or_default();
+    let existing = read_crontab()?.unwrap_or_default();
     let mut lines = remove_our_cron_lines(&existing);
     lines.push(CRON_MARKER.to_owned());
-    lines.push(format!(
+    let entry = format!(
         "{} {}",
         cron_expression(
             schedule.frequency,
@@ -418,22 +449,21 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
             schedule.day_of_month
         ),
         cron_command(&command, schedule)
-    ));
-    install_crontab(&format!("{}\n", lines.join("\n")))
+    );
+    lines.push(entry.clone());
+    install_crontab(&format!("{}\n", lines.join("\n")), Some(&entry))
 }
 
 fn disable_cron() -> AppResult<()> {
-    let output = run_host("crontab", &["-l"])?;
-    if !output.status.success() {
+    let Some(existing) = read_crontab()? else {
         return Ok(());
-    }
-    let existing = String::from_utf8_lossy(&output.stdout);
+    };
     let lines = remove_our_cron_lines(&existing);
     // Never invoke `crontab -r`: an unrelated/user-owned crontab must not be deleted.
-    install_crontab(&format!("{}\n", lines.join("\n")))
+    install_crontab(&format!("{}\n", lines.join("\n")), None)
 }
 
-fn install_crontab(content: &str) -> AppResult<()> {
+fn install_crontab(content: &str, expected_entry: Option<&str>) -> AppResult<()> {
     let owned: Vec<String> = vec!["-".to_owned()];
     let output = host_command("crontab", &owned)
         .stdin(Stdio::piped())
@@ -442,7 +472,6 @@ fn install_crontab(content: &str) -> AppResult<()> {
         .spawn()
         .map_err(|error| format!("Could not run crontab: {error}"))?;
     let mut child = output;
-    use std::io::Write;
     child
         .stdin
         .take()
@@ -452,13 +481,30 @@ fn install_crontab(content: &str) -> AppResult<()> {
     let output = child
         .wait_with_output()
         .map_err(|error| format!("Could not update crontab: {error}"))?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        Err(format!(
+    if !output.status.success() {
+        return Err(format!(
             "Failed to update crontab: {}",
             output_message(&output)
-        ))
+        ));
+    }
+
+    // Some crontab implementations report a write error but still exit successfully.
+    let installed = read_crontab()?.unwrap_or_default();
+    let mut lines = installed.lines();
+    let marker = lines.find(|line| line.trim() == CRON_MARKER);
+    let matches = match expected_entry {
+        Some(entry) => marker.is_some() && lines.next() == Some(entry),
+        None => marker.is_none(),
+    };
+    if matches {
+        return Ok(());
+    }
+
+    let diagnostic = output_message(&output);
+    if diagnostic.is_empty() {
+        Err("Failed to verify the ClamUI entry after updating crontab".into())
+    } else {
+        Err(format!("Failed to update crontab: {diagnostic}"))
     }
 }
 
@@ -859,7 +905,8 @@ pub fn run_scheduled(args: &[String]) -> i32 {
 fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
     let options = ScheduledOptions::parse(args)?;
     if options.help {
-        println!(
+        let _ = writeln!(
+            io::stdout().lock(),
             "{}",
             i18n::translate(
                 &ctx,
@@ -1015,14 +1062,8 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         return Ok(2);
     }
     let target_summary = valid.join(", ");
-    let result = scanner::dispatch(
-        &ctx,
-        "scan",
-        json!({"paths": valid.clone(), "recursive":true, "scheduled":true}),
-    )?;
-    if ctx.interrupted() {
-        return Ok(130);
-    }
+    let result = scanner::scan_for_scheduler(&ctx, valid)?;
+    let interrupted = ctx.interrupted();
     let infected = result
         .get("infected_count")
         .and_then(Value::as_u64)
@@ -1033,7 +1074,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         .unwrap_or("error");
     let mut quarantine_failures = Vec::new();
     let mut quarantined = 0_u64;
-    if auto_quarantine && infected > 0 {
+    if !interrupted && auto_quarantine && infected > 0 {
         for threat in result
             .get("threat_details")
             .and_then(Value::as_array)
@@ -1046,21 +1087,19 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             let Some(threat_name) = threat.get("threat_name").and_then(Value::as_str) else {
                 continue;
             };
-            let response = quarantine::dispatch(
+            match quarantine::dispatch(
                 &ctx,
                 "quarantine",
                 json!({"path":path, "threat_name":threat_name}),
-            )?;
-            if response.get("status").and_then(Value::as_str) == Some("success") {
-                quarantined += 1;
-            } else {
-                quarantine_failures.push(format!(
+            ) {
+                Ok(response) if response["status"] == "success" => quarantined += 1,
+                Ok(response) => quarantine_failures.push(format!(
                     "{path}: {}",
-                    response
-                        .get("error_message")
-                        .and_then(Value::as_str)
+                    response["error_message"]
+                        .as_str()
                         .unwrap_or("quarantine failed")
-                ));
+                )),
+                Err(error) => quarantine_failures.push(format!("{path}: {error}")),
             }
         }
     }
@@ -1128,7 +1167,18 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             );
         }
     }
-    let _ = logs::dispatch(
+    if let Some(threats) = result["threat_details"].as_array() {
+        details.extend(threats.iter().filter_map(|threat| {
+            threat["threat_name"]
+                .as_str()
+                .map(|name| format!("  - {name}"))
+        }));
+    }
+    if let Some(error) = result["error_message"].as_str() {
+        details.push(format!("Error: {error}"));
+    }
+    // The scheduler owns the single history entry, including quarantine results.
+    let history = logs::dispatch(
         &ctx,
         "create",
         json!({
@@ -1143,7 +1193,21 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             "scheduled": true,
         }),
     );
-    scheduled_log(&summary, false);
+    const HISTORY_SAVE_ERROR: &str = "Failed to save scheduled scan history";
+    if let Err(error) = &history {
+        let _ = writeln!(io::stderr().lock(), "{HISTORY_SAVE_ERROR}: {error}");
+    }
+    if interrupted {
+        return Ok(130);
+    }
+    let history_failed = history.is_err();
+    let completion = match (history_failed, infected > 0) {
+        (true, true) => format!("{summary}\n{HISTORY_SAVE_ERROR}"),
+        (true, false) => HISTORY_SAVE_ERROR.to_owned(),
+        (false, _) => summary,
+    };
+    // scheduled_log tolerates a broken stderr, so the notification and exit code still follow.
+    scheduled_log(&completion, false);
     if settings
         .get("notifications_enabled")
         .and_then(Value::as_bool)
@@ -1152,8 +1216,14 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         let (title, body, urgency) = if infected > 0 {
             (
                 i18n::translate(&ctx, "Scheduled Scan: Threats Detected!"),
-                summary.clone(),
+                completion,
                 "critical",
+            )
+        } else if history_failed {
+            (
+                i18n::translate(&ctx, "Scheduled Scan Failed"),
+                completion,
+                "normal",
             )
         } else if status == "error" || status == "cancelled" {
             (
@@ -1167,14 +1237,13 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
         } else {
             (
                 i18n::translate(&ctx, "Scheduled Scan Complete"),
-                summary.clone(),
+                completion,
                 "low",
             )
         };
         let _ = notify(&title, &body, urgency);
     }
-    // Scanner persists the scheduled aggregate log; keep the old concise
-    // failure count on stderr and reveal individual paths only in verbose mode.
+    // Keep individual quarantine failure paths for verbose output.
     if !quarantine_failures.is_empty() {
         let failure_count = quarantine_failures.len() as u64;
         let failure_count_text = failure_count.to_string();
@@ -1194,9 +1263,10 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             }
         }
     }
+    // A detection keeps exit code 1 so callers still see it; the storage error is reported above.
     Ok(if infected > 0 {
         1
-    } else if status == "error" || status == "cancelled" {
+    } else if history_failed || status == "error" || status == "cancelled" {
         2
     } else {
         0
@@ -1282,7 +1352,11 @@ impl ScheduledOptions {
     }
 }
 fn scheduled_log(message: &str, _verbose_only: bool) {
-    eprintln!("[{}] {message}", local_now().strftime("%Y-%m-%d %H:%M:%S"));
+    let _ = writeln!(
+        io::stderr().lock(),
+        "[{}] {message}",
+        local_now().strftime("%Y-%m-%d %H:%M:%S")
+    );
 }
 
 /// notify-send converts its arguments from the locale's codeset, so it needs

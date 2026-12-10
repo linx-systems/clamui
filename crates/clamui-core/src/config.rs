@@ -163,9 +163,10 @@ impl ConfigDocument {
             }
             let mut new_lines = Vec::new();
             for (index, value) in entries.iter().enumerate() {
-                let rendered = render_directive(&key, value);
                 if let Some(line) = old_lines.get(index) {
-                    updated.raw_lines[*line] = rendered;
+                    if self.values.get(&key).and_then(|values| values.get(index)) != Some(value) {
+                        updated.raw_lines[*line] = render_directive(&key, value);
+                    }
                     new_lines.push(*line);
                 } else {
                     new_lines.push(usize::MAX);
@@ -740,6 +741,9 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
             }
         }
         let proposed_values = values(config)?;
+        if let Some(error) = invalid_value_characters(ctx, &proposed_values) {
+            return Err(error);
+        }
         let loaded = match read_config_bytes(ctx, &path) {
             Ok(bytes) => ConfigDocument::parse(&bytes),
             Err(error) => authorized_document(&path).ok_or(error).map_err(|error| {
@@ -920,6 +924,11 @@ fn values(arguments: &Map<String, Value>) -> AppResult<BTreeMap<String, Vec<Stri
     source
         .iter()
         .map(|(key, value)| {
+            if key.contains(['\r', '\n', '\0']) {
+                return Err(
+                    "Configuration directives cannot contain CR, LF or NUL characters".into(),
+                );
+            }
             if key.trim().is_empty() || key.chars().any(char::is_whitespace) {
                 return Err(format!("Invalid configuration directive: {key}"));
             }
@@ -943,6 +952,9 @@ fn validate_values(
     kind: ConfigKind,
     values: &BTreeMap<String, Vec<String>>,
 ) -> Vec<String> {
+    if let Some(error) = invalid_value_characters(ctx, values) {
+        return vec![error];
+    }
     let mut errors = Vec::new();
     for (key, entries) in values {
         for value in entries {
@@ -977,6 +989,20 @@ fn has_onaccess_loop_prevention(values: &BTreeMap<String, Vec<String>>) -> bool 
         || values
             .get("OnAccessExcludeRootUID")
             .is_some_and(|entries| entries.iter().any(|entry| boolean(entry) == Some(true)))
+}
+
+fn invalid_value_characters(
+    ctx: &Context,
+    values: &BTreeMap<String, Vec<String>>,
+) -> Option<String> {
+    values
+        .values()
+        .flatten()
+        .any(|value| value.contains(['\r', '\n', '\0']))
+        .then(|| {
+            crate::i18n::translate(ctx, "Invalid {kind}: contains invalid characters")
+                .replace("{kind}", "ClamAV")
+        })
 }
 
 fn validate_option(ctx: &Context, key: &str, value: &str) -> Option<String> {
