@@ -11,13 +11,10 @@ repository = "https://github.com/linx-systems/clamui"
 
 [workspace.dependencies]
 base64 = "0.23"
-clap = { version = "4", features = ["derive"] }
 signal-hook = "0.4"
-csv = "1"
 fs2 = "0.4"
 gio = "0.22"
 glib = "0.22"
-globset = "0.4"
 hex = "0.4"
 iana-time-zone = "0.1"
 icu_casemap = "=2.3.0"
@@ -29,7 +26,6 @@ percent-encoding = "2"
 regex = "1"
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "multipart", "rustls-tls"] }
 rusqlite = { version = "0.43", features = ["bundled"] }
-semver = "1"
 serde = { version = "1", features = ["derive"] }
 # Stay on secret-service 5 (zbus 5): zbus 6 dropped its workaround for
 # xdg-dbus-proxy < 0.1.6, so inside Flatpak on Debian 12 and other distros with
@@ -43,5 +39,4 @@ sha2 = "0.11"
 tempfile = "3"
 url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
-walkdir = "2"
 zip = { version = "9.0.0", default-features = false, features = ["deflate"] }

@@ -43,11 +43,11 @@ cargo test --workspace --locked
 cargo fmt --check --all
 ( cd desktop && bun install --frozen-lockfile )
 bun run --cwd desktop check
+bun run --cwd desktop test
 bun run --cwd desktop build
 cargo clippy --workspace --all-targets --locked -- -D warnings
 bun run --cwd desktop tauri dev
 cargo run -p clamui-core --bin clamui-cli -- help
-
 ```
 
 `cargo clippy` compiles the production Tauri crate, whose `generate_context!` embeds `desktop/dist`; run the frozen frontend install and build first.
@@ -78,7 +78,7 @@ CI builds native artifacts on the Ubuntu 22.04-compatible baseline. A build on a
 
 - Configure workspace-root `[profile.release]` settings in `Cargo.toml` for size: `lto = true`, `codegen-units = 1`, `opt-level = "z"` (or `"s"` when measurements justify it), `panic = "abort"`, and `strip = true`. Check scan responsiveness and failure handling under the release profile.
 - Set `build.removeUnusedCommands = true` in the Tauri configuration. Use the system WebKitGTK WebView; do not bundle a browser runtime.
-- Keep Tauri, Rust dependencies, and frontend packages current through the repository's locked dependency workflows. Run `cargo audit` and `bun audit` when updating dependencies and address relevant advisories.
+- Keep Tauri, Rust dependencies, and frontend packages current through the repository's locked dependency workflows. When updating dependencies, run `cargo deny --locked check` and `bun audit` and address relevant advisories. The lockfiles in `fuzz/` and `website/` need the same care as the root ones. Keep advisory exceptions identical in `deny.toml` and `osv-scanner.toml` (OpenSSF Scorecard reads the latter), and remove one as soon as its crate leaves the lockfile.
 
 ## Runtime, data, and security rules
 
