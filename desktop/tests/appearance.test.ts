@@ -287,6 +287,18 @@ describe("declaredScheme", () => {
     expect(declaredScheme("@import url(x.css);\n:root { color-scheme: dark; }")).toBe("dark");
     expect(declaredScheme(":root { color-scheme: dark; }\n:root { color-scheme: light dark; }")).toBeNull();
   });
+
+  test("ignores nested rules inside :root", () => {
+    expect(declaredScheme(":root { .card { color-scheme: dark; } }")).toBeNull();
+    expect(declaredScheme(":root { color-scheme: light; & button { color-scheme: dark } }")).toBe("light");
+    expect(declaredScheme(":root { .card { color: red } color-scheme: dark }")).toBe("dark");
+  });
+
+  test("an !important declaration beats later normal ones", () => {
+    expect(declaredScheme(":root { color-scheme: dark !important; }\n:root { color-scheme: light; }")).toBe("dark");
+    expect(declaredScheme(":root { color-scheme: dark !important; color-scheme: light !important; }")).toBe("light");
+    expect(declaredScheme(":root { color-scheme: dark; color-scheme: light ! important }")).toBe("light");
+  });
 });
 
 describe("ruleTarget", () => {

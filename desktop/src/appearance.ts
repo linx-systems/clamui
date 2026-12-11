@@ -90,38 +90,52 @@ export function ruleTarget(slot: TextSlot): StyleTarget {
 }
 
 /**
- * The scheme a user theme fixes with `color-scheme: light` or `dark` in a
- * top-level `:root` rule, or `null` when it follows the desktop. Rules for
- * other selectors and rules inside `@media` or other at-rules do not count;
- * the last matching declaration wins, as in CSS.
+ * The scheme a user theme fixes with `color-scheme: light` or `dark` declared
+ * directly in a top-level `:root` rule, or `null` when it follows the desktop.
+ * Nested rules, other selectors and rules inside `@media` or other at-rules do
+ * not count. As in CSS, an `!important` declaration beats normal ones and the
+ * last declaration of equal priority wins.
  */
 export function declaredScheme(css: string): ColorScheme | null {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
   let scheme: ColorScheme | null = null;
+  let important = false;
   let depth = 0;
   let selectorStart = 0;
-  let bodyStart = -1;
   let rootRule = false;
+  let body = "";
   for (let index = 0; index < text.length; index += 1) {
     const char = text[index];
     if (char === "{") {
       if (depth === 0) {
         rootRule = text.slice(selectorStart, index).trim() === ":root";
-        bodyStart = index + 1;
+        body = "";
+      } else if (depth === 1) {
+        // A nested rule starts; its selector and body are not :root declarations.
+        body += ";";
       }
       depth += 1;
     } else if (char === "}") {
       depth = Math.max(0, depth - 1);
-      if (depth === 0) {
+      if (depth === 1) {
+        body += ";";
+      } else if (depth === 0) {
         if (rootRule) {
-          for (const match of text.slice(bodyStart, index).matchAll(/(?:^|;)\s*color-scheme\s*:\s*([^;!]+)/gi)) {
-            const value = match[1].trim().toLowerCase();
+          for (const declaration of body.split(";")) {
+            const match = /^\s*color-scheme\s*:\s*([^!]*?)\s*(!\s*important)?\s*$/i.exec(declaration);
+            if (!match) continue;
+            const isImportant = match[2] !== undefined;
+            if (important && !isImportant) continue;
+            important = isImportant;
+            const value = match[1].toLowerCase();
             scheme = value === "light" || value === "dark" ? value : null;
           }
         }
         rootRule = false;
         selectorStart = index + 1;
       }
+    } else if (depth === 1) {
+      body += char;
     } else if (char === ";" && depth === 0) {
       // A top-level statement such as @import or @charset.
       selectorStart = index + 1;
