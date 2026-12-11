@@ -1634,7 +1634,7 @@ fn fsync_directory(directory: &Path) -> AppResult<()> {
     })
 }
 
-fn atomic_replace(mut source: File, destination: &Path) -> AppResult<()> {
+fn atomic_replace(source: &[u8], destination: &Path) -> AppResult<()> {
     let parent = destination
         .parent()
         .ok_or_else(|| format!("destination has no parent: {}", destination.display()))?;
@@ -1655,7 +1655,8 @@ fn atomic_replace(mut source: File, destination: &Path) -> AppResult<()> {
             .custom_flags(O_NOFOLLOW)
             .open(&temporary)
             .map_err(|error| format!("cannot open replacement {}: {error}", temporary.display()))?;
-        io::copy(&mut source, &mut target)
+        target
+            .write_all(source)
             .map_err(|error| format!("cannot copy config: {error}"))?;
         target
             .sync_all()
@@ -1829,15 +1830,30 @@ fn run_config_helper(args: &[String], uid: u32) -> AppResult<()> {
         ));
     }
     let mut prepared = Vec::with_capacity(pairs.len());
+    let mut remaining = 4 * MAX_CONFIG_READ_BYTES;
     for (source, destination) in pairs {
-        prepared.push((
-            open_verified_staged_source(&source, uid, &root)?,
-            destination,
-        ));
+        let file = open_verified_staged_source(&source, uid, &root)?;
+        let limit = remaining.min(MAX_CONFIG_READ_BYTES);
+        let mut content = Vec::new();
+        file.take((limit + 1) as u64)
+            .read_to_end(&mut content)
+            .map_err(|error| format!("cannot read staged configuration: {error}"))?;
+        if content.len() > limit {
+            return Err("staged configuration exceeds size limit".into());
+        }
+        remaining -= content.len();
+        // This protocol receives complete documents. LF and CRLF delimit
+        // physical lines, so only NUL and bare CR are invalid at this layer.
+        if content.iter().enumerate().any(|(index, byte)| {
+            *byte == 0 || (*byte == b'\r' && content.get(index + 1) != Some(&b'\n'))
+        }) {
+            return Err("staged configuration contains invalid control characters".into());
+        }
+        prepared.push((content, destination));
     }
     let mut replaced = Vec::new();
     for (source, destination) in prepared {
-        atomic_replace(source, &destination)?;
+        atomic_replace(&source, &destination)?;
         replaced.push(destination);
     }
     restart_services(&replaced)

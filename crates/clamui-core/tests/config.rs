@@ -355,3 +355,52 @@ fn invalid_proposal_does_not_switch_selected_config_path() {
         ""
     );
 }
+
+#[test]
+fn regression_config_rejects_control_characters_and_preserves_existing_lines() {
+    let fixture = TestContext::new();
+    let path = fixture.config("freshclam.conf");
+    fs::create_dir_all(&fixture.root).unwrap();
+    let original = "  FutureClamavOption\tretained  \nDatabaseMirror old.example\n";
+    fs::write(&path, original).unwrap();
+    for separator in ['\r', '\n', '\0'] {
+        let values = json!({
+            "FutureClamavOption": ["retained"],
+            "DatabaseMirror": [format!("fixture-private{separator}value")],
+        });
+        let validation = dispatch(
+            &fixture.context,
+            "validate",
+            json!({
+                "kind": "freshclam", "values": values,
+            }),
+        )
+        .unwrap();
+        assert_eq!(validation["valid"], false, "separator {separator:?}");
+        assert!(!validation.to_string().contains("fixture-private"));
+        let error = dispatch(
+            &fixture.context,
+            "save",
+            json!({"configs": [{
+                "kind": "freshclam", "path": path, "values": values,
+            }]}),
+        )
+        .unwrap_err();
+        assert!(!error.contains("fixture-private"));
+        assert_eq!(fs::read_to_string(&path).unwrap(), original);
+    }
+    dispatch(
+        &fixture.context,
+        "save",
+        json!({"configs": [{
+            "kind": "freshclam", "path": path, "values": {
+                "FutureClamavOption": ["retained"], "DatabaseMirror": ["new.example"],
+            },
+        }]}),
+    )
+    .unwrap();
+    assert_eq!(
+        fs::read_to_string(&path).unwrap(),
+        original.replace("old.example", "new.example")
+    );
+}

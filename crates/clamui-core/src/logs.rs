@@ -18,8 +18,11 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs,
-    io::{Cursor, Write},
-    os::unix::fs::MetadataExt,
+    io::{self, Cursor, Read, Write},
+    os::{
+        fd::AsRawFd,
+        unix::fs::{MetadataExt, OpenOptionsExt},
+    },
     path::{Component, Path, PathBuf},
     sync::LazyLock,
     time::UNIX_EPOCH,
@@ -35,6 +38,9 @@ const DEBUG_FILE: &str = "clamui.log";
 const MAX_HISTORY: usize = 10_000;
 const DEBUG_MAX_BYTES: u64 = 5 * 1024 * 1024;
 const DEBUG_BACKUPS: u64 = 3;
+const DEBUG_EXPORT_MAX_BYTES: u64 = 32 * 1024 * 1024;
+const DEBUG_EXPORT_MAX_FILES: usize = 1024;
+const DEBUG_EXPORT_SIZE_ERROR: &str = "debug log export exceeds size limit";
 
 const INDEX_VERSION: u64 = 2;
 
@@ -599,26 +605,80 @@ fn debug_clear(ctx: &Context) -> AppResult<Value> {
 }
 
 fn debug_export(ctx: &Context) -> AppResult<Value> {
-    let dir = debug_dir(ctx);
-    let files = debug_files(&dir)?;
-    if files.is_empty() {
-        return Err("no debug logs available to export".to_owned());
-    }
-    migrate_debug(&dir)?;
+    let dir = match fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_DIRECTORY | libc::O_NOFOLLOW)
+        .open(debug_dir(ctx))
+    {
+        Ok(dir) => dir,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            return Err("no debug logs available to export".into());
+        }
+        Err(error) => return Err(format!("opening debug log directory: {error}")),
+    };
+    let pinned_dir = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
     let mut archive = zip::ZipWriter::new(Cursor::new(Vec::new()));
-    for path in files {
+    let mut input_remaining = DEBUG_EXPORT_MAX_BYTES;
+    let mut output_remaining = DEBUG_EXPORT_MAX_BYTES;
+    let mut file_count = 0;
+    for entry in fs::read_dir(&pinned_dir).map_err(|error| error.to_string())? {
+        let entry = entry.map_err(|error| error.to_string())?;
+        let name = entry.file_name();
+        let Some(name) = name.to_str().filter(|name| is_debug_rotation_name(name)) else {
+            continue;
+        };
+        if !entry
+            .file_type()
+            .map_err(|error| error.to_string())?
+            .is_file()
+        {
+            continue;
+        }
+        let file = match fs::OpenOptions::new()
+            .read(true)
+            .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+            .open(pinned_dir.join(name))
+        {
+            Ok(file) => file,
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    || error.raw_os_error() == Some(libc::ELOOP) =>
+            {
+                continue
+            }
+            Err(error) => return Err(format!("opening debug log: {error}")),
+        };
+        let metadata = file.metadata().map_err(|error| error.to_string())?;
+        if !metadata.is_file() {
+            continue;
+        }
+        if file_count == DEBUG_EXPORT_MAX_FILES || metadata.len() > input_remaining {
+            return Err(DEBUG_EXPORT_SIZE_ERROR.into());
+        }
+        let mut content = String::new();
+        file.take(input_remaining + 1)
+            .read_to_string(&mut content)
+            .map_err(|error| format!("reading debug log: {error}"))?;
+        input_remaining = input_remaining
+            .checked_sub(content.len() as u64)
+            .ok_or(DEBUG_EXPORT_SIZE_ERROR)?;
+        let redacted = private_text(&content);
+        output_remaining = output_remaining
+            .checked_sub(redacted.len() as u64)
+            .ok_or(DEBUG_EXPORT_SIZE_ERROR)?;
         archive
             .start_file(
-                safe_name(&path),
+                name,
                 SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated),
             )
             .map_err(|error| error.to_string())?;
         archive
-            .write_all(
-                private_text(&fs::read_to_string(&path).map_err(|error| error.to_string())?)
-                    .as_bytes(),
-            )
+            .write_all(redacted.as_bytes())
             .map_err(|error| error.to_string())?;
+        file_count += 1;
+    }
+    if file_count == 0 {
+        return Err("no debug logs available to export".into());
     }
     let bytes = archive
         .finish()
@@ -627,6 +687,18 @@ fn debug_export(ctx: &Context) -> AppResult<Value> {
     Ok(
         json!({"content_base64": BASE64.encode(bytes), "filename": format!("clamui-logs-{}.zip", local_now().strftime("%Y-%m-%d-%H%M%S"))}),
     )
+}
+
+fn is_debug_rotation_name(name: &str) -> bool {
+    name == DEBUG_FILE
+        || name
+            .strip_prefix(DEBUG_FILE)
+            .and_then(|suffix| suffix.strip_prefix('.'))
+            .is_some_and(|suffix| {
+                !suffix.starts_with('0')
+                    && suffix.bytes().all(|byte| byte.is_ascii_digit())
+                    && suffix.parse::<u64>().is_ok()
+            })
 }
 
 fn logs_dir(ctx: &Context) -> PathBuf {

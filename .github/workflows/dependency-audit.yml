@@ -15,6 +15,9 @@ on:
       - "desktop/bun.lock"
       - "desktop/a11y/package.json"
       - "desktop/a11y/bun.lock"
+      - "fuzz/Cargo.lock"
+      - "website/package.json"
+      - "website/bun.lock"
       - ".github/workflows/dependency-audit.yml"
   pull_request:
     branches: [master]
@@ -28,6 +31,9 @@ on:
       - "desktop/bun.lock"
       - "desktop/a11y/package.json"
       - "desktop/a11y/bun.lock"
+      - "fuzz/Cargo.lock"
+      - "website/package.json"
+      - "website/bun.lock"
       - ".github/workflows/dependency-audit.yml"
   schedule:
     - cron: "0 6 * * 1"
@@ -75,6 +81,11 @@ jobs:
       - name: Audit locked Rust dependencies
         run: cargo audit
 
+      # The fuzz workspace has its own lockfile. cargo audit reads it as
+      # committed, without resolving it again.
+      - name: Audit fuzz dependencies
+        run: cargo audit --file fuzz/Cargo.lock
+
       - name: Check Cargo dependencies against policy
         shell: bash
         env:
@@ -112,3 +123,11 @@ jobs:
         run: |
           bun install --frozen-lockfile
           bun audit
+
+      - name: Audit website tooling
+        working-directory: website
+        # GHSA-c6wh-w8c3-cv3g affects glob 7, which Lighthouse CI pulls in
+        # through chrome-launcher and rimraf 3. rimraf never passes the affected
+        # `ignore` option, and glob 7 has no patched release. Remove this
+        # exception when @lhci/cli no longer depends on rimraf 3.
+        run: bun audit --ignore GHSA-c6wh-w8c3-cv3g
