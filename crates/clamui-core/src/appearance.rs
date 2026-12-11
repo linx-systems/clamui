@@ -105,10 +105,16 @@ impl ReadError {
 /// Reads a stylesheet of at most `MAX_STYLESHEET_BYTES`. It reads one byte
 /// more than the cap, so a file that grows while it is read is still refused.
 fn read_stylesheet(path: &Path) -> Result<String, ReadError> {
-    let file = File::open(path).map_err(|error| match error.kind() {
+    let open_error = |error: std::io::Error| match error.kind() {
         ErrorKind::NotFound => ReadError::Missing,
         _ => ReadError::Unreadable,
-    })?;
+    };
+    // Checked before opening: opening a named pipe for reading blocks until
+    // something writes to it.
+    if !fs::metadata(path).map_err(open_error)?.is_file() {
+        return Err(ReadError::NotAFile);
+    }
+    let file = File::open(path).map_err(open_error)?;
     let metadata = file.metadata().map_err(|_| ReadError::Unreadable)?;
     if !metadata.is_file() {
         return Err(ReadError::NotAFile);
@@ -418,5 +424,18 @@ mod tests {
         assert_ne!(with_custom, with_theme);
         fs::write(themes_dir(&paths).join("one.css"), "bb").unwrap();
         assert_ne!(with_theme, fingerprint(&paths));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_named_pipe_is_refused_without_blocking() {
+        let root = TempDir::new().unwrap();
+        let pipe = root.path().join("custom.css");
+        let status = std::process::Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap();
+        assert!(status.success());
+        assert_eq!(read_stylesheet(&pipe), Err(ReadError::NotAFile));
     }
 }
