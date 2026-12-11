@@ -969,7 +969,11 @@ fn power_off_after(app: AppHandle, plan: Plan, generation: u64, result: Value) {
                     if dry_run {
                         Ok(None)
                     } else {
-                        tauri::async_runtime::block_on(power_off::connect()).map(Some)
+                        let manager = tauri::async_runtime::block_on(power_off::connect())?;
+                        // Logged here, because writing the log can take a while
+                        // and the countdown can still be cancelled now.
+                        power_off_log(&state.ctx, "INFO", "requesting power-off from logind");
+                        Ok(Some(manager))
                     }
                 },
                 |manager| match manager {
@@ -977,10 +981,7 @@ fn power_off_after(app: AppHandle, plan: Plan, generation: u64, result: Value) {
                         power_off_log(&state.ctx, "INFO", "dry run: would power off now");
                         Ok(())
                     }
-                    Some(manager) => {
-                        power_off_log(&state.ctx, "INFO", "requesting power-off from logind");
-                        tauri::async_runtime::block_on(power_off::power_off(manager))
-                    }
+                    Some(manager) => tauri::async_runtime::block_on(power_off::power_off(manager)),
                 },
             )
         };
