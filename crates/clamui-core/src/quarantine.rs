@@ -13,7 +13,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
-use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt, PermissionsExt};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{
     atomic::{AtomicU64, Ordering},
@@ -330,7 +330,14 @@ impl QuarantineManager {
         let wal = sidecar_path(&self.db_path, b"-wal");
         let shm = sidecar_path(&self.db_path, b"-shm");
         for path in [&self.db_path, &wal, &shm] {
-            if let Ok(file) = open_path(path, libc::O_RDONLY | libc::O_NOFOLLOW, 0) {
+            if let Ok(file) = open_path(
+                path,
+                libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+                0,
+            ) {
+                if !file.metadata().is_ok_and(|metadata| metadata.is_file()) {
+                    continue;
+                }
                 let _ = fchmod(file.as_raw_fd(), DB_MODE);
             }
         }
@@ -761,7 +768,7 @@ impl QuarantineManager {
         let mut source_file = open_at(
             source_parent.directory.as_raw_fd(),
             &source_parent.name,
-            libc::O_RDONLY | libc::O_NOFOLLOW,
+            libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK,
             0,
         )?;
         let source_metadata = source_file.metadata()?;
@@ -831,7 +838,7 @@ impl QuarantineManager {
         let mut source = open_at(
             payload_parent.directory.as_raw_fd(),
             &payload_parent.name,
-            libc::O_RDONLY | libc::O_NOFOLLOW,
+            libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK,
             0,
         )?;
         let source_metadata = source.metadata()?;
@@ -840,25 +847,55 @@ impl QuarantineManager {
         }
         let (parent, name) = open_destination_parent(&destination)?;
         let mode = permissions & 0o777;
-        let mut target = open_at(
+        // Anchor staging to the directory descriptor used for publication.
+        let staging = tempfile::Builder::new()
+            .prefix(".clamui-restore-")
+            .permissions(fs::Permissions::from_mode(0o700))
+            .tempdir_in(format!("/proc/self/fd/{}", parent.as_raw_fd()))?;
+        let staging_name = CString::new(staging.path().file_name().unwrap_or_default().as_bytes())?;
+        let directory = open_at(
             parent.as_raw_fd(),
-            &name,
-            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW,
-            mode,
+            &staging_name,
+            libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            0,
         )?;
-        let hash = match copy_hash_fsync(&mut source, &mut target, mode) {
-            Ok(hash) => hash,
-            Err(error) => {
-                drop(target);
-                let _ = unlink_name(parent.as_raw_fd(), &name);
-                return Err(error);
-            }
-        };
-        drop(target);
-        if hash != expected_hash {
-            let _ = unlink_name(parent.as_raw_fd(), &name);
+        let staging_metadata = directory.metadata()?;
+        if staging_metadata.uid() != unsafe { libc::geteuid() }
+            || staging_metadata.mode() & 0o777 != 0o700
+        {
+            return Err(io::Error::other("Restore staging directory is not private"));
+        }
+        let mut target = open_at(
+            directory.as_raw_fd(),
+            c"payload",
+            libc::O_WRONLY | libc::O_CREAT | libc::O_EXCL | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+            0o600,
+        )?;
+        if copy_hash_fsync(&mut source, &mut target, 0o600)? != expected_hash {
             return Err(io::Error::other(HashMismatch));
         }
+        fchmod(target.as_raw_fd(), mode)?;
+        if target.metadata()?.mode() & 0o777 != mode {
+            return Err(io::Error::other("Unable to set restored file permissions"));
+        }
+        target.sync_all()?;
+        ensure_name_identity(&payload_parent, &source_metadata)?;
+        publish_restored_payload(&directory, &parent, &name, || {
+            if unsafe {
+                libc::renameat2(
+                    directory.as_raw_fd(),
+                    c"payload".as_ptr(),
+                    parent.as_raw_fd(),
+                    name.as_ptr(),
+                    libc::RENAME_NOREPLACE,
+                )
+            } == 0
+            {
+                Ok(())
+            } else {
+                Err(io::Error::last_os_error())
+            }
+        })?;
         parent.sync_all()?;
         ensure_name_identity(&payload_parent, &source_metadata)?;
         unlink_name(payload_parent.directory.as_raw_fd(), &payload_parent.name)?;
@@ -871,7 +908,7 @@ impl QuarantineManager {
         let file = open_at(
             parent.directory.as_raw_fd(),
             &parent.name,
-            libc::O_RDONLY | libc::O_NOFOLLOW,
+            libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK,
             0,
         )?;
         let metadata = file.metadata()?;
@@ -898,7 +935,11 @@ impl QuarantineManager {
     }
 
     fn cleanup_old(&self, days: i64) -> AppResult<u64> {
-        let cutoff = unix_timestamp().saturating_sub(days.max(0) as u64 * 86_400);
+        let seconds = u64::try_from(days)
+            .ok()
+            .and_then(|days| days.checked_mul(86_400))
+            .ok_or("quarantine.cleanup days are out of range")?;
+        let cutoff = unix_timestamp().saturating_sub(seconds);
         let connection = self.connection()?;
         let mut statement = connection.prepare(
             "SELECT id, original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions FROM quarantine WHERE replace(detection_date, 'T', ' ') < datetime(?1, 'unixepoch') ORDER BY detection_date ASC",
@@ -1129,6 +1170,35 @@ fn open_at(
     Ok(unsafe { File::from_raw_fd(fd) })
 }
 
+fn publish_restored_payload(
+    staging: &File,
+    parent: &File,
+    name: &CStr,
+    rename: impl FnOnce() -> io::Result<()>,
+) -> io::Result<()> {
+    match rename() {
+        Err(error) if matches!(error.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS)) => {}
+        result => return result,
+    }
+    // Some filesystems reject RENAME_NOREPLACE. A hard link also
+    // publishes atomically without replacing an existing name.
+    if unsafe {
+        libc::linkat(
+            staging.as_raw_fd(),
+            c"payload".as_ptr(),
+            parent.as_raw_fd(),
+            name.as_ptr(),
+            0,
+        )
+    } != 0
+    {
+        return Err(io::Error::last_os_error());
+    }
+    // The destination is already published. TempDir retries staging cleanup on drop.
+    let _ = unlink_name(staging.as_raw_fd(), c"payload");
+    Ok(())
+}
+
 fn unlink_name(directory_fd: libc::c_int, name: &CStr) -> io::Result<()> {
     if unsafe { libc::unlinkat(directory_fd, name.as_ptr(), 0) } == 0 {
         Ok(())
@@ -1249,13 +1319,17 @@ fn copy_hash_fsync(source: &mut File, destination: &mut File, mode: u32) -> io::
         hash.update(&buffer[..read]);
         destination.write_all(&buffer[..read])?;
     }
-    destination.sync_all()?;
     fchmod(destination.as_raw_fd(), mode)?;
+    destination.sync_all()?;
     Ok(hex::encode(hash.finalize()))
 }
 
 fn verify_hash(path: &Path, expected: &str) -> io::Result<()> {
-    let mut file = open_path(path, libc::O_RDONLY | libc::O_NOFOLLOW, 0)?;
+    let mut file = open_path(
+        path,
+        libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+        0,
+    )?;
     if !file.metadata()?.is_file() {
         return Err(io::Error::other("Quarantined path is not a regular file"));
     }
@@ -1470,6 +1544,35 @@ fn restore_error_status(error: &io::Error) -> Status {
 mod tests {
     use super::*;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn regression_restore_falls_back_to_no_replace_link() {
+        for unsupported in [libc::EINVAL, libc::ENOSYS] {
+            let root = tempfile::tempdir().unwrap();
+            let staging = tempfile::tempdir_in(root.path()).unwrap();
+            let staged = staging.path().join("payload");
+            let destination = root.path().join("restored");
+            fs::write(&staged, b"restored payload").unwrap();
+            fs::write(&destination, b"existing file").unwrap();
+            let staging_fd = File::open(staging.path()).unwrap();
+            let parent_fd = File::open(root.path()).unwrap();
+            let publish = || {
+                publish_restored_payload(&staging_fd, &parent_fd, c"restored", || {
+                    Err(io::Error::from_raw_os_error(unsupported))
+                })
+            };
+
+            let error = publish().unwrap_err();
+            assert_eq!(error.raw_os_error(), Some(libc::EEXIST));
+            assert_eq!(fs::read(&destination).unwrap(), b"existing file");
+            assert!(staged.exists());
+
+            fs::remove_file(&destination).unwrap();
+            publish().unwrap();
+            assert_eq!(fs::read(&destination).unwrap(), b"restored payload");
+            assert!(!staged.exists());
+        }
+    }
 
     #[test]
     fn pinned_payload_parent_cannot_be_redirected_before_unlink() {

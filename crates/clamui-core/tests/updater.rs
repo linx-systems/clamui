@@ -233,6 +233,18 @@ fn successful_exit_without_a_download_is_up_to_date() {
     assert_eq!(result.databases_updated, 0);
 }
 
+#[test]
+fn a_successful_custom_only_update_is_counted_as_a_download() {
+    let result = interpret_result(
+        "community.ndb updated (version: custom database, sigs: 4)\n".to_owned(),
+        String::new(),
+        0,
+    );
+    assert_eq!(result.status, UpdateStatus::Success);
+    assert_eq!(result.databases_updated, 1);
+    assert!(result.updated_databases.is_empty());
+}
+
 #[cfg(unix)]
 fn executable(path: &std::path::Path, content: &str) {
     use std::os::unix::fs::PermissionsExt;
