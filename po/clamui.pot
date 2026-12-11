@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-08 23:50+0100\n"
+"POT-Creation-Date: 2026-12-11 09:56+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -966,7 +966,7 @@ msgid ""
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1490
+#: crates/clamui-core/src/cli.rs:793 crates/clamui-core/src/logs.rs:1562
 msgid "Threats Detected"
 msgstr ""
 
@@ -1004,7 +1004,7 @@ msgstr ""
 msgid "No quarantined files."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1174
+#: crates/clamui-core/src/cli.rs:880 crates/clamui-core/src/logs.rs:1246
 msgid "ID"
 msgstr ""
 
@@ -1059,8 +1059,8 @@ msgstr ""
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:443
-#: crates/clamui-core/src/quarantine.rs:480
+#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:450
+#: crates/clamui-core/src/quarantine.rs:487
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
@@ -1252,15 +1252,15 @@ msgstr ""
 msgid "No scan history found."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1184
+#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/logs.rs:1256
 msgid "Type"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1189
+#: crates/clamui-core/src/cli.rs:1679 crates/clamui-core/src/logs.rs:1261
 msgid "Status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1208
+#: crates/clamui-core/src/cli.rs:1680 crates/clamui-core/src/logs.rs:1280
 msgid "Summary"
 msgstr ""
 
@@ -1277,97 +1277,101 @@ msgstr[1] ""
 msgid "Usage: clamui install-privileged-helper"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:341 crates/clamui-core/src/config.rs:360
+#: crates/clamui-core/src/config.rs:342 crates/clamui-core/src/config.rs:361
 msgid "Configuration file not found"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:425
+#: crates/clamui-core/src/config.rs:426
 msgid "Invalid scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:484 crates/clamui-core/src/config.rs:545
+#: crates/clamui-core/src/config.rs:485 crates/clamui-core/src/config.rs:546
 msgid "Not attempted because an earlier direct configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:524
+#: crates/clamui-core/src/config.rs:525
 msgid "Protected configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:600
+#: crates/clamui-core/src/config.rs:601
 msgid "Cannot save configuration paths: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:630 crates/clamui-core/src/config.rs:664
+#: crates/clamui-core/src/config.rs:631 crates/clamui-core/src/config.rs:665
 msgid "Cannot save scheduled scan preferences: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:643 crates/clamui-core/src/config.rs:652
+#: crates/clamui-core/src/config.rs:644 crates/clamui-core/src/config.rs:653
 msgid "Failed to apply scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:727
+#: crates/clamui-core/src/config.rs:728
 msgid "Configuration path appears more than once: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:735
+#: crates/clamui-core/src/config.rs:736
 msgid "Configuration kinds sharing {setting} must use the same path"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:746
+#: crates/clamui-core/src/config.rs:750
 msgid "Cannot prepare {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:836
+#: crates/clamui-core/src/config.rs:840
 msgid "Cannot read {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:846
+#: crates/clamui-core/src/config.rs:850
 msgid "Configuration is not a regular file: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:852
+#: crates/clamui-core/src/config.rs:856
 msgid "Cannot create {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:861
+#: crates/clamui-core/src/config.rs:865
 msgid "Cannot write {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:960
+#: crates/clamui-core/src/config.rs:972
 msgid ""
 "On-Access scanning requires at least one loop-prevention exclusion: Exclude "
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:985
+#: crates/clamui-core/src/config.rs:1003 crates/clamui-core/src/profiles.rs:632
+msgid "Invalid {kind}: contains invalid characters"
+msgstr ""
+
+#: crates/clamui-core/src/config.rs:1011
 msgid "{key}: invalid boolean value: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1014
+#: crates/clamui-core/src/config.rs:1040
 msgid "{key}: value {value} is below minimum {minimum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1022
+#: crates/clamui-core/src/config.rs:1048
 msgid "{key}: value {value} exceeds maximum {maximum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1031
+#: crates/clamui-core/src/config.rs:1057
 msgid "{key}: not a valid integer: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1040
+#: crates/clamui-core/src/config.rs:1066
 msgid "{key}: size must start with a number: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1057
+#: crates/clamui-core/src/config.rs:1083
 msgid "{key}: path cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1072
+#: crates/clamui-core/src/config.rs:1098
 msgid "{key}: string value cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1083
+#: crates/clamui-core/src/config.rs:1109
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr ""
 
@@ -1432,66 +1436,66 @@ msgid ""
 "start."
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1167
+#: crates/clamui-core/src/logs.rs:1239
 msgid "SCAN LOG"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1169
+#: crates/clamui-core/src/logs.rs:1241
 msgid "UPDATE LOG"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1179
+#: crates/clamui-core/src/logs.rs:1251
 msgid "Timestamp"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1194
+#: crates/clamui-core/src/logs.rs:1266
 msgid "Duration"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1202
+#: crates/clamui-core/src/logs.rs:1274
 msgid "Full Output"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1233
+#: crates/clamui-core/src/logs.rs:1305
 msgid "{count} second"
 msgid_plural "{count} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1477
+#: crates/clamui-core/src/logs.rs:1549
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1480
+#: crates/clamui-core/src/logs.rs:1552
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1495
+#: crates/clamui-core/src/logs.rs:1567
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1498
+#: crates/clamui-core/src/logs.rs:1570
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1509
+#: crates/clamui-core/src/logs.rs:1581
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1516
+#: crates/clamui-core/src/logs.rs:1588
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1527
+#: crates/clamui-core/src/logs.rs:1599
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] ""
@@ -1610,7 +1614,7 @@ msgid "Reading configuration"
 msgstr ""
 
 #. Translators: "privileged-helper" identifies the ClamUI helper component.
-#: crates/clamui-core/src/privileged.rs:3165
+#: crates/clamui-core/src/privileged.rs:3181
 msgid ""
 "The privileged-helper installation failed. Try again or install it manually."
 msgstr ""
@@ -1712,10 +1716,6 @@ msgstr ""
 msgid "{kind} cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:632
-msgid "Invalid {kind}: contains invalid characters"
-msgstr ""
-
 #: crates/clamui-core/src/profiles.rs:641
 msgid "Invalid {kind} path format: {path}"
 msgstr ""
@@ -1725,90 +1725,90 @@ msgstr ""
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:395
+#: crates/clamui-core/src/quarantine.rs:402
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:417
+#: crates/clamui-core/src/quarantine.rs:424
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:420
+#: crates/clamui-core/src/quarantine.rs:427
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:468
+#: crates/clamui-core/src/quarantine.rs:475
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:495
+#: crates/clamui-core/src/quarantine.rs:502
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1411
+#: crates/clamui-core/src/quarantine.rs:1485
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1429
+#: crates/clamui-core/src/quarantine.rs:1503
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:520
+#: crates/clamui-core/src/scanner.rs:521
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2661
+#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2811
+msgid "{count} file could not be accessed"
+msgid_plural "{count} files could not be accessed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: crates/clamui-core/src/scanner.rs:2747
 msgid "Scan cancelled by user"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2668
+#: crates/clamui-core/src/scanner.rs:2754
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2681
+#: crates/clamui-core/src/scanner.rs:2767
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2687
+#: crates/clamui-core/src/scanner.rs:2773
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2694
+#: crates/clamui-core/src/scanner.rs:2780
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2713
+#: crates/clamui-core/src/scanner.rs:2799
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2725
-msgid "{count} file could not be accessed"
-msgid_plural "{count} files could not be accessed"
-msgstr[0] ""
-msgstr[1] ""
-
-#: crates/clamui-core/src/scanner.rs:2738
+#: crates/clamui-core/src/scanner.rs:2824
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2757
+#: crates/clamui-core/src/scanner.rs:2843
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1818,198 +1818,199 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2775
+#: crates/clamui-core/src/scanner.rs:2861
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:845
+#: crates/clamui-core/src/scheduler.rs:891
 msgid "Scheduled scan cancelled"
 msgstr ""
 
 #. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/scheduler.rs:864
+#: crates/clamui-core/src/scheduler.rs:911
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
 "target PATH] [--dry-run] [--verbose|-v]"
 msgstr ""
 
 #. Translators: The ellipsis indicates that the scheduled scan is starting.
-#: crates/clamui-core/src/scheduler.rs:905
+#: crates/clamui-core/src/scheduler.rs:952
 msgid "ClamUI scheduled scan starting…"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:914
+#: crates/clamui-core/src/scheduler.rs:961
 msgid "Scheduled scan skipped (on battery power)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:931
+#: crates/clamui-core/src/scheduler.rs:978
 msgid "Warning: Target does not exist: {target}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:943
+#: crates/clamui-core/src/scheduler.rs:990
 msgid "Error: No valid scan targets found"
 msgstr ""
 
 #. Translators: The em dash separates the dry-run state from its consequence.
-#: crates/clamui-core/src/scheduler.rs:947
+#: crates/clamui-core/src/scheduler.rs:994
 msgid "Dry run mode — scan not executed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:955
+#: crates/clamui-core/src/scheduler.rs:1002
 msgid "  Skip on battery: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:960
+#: crates/clamui-core/src/scheduler.rs:1007
 msgid "  Auto quarantine: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:968
+#: crates/clamui-core/src/scheduler.rs:1015
 msgid "  {count} target: {targets:?}"
 msgid_plural "  {count} targets: {targets:?}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:992
+#: crates/clamui-core/src/scheduler.rs:1039
 msgid "Scheduled scan failed: ClamAV not available"
 msgstr ""
 
 #. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
-#: crates/clamui-core/src/scheduler.rs:1002
+#: crates/clamui-core/src/scheduler.rs:1049
 msgid "Error: ClamAV not available — {error}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1011
+#: crates/clamui-core/src/scheduler.rs:1058
+#: crates/clamui-core/src/scheduler.rs:1224
 msgid "Scheduled Scan Failed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1012
+#: crates/clamui-core/src/scheduler.rs:1059
 msgid "ClamAV is not available. Please install ClamAV."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1075
+#: crates/clamui-core/src/scheduler.rs:1114
 msgid "Scheduled scan found {infected} threat, {quarantined} quarantined"
 msgid_plural ""
 "Scheduled scan found {infected} threats, {quarantined} quarantined"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1086
+#: crates/clamui-core/src/scheduler.rs:1125
 msgid "Scheduled scan found {count} threat"
 msgid_plural "Scheduled scan found {count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1095
+#: crates/clamui-core/src/scheduler.rs:1134
 msgid "Scheduled scan completed with errors"
 msgstr ""
 
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#: crates/clamui-core/src/scheduler.rs:1098
+#: crates/clamui-core/src/scheduler.rs:1137
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1113
+#: crates/clamui-core/src/scheduler.rs:1152
 msgid "Scan Duration: {duration:.1f} seconds"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1115
+#: crates/clamui-core/src/scheduler.rs:1154
 msgid "Files Scanned: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1116
+#: crates/clamui-core/src/scheduler.rs:1155
 msgid "Threats Found: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1117
+#: crates/clamui-core/src/scheduler.rs:1156
 msgid "Targets: {targets}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1121
+#: crates/clamui-core/src/scheduler.rs:1160
 msgid "Quarantined: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1126
+#: crates/clamui-core/src/scheduler.rs:1165
 msgid "Quarantine Failed: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1154
+#: crates/clamui-core/src/scheduler.rs:1218
 msgid "Scheduled Scan: Threats Detected!"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1160
+#: crates/clamui-core/src/scheduler.rs:1230
 msgid "Scheduled Scan Completed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1161
+#: crates/clamui-core/src/scheduler.rs:1231
 msgid "Scan completed with some errors. Check logs for details."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1169
+#: crates/clamui-core/src/scheduler.rs:1239
 msgid "Scheduled Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1182
+#: crates/clamui-core/src/scheduler.rs:1251
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1208
+#: crates/clamui-core/src/scheduler.rs:1278
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1213
+#: crates/clamui-core/src/scheduler.rs:1283
 msgid "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1219
+#: crates/clamui-core/src/scheduler.rs:1289
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1224
+#: crates/clamui-core/src/scheduler.rs:1294
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:406
+#: crates/clamui-core/src/updater.rs:407
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
 "skipped the remaining custom sources."
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:416
+#: crates/clamui-core/src/updater.rs:417
 msgid "Update cancelled by user"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:421
+#: crates/clamui-core/src/updater.rs:422
 msgid ""
 "Update process output did not close after cleanup; result cannot be "
 "classified."
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{seconds}`.
-#: crates/clamui-core/src/updater.rs:1182
+#: crates/clamui-core/src/updater.rs:1183
 msgid ""
 "Waiting up to {seconds} seconds for the freshclam service to update the "
 "database…"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1216
+#: crates/clamui-core/src/updater.rs:1217
 #: desktop/src-tauri/src/notifications.rs:141
 msgid "The freshclam service updated the virus database."
 msgstr ""
 
 #. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
 #. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
-#: crates/clamui-core/src/updater.rs:1230
+#: crates/clamui-core/src/updater.rs:1231
 msgid ""
 "The freshclam service accepted the update request, but the virus database is "
 "still {days} day old after {seconds} seconds. The update may still be "
@@ -2024,87 +2025,87 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1282
+#: crates/clamui-core/src/updater.rs:1283
 msgid "Could not find the running freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
+#: crates/clamui-core/src/updater.rs:1291
 msgid "Update signal sent to the freshclam service ({unit})"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
+#: crates/clamui-core/src/updater.rs:1330
 msgid ""
 "Cancelled after administrator authorization was requested. The update signal "
 "may already have been sent to the freshclam service."
 msgstr ""
 
 #. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
+#: crates/clamui-core/src/updater.rs:1364
 msgid ""
 "Administrator authorization was not requested: pkexec and systemctl must be "
 "trusted system programs in /usr/bin or /bin."
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1714
+#: crates/clamui-core/src/updater.rs:1951
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1745
+#: crates/clamui-core/src/updater.rs:1985
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1884
+#: crates/clamui-core/src/updater.rs:2124
 msgid "Database update requested from the freshclam service, but not confirmed"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1892
+#: crates/clamui-core/src/updater.rs:2132
 msgid "Database updated by the freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1898
+#: crates/clamui-core/src/updater.rs:2138
 msgid "Database update requested from the freshclam service"
 msgstr ""
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:1907
+#: crates/clamui-core/src/updater.rs:2147
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:1917
+#: crates/clamui-core/src/updater.rs:2157
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1923
+#: crates/clamui-core/src/updater.rs:2163
 #: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2015
+#: crates/clamui-core/src/updater.rs:2255
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:2115
+#: crates/clamui-core/src/updater.rs:2355
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2184
+#: crates/clamui-core/src/updater.rs:2446
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 

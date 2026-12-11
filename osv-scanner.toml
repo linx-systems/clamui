@@ -1,7 +1,7 @@
 # OSV-Scanner configuration, also read by the OpenSSF Scorecard
 # "Vulnerabilities" check. It sits next to Cargo.lock.
 #
-# Every entry below was reviewed against Cargo.lock on 2026-11-28. None of them
+# Every entry below was reviewed against Cargo.lock on 2026-12-08. None of them
 # is an exploitable vulnerability with a patched release available for the
 # locked dependency graph. Remove an entry as soon as the dependency chain that
 # pulls it in moves on. `cargo audit` in CI keeps reporting all of them as
@@ -12,28 +12,6 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
 reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Present in Cargo.lock through serde_with via tauri-utils. The optional chrono feature is disabled in the workspace build."
-
-# proc-macro-error: build-time proc-macro dependency of glib-macros 0.18, which
-# is part of the GTK 3 / WebKitGTK 4.1 Rust bindings that Tauri 2 requires on
-# Linux. It never ships in the binary and cannot be removed without Tauri
-# moving off gtk-rs 0.18.
-[[IgnoredVulns]]
-id = "RUSTSEC-2024-0370"
-reason = "Informational 'unmaintained' notice. Compile-time only transitive dependency of glib-macros 0.18 via Tauri's GTK 3 bindings; not part of the runtime. Cannot be updated until Tauri leaves gtk-rs 0.18."
-
-# glib 0.18.5: unsound VariantStrIter. The 0.18 line is pulled in only by the
-# gtk-rs 0.18 crates (gtk, gdk, gio, atk, cairo, pango, webkit2gtk, javascriptcore)
-# that tao, wry, muda and tauri depend on. The fix needs glib >= 0.20, which
-# needs gtk-rs 0.20 and therefore GTK 4, which Tauri 2 does not support.
-# ClamUI's own code uses glib 0.22 and none of tao, wry, tauri,
-# tauri-runtime-wry, muda, webkit2gtk or gtk 0.18 call VariantStrIter.
-[[IgnoredVulns]]
-id = "RUSTSEC-2024-0429"
-reason = "Unsound glib::VariantStrIter in glib 0.18.5, only reachable through Tauri's GTK 3 stack. No call site in ClamUI or in the Tauri/GTK crates that use it (checked with a source search); fix requires glib >= 0.20 which Tauri 2 cannot use yet. ClamUI's own glib is 0.22."
-
-[[IgnoredVulns]]
-id = "GHSA-wrw7-89jp-8q8g"
-reason = "Alias of RUSTSEC-2024-0429, see above. Both IDs are listed because OSV-Scanner reports the GHSA id and other tools report the RUSTSEC id."
 
 # zbus family: zvariant, zvariant_derive and zbus_names 5.x/4.x are marked
 # unmaintained because they were merged into zbus 6. The consumers still on

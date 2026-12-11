@@ -1616,28 +1616,28 @@ fn daemon_crlf_rejects_invalid_nul_wire_target() {
 }
 
 /// A real user-owned FUSE mount (no `allow_other`), the situation of
-/// squashfuse, AppImage and sshfs mounts. `None` when no FUSE helper works.
+/// squashfuse, AppImage and sshfs mounts.
 struct FuseMount {
     mountpoint: std::path::PathBuf,
 }
 
 impl FuseMount {
-    fn overlay(temp: &TempDir, populate: impl FnOnce(&Path)) -> Option<Self> {
+    fn overlay(temp: &TempDir, populate: impl FnOnce(&Path)) -> Self {
         let lower = temp.path().join("fuse-lower");
         let mountpoint = temp.path().join("fuse-mnt");
-        fs::create_dir_all(&lower).ok()?;
-        fs::create_dir_all(&mountpoint).ok()?;
-        fs::write(lower.join("clean.txt"), b"clean").ok()?;
-        fs::write(lower.join("infected.txt"), b"INFECTED").ok()?;
+        fs::create_dir_all(&lower).expect("create overlay lower directory");
+        fs::create_dir_all(&mountpoint).expect("create overlay mountpoint");
+        fs::write(lower.join("clean.txt"), b"clean").expect("write clean fixture");
+        fs::write(lower.join("infected.txt"), b"INFECTED").expect("write detection fixture");
         populate(&lower);
         let mounted = std::process::Command::new("fuse-overlayfs")
             .arg("-o")
             .arg(format!("lowerdir={}", lower.display()))
             .arg(&mountpoint)
             .status()
-            .ok()?
-            .success();
-        mounted.then_some(Self { mountpoint })
+            .expect("start fuse-overlayfs");
+        assert!(mounted.success(), "fuse-overlayfs failed: {mounted}");
+        Self { mountpoint }
     }
 }
 
@@ -1650,38 +1650,34 @@ impl Drop for FuseMount {
     }
 }
 
-fn fuse_context(
-    temp: &TempDir,
-    context: &Context,
-    populate: impl FnOnce(&Path),
-) -> Option<FuseMount> {
-    let mount = FuseMount::overlay(temp, populate)?;
+fn fuse_context(temp: &TempDir, context: &Context, populate: impl FnOnce(&Path)) -> FuseMount {
+    let mount = FuseMount::overlay(temp, populate);
     let magic = std::process::Command::new("stat")
         .args(["-f", "-c", "%t"])
         .arg(&mount.mountpoint)
         .output()
-        .ok()?;
-    if String::from_utf8_lossy(&magic.stdout).trim() != "65735546" {
-        eprintln!("skipping: mount is not a FUSE filesystem");
-        return None;
-    }
+        .expect("read mount filesystem type");
+    assert!(magic.status.success(), "stat failed: {}", magic.status);
+    assert_eq!(
+        String::from_utf8_lossy(&magic.stdout).trim(),
+        "65735546",
+        "expected a FUSE filesystem"
+    );
     context
         .update_settings(json!({
             "scan_backend": "daemon",
             "exclusion_patterns": disabled_default_exclusions(),
         }))
         .expect("settings");
-    Some(mount)
+    mount
 }
 
 #[test]
+#[ignore = "requires a working unprivileged FUSE mount and fuse-overlayfs"]
 fn daemon_scans_files_on_a_fuse_mount_through_the_stream_transport() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
-    let Some(mount) = fuse_context(&temp, &context, |_| {}) else {
-        eprintln!("skipping: fuse-overlayfs is unavailable");
-        return;
-    };
+    let mount = fuse_context(&temp, &context, |_| {});
     let mut environment = install_daemon_fixture(&temp);
     environment.set("CLAMUI_FIXTURE_FUSE_ROOT", &mount.mountpoint);
     // A regular directory next to the mount must keep using --fdpass.
@@ -1716,13 +1712,11 @@ fn daemon_scans_files_on_a_fuse_mount_through_the_stream_transport() {
 }
 
 #[test]
+#[ignore = "requires a working unprivileged FUSE mount and fuse-overlayfs"]
 fn daemon_scans_a_single_file_on_a_fuse_mount_through_the_stream_transport() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
-    let Some(mount) = fuse_context(&temp, &context, |_| {}) else {
-        eprintln!("skipping: fuse-overlayfs is unavailable");
-        return;
-    };
+    let mount = fuse_context(&temp, &context, |_| {});
     let mut environment = install_daemon_fixture(&temp);
     environment.set("CLAMUI_FIXTURE_FUSE_ROOT", &mount.mountpoint);
 
@@ -1738,23 +1732,21 @@ fn daemon_scans_a_single_file_on_a_fuse_mount_through_the_stream_transport() {
 }
 
 #[test]
+#[ignore = "requires a working unprivileged FUSE mount and fuse-overlayfs"]
 fn daemon_fuse_files_with_long_paths_use_the_stream_transport_on_stdin() {
     let _environment = environment_lock();
     let (temp, context) = fixture_context();
     // The mount root is short, so a path above 1022 bytes needs deep directories
     // inside the lower layer that the overlay exposes.
     let relative = std::cell::RefCell::new(std::path::PathBuf::new());
-    let Some(mount) = fuse_context(&temp, &context, |lower| {
+    let mount = fuse_context(&temp, &context, |lower| {
         let long = file_with_path_length(&lower.join("long"), 1100, false);
         fs::write(&long, b"clean").expect("long file");
         *relative.borrow_mut() = long
             .strip_prefix(lower)
             .expect("relative path")
             .to_path_buf();
-    }) else {
-        eprintln!("skipping: fuse-overlayfs is unavailable");
-        return;
-    };
+    });
     let mut environment = install_daemon_fixture(&temp);
     // Only a FUSE file sent over stdin with --fdpass would hit the fd[N] error.
     environment.set("CLAMUI_FIXTURE_FUSE_STDIN", "1");
@@ -2304,4 +2296,97 @@ fn daemon_scan_honors_exclusions_copied_from_non_utf8_result_paths() {
     assert_eq!(result["status"], "clean", "{result}");
     assert_eq!(result["scanned_files"], 1);
     assert_eq!(result["infected_count"], 0);
+}
+
+#[test]
+fn regression_daemon_reports_an_unreadable_subdirectory() {
+    if unsafe { libc::geteuid() } == 0 {
+        return; // Root bypasses the file permissions being exercised.
+    }
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let root = temp.path().join("scan");
+    let hidden = root.join("unreadable");
+    fs::create_dir_all(&hidden).unwrap();
+    fs::write(hidden.join("file"), b"clean").unwrap();
+    fs::set_permissions(&hidden, fs::Permissions::from_mode(0o000)).unwrap();
+    let _fixture = install_daemon_fixture(&temp);
+    let result = scanner::dispatch(
+        &ctx,
+        "scan",
+        json!({"paths": [root], "backend_override": "daemon"}),
+    );
+    fs::set_permissions(&hidden, fs::Permissions::from_mode(0o700)).unwrap();
+    let result = result.unwrap();
+    assert_eq!(result["status"], "error", "{result}");
+    assert_eq!(result["skipped_files"], json!([hidden]));
+    assert_eq!(result["error_message"], "1 file could not be accessed");
+}
+
+#[test]
+fn regression_daemon_respects_nonrecursive_scan() {
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let root = temp.path().join("scan");
+    let nested = root.join("nested");
+    fs::create_dir_all(&nested).unwrap();
+    fs::write(nested.join("file"), b"INFECTED").unwrap();
+    fs::write(root.join("file"), b"clean").unwrap();
+    let _fixture = install_daemon_fixture(&temp);
+    let result = scanner::dispatch(
+        &ctx,
+        "scan",
+        json!({"paths": [root], "recursive": false, "backend_override": "daemon"}),
+    )
+    .unwrap();
+    assert_eq!(result["status"], "clean", "{result}");
+    assert_eq!(result["scanned_files"], 1);
+}
+
+#[test]
+fn regression_clamscan_preserves_raw_target_bytes() {
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let root = temp.path().join(std::ffi::OsStr::from_bytes(b"scan-\xff"));
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("file"), b"INFECTED").unwrap();
+    let bin = temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    install_clamscan_progress_fixture(&temp);
+    let _fixture = prepend_fixture_path(&bin);
+    let result = scanner::dispatch(
+        &ctx, "scan", json!({"paths": [clamui_core::common::path_to_wire(&root)], "backend_override": "clamscan"}),
+    ).unwrap();
+    assert_eq!(result["status"], "infected", "{result}");
+}
+
+#[test]
+fn regression_history_failure_preserves_scan_result_and_completion() {
+    let _lock = environment_lock();
+    let (temp, ctx) = fixture_context();
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let recorded = Arc::clone(&events);
+    let ctx = ctx.with_emitter(move |event| recorded.lock().unwrap().push(event));
+    fs::create_dir_all(&ctx.paths.data_dir).unwrap();
+    fs::write(ctx.paths.data_dir.join("logs"), b"blocks log directory").unwrap();
+    let root = temp.path().join("scan");
+    fs::create_dir(&root).unwrap();
+    fs::write(root.join("file"), b"INFECTED").unwrap();
+    let bin = temp.path().join("bin");
+    fs::create_dir(&bin).unwrap();
+    install_clamscan_progress_fixture(&temp);
+    let _fixture = prepend_fixture_path(&bin);
+    let result = scanner::dispatch(
+        &ctx,
+        "scan",
+        json!({"paths": [root], "backend_override": "clamscan"}),
+    )
+    .expect("scan result even when history is unavailable");
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["infected_count"], 1);
+    let events = events.lock().unwrap();
+    assert!(events
+        .iter()
+        .any(|event| event.event == "scan-complete" && event.data["result"] == result));
+    assert!(result["history_error"].is_string());
 }
