@@ -6826,3 +6826,90 @@ msgstr "Cortafuegos UFW (última comprobación de administrador)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Este resultado guardado no cuenta para el estado actual hasta que UFW se compruebe de nuevo con acceso de administrador."
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Built-in Themes"
+msgstr "Temas incluidos"
+
+msgid "Your Themes"
+msgstr "Tus temas"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "High Contrast"
+msgstr "Alto contraste"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "Tus propios temas son archivos CSS en la carpeta de temas."
+
+msgid "Open Themes Folder"
+msgstr "Abrir carpeta de temas"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "No se pudo cargar el tema {name}. ClamUI muestra el tema del sistema en su lugar."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS está definida, así que el CSS personalizado y tus temas están desactivados."
+
+msgid "Custom CSS"
+msgstr "CSS personalizado"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Cargar custom.css desde la carpeta de configuración después del tema. Los cambios guardados se aplican al instante."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "ClamUI no puede garantizar que el texto sea legible con CSS personalizado. Si algo se vuelve difícil de leer, desactívalo."
+
+msgid "Open File"
+msgstr "Abrir archivo"
+
+msgid "Open Folder"
+msgstr "Abrir carpeta"
+
+msgid "Reload"
+msgstr "Recargar"
+
+msgid "Reset"
+msgstr "Restablecer"
+
+msgid "Reset Custom CSS"
+msgstr "Restablecer CSS personalizado"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "¿Reemplazar custom.css con la plantilla? El archivo actual se conserva como custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "custom.css se ha restablecido."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css no existe. Restablecer lo vuelve a crear."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css supera los 256 KB y no se ha cargado."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css no es texto UTF-8 y no se ha cargado."
+
+msgid "custom.css could not be read."
+msgstr "No se pudo leer custom.css."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "No se pudo configurar el CSS personalizado: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "No se pudo abrir {path}: {error}"

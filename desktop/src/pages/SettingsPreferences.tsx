@@ -1,10 +1,23 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { copyText, notify, openExternal, openPath, openPaths, request, requestRestart, saveBinary } from "../api";
+import {
+  appearance,
+  createCustomCss,
+  customCssSetting,
+  ensureThemesDir,
+  listUserThemes,
+  resetCustomCss,
+  themeSetting,
+  type AppearanceStatus,
+  type StylesheetError,
+  type UserThemes,
+} from "../appearance";
 import { _, activeCatalog, ngettext } from "../i18n";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
 import { NumberStepper } from "../NumberStepper";
+import { BUILTIN_THEMES, USER_THEME_PREFIX } from "../themes";
 type Settings = Record<string, unknown>;
 type SaveSetting = (key: string, value: unknown) => Promise<boolean>;
 type Integration = {
@@ -235,6 +248,7 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
         if (await saveSetting("language", event.target.value)) notify(_("Restart ClamUI to apply the new language"), "info", { label: _("Restart Now"), onClick: requestRestart });
       }}><option value="auto">{_("Automatic (System)")}</option>{languages.map((language) => <option key={language.code} value={language.code}>{language.name}</option>)}</select></Field>
     </Section>
+    <AppearanceSection settings={settings} saveSetting={saveSetting} />
     <Section title={_("Window Behavior")} description={trayAvailable ? _("Configure what happens when closing the main window.") : undefined}>
       <Field label={_("Use System Title Bar")} detail={_("Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header.")}><input type="checkbox" checked={valueBoolean(settings, "system_titlebar", systemTitlebarDefault)} onChange={async (event) => {
         if (await saveSetting("system_titlebar", event.target.checked)) notify(_("Restart ClamUI to apply the title bar change"), "info", { label: _("Restart Now"), onClick: requestRestart });
@@ -282,6 +296,148 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
       <footer><button type="button" onClick={() => setDialogOpen(false)}>{_("Close")}</button></footer>
     </Modal>}
   </div>;
+}
+
+const NO_APPEARANCE: AppearanceStatus = {
+  theme: "system",
+  appliedTheme: "system",
+  themeError: null,
+  customCssEnabled: false,
+  customCss: null,
+  filesVersion: 0,
+};
+const subscribeNothing = () => () => undefined;
+
+function customCssProblem(error: StylesheetError | null): string | null {
+  switch (error) {
+    case null:
+    case "disabled":
+      return null;
+    case "missing":
+      return _("custom.css does not exist. Reset creates it again.");
+    case "too_large":
+      return _("custom.css is larger than 256 KB and was not loaded.");
+    case "not_utf8":
+      return _("custom.css is not UTF-8 text and was not loaded.");
+    default:
+      return _("custom.css could not be read.");
+  }
+}
+
+/** Theme choice and custom.css, applied live through appearance.ts. */
+function AppearanceSection({ settings, saveSetting }: { settings: Settings; saveSetting: SaveSetting }) {
+  const controller = appearance();
+  const status = useSyncExternalStore(controller?.subscribe ?? subscribeNothing, controller?.getStatus ?? (() => NO_APPEARANCE));
+  const [userThemes, setUserThemes] = useState<UserThemes | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const theme = themeSetting(settings);
+  const customCssEnabled = customCssSetting(settings);
+
+  useEffect(() => {
+    void controller?.apply({ theme, custom_css_enabled: customCssEnabled });
+  }, [controller, theme, customCssEnabled]);
+
+  useEffect(() => {
+    let current = true;
+    void listUserThemes().then((themes) => {
+      if (current) setUserThemes(themes);
+    }).catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [status.filesVersion]);
+
+  const open = async (path: string) => {
+    try {
+      await openPath(path);
+    } catch (error) {
+      notify(_("Could not open {path}: {error}", { path, error: String(error) }), "error");
+    }
+  };
+  const openThemesFolder = async () => {
+    try {
+      const { dir } = await ensureThemesDir();
+      await open(dir);
+    } catch (error) {
+      notify(_("Could not open {path}: {error}", { path: userThemes?.dir ?? "themes", error: String(error) }), "error");
+    }
+  };
+  const toggleCustomCss = async (enabled: boolean) => {
+    if (enabled) {
+      setBusy(true);
+      try {
+        await createCustomCss();
+      } catch (error) {
+        notify(_("Could not set up custom CSS: {error}", { error: String(error) }), "error");
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    await saveSetting("custom_css_enabled", enabled);
+  };
+  const reset = async () => {
+    setBusy(true);
+    try {
+      await resetCustomCss();
+      await controller?.reloadFiles();
+      setResetOpen(false);
+      notify(_("custom.css was reset."), "success");
+    } catch (error) {
+      notify(_("Could not set up custom CSS: {error}", { error: String(error) }), "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const disabled = userThemes?.disabled === true || status.customCss?.disabled === true;
+  const themes = userThemes?.themes ?? [];
+  const selectedUserTheme = theme.startsWith(USER_THEME_PREFIX) ? theme.slice(USER_THEME_PREFIX.length) : null;
+  const listedUserThemes = selectedUserTheme && !themes.some((entry) => entry.id === selectedUserTheme)
+    ? [...themes, { id: selectedUserTheme, name: selectedUserTheme }]
+    : themes;
+  const themeProblem = status.theme === theme && status.themeError !== null && status.themeError !== "disabled"
+    ? _("The theme {name} could not be loaded. ClamUI shows the system theme instead.", { name: selectedUserTheme ?? theme })
+    : null;
+  const customCss = status.customCssEnabled ? status.customCss : null;
+  const problem = customCss ? customCssProblem(customCss.error) : null;
+
+  return <Section title={_("Appearance")}>
+    {disabled && <p role="status">{_("CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off.")}</p>}
+    <Field label={_("Theme")} detail={_("Your own themes are CSS files in the themes folder.")}>
+      <select value={theme} onChange={(event) => void saveSetting("theme", event.target.value)}>
+        <optgroup label={_("Built-in Themes")}>
+          {BUILTIN_THEMES.map((entry) => <option key={entry.id} value={entry.id}>{entry.label()}</option>)}
+        </optgroup>
+        {listedUserThemes.length > 0 && <optgroup label={_("Your Themes")}>
+          {listedUserThemes.map((entry) => <option key={entry.id} value={`${USER_THEME_PREFIX}${entry.id}`}>{entry.name}</option>)}
+        </optgroup>}
+      </select>
+    </Field>
+    {themeProblem && <p className="error" role="alert">{themeProblem}</p>}
+    <div className="button-row">
+      <button type="button" disabled={disabled} onClick={() => void openThemesFolder()}>{_("Open Themes Folder")}</button>
+    </div>
+    <Field label={_("Custom CSS")} detail={_("Load custom.css from the configuration folder after the theme. Saved changes apply right away.")}>
+      <input type="checkbox" checked={customCssEnabled} disabled={busy || disabled} onChange={(event) => void toggleCustomCss(event.target.checked)} />
+    </Field>
+    {customCssEnabled && !disabled && <>
+      <p>{_("ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off.")}</p>
+      {customCss?.path && <p><code>{customCss.path}</code></p>}
+      {problem && <p className="error" role="alert">{problem}</p>}
+      <div className="button-row">
+        <button type="button" disabled={!customCss?.path || customCss.error === "missing"} onClick={() => customCss && void open(customCss.path)}>{_("Open File")}</button>
+        <button type="button" disabled={!customCss?.dir} onClick={() => customCss && void open(customCss.dir)}>{_("Open Folder")}</button>
+        <button type="button" onClick={() => void controller?.reloadFiles()}>{_("Reload")}</button>
+        <button type="button" className="destructive" disabled={busy} onClick={() => setResetOpen(true)}>{_("Reset")}</button>
+      </div>
+    </>}
+    {resetOpen && <Modal title={_("Reset Custom CSS")} busy={busy} onClose={() => setResetOpen(false)}>
+      <p>{_("Replace custom.css with the template? The current file is kept as custom.css.bak.")}</p>
+      <footer><button type="button" onClick={() => setResetOpen(false)}>{_("Cancel")}</button><button type="button" className="destructive" disabled={busy} onClick={() => void reset()}>{_("Reset")}</button></footer>
+    </Modal>}
+  </Section>;
 }
 
 function ExclusionsPage({ settings, saveSetting }: { settings: Settings; saveSetting: SaveSetting }) {

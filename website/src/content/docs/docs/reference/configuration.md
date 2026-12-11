@@ -15,6 +15,7 @@ Quit ClamUI first, keep the file a JSON object, and restart afterwards. Direct e
 | --- | --- | --- |
 | Settings | `~/.config/clamui/settings.json` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/settings.json` |
 | Profiles | `~/.config/clamui/profiles.json` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/profiles.json` |
+| Custom CSS and own themes | `~/.config/clamui/custom.css`, `themes/` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/custom.css`, `themes/` |
 | Window size and maximized state | `~/.config/clamui/window_state.json` | `~/.var/app/io.github.linx_systems.ClamUI/config/clamui/window_state.json` |
 | Logs | `~/.local/share/clamui/logs/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/logs/` |
 | Quarantine | `~/.local/share/clamui/quarantine.db`, `quarantine/` | `~/.var/app/io.github.linx_systems.ClamUI/data/clamui/` |
@@ -43,6 +44,8 @@ jq '{scan_backend, language, schedule_frequency}' ~/.config/clamui/settings.json
 | --- | --- | --- |
 | `language` | `"auto"` | `auto` or `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, `zh_CN`. Unsupported locales fall back to English. |
 | `notifications_enabled` | `true` | Desktop notifications |
+| `theme` | `"system"` | `system`, `light`, `dark`, `high-contrast`, `sepia`, or `user:NAME` for `themes/NAME.css`. See [appearance](/docs/guides/appearance/). |
+| `custom_css_enabled` | `false` | Load `custom.css` after the theme |
 | `start_minimized` | `false` | Start hidden when a tray is available and no scan target was passed |
 | `close_behavior` | `null` | What happens when the window closes: `minimize`, `quit`, or `ask` |
 | `show_live_progress` | `true` | Detailed scan progress |

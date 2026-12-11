@@ -6841,3 +6841,90 @@ msgstr "UFW-brandvägg (senaste administratörskontroll)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Detta sparade resultat räknas inte in i aktuell status förrän UFW har kontrollerats igen med administratörsbehörighet."
+
+msgid "Appearance"
+msgstr "Utseende"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Built-in Themes"
+msgstr "Inbyggda teman"
+
+msgid "Your Themes"
+msgstr "Dina teman"
+
+msgid "System"
+msgstr "System"
+
+msgid "Light"
+msgstr "Ljust"
+
+msgid "Dark"
+msgstr "Mörkt"
+
+msgid "High Contrast"
+msgstr "Hög kontrast"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "Egna teman är CSS-filer i temamappen."
+
+msgid "Open Themes Folder"
+msgstr "Öppna temamappen"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "Temat {name} kunde inte läsas in. ClamUI visar systemtemat i stället."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS är satt, så anpassad CSS och egna teman är avstängda."
+
+msgid "Custom CSS"
+msgstr "Anpassad CSS"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Läs in custom.css från konfigurationsmappen efter temat. Sparade ändringar gäller direkt."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "Med anpassad CSS kan ClamUI inte se till att texten går att läsa. Stäng av detta om något blir svårläst."
+
+msgid "Open File"
+msgstr "Öppna fil"
+
+msgid "Open Folder"
+msgstr "Öppna mapp"
+
+msgid "Reload"
+msgstr "Läs in igen"
+
+msgid "Reset"
+msgstr "Återställ"
+
+msgid "Reset Custom CSS"
+msgstr "Återställ anpassad CSS"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Ersätta custom.css med mallen? Den nuvarande filen sparas som custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "custom.css har återställts."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css finns inte. Återställ skapar den igen."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css är större än 256 KB och lästes inte in."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css är inte UTF-8-text och lästes inte in."
+
+msgid "custom.css could not be read."
+msgstr "custom.css kunde inte läsas."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Kunde inte konfigurera anpassad CSS: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "Kunde inte öppna {path}: {error}"

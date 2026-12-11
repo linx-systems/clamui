@@ -6426,3 +6426,90 @@ msgstr "UFW 防火墙（上次管理员检查）"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "在再次使用管理员权限检查 UFW 之前，此已保存的结果不计入当前状态。"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Theme"
+msgstr "主题"
+
+msgid "Built-in Themes"
+msgstr "内置主题"
+
+msgid "Your Themes"
+msgstr "你的主题"
+
+msgid "System"
+msgstr "系统"
+
+msgid "Light"
+msgstr "浅色"
+
+msgid "Dark"
+msgstr "深色"
+
+msgid "High Contrast"
+msgstr "高对比度"
+
+msgid "Sepia"
+msgstr "复古棕"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "你自己的主题是主题文件夹中的 CSS 文件。"
+
+msgid "Open Themes Folder"
+msgstr "打开主题文件夹"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "无法加载主题 {name}。ClamUI 改为显示系统主题。"
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "已设置 CLAMUI_NO_CUSTOM_CSS，因此自定义 CSS 和你的主题已关闭。"
+
+msgid "Custom CSS"
+msgstr "自定义 CSS"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "在主题之后从配置文件夹加载 custom.css。保存的更改会立即生效。"
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "使用自定义 CSS 时，ClamUI 无法保证文字清晰可读。如果内容变得难以阅读，请关闭此选项。"
+
+msgid "Open File"
+msgstr "打开文件"
+
+msgid "Open Folder"
+msgstr "打开文件夹"
+
+msgid "Reload"
+msgstr "重新加载"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Reset Custom CSS"
+msgstr "重置自定义 CSS"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "用模板替换 custom.css？当前文件会保留为 custom.css.bak。"
+
+msgid "custom.css was reset."
+msgstr "custom.css 已重置。"
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css 不存在。重置会重新创建它。"
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css 超过 256 KB，未加载。"
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css 不是 UTF-8 文本，未加载。"
+
+msgid "custom.css could not be read."
+msgstr "无法读取 custom.css。"
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "无法设置自定义 CSS：{error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "无法打开 {path}：{error}"

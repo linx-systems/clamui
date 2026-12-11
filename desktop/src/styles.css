@@ -50,6 +50,8 @@
   --toast-shadow: 0 4px 16px rgb(0 0 0 / 18%);
   --dialog-shadow: 0 12px 32px rgb(0 0 0 / 28%);
   --backdrop: rgb(0 0 0 / 42%);
+  /* The select arrow in --muted; an SVG image cannot read variables. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357616b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   --text-label: 12px;
   --text-body: 14px;
   --text-hero: 16px;
@@ -135,7 +137,7 @@ select { line-height: 20px; }
 select {
   appearance: none;
   padding-inline-end: 32px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2357616b' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: var(--select-chevron);
   background-position: right 8px center;
   background-repeat: no-repeat;
   background-size: 16px 16px;
@@ -615,7 +617,7 @@ div.header-title > h1 {
   box-shadow: var(--card-shadow);
 }
 
-.status-hero.ready { background: linear-gradient(135deg, var(--success-bg), transparent 70%), var(--surface); }
+.status-hero.ready { border-color: var(--success-border); }
 .overview-status-icon { display: grid; place-items: center; flex: 0 0 58px; height: 58px; border-radius: 50%; background: var(--group-bg); color: var(--muted); }
 .ready .overview-status-icon { background: var(--success-bg); color: var(--success); }
 .attention .overview-status-icon { color: var(--warning); }
@@ -2524,10 +2526,8 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
     --terminal-bg: #0b1016;
     --pressed-shadow: inset 0 1px 2px rgb(0 0 0 / 32%);
     --card-shadow: none;
+    --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2adb9' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   }
-
-  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a2adb9' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
-
 }
 
 /* Network snapshot page */
