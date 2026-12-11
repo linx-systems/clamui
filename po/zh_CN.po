@@ -6515,5 +6515,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "无法显示关机倒计时，因此计算机未关机。"
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "期间已开始另一项扫描，因此计算机未关机。"
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "另一项扫描正在运行，因此计算机未关机。"

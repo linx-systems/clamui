@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-11 10:01+0100\n"
+"POT-Creation-Date: 2026-12-11 10:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2332,35 +2332,35 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:1067
+#: desktop/src-tauri/src/runtime.rs:1075
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1069
+#: desktop/src-tauri/src/runtime.rs:1077
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1113
+#: desktop/src-tauri/src/runtime.rs:1121
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1371
+#: desktop/src-tauri/src/runtime.rs:1379
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1372
+#: desktop/src-tauri/src/runtime.rs:1380
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1373
+#: desktop/src-tauri/src/runtime.rs:1381
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1374
+#: desktop/src-tauri/src/runtime.rs:1382
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1387
+#: desktop/src-tauri/src/runtime.rs:1395
 msgid "Open"
 msgstr ""
 
@@ -2802,7 +2802,7 @@ msgid "Cancel Shutdown"
 msgstr ""
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
+msgid "Another scan was running, so the computer was not shut down."
 msgstr ""
 
 #: desktop/src/PowerOffDialog.tsx:74

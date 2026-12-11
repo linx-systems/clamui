@@ -314,14 +314,17 @@ const SHOW_STEP: Duration = Duration::from_millis(250);
 /// from `seconds`, reporting each remaining second, and powers off unless the
 /// countdown was cancelled or replaced. Without a confirmation within
 /// `SHOW_TIMEOUT` the computer stays on. `wait` sleeps; tests pass their own
-/// clock.
-pub fn run_countdown(
+/// clock. `prepare` does the slow part, connecting to logind, while a cancel
+/// or a new scan can still end the countdown; `power_off` only sends the
+/// request.
+pub fn run_countdown<T>(
     state: &PowerOff,
     generation: u64,
     seconds: u64,
     mut tick: impl FnMut(u64),
     mut wait: impl FnMut(Duration),
-    power_off: impl FnOnce() -> Result<(), Refusal>,
+    prepare: impl FnOnce() -> Result<T, Refusal>,
+    power_off: impl FnOnce(T) -> Result<(), Refusal>,
 ) -> CountdownOutcome {
     let mut waited = Duration::ZERO;
     loop {
@@ -347,10 +350,11 @@ pub fn run_countdown(
         tick(remaining);
         wait(Duration::from_secs(1));
     }
+    let prepared = prepare();
     if !state.take_for_power_off(generation) {
         return CountdownOutcome::Cancelled;
     }
-    match power_off() {
+    match prepared.and_then(power_off) {
         Ok(()) => CountdownOutcome::PoweredOff,
         Err(refusal) => CountdownOutcome::Failed(refusal),
     }
@@ -383,7 +387,10 @@ fn refusal_from(error: &zbus::Error) -> Refusal {
     Refusal::Unavailable(sanitize_line(&error.to_string()))
 }
 
-async fn manager() -> zbus::Result<zbus::Proxy<'static>> {
+/// A connection to logind that is ready to send the power-off request.
+pub type Manager = zbus::Proxy<'static>;
+
+async fn manager() -> zbus::Result<Manager> {
     let connection = zbus::connection::Builder::system()?
         .method_timeout(LOGIND_TIMEOUT)
         .build()
@@ -418,16 +425,15 @@ pub async fn can_power_off() -> Result<(), Refusal> {
     check_answer(&answer)
 }
 
+/// Connects to logind ahead of `power_off`.
+pub async fn connect() -> Result<Manager, Refusal> {
+    with_timeout(manager()).await
+}
+
 /// Asks logind to power off. Not interactive: an unattended run must not wait
 /// on a password prompt.
-pub async fn power_off() -> Result<(), Refusal> {
-    with_timeout(async {
-        manager()
-            .await?
-            .call::<_, _, ()>("PowerOff", &(false,))
-            .await
-    })
-    .await
+pub async fn power_off(manager: Manager) -> Result<(), Refusal> {
+    with_timeout(manager.call::<_, _, ()>("PowerOff", &(false,))).await
 }
 
 #[cfg(test)]
@@ -678,7 +684,8 @@ mod tests {
                 3,
                 |_| {},
                 |_| {},
-                || panic!("cancelled")
+                || Ok(()),
+                |()| panic!("cancelled")
             ),
             CountdownOutcome::Cancelled
         );
@@ -696,7 +703,8 @@ mod tests {
                 3,
                 |_| {},
                 |_| {},
-                || panic!("cancelled")
+                || Ok(()),
+                |()| panic!("cancelled")
             ),
             CountdownOutcome::Cancelled
         );
@@ -715,6 +723,7 @@ mod tests {
             |remaining| ticks.borrow_mut().push(remaining),
             |step| waited.set(waited.get() + step),
             || Ok(()),
+            |()| Ok(()),
         );
         assert_eq!(outcome, CountdownOutcome::PoweredOff);
         assert_eq!(*ticks.borrow(), [3, 2, 1]);
@@ -747,6 +756,7 @@ mod tests {
                 }
             },
             || Ok(()),
+            |()| Ok(()),
         );
         assert_eq!(outcome, CountdownOutcome::PoweredOff);
         // Announced three times with the full time, then counted down.
@@ -768,7 +778,8 @@ mod tests {
             COUNTDOWN_SECONDS,
             |_| {},
             |step| waited.set(waited.get() + step),
-            || panic!("an unseen countdown must not power off"),
+            || Ok(()),
+            |()| panic!("an unseen countdown must not power off"),
         );
         assert_eq!(outcome, CountdownOutcome::NotShown);
         assert_eq!(waited.get(), SHOW_TIMEOUT);
@@ -791,9 +802,55 @@ mod tests {
                     assert!(state.cancel(generation));
                 }
             },
-            || panic!("cancelled countdowns must not power off"),
+            || Ok(()),
+            |()| panic!("cancelled countdowns must not power off"),
         );
         assert_eq!(outcome, CountdownOutcome::Cancelled);
+    }
+
+    #[test]
+    fn a_scan_that_starts_while_connecting_to_logind_still_wins() {
+        for device in [false, true] {
+            let state = PowerOff::default();
+            let generation = shown_countdown(&state, "scan-a");
+            let outcome = run_countdown(
+                &state,
+                generation,
+                1,
+                |_| {},
+                |_| {},
+                || {
+                    if device {
+                        state.device_scan_started("scan-b");
+                    } else {
+                        assert!(state.scan_started("scan-b"));
+                    }
+                    Ok(())
+                },
+                |()| panic!("a running scan must not be cut off"),
+            );
+            assert_eq!(outcome, CountdownOutcome::Cancelled);
+        }
+    }
+
+    #[test]
+    fn a_failed_connection_to_logind_ends_the_countdown() {
+        let state = PowerOff::default();
+        let generation = shown_countdown(&state, "scan-a");
+        let outcome = run_countdown(
+            &state,
+            generation,
+            1,
+            |_| {},
+            |_| {},
+            || Err::<(), _>(Refusal::Unavailable("no bus".to_owned())),
+            |()| panic!("nothing to send the request to"),
+        );
+        assert_eq!(
+            outcome,
+            CountdownOutcome::Failed(Refusal::Unavailable("no bus".to_owned()))
+        );
+        assert!(!state.cancel(generation));
     }
 
     #[test]
@@ -806,7 +863,8 @@ mod tests {
             1,
             |_| {},
             |_| assert!(state.cancel(generation)),
-            || panic!("cancelled countdowns must not power off"),
+            || Ok(()),
+            |()| panic!("cancelled countdowns must not power off"),
         );
         assert_eq!(outcome, CountdownOutcome::Cancelled);
     }
@@ -848,7 +906,8 @@ mod tests {
             1,
             |_| {},
             |_| {},
-            || Err(Refusal::AuthenticationRequired),
+            || Ok(()),
+            |()| Err(Refusal::AuthenticationRequired),
         );
         assert_eq!(
             outcome,

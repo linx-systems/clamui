@@ -2804,7 +2804,7 @@ msgid "Cancel Shutdown"
 msgstr ""
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
+msgid "Another scan was running, so the computer was not shut down."
 msgstr ""
 
 #: desktop/src/PowerOffDialog.tsx:74

@@ -6957,5 +6957,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "Le compte à rebours avant l’arrêt n’a pas pu être affiché, l’ordinateur n’a donc pas été éteint."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Une autre analyse a démarré entre-temps, l’ordinateur n’a donc pas été éteint."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Une autre analyse était en cours, l’ordinateur n’a donc pas été éteint."

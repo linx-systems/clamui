@@ -6882,5 +6882,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "A leállítás visszaszámlálását nem sikerült megjeleníteni, ezért a számítógép nem lett leállítva."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Közben egy másik vizsgálat indult, ezért a számítógép nem lett leállítva."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Egy másik vizsgálat is futott, ezért a számítógép nem lett leállítva."

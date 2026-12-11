@@ -6749,5 +6749,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "Không thể hiển thị bộ đếm ngược tắt máy nên máy tính không bị tắt."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Một lượt quét khác đã bắt đầu trong lúc đó nên máy tính không bị tắt."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Một lượt quét khác đang chạy nên máy tính không bị tắt."

@@ -6920,5 +6920,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "Non è stato possibile mostrare il conto alla rovescia dello spegnimento, quindi il computer non è stato spento."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Nel frattempo è stata avviata un'altra scansione, quindi il computer non è stato spento."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Era in corso un'altra scansione, quindi il computer non è stato spento."

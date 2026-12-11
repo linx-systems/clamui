@@ -967,11 +967,19 @@ fn power_off_after(app: AppHandle, plan: Plan, generation: u64, result: Value) {
                 thread::sleep,
                 || {
                     if dry_run {
+                        Ok(None)
+                    } else {
+                        tauri::async_runtime::block_on(power_off::connect()).map(Some)
+                    }
+                },
+                |manager| match manager {
+                    None => {
                         power_off_log(&state.ctx, "INFO", "dry run: would power off now");
                         Ok(())
-                    } else {
+                    }
+                    Some(manager) => {
                         power_off_log(&state.ctx, "INFO", "requesting power-off from logind");
-                        tauri::async_runtime::block_on(power_off::power_off())
+                        tauri::async_runtime::block_on(power_off::power_off(manager))
                     }
                 },
             )

@@ -6885,5 +6885,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "Não foi possível mostrar a contagem regressiva do desligamento, então o computador não foi desligado."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Outra verificação foi iniciada nesse meio-tempo, então o computador não foi desligado."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Outra verificação estava em andamento, então o computador não foi desligado."

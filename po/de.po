@@ -6930,5 +6930,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "Der Countdown zum Herunterfahren konnte nicht angezeigt werden, daher wurde der Computer nicht heruntergefahren."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Inzwischen wurde ein weiterer Scan gestartet, daher wurde der Computer nicht heruntergefahren."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Ein weiterer Scan lief noch, daher wurde der Computer nicht heruntergefahren."

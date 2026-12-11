@@ -6918,5 +6918,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "No se pudo mostrar la cuenta atrás del apagado, así que el equipo no se apagó."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "Mientras tanto se inició otro análisis, así que el equipo no se apagó."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Había otro análisis en curso, así que el equipo no se apagó."

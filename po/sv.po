@@ -6933,5 +6933,5 @@ msgid "The shutdown countdown could not be shown, so the computer was not shut d
 msgstr "Nedräkningen till avstängning kunde inte visas, så datorn stängdes inte av."
 
 #: desktop/src/PowerOffDialog.tsx:72
-msgid "Another scan started meanwhile, so the computer was not shut down."
-msgstr "En annan genomsökning startades under tiden, så datorn stängdes inte av."
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "En annan genomsökning pågick, så datorn stängdes inte av."
