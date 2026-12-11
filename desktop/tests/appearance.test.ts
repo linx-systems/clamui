@@ -233,6 +233,29 @@ describe("AppearanceController with slow file reads", () => {
     expect(controller.getStatus()).toMatchObject({ theme: "sepia", appliedTheme: "sepia" });
   });
 
+  test("a reload that finishes after a newer theme switch still refreshes the theme list", async () => {
+    let gate: (() => void) | null = null;
+    const slots = { theme: { textContent: "" as string | null }, accent: { textContent: "" as string | null }, custom: { textContent: "" as string | null }, root: { setAttribute: () => undefined } };
+    const controller = new AppearanceController(slots, {
+      async customCss() {
+        return { path: "", dir: "", css: "", error: null, disabled: false };
+      },
+      async theme() {
+        // Only the reload's read waits; the user theme itself loads at once.
+        if (gate === null) await new Promise<void>((resolve) => (gate = resolve));
+        return { css: ":root { --bg: #2e3440; }", error: null };
+      },
+    }, () => undefined, () => "light");
+    gate = () => undefined;
+    await controller.apply({ theme: "user:Nord" });
+    gate = null;
+    const reload = controller.reloadFiles();
+    await controller.apply({ theme: "sepia" });
+    (gate as (() => void) | null)?.();
+    await reload;
+    expect(controller.getStatus()).toMatchObject({ appliedTheme: "sepia", filesVersion: 1 });
+  });
+
   test("turning custom.css off during a slow read leaves it off", async () => {
     const { controller, slots, releaseAll } = gatedHarness();
     const on = controller.apply({ custom_css_enabled: true });
@@ -255,6 +278,14 @@ describe("declaredScheme", () => {
     expect(declaredScheme(":root { --bg: #000; }")).toBeNull();
     expect(declaredScheme(":root { /* color-scheme: dark; */ --bg: #000; }")).toBeNull();
     expect(declaredScheme(":root { --not-color-scheme: dark; }")).toBeNull();
+  });
+
+  test("only counts unconditional :root rules", () => {
+    expect(declaredScheme("button { color-scheme: dark; }")).toBeNull();
+    expect(declaredScheme("@media print { :root { color-scheme: dark; } }")).toBeNull();
+    expect(declaredScheme(":root .card { color-scheme: dark; }")).toBeNull();
+    expect(declaredScheme("@import url(x.css);\n:root { color-scheme: dark; }")).toBe("dark");
+    expect(declaredScheme(":root { color-scheme: dark; }\n:root { color-scheme: light dark; }")).toBeNull();
   });
 });
 

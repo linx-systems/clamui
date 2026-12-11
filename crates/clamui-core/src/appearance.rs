@@ -15,7 +15,7 @@ use std::{
     fs::{self, File, OpenOptions},
     hash::{Hash, Hasher},
     io::{ErrorKind, Read},
-    os::unix::fs::OpenOptionsExt,
+    os::unix::fs::{OpenOptionsExt, PermissionsExt},
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -255,10 +255,16 @@ fn reset_custom_css(paths: &Paths, template: &[u8]) -> AppResult<Value> {
     // planted there is replaced, never followed.
     let backed_up = match open_regular_file(&path, false) {
         Ok(file) => {
+            // The copy keeps the file's permission bits, so a private
+            // custom.css does not become readable to others through the backup.
+            let mode = file
+                .metadata()
+                .map(|metadata| metadata.permissions().mode() & 0o777)
+                .map_err(|error| format!("failed to inspect {}: {error}", path.display()))?;
             let bytes = read_capped(file, MAX_BACKUP_BYTES).map_err(|error| {
                 format!("failed to back up {}: {}", path.display(), error.code())
             })?;
-            atomic_write(&backup, &bytes, 0o644)?;
+            atomic_write(&backup, &bytes, mode)?;
             true
         }
         Err(ReadError::Missing) => false,
@@ -507,5 +513,22 @@ mod tests {
 
         assert!(reset_custom_css(&paths, b"/* template */").is_err());
         assert_eq!(fs::read_to_string(&outside).unwrap(), "/* linked */");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reset_keeps_the_permissions_of_a_private_custom_css() {
+        let root = TempDir::new().unwrap();
+        let paths = paths(&root);
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        let path = custom_css_path(&paths);
+        fs::write(&path, "/* private */").unwrap();
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+
+        reset_custom_css(&paths, b"/* template */").unwrap();
+
+        let backup = paths.config_dir.join(CUSTOM_CSS_BACKUP_FILE);
+        let mode = fs::metadata(&backup).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
     }
 }

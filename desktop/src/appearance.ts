@@ -90,14 +90,44 @@ export function ruleTarget(slot: TextSlot): StyleTarget {
 }
 
 /**
- * The scheme a user theme fixes with a single-value `color-scheme`
- * declaration (`light` or `dark`), or `null` when it follows the desktop.
- * Comments are ignored; the first declaration counts.
+ * The scheme a user theme fixes with `color-scheme: light` or `dark` in a
+ * top-level `:root` rule, or `null` when it follows the desktop. Rules for
+ * other selectors and rules inside `@media` or other at-rules do not count;
+ * the last matching declaration wins, as in CSS.
  */
 export function declaredScheme(css: string): ColorScheme | null {
-  const match = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:^|[;{\s])color-scheme\s*:\s*([^;}!]+)/i);
-  const value = match?.[1].trim().toLowerCase();
-  return value === "light" || value === "dark" ? value : null;
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  let scheme: ColorScheme | null = null;
+  let depth = 0;
+  let selectorStart = 0;
+  let bodyStart = -1;
+  let rootRule = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "{") {
+      if (depth === 0) {
+        rootRule = text.slice(selectorStart, index).trim() === ":root";
+        bodyStart = index + 1;
+      }
+      depth += 1;
+    } else if (char === "}") {
+      depth = Math.max(0, depth - 1);
+      if (depth === 0) {
+        if (rootRule) {
+          for (const match of text.slice(bodyStart, index).matchAll(/(?:^|;)\s*color-scheme\s*:\s*([^;!]+)/gi)) {
+            const value = match[1].trim().toLowerCase();
+            scheme = value === "light" || value === "dark" ? value : null;
+          }
+        }
+        rootRule = false;
+        selectorStart = index + 1;
+      }
+    } else if (char === ";" && depth === 0) {
+      // A top-level statement such as @import or @charset.
+      selectorStart = index + 1;
+    }
+  }
+  return scheme;
 }
 
 function systemPrefersDark(): boolean {
@@ -156,19 +186,18 @@ export class AppearanceController {
   /** Loads the latest requested choice; a newer call supersedes an older one. */
   private async load(filesChanged: boolean): Promise<void> {
     const { theme, customCssEnabled } = this.desired ?? { theme: DEFAULT_THEME, customCssEnabled: false };
+    // Noted before any await: whichever load finishes last reports the change,
+    // so views list the themes folder again even when this one is superseded.
+    if (filesChanged) this.pendingFilesChange = true;
     const generation = ++this.generation;
     const [resolved, customCss] = await Promise.all([
       this.resolveTheme(theme),
       customCssEnabled ? this.loadCustomCss() : Promise.resolve(null),
     ]);
     // A newer choice or reload arrived while the files were read. It reads
-    // the latest choice itself, so this result is stale. A reload that is
-    // superseded still counts, so views list the themes folder again.
-    if (generation !== this.generation) {
-      if (filesChanged) this.pendingFilesChange = true;
-      return;
-    }
-    const filesVersion = this.status.filesVersion + (filesChanged || this.pendingFilesChange ? 1 : 0);
+    // the latest choice itself, so this result is stale.
+    if (generation !== this.generation) return;
+    const filesVersion = this.status.filesVersion + (this.pendingFilesChange ? 1 : 0);
     this.pendingFilesChange = false;
 
     this.slots.theme.textContent = resolved.css;
