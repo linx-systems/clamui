@@ -6835,6 +6835,10 @@ msgstr "This system does not allow ClamUI to shut it down."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI could not reach the system service that shuts down the computer."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "The scan result could not be saved, so the computer was not shut down."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "The scan did not finish regularly, so the computer was not shut down."

@@ -6736,6 +6736,10 @@ msgstr "Hệ thống này không cho phép ClamUI tắt máy."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI không thể kết nối với dịch vụ hệ thống dùng để tắt máy tính."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "Không thể lưu kết quả quét nên máy tính không bị tắt."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "Quá trình quét không kết thúc bình thường nên máy tính không bị tắt."

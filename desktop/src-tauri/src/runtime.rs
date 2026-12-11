@@ -249,6 +249,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         {
             let state = app.state::<AppState>();
             state.tray.apply_event(&event.event, &event.data);
+            note_device_scan(&state.power_off, &event.event, &event.data);
             state
                 .notifications
                 .dispatch(&state.ctx, app, &event.event, &event.data);
@@ -779,12 +780,24 @@ async fn request(
                 power_off_log(
                     &state.ctx,
                     "WARNING",
-                    "another scan started meanwhile; the computer stays on",
+                    "another scan runs or started meanwhile; the computer stays on",
                 );
                 emit_power_off(
                     &app,
                     "power-off-skipped",
                     json!({ "id": scan_id, "reason": "busy" }),
+                );
+            }
+            (Finished::Unsaved, _) => {
+                power_off_log(
+                    &state.ctx,
+                    "WARNING",
+                    "the scan result was not saved; the computer stays on",
+                );
+                emit_power_off(
+                    &app,
+                    "power-off-skipped",
+                    json!({ "id": scan_id, "reason": "unsaved" }),
                 );
             }
             _ => {
@@ -878,6 +891,19 @@ fn cancel_power_off(state: State<'_, AppState>, generation: u64) -> bool {
         power_off_log(&state.ctx, "INFO", "shutdown countdown cancelled");
     }
     cancelled
+}
+
+/// Device scans start in the core and never pass `request`, so the shutdown
+/// learns about them from their events.
+fn note_device_scan(power_off: &PowerOff, event: &str, data: &Value) {
+    let Some(id) = data.get("id").and_then(Value::as_str) else {
+        return;
+    };
+    match event {
+        "device-scan-start" => power_off.device_scan_started(id),
+        "device-scan-complete" => power_off.device_scan_finished(id),
+        _ => {}
+    }
 }
 
 fn power_off_log(ctx: &Context, level: &str, message: &str) {
@@ -1562,6 +1588,23 @@ fn toggle_window(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn device_scan_events_reach_the_shutdown() {
+        let power_off = PowerOff::default();
+        let clean = json!({ "status": "clean" });
+        let finish = |power_off: &PowerOff| {
+            power_off.scan_started("scan");
+            power_off.set_plan("scan", Some(Plan::default())).unwrap();
+            power_off.scan_finished("scan", Some(&clean))
+        };
+        let data = json!({ "id": "device" });
+        note_device_scan(&power_off, "device-scan-start", &data);
+        note_device_scan(&power_off, "scan-complete", &data);
+        assert_eq!(finish(&power_off), Finished::Busy);
+        note_device_scan(&power_off, "device-scan-complete", &data);
+        assert!(matches!(finish(&power_off), Finished::PowerOff { .. }));
+    }
 
     #[test]
     fn the_accent_wait_ends_before_the_reveal_timeout() {

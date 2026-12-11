@@ -6869,6 +6869,10 @@ msgstr "Ez a rendszer nem engedi, hogy a ClamUI leállítsa."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "A ClamUI nem érte el a számítógépet leállító rendszerszolgáltatást."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "A vizsgálat eredményét nem sikerült menteni, ezért a számítógép nem lett leállítva."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "A vizsgálat nem fejeződött be szabályosan, ezért a számítógép nem lett leállítva."

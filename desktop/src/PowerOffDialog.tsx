@@ -67,9 +67,11 @@ export function PowerOffDialog(): ReactNode {
         return;
       }
       if (event.event === "power-off-skipped") {
-        const busy = (event.data as Record<string, unknown> | null)?.reason === "busy";
-        notify(busy
+        const reason = (event.data as Record<string, unknown> | null)?.reason;
+        notify(reason === "busy"
           ? _("Another scan started meanwhile, so the computer was not shut down.")
+          : reason === "unsaved"
+          ? _("The scan result could not be saved, so the computer was not shut down.")
           : _("The scan did not finish regularly, so the computer was not shut down."), "warning");
         return;
       }

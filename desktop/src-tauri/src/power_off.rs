@@ -10,7 +10,7 @@ use clamui_core::common::sanitize_line;
 use serde::Serialize;
 use serde_json::Value;
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{
         atomic::{AtomicU64, Ordering},
         Mutex,
@@ -64,6 +64,8 @@ struct Countdown {
 #[derive(Default)]
 struct Inner {
     running: HashMap<String, Running>,
+    /// Running scans of newly connected devices, which the core starts itself.
+    device_scans: HashSet<String>,
     /// How many scans were started; orders starts against arming.
     started: u64,
     /// The countdown that may still power off, if any.
@@ -77,8 +79,11 @@ pub enum Finished {
     Nothing,
     /// Armed, but the scan did not end regularly, so the computer stays on.
     Skipped,
-    /// Armed and regular, but another scan started meanwhile: someone uses
-    /// the computer, so it stays on.
+    /// Armed and regular, but the result is not in the history. It exists only
+    /// in the window, so the computer stays on.
+    Unsaved,
+    /// Armed and regular, but another scan started meanwhile or a device scan
+    /// still runs, so the computer stays on.
     Busy,
     /// Armed and regular: a countdown with this generation was reserved.
     PowerOff { plan: Plan, generation: u64 },
@@ -115,6 +120,19 @@ impl PowerOff {
         );
         inner.countdown = None;
         true
+    }
+
+    /// The core started to scan a newly connected device. That cancels a
+    /// running countdown, because someone just connected the device.
+    pub fn device_scan_started(&self, id: &str) {
+        let mut inner = self.lock();
+        inner.device_scans.insert(id.to_owned());
+        inner.countdown = None;
+    }
+
+    /// The device scan ended, including its quarantine step.
+    pub fn device_scan_finished(&self, id: &str) {
+        self.lock().device_scans.remove(id);
     }
 
     /// Arms (`Some`) or disarms (`None`) a running scan.
@@ -165,11 +183,17 @@ impl PowerOff {
         else {
             return Finished::Nothing;
         };
-        if !result.is_some_and(finished_regularly) {
+        let Some(result) = result.filter(|result| finished_regularly(result)) else {
             return Finished::Skipped;
+        };
+        if result
+            .get("history_error")
+            .is_some_and(|error| !error.is_null())
+        {
+            return Finished::Unsaved;
         }
         // Decided under the lock that orders scan starts.
-        if !inner.running.is_empty() || inner.started > since {
+        if !inner.running.is_empty() || !inner.device_scans.is_empty() || inner.started > since {
             return Finished::Busy;
         }
         let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
@@ -424,6 +448,11 @@ mod tests {
     /// Arms a scan, finishes it regularly and confirms the dialog.
     fn shown_countdown(state: &PowerOff, id: &str) -> u64 {
         armed(state, id);
+        shown_countdown_of(state, id)
+    }
+
+    /// Finishes an armed scan regularly and confirms the dialog.
+    fn shown_countdown_of(state: &PowerOff, id: &str) -> u64 {
         let Finished::PowerOff { generation, .. } = state.scan_finished(id, Some(&clean())) else {
             panic!("expected a countdown");
         };
@@ -530,6 +559,49 @@ mod tests {
             state.scan_finished("scan-b", None),
             Finished::Skipped,
             "a failed request never powers off"
+        );
+    }
+
+    #[test]
+    fn an_unsaved_result_never_powers_off() {
+        let finished = |error: Value| {
+            let state = PowerOff::default();
+            armed(&state, "scan-a");
+            let mut result = clean();
+            result["history_error"] = error;
+            state.scan_finished("scan-a", Some(&result))
+        };
+        assert_eq!(finished(json!("disk full")), Finished::Unsaved);
+        assert!(matches!(finished(Value::Null), Finished::PowerOff { .. }));
+    }
+
+    #[test]
+    fn a_running_device_scan_keeps_the_computer_on() {
+        let state = PowerOff::default();
+        armed(&state, "scan-a");
+        state.device_scan_started("device-a");
+        assert_eq!(
+            state.scan_finished("scan-a", Some(&clean())),
+            Finished::Busy
+        );
+
+        // One that ended in time does not block the shutdown.
+        armed(&state, "scan-b");
+        state.device_scan_finished("device-a");
+        let generation = shown_countdown_of(&state, "scan-b");
+
+        // One that starts during the countdown cancels it.
+        state.device_scan_started("device-b");
+        assert!(!state.take_for_power_off(generation));
+    }
+
+    #[test]
+    fn a_device_scan_cannot_be_armed() {
+        let state = PowerOff::default();
+        state.device_scan_started("device-a");
+        assert_eq!(
+            state.set_plan("device-a", Some(Plan::default())),
+            Err(Refusal::NotRunning)
         );
     }
 

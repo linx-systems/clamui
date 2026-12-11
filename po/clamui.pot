@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-11 09:56+0100\n"
+"POT-Creation-Date: 2026-12-11 10:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2294,73 +2294,73 @@ msgstr ""
 msgid "Security Audit Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:322
+#: desktop/src-tauri/src/runtime.rs:323
 msgid "Quick Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:323
+#: desktop/src-tauri/src/runtime.rs:324
 msgid "Full Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:324
+#: desktop/src-tauri/src/runtime.rs:325
 msgid "Home Folder"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:325
+#: desktop/src-tauri/src/runtime.rs:326
 msgid "Update Database"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:326
+#: desktop/src-tauri/src/runtime.rs:327
 msgid "Scan Profile"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:327
+#: desktop/src-tauri/src/runtime.rs:328
 msgid "Quit"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:328
+#: desktop/src-tauri/src/runtime.rs:329
 msgid "Scanning…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:329
+#: desktop/src-tauri/src/runtime.rs:330
 msgid "Updating…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:333
+#: desktop/src-tauri/src/runtime.rs:334
 msgid "{count} file scanned"
 msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:1041
+#: desktop/src-tauri/src/runtime.rs:1067
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1043
+#: desktop/src-tauri/src/runtime.rs:1069
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1087
+#: desktop/src-tauri/src/runtime.rs:1113
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1345
+#: desktop/src-tauri/src/runtime.rs:1371
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1346
+#: desktop/src-tauri/src/runtime.rs:1372
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1347
+#: desktop/src-tauri/src/runtime.rs:1373
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1348
+#: desktop/src-tauri/src/runtime.rs:1374
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1361
+#: desktop/src-tauri/src/runtime.rs:1387
 msgid "Open"
 msgstr ""
 
@@ -2805,24 +2805,28 @@ msgstr ""
 msgid "Another scan started meanwhile, so the computer was not shut down."
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:73
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:75
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:82 desktop/src/PowerOffDialog.tsx:109
+#: desktop/src/PowerOffDialog.tsx:84 desktop/src/PowerOffDialog.tsx:111
 msgid "Shutdown cancelled."
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:84
+#: desktop/src/PowerOffDialog.tsx:86
 msgid ""
 "The shutdown countdown could not be shown, so the computer was not shut down."
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:87
+#: desktop/src/PowerOffDialog.tsx:89
 msgid "Test mode: ClamUI would shut down the computer now."
 msgstr ""
 
-#: desktop/src/PowerOffDialog.tsx:90
+#: desktop/src/PowerOffDialog.tsx:92
 msgid "The computer was not shut down: {reason}"
 msgstr ""
 

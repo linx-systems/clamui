@@ -6905,6 +6905,10 @@ msgstr "Este sistema no permite que ClamUI lo apague."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI no ha podido contactar con el servicio del sistema que apaga el equipo."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "No se pudo guardar el resultado del análisis, así que el equipo no se apagó."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "El análisis no terminó con normalidad, así que el equipo no se apagó."

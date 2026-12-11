@@ -2807,6 +2807,10 @@ msgstr ""
 msgid "Another scan started meanwhile, so the computer was not shut down."
 msgstr ""
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr ""
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr ""

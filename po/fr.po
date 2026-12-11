@@ -6944,6 +6944,10 @@ msgstr "Ce système n’autorise pas ClamUI à l’éteindre."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI n’a pas pu joindre le service système qui éteint l’ordinateur."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "Le résultat de l’analyse n’a pas pu être enregistré, l’ordinateur n’a donc pas été éteint."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "L’analyse ne s’est pas terminée normalement, l’ordinateur n’a donc pas été éteint."

@@ -6917,6 +6917,10 @@ msgstr "Dieses System erlaubt ClamUI nicht, es herunterzufahren."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI konnte den Systemdienst zum Herunterfahren des Computers nicht erreichen."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "Das Scan-Ergebnis konnte nicht gespeichert werden, daher wurde der Computer nicht heruntergefahren."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "Der Scan wurde nicht regulär abgeschlossen, daher wurde der Computer nicht heruntergefahren."

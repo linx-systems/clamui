@@ -6502,6 +6502,10 @@ msgstr "此系统不允许 ClamUI 关闭计算机。"
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "ClamUI 无法连接负责关闭计算机的系统服务。"
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "无法保存扫描结果，因此计算机未关机。"
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "扫描未正常完成，因此计算机未关机。"

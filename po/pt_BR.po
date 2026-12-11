@@ -6872,6 +6872,10 @@ msgstr "Este sistema não permite que o ClamUI o desligue."
 msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr "O ClamUI não conseguiu acessar o serviço do sistema que desliga o computador."
 
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "Não foi possível salvar o resultado da verificação, então o computador não foi desligado."
+
 #: desktop/src/PowerOffDialog.tsx:73
 msgid "The scan did not finish regularly, so the computer was not shut down."
 msgstr "A verificação não terminou normalmente, então o computador não foi desligado."
