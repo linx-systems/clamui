@@ -12,9 +12,10 @@ use crate::{
 use serde_json::{json, Value};
 use std::{
     collections::hash_map::DefaultHasher,
-    fs::{self, File},
+    fs::{self, File, OpenOptions},
     hash::{Hash, Hasher},
     io::{ErrorKind, Read},
+    os::unix::fs::OpenOptionsExt,
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -26,6 +27,8 @@ const CUSTOM_CSS_BACKUP_FILE: &str = "custom.css.bak";
 const THEMES_DIR: &str = "themes";
 const THEME_EXTENSION: &str = "css";
 const MAX_THEMES: usize = 200;
+/// A reset keeps files that are too large to load too, up to this size.
+const MAX_BACKUP_BYTES: u64 = 16 * 1024 * 1024;
 
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
     let paths = &ctx.paths;
@@ -102,33 +105,50 @@ impl ReadError {
     }
 }
 
-/// Reads a stylesheet of at most `MAX_STYLESHEET_BYTES`. It reads one byte
-/// more than the cap, so a file that grows while it is read is still refused.
-fn read_stylesheet(path: &Path) -> Result<String, ReadError> {
-    let open_error = |error: std::io::Error| match error.kind() {
-        ErrorKind::NotFound => ReadError::Missing,
-        _ => ReadError::Unreadable,
-    };
-    // Checked before opening: opening a named pipe for reading blocks until
-    // something writes to it.
-    if !fs::metadata(path).map_err(open_error)?.is_file() {
-        return Err(ReadError::NotAFile);
+/// Opens a file for reading without blocking on a named pipe or device that
+/// sits where a stylesheet is expected. `follow` false refuses symlinks.
+fn open_regular_file(path: &Path, follow: bool) -> Result<File, ReadError> {
+    let mut flags = libc::O_CLOEXEC | libc::O_NONBLOCK;
+    if !follow {
+        flags |= libc::O_NOFOLLOW;
     }
-    let file = File::open(path).map_err(open_error)?;
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(flags)
+        .open(path)
+        .map_err(|error| match error.kind() {
+            ErrorKind::NotFound => ReadError::Missing,
+            _ if error.raw_os_error() == Some(libc::ELOOP) => ReadError::NotAFile,
+            _ => ReadError::Unreadable,
+        })?;
+    // Checked on the open handle, so the file cannot be swapped after the check.
     let metadata = file.metadata().map_err(|_| ReadError::Unreadable)?;
     if !metadata.is_file() {
         return Err(ReadError::NotAFile);
     }
-    if metadata.len() > MAX_STYLESHEET_BYTES {
+    Ok(file)
+}
+
+/// Reads at most `limit` bytes; one more means the file is too large, also
+/// when it grows while it is read.
+fn read_capped(file: File, limit: u64) -> Result<Vec<u8>, ReadError> {
+    if file.metadata().map_err(|_| ReadError::Unreadable)?.len() > limit {
         return Err(ReadError::TooLarge);
     }
     let mut bytes = Vec::new();
-    file.take(MAX_STYLESHEET_BYTES + 1)
+    file.take(limit + 1)
         .read_to_end(&mut bytes)
         .map_err(|_| ReadError::Unreadable)?;
-    if bytes.len() as u64 > MAX_STYLESHEET_BYTES {
+    if bytes.len() as u64 > limit {
         return Err(ReadError::TooLarge);
     }
+    Ok(bytes)
+}
+
+/// Reads a stylesheet of at most `MAX_STYLESHEET_BYTES`. Symlinks are
+/// followed on purpose: themes and custom.css may be linked from dotfiles.
+fn read_stylesheet(path: &Path) -> Result<String, ReadError> {
+    let bytes = read_capped(open_regular_file(path, true)?, MAX_STYLESHEET_BYTES)?;
     String::from_utf8(bytes).map_err(|_| ReadError::NotUtf8)
 }
 
@@ -230,15 +250,28 @@ fn create_custom_css(paths: &Paths, template: &[u8]) -> AppResult<Value> {
 fn reset_custom_css(paths: &Paths, template: &[u8]) -> AppResult<Value> {
     let path = custom_css_path(paths);
     let backup = paths.config_dir.join(CUSTOM_CSS_BACKUP_FILE);
-    let backed_up = match fs::symlink_metadata(&path) {
-        Ok(metadata) if metadata.is_file() => {
-            fs::copy(&path, &backup)
-                .map_err(|error| format!("failed to back up {}: {error}", path.display()))?;
+    // The old file is read without following a symlink and written next to
+    // it with atomic_write, which renames over custom.css.bak: a symlink
+    // planted there is replaced, never followed.
+    let backed_up = match open_regular_file(&path, false) {
+        Ok(file) => {
+            let bytes = read_capped(file, MAX_BACKUP_BYTES).map_err(|error| {
+                format!("failed to back up {}: {}", path.display(), error.code())
+            })?;
+            atomic_write(&backup, &bytes, 0o644)?;
             true
         }
-        Ok(_) => return Err(format!("{} is not a regular file", path.display())),
-        Err(error) if error.kind() == ErrorKind::NotFound => false,
-        Err(error) => return Err(format!("failed to inspect {}: {error}", path.display())),
+        Err(ReadError::Missing) => false,
+        Err(ReadError::NotAFile) => {
+            return Err(format!("{} is not a regular file", path.display()))
+        }
+        Err(error) => {
+            return Err(format!(
+                "failed to read {}: {}",
+                path.display(),
+                error.code()
+            ))
+        }
     };
     atomic_write(&path, template, 0o644)?;
     Ok(json!({
@@ -437,5 +470,42 @@ mod tests {
             .unwrap();
         assert!(status.success());
         assert_eq!(read_stylesheet(&pipe), Err(ReadError::NotAFile));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reset_replaces_a_symlinked_backup_instead_of_writing_through_it() {
+        let root = TempDir::new().unwrap();
+        let paths = paths(&root);
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        let outside = root.path().join("outside.txt");
+        fs::write(&outside, "keep me").unwrap();
+        fs::write(custom_css_path(&paths), "/* mine */").unwrap();
+        let backup = paths.config_dir.join(CUSTOM_CSS_BACKUP_FILE);
+        std::os::unix::fs::symlink(&outside, &backup).unwrap();
+
+        reset_custom_css(&paths, b"/* template */").unwrap();
+
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "keep me");
+        assert!(!fs::symlink_metadata(&backup).unwrap().is_symlink());
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "/* mine */");
+        assert_eq!(
+            fs::read_to_string(custom_css_path(&paths)).unwrap(),
+            "/* template */"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn reset_refuses_a_symlinked_custom_css() {
+        let root = TempDir::new().unwrap();
+        let paths = paths(&root);
+        fs::create_dir_all(&paths.config_dir).unwrap();
+        let outside = root.path().join("dotfiles.css");
+        fs::write(&outside, "/* linked */").unwrap();
+        std::os::unix::fs::symlink(&outside, custom_css_path(&paths)).unwrap();
+
+        assert!(reset_custom_css(&paths, b"/* template */").is_err());
+        assert_eq!(fs::read_to_string(&outside).unwrap(), "/* linked */");
     }
 }

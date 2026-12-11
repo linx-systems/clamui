@@ -89,6 +89,17 @@ export function ruleTarget(slot: TextSlot): StyleTarget {
   };
 }
 
+/**
+ * The scheme a user theme fixes with a single-value `color-scheme`
+ * declaration (`light` or `dark`), or `null` when it follows the desktop.
+ * Comments are ignored; the first declaration counts.
+ */
+export function declaredScheme(css: string): ColorScheme | null {
+  const match = css.replace(/\/\*[\s\S]*?\*\//g, "").match(/(?:^|[;{\s])color-scheme\s*:\s*([^;}!]+)/i);
+  const value = match?.[1].trim().toLowerCase();
+  return value === "light" || value === "dark" ? value : null;
+}
+
 function systemPrefersDark(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
@@ -102,9 +113,11 @@ export class AppearanceController {
     customCss: null,
     filesVersion: 0,
   };
-  private applied = false;
+  /** The latest requested choice; the status only shows what was applied. */
+  private desired: { theme: string; customCssEnabled: boolean } | null = null;
   private generation = 0;
   private scheme: ColorScheme | null = null;
+  private pendingFilesChange = false;
   private readonly listeners = new Set<() => void>();
 
   constructor(
@@ -125,13 +138,14 @@ export class AppearanceController {
   async apply(settings: AppearanceSettings): Promise<void> {
     const theme = themeSetting(settings);
     const customCssEnabled = customCssSetting(settings);
-    if (this.applied && theme === this.status.theme && customCssEnabled === this.status.customCssEnabled) return;
-    await this.load(theme, customCssEnabled, false);
+    if (this.desired && theme === this.desired.theme && customCssEnabled === this.desired.customCssEnabled) return;
+    this.desired = { theme, customCssEnabled };
+    await this.load(false);
   }
 
   /** Reads the theme file and custom.css again, after they changed on disk. */
   async reloadFiles(): Promise<void> {
-    await this.load(this.status.theme, this.status.customCssEnabled, true);
+    await this.load(true);
   }
 
   /** The desktop switched between light and dark. */
@@ -139,14 +153,23 @@ export class AppearanceController {
     if (this.scheme === null) this.slots.root.setAttribute("data-scheme", scheme);
   }
 
-  private async load(theme: string, customCssEnabled: boolean, filesChanged: boolean): Promise<void> {
+  /** Loads the latest requested choice; a newer call supersedes an older one. */
+  private async load(filesChanged: boolean): Promise<void> {
+    const { theme, customCssEnabled } = this.desired ?? { theme: DEFAULT_THEME, customCssEnabled: false };
     const generation = ++this.generation;
     const [resolved, customCss] = await Promise.all([
       this.resolveTheme(theme),
       customCssEnabled ? this.loadCustomCss() : Promise.resolve(null),
     ]);
-    // A newer choice arrived while the files were read.
-    if (generation !== this.generation) return;
+    // A newer choice or reload arrived while the files were read. It reads
+    // the latest choice itself, so this result is stale. A reload that is
+    // superseded still counts, so views list the themes folder again.
+    if (generation !== this.generation) {
+      if (filesChanged) this.pendingFilesChange = true;
+      return;
+    }
+    const filesVersion = this.status.filesVersion + (filesChanged || this.pendingFilesChange ? 1 : 0);
+    this.pendingFilesChange = false;
 
     this.slots.theme.textContent = resolved.css;
     this.scheme = resolved.scheme;
@@ -154,14 +177,13 @@ export class AppearanceController {
     this.slots.root.setAttribute("data-theme", resolved.id);
     this.slots.root.setAttribute("data-scheme", resolved.scheme ?? this.systemScheme());
     this.slots.custom.textContent = customCss?.css ?? "";
-    this.applied = true;
     this.status = {
       theme,
       appliedTheme: resolved.id,
       themeError: resolved.error,
       customCssEnabled,
       customCss,
-      filesVersion: this.status.filesVersion + (filesChanged ? 1 : 0),
+      filesVersion,
     };
     for (const listener of this.listeners) listener();
   }
@@ -191,7 +213,12 @@ export class AppearanceController {
       const file = await this.loader.theme(id.slice(USER_THEME_PREFIX.length));
       if (file.css === null) return fallback(errorCode(file.error));
       // A user theme owns its colors, including the accent and color-scheme.
-      return { id, css: file.css, scheme: null, systemAccent: false, error: null };
+      // With a fixed scheme, the built-in palette of that scheme goes under it,
+      // so variables it leaves out match even when the desktop differs.
+      const scheme = declaredScheme(file.css);
+      const base = scheme ? builtinTheme(scheme) : undefined;
+      const css = base ? `${themeStylesheet(base)}${file.css}` : file.css;
+      return { id, css, scheme, systemAccent: false, error: null };
     } catch {
       return fallback("unreadable");
     }

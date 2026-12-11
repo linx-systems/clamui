@@ -42,7 +42,7 @@ A theme is a `.css` file in the `themes` folder next to `settings.json`:
 }
 ```
 
-A user theme sits on top of the system palette, so variables it leaves out keep the light or dark default. It keeps its own accent color. Set `color-scheme` when the theme is only light or only dark. If the file is missing or cannot be read, ClamUI shows the System theme and says why under the theme list.
+A user theme sits on top of the system palette, so variables it leaves out keep the light or dark default. It keeps its own accent color. Set `color-scheme: light` or `color-scheme: dark` when the theme is only light or only dark: ClamUI then uses that scheme for `data-scheme` and for the variables the theme leaves out. Without it, or with `light dark`, the theme follows the desktop. If the file is missing or cannot be read, ClamUI shows the System theme and says why under the theme list.
 
 Files larger than 256 KB, files that are not UTF-8, and more than 200 themes are skipped.
 
@@ -61,7 +61,7 @@ Files larger than 256 KB, files that are not UTF-8, and more than 200 themes are
 ClamUI sets two attributes on the root element:
 
 - `data-theme`: the theme id (`system`, `light`, `dark`, `high-contrast`, `sepia`, or `user:NAME` for your own themes).
-- `data-scheme`: `light` or `dark`, the scheme in use.
+- `data-scheme`: `light` or `dark`, the scheme in use: the theme's own, or the desktop's for System and user themes without a single `color-scheme`.
 
 ```css title="custom.css"
 /* Rounder corners everywhere */

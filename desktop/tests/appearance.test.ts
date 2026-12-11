@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { ColorScheme } from "../src/accentColor";
 import {
   AppearanceController,
+  declaredScheme,
   ruleTarget,
   type AppearanceLoader,
   type CustomCssState,
@@ -97,6 +98,16 @@ describe("AppearanceController", () => {
     expect(policies.at(-1)).toEqual([true, null]);
   });
 
+  test("a user theme with color-scheme: dark is a dark theme", async () => {
+    const { controller, slots, policies } = harness({ themes: { Nord: { css: ":root {\n  color-scheme: dark;\n  --bg: #2e3440;\n}", error: null } } });
+    await controller.apply({ theme: "user:Nord" });
+    expect(policies.at(-1)).toEqual([false, "dark"]);
+    expect(slots.root.attributes.get("data-scheme")).toBe("dark");
+    // The dark palette goes under the theme, so its own rules still win.
+    expect(slots.theme.textContent).toStartWith(themeStylesheet(builtinTheme("dark")!));
+    expect(slots.theme.textContent).toEndWith("--bg: #2e3440;\n}");
+  });
+
   test("a user theme owns its accent and follows the desktop scheme", async () => {
     const { controller, slots, calls, policies } = harness({ themes: { Nord: { css: ":root { --accent: #88c0d0; }", error: null } } });
     await controller.apply({ theme: "user:Nord" });
@@ -166,6 +177,84 @@ describe("AppearanceController", () => {
     await controller.apply({ theme: "sepia" });
     controller.schemeChanged("dark");
     expect(slots.root.attributes.get("data-scheme")).toBe("light");
+  });
+});
+
+/** A loader whose reads wait until the test releases them, one gate per call. */
+function gatedHarness(themes: Record<string, string> = {}) {
+  const gates: Array<() => void> = [];
+  const wait = () => new Promise<void>((resolve) => gates.push(resolve));
+  const slots = {
+    theme: { textContent: "" as string | null },
+    accent: { textContent: "" as string | null },
+    custom: { textContent: "" as string | null },
+    root: { setAttribute: () => undefined },
+  };
+  const controller = new AppearanceController(slots, {
+    async customCss() {
+      await wait();
+      return { path: "", dir: "", css: "/* custom */", error: null, disabled: false };
+    },
+    async theme(id) {
+      await wait();
+      return themes[id] === undefined ? { css: null, error: "missing" } : { css: themes[id], error: null };
+    },
+  }, () => undefined, () => "light");
+  const releaseAll = async () => {
+    while (gates.length > 0) {
+      gates.shift()!();
+      await Promise.resolve();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+  };
+  return { controller, slots, releaseAll };
+}
+
+describe("AppearanceController with slow file reads", () => {
+  test("a reload during a theme switch keeps the new theme", async () => {
+    const { controller, slots, releaseAll } = gatedHarness({ Nord: ":root { --bg: #2e3440; }" });
+    await controller.apply({ theme: "light" });
+    const switching = controller.apply({ theme: "user:Nord" });
+    const reloading = controller.reloadFiles();
+    await releaseAll();
+    await Promise.all([switching, reloading]);
+    expect(slots.theme.textContent).toBe(":root { --bg: #2e3440; }");
+    expect(controller.getStatus()).toMatchObject({ theme: "user:Nord", appliedTheme: "user:Nord", filesVersion: 1 });
+  });
+
+  test("switching back before a slow theme loaded keeps the earlier theme", async () => {
+    const { controller, slots, releaseAll } = gatedHarness({ Nord: ":root { --bg: #2e3440; }" });
+    await controller.apply({ theme: "sepia" });
+    const slow = controller.apply({ theme: "user:Nord" });
+    const back = controller.apply({ theme: "sepia" });
+    await releaseAll();
+    await Promise.all([slow, back]);
+    expect(slots.theme.textContent).toContain("--bg: #f3ead6;");
+    expect(controller.getStatus()).toMatchObject({ theme: "sepia", appliedTheme: "sepia" });
+  });
+
+  test("turning custom.css off during a slow read leaves it off", async () => {
+    const { controller, slots, releaseAll } = gatedHarness();
+    const on = controller.apply({ custom_css_enabled: true });
+    const off = controller.apply({ custom_css_enabled: false });
+    await releaseAll();
+    await Promise.all([on, off]);
+    expect(slots.custom.textContent).toBe("");
+    expect(controller.getStatus().customCssEnabled).toBe(false);
+  });
+});
+
+describe("declaredScheme", () => {
+  test("reads a single light or dark value", () => {
+    expect(declaredScheme(":root { color-scheme: dark; --bg: #000; }")).toBe("dark");
+    expect(declaredScheme(":root{color-scheme:LIGHT}")).toBe("light");
+  });
+
+  test("follows the desktop for both values, none, or a commented one", () => {
+    expect(declaredScheme(":root { color-scheme: light dark; }")).toBeNull();
+    expect(declaredScheme(":root { --bg: #000; }")).toBeNull();
+    expect(declaredScheme(":root { /* color-scheme: dark; */ --bg: #000; }")).toBeNull();
+    expect(declaredScheme(":root { --not-color-scheme: dark; }")).toBeNull();
   });
 });
 
