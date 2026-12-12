@@ -4,6 +4,8 @@
 
 import type { InvokeArgs } from "@tauri-apps/api/core";
 
+import { rawSnapshot } from "../tests/fixtures/networkSnapshot";
+
 type Payload = InvokeArgs | undefined;
 
 declare global {
@@ -101,14 +103,6 @@ const auditCheck = (id: string, name: string, status: string, detail: string) =>
   listening_ports: null,
 });
 
-const networkSocket = {
-  protocol: "tcp",
-  state: "ESTAB",
-  kind: "connection",
-  local: { address: "192.168.1.20", port: 51234, virustotal_url: null },
-  remote: { address: "93.184.216.34", port: 443, virustotal_url: "https://www.virustotal.com/gui/ip-address/93.184.216.34" },
-  processes: [{ name: "firefox", pid: 4242 }],
-};
 
 const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
   "i18n.catalog": () => catalog,
@@ -192,14 +186,7 @@ const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
       { category: "firewall", title: "Firewall", icon_name: "network", overall_status: "warning", checks: [auditCheck("ufw", "UFW", "warning", "The firewall is inactive.")] },
     ],
   }),
-  "network.snapshot": () => ({
-    status: "available",
-    captured_at: iso(0),
-    sockets: [networkSocket, { ...networkSocket, state: "LISTEN", kind: "listener", remote: null, local: { address: "127.0.0.1", port: 631, virustotal_url: null }, processes: [{ name: "cupsd", pid: 701 }] }],
-    unparsed_lines: 0,
-    limited: false,
-    message: null,
-  }),
+  "network.snapshot": () => rawSnapshot(),
   "virustotal.key_status": () => ({ present: false, backend: "none", status: "not_configured" }),
   "config.detect": (args) => ({ kind: args.kind, path: `/etc/clamav/${args.kind}.conf`, exists: true, readable: true }),
   "config.load": (args) => ({ kind: args.kind, path: `/etc/clamav/${args.kind}.conf`, readable: true, values: {} }),
