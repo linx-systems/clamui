@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { notify, onEvent } from "./api";
+import { errorMessage, notify, onEvent } from "./api";
 import { _, ngettext } from "./i18n";
 import { Modal } from "./Modal";
 import { cancelPowerOff, countdownEvent, eventGeneration, powerOffCountdownShown, powerOffRefusal, refusalText, type PowerOffCountdown } from "./powerOff";
@@ -112,7 +112,7 @@ export function PowerOffDialog(): ReactNode {
       }
     } catch (reason) {
       userCancelRef.current = null;
-      notify(String(reason), "error");
+      notify(errorMessage(reason), "error");
     } finally {
       setCancelling(false);
     }
