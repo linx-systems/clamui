@@ -45,6 +45,14 @@ async function deferLargeOperation<T>(size: number, operation: () => Promise<T>)
   return operation();
 }
 
+/**
+ * The text to show for a failed operation. `request` rejects with an Error, so
+ * `String(error)` would prefix the runtime's message with an untranslated "Error: ".
+ */
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 /** Invoke an allowlisted operation provided by the native runtime. */
 export async function request<T = unknown>(
   operation: string,
@@ -53,7 +61,7 @@ export async function request<T = unknown>(
   try {
     return await invoke<T>("request", { action: operation, args });
   } catch (error) {
-    throw new Error(error instanceof Error ? error.message : String(error));
+    throw new Error(errorMessage(error));
   }
 }
 

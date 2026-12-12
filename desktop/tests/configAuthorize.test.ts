@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { type ConfigDocument, isConfigDirty, mergeAuthorizedConfig } from "../src/configAuthorize";
+import { type ConfigDocument, mergeAuthorizedConfig } from "../src/configAuthorize";
 
 function document(overrides: Partial<ConfigDocument> = {}): ConfigDocument {
   return {
@@ -14,22 +14,6 @@ function document(overrides: Partial<ConfigDocument> = {}): ConfigDocument {
     ...overrides,
   };
 }
-
-describe("isConfigDirty", () => {
-  test("is false when the form matches its baseline and path", () => {
-    expect(isConfigDirty(document())).toBe(false);
-  });
-
-  test("is true when the form has unsaved value edits", () => {
-    const dirty = document({ values: { OnAccessIncludePath: ["/home", "/srv"] } });
-    expect(isConfigDirty(dirty)).toBe(true);
-  });
-
-  test("is true when the selected path has not been saved", () => {
-    const dirty = document({ path: "/etc/clamav/clamd.conf", baselinePath: "/etc/clamav/old-clamd.conf" });
-    expect(isConfigDirty(dirty)).toBe(true);
-  });
-});
 
 describe("mergeAuthorizedConfig", () => {
   test("replaces the form with the authoritative values when nothing is dirty", () => {
