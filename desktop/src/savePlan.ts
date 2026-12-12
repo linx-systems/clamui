@@ -29,7 +29,9 @@ export type ConfigProposal = { kind: ConfigKind; path: string; values: ConfigVal
 
 /** True if a document has edits that have not yet been durably saved. */
 export function isDocumentPending(document: ConfigDocument | null | undefined): boolean {
-  if (!document || document.managedBy) return false;
+  if (!document) return false;
+  // A managed file is read-only, but switching to it is still a choice to save.
+  if (document.managedBy) return document.path !== document.baselinePath;
   return isConfigDraftDirty(document) || (document.kind === "clamd" && document.needsSizeUnitMigration === true);
 }
 

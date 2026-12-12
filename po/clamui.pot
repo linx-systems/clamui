@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-12 15:02+0100\n"
+"POT-Creation-Date: 2026-12-12 16:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1318,67 +1318,67 @@ msgid "Cannot prepare {path}: {error}"
 msgstr ""
 
 #. Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
-#: crates/clamui-core/src/config.rs:766
+#: crates/clamui-core/src/config.rs:793
 msgid ""
 "NixOS manages {path}. Change services.clamav in the NixOS configuration "
 "instead."
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:850
+#: crates/clamui-core/src/config.rs:869
 msgid "Cannot read {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:860
+#: crates/clamui-core/src/config.rs:879
 msgid "Configuration is not a regular file: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:866
+#: crates/clamui-core/src/config.rs:885
 msgid "Cannot create {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:875
+#: crates/clamui-core/src/config.rs:894
 msgid "Cannot write {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:993
+#: crates/clamui-core/src/config.rs:1012
 msgid ""
 "On-Access scanning requires at least one loop-prevention exclusion: Exclude "
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1024 crates/clamui-core/src/profiles.rs:632
+#: crates/clamui-core/src/config.rs:1043 crates/clamui-core/src/profiles.rs:632
 msgid "Invalid {kind}: contains invalid characters"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1032
+#: crates/clamui-core/src/config.rs:1051
 msgid "{key}: invalid boolean value: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1061
+#: crates/clamui-core/src/config.rs:1080
 msgid "{key}: value {value} is below minimum {minimum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1069
+#: crates/clamui-core/src/config.rs:1088
 msgid "{key}: value {value} exceeds maximum {maximum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1078
+#: crates/clamui-core/src/config.rs:1097
 msgid "{key}: not a valid integer: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1087
+#: crates/clamui-core/src/config.rs:1106
 msgid "{key}: size must start with a number: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1104
+#: crates/clamui-core/src/config.rs:1123
 msgid "{key}: path cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1119
+#: crates/clamui-core/src/config.rs:1138
 msgid "{key}: string value cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1130
+#: crates/clamui-core/src/config.rs:1149
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr ""
 
