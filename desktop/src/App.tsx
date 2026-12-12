@@ -23,6 +23,7 @@ import {
   type ManualConfiguration,
 } from "./ConfigurationRecovery";
 import { HelperTrustErrorDialog } from "./HelperTrustErrorDialog";
+import { PowerOffDialog } from "./PowerOffDialog";
 import {
   helperStatusFrom,
   helperTrustFailure,
@@ -1074,6 +1075,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           </div> : null}
         </div>)}
       </div>
+      <PowerOffDialog />
       {recoveryOpen && recoveryConfigurations ? <ConfigurationRecoveryDialog
         configurations={recoveryConfigurations}
         onClose={() => setRecoveryOpen(false)}
