@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 
-import { notify, openExternal } from "./api";
+import { notify, openExternal, errorMessage } from "./api";
 import { helperTrustFailure, type HelperStatus } from "./helperTrustError";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
@@ -51,7 +51,7 @@ export function HelperTrustErrorDialog({
 
   const openRepairGuide = (): void => {
     void openExternal(REPAIR_GUIDE_URL).catch((error: unknown) => {
-      notify(_("Could not open documentation: {error}", { error: String(error) }), "error");
+      notify(_("Could not open documentation: {error}", { error: errorMessage(error) }), "error");
     });
   };
 

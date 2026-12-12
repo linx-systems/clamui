@@ -27,6 +27,8 @@ finish-args:
 
   - --talk-name=org.freedesktop.Notifications
   - --talk-name=org.freedesktop.secrets
+  # Optional shutdown after a finished scan asks logind on the system bus (#216).
+  - --system-talk-name=org.freedesktop.login1
 
   # In Flatpak ksni registers its session-unique D-Bus name with the
   # watcher; owning the StatusNotifierItem PID name is not permitted.

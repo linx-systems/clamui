@@ -1,6 +1,6 @@
 import { forwardRef, type ReactNode, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 
-import { notify, openExternal, openPaths, request } from "../api";
+import { notify, openExternal, openPaths, request, errorMessage } from "../api";
 import { cloneValues, isConfigDirty, mergeAuthorizedConfig, type ConfigDocument, type ConfigValues, valuesEqual } from "../configAuthorize";
 import { freshclamStringValue } from "../configDraft";
 import { type ManualConfiguration, useConfigurationRecovery } from "../ConfigurationRecovery";
@@ -508,7 +508,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       setScanner(status);
       setBackend(status.configured_backend);
     } catch (error) {
-      notify(String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, []);
 
@@ -531,7 +531,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         setSchedule(next);
         setScheduleBaseline(next);
       } catch (error) {
-        notify(String(error), "error");
+        notify(errorMessage(error), "error");
       }
     })();
   }, [loadConfig, refreshScanner]);
@@ -552,7 +552,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       }
       await selectConfig(kind, detected.path);
     } catch (error) {
-      notify(String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [selectConfig]);
 
@@ -566,7 +566,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       }
       await selectConfig(kind, path);
     } catch (error) {
-      notify(String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [selectConfig]);
 
@@ -600,7 +600,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       );
     } catch (error) {
       if (requestId === loadRequests.current[kind]) {
-        notify(String(error), "error");
+        notify(errorMessage(error), "error");
       }
     } finally {
       setConfigLoadCount((count) => count - 1);
@@ -624,7 +624,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
     try {
       await openExternal(url);
     } catch (error) {
-      notify(`${_("Could not open link")}: ${String(error)}`, "error");
+      notify(`${_("Could not open link")}: ${errorMessage(error)}`, "error");
     }
   };
 
@@ -637,7 +637,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       notify(_("Scan backend saved."), "success");
     } catch (error) {
       setBackend(previous);
-      notify(String(error), "error");
+      notify(errorMessage(error), "error");
     }
   }, [backend, refreshScanner]);
 
@@ -823,7 +823,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       if (!isCurrentAttempt()) {
         return;
       }
-      const technicalDetails = String(error);
+      const technicalDetails = errorMessage(error);
       setReport({ tone: "error", message: _("Some changes could not be applied."), technicalDetails });
     } finally {
       setBusy(false);

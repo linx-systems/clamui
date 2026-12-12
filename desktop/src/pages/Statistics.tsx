@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { navigate, notify, onEvent, request } from "../api";
+import { navigate, notify, onEvent, request, errorMessage } from "../api";
 import { Icon } from "../Icon";
 import { _, ngettext } from "../i18n";
 import { useActivityRefresh } from "./useActivityRefresh";
@@ -31,9 +31,6 @@ function optionalNumber(record: object, snake: string, camel: string): { value: 
   return typeof value === "number" && Number.isFinite(value) ? { value } : null;
 }
 
-function readableError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function readNumber(record: object, snake: string, camel: string): number {
   const value = fieldValue(record, snake, camel);
@@ -187,7 +184,7 @@ export default function Statistics({ active }: { active: boolean }) {
       if (!parsed) throw new Error(_("ClamUI returned invalid statistics data."));
       setStatistics(parsed);
     } catch (loadError) {
-      const message = readableError(loadError);
+      const message = errorMessage(loadError);
       setError(message);
       notify(_("Failed to load statistics: {error}", { error: message }), "error");
     } finally {
@@ -212,7 +209,7 @@ export default function Statistics({ active }: { active: boolean }) {
     }).then((unlisten) => {
       if (listening) dispose = unlisten;
       else unlisten();
-    }).catch((listenError: unknown) => notify(_("Statistics updates are unavailable: {error}", { error: readableError(listenError) }), "warning"));
+    }).catch((listenError: unknown) => notify(_("Statistics updates are unavailable: {error}", { error: errorMessage(listenError) }), "warning"));
     return () => {
       listening = false;
       dispose?.();
