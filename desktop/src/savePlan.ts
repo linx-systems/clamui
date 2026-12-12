@@ -43,6 +43,18 @@ export function pendingProposals(documents: ReadonlyArray<ConfigDocument | null 
 }
 
 /**
+ * The proposals whose content can change. A managed file only switches the
+ * path, so content checks such as validation do not apply to it.
+ */
+export function contentProposals(
+  proposals: readonly ConfigProposal[],
+  documents: ReadonlyArray<ConfigDocument | null | undefined>,
+): ConfigProposal[] {
+  const managed = new Set(documents.filter((document) => document?.managedBy).map((document) => document?.kind));
+  return proposals.filter((proposal) => !managed.has(proposal.kind));
+}
+
+/**
  * Splits proposals into ones that can be written immediately without an
  * authorization prompt ("direct") and ones that would require one
  * ("deferred"), given a map of path -> needs-elevation reported by the

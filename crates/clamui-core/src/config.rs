@@ -362,14 +362,17 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
         );
     };
     let path = absolute_path(&path)?;
+    let managed = managed_by(&path);
     match read_config_bytes(ctx, &path) {
         Ok(bytes) => {
             let mut document = ConfigDocument::parse(&bytes);
-            let needs_size_unit_migration = if kind.resolved_kind() == ConfigKind::Clamd {
-                document.normalize_size_units()
-            } else {
-                false
-            };
+            // A managed file is shown as read, since it is never rewritten here.
+            let needs_size_unit_migration =
+                if kind.resolved_kind() == ConfigKind::Clamd && managed.is_none() {
+                    document.normalize_size_units()
+                } else {
+                    false
+                };
             Ok(json!({
                 "kind": kind.as_str(),
                 "path": path,
@@ -377,7 +380,7 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
                 "readable": true,
                 "encoding": document.encoding,
                 "needs_size_unit_migration": needs_size_unit_migration,
-                "managed_by": managed_by(&path),
+                "managed_by": managed,
             }))
         }
         Err(error) => Ok(json!({
@@ -387,7 +390,7 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
             "readable": false,
             "needs_size_unit_migration": false,
             "error": error,
-            "managed_by": managed_by(&path),
+            "managed_by": managed,
         })),
     }
 }
@@ -400,7 +403,8 @@ fn read_authorized(ctx: &Context, args: Value) -> AppResult<Value> {
     let document = ConfigDocument::parse(&bytes);
     cache_authorized_document(path.clone(), document.clone());
     let mut display_document = document;
-    let needs_size_unit_migration = display_document.normalize_size_units();
+    let needs_size_unit_migration =
+        managed_by(&path).is_none() && display_document.normalize_size_units();
     Ok(json!({
         "path": path,
         "values": display_document.values_json(),
@@ -769,8 +773,8 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
 }
 
 /// Applies the proposed values to the file as loaded. A file the host
-/// manages is never rewritten: its size units stay as they are and only its
-/// current values pass, so switching to it stores just the path.
+/// manages is never rewritten: only its current values pass, compared with
+/// size units normalized on both sides, so switching to it stores just the path.
 fn proposed_document(
     ctx: &Context,
     kind: ConfigKind,
@@ -780,23 +784,27 @@ fn proposed_document(
     managed: bool,
 ) -> AppResult<(ConfigDocument, String, bool)> {
     let mut proposal = loaded.replace_values(proposed_values);
-    if !managed {
+    if managed {
+        let mut current = loaded.clone();
+        current.normalize_size_units();
         proposal.normalize_size_units();
-        let errors = validate_values(ctx, kind, &proposal.values);
-        if !errors.is_empty() {
-            return Err(errors.join("\n"));
+        if proposal.serialize() != current.serialize() {
+            return Err(crate::i18n::translate(
+                ctx,
+                // Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+                "NixOS manages {path}. Change services.clamav in the NixOS configuration instead.",
+            )
+            .replace("{path}", &path.to_string_lossy()));
         }
+        return Ok((loaded.clone(), loaded.serialize(), false));
+    }
+    proposal.normalize_size_units();
+    let errors = validate_values(ctx, kind, &proposal.values);
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
     }
     let content = proposal.serialize();
     let changed = content != loaded.serialize();
-    if changed && managed {
-        return Err(crate::i18n::translate(
-            ctx,
-            // Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
-            "NixOS manages {path}. Change services.clamav in the NixOS configuration instead.",
-        )
-        .replace("{path}", &path.to_string_lossy()));
-    }
     Ok((proposal, content, changed))
 }
 
@@ -1410,6 +1418,15 @@ mod tests {
         )
         .expect("selecting the managed file as read");
         assert!(!changed);
+        // The GUI may hold the same values with size units added.
+        let mut shown = proposed.clone();
+        shown.insert("MaxFileSize".to_owned(), vec!["104857600M".to_owned()]);
+        let (document, content, changed) =
+            proposed_document(&ctx, ConfigKind::Clamd, path, &loaded, shown, true)
+                .expect("selecting the managed file as shown");
+        assert!(!changed);
+        assert_eq!(content, loaded.serialize());
+        assert_eq!(document.values, loaded.values);
         let (_, _, changed) = proposed_document(
             &ctx,
             ConfigKind::Clamd,

@@ -9,7 +9,7 @@ import { Icon } from "../Icon";
 import { _ } from "../i18n";
 import { addNewestFirst, moveEntry, parseListDraft } from "../pathList";
 import { NumberStepper } from "../NumberStepper";
-import { type ConfigProposal, isDocumentPending, partitionByElevation, pendingProposals } from "../savePlan";
+import { type ConfigProposal, contentProposals, isDocumentPending, partitionByElevation, pendingProposals } from "../savePlan";
 
 type ConfigKind = ConfigDocument["kind"];
 
@@ -701,7 +701,8 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
       setReport({ tone: "error", message: _("Choose a configuration file before applying its changes.") });
       return;
     }
-    const clamdIncluded = changedConfigs.some((proposal) => proposal.kind === "clamd");
+    const checkedConfigs = contentProposals(changedConfigs, [freshclamSnapshot, clamdSnapshot]);
+    const clamdIncluded = checkedConfigs.some((proposal) => proposal.kind === "clamd");
     if (clamdIncluded) {
       const onAccessIncluded = (clamdSnapshot?.values.OnAccessIncludePath?.length ?? 0) > 0;
       const hasLoopPrevention = Boolean(
@@ -717,7 +718,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
 
     setBusy(true);
     try {
-      for (const config of changedConfigs) {
+      for (const config of checkedConfigs) {
         const validation = await request<{ valid: boolean; errors: string[] }>("config.validate", { kind: config.kind, values: config.values });
         if (!isCurrentAttempt()) {
           return;
