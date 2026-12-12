@@ -181,12 +181,30 @@ On NixOS the system configuration owns ClamAV, so ClamUI leaves it alone:
 - ClamUI offers no helper installation and no `.deb` or `.rpm`. The helper and its polkit policy come from the ClamUI NixOS module (`programs.clamui.enable`). ClamUI runs only the helper at the Nix store path it was built with.
 - The same applies to the Flatpak on a NixOS host.
 
-```nix title="configuration.nix"
-services.clamav = {
-  daemon.enable = true;
-  updater.enable = true;
-};
+The repository is a flake for `x86_64-linux` and `aarch64-linux`. Add it as an input and enable the module:
+
+```nix title="flake.nix"
+{
+  inputs.clamui.url = "github:linx-systems/clamui";
+
+  outputs = { nixpkgs, clamui, ... }: {
+    nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
+      modules = [
+        ./configuration.nix
+        clamui.nixosModules.default
+        {
+          programs.clamui.enable = true;
+          security.polkit.enablePkexecWrapper = true;
+          services.clamav.daemon.enable = true;
+          services.clamav.updater.enable = true;
+        }
+      ];
+    };
+  };
+}
 ```
+
+The module enables polkit. ClamUI runs its helper through the setuid `pkexec` wrapper, which NixOS 26.11 and later only install with `security.polkit.enablePkexecWrapper` (GNOME and some other desktops turn it on already); without it, the module prints a warning. With Home Manager, `clamui.homeManagerModules.default` installs only the app; the helper still needs the NixOS module.
 
 ## AppImage
 
