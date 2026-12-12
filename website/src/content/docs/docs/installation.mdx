@@ -173,6 +173,21 @@ ClamUI is in Arch Linux's official [extra repository](https://archlinux.org/pack
 sudo pacman -S clamui
 ```
 
+## NixOS
+
+On NixOS the system configuration owns ClamAV, so ClamUI leaves it alone:
+
+- **Preferences → Database, Scanner, On-Access** show `/etc/clamav` read-only with a *Managed by NixOS* note. Change `services.clamav.updater.settings` (freshclam) or `services.clamav.daemon.settings` (clamd and on-access) instead, then run `nixos-rebuild switch`.
+- ClamUI offers no helper installation and no `.deb` or `.rpm`. The helper and its polkit policy come from the ClamUI NixOS module (`programs.clamui.enable`). ClamUI runs only the helper at the Nix store path it was built with.
+- The same applies to the Flatpak on a NixOS host.
+
+```nix title="configuration.nix"
+services.clamav = {
+  daemon.enable = true;
+  updater.enable = true;
+};
+```
+
 ## AppImage
 
 <Versioned>
@@ -221,6 +236,7 @@ Source builds are not signed release artifacts. See [privileged helper](#privile
 | Debian packages | Included as the companion `.deb` |
 | Fedora | [Helper RPM](#fedora-helper-rpm) |
 | Arch Linux | Included in the [official package](#arch-linux) |
+| NixOS | The [NixOS module](#nixos) (`programs.clamui.enable`) |
 | Flathub, AppImage, source on Debian-family or Fedora | Click **Install Helper** when ClamUI offers it |
 | Snap on non-Debian hosts | `sudo clamui install-privileged-helper` |
 | Source build on a mutable host | Build and install it locally (below) |
