@@ -21,13 +21,15 @@ export type ConfigDocument = ConfigDraftLike & {
   kind: ConfigKind;
   /** clamd.conf legacy size units (e.g. `MaxFileSize 100M`) pending a one-time rewrite. */
   needsSizeUnitMigration?: boolean;
+  /** Set when the host system owns the file, such as NixOS for /etc/clamav. */
+  managedBy?: "nixos";
 };
 
 export type ConfigProposal = { kind: ConfigKind; path: string; values: ConfigValues };
 
 /** True if a document has edits that have not yet been durably saved. */
 export function isDocumentPending(document: ConfigDocument | null | undefined): boolean {
-  if (!document) return false;
+  if (!document || document.managedBy) return false;
   return isConfigDraftDirty(document) || (document.kind === "clamd" && document.needsSizeUnitMigration === true);
 }
 

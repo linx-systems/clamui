@@ -377,6 +377,7 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
                 "readable": true,
                 "encoding": document.encoding,
                 "needs_size_unit_migration": needs_size_unit_migration,
+                "managed_by": managed_by(&path),
             }))
         }
         Err(error) => Ok(json!({
@@ -386,6 +387,7 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
             "readable": false,
             "needs_size_unit_migration": false,
             "error": error,
+            "managed_by": managed_by(&path),
         })),
     }
 }
@@ -760,6 +762,14 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
         }
         let content = proposal.serialize();
         let changed = content != loaded.serialize();
+        if changed && managed_by(&path).is_some() {
+            return Err(crate::i18n::translate(
+                ctx,
+                // Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+                "NixOS manages {path}. Change services.clamav in the NixOS configuration instead.",
+            )
+            .replace("{path}", &path.to_string_lossy()));
+        }
         proposals.push(Proposal {
             kind,
             path,
@@ -899,6 +909,17 @@ fn needs_elevation(path: &Path) -> bool {
         return fs::OpenOptions::new().write(true).open(path).is_err();
     }
     crate::privileged::validate_destination(path).is_ok()
+}
+
+/// The system that owns a configuration file ClamUI must not change. On NixOS
+/// the system ClamAV files come from services.clamav, and the next activation
+/// would undo a change, so ClamUI shows them read-only.
+fn managed_by(path: &Path) -> Option<&'static str> {
+    managed_by_on(path, crate::host::nixos_host())
+}
+
+fn managed_by_on(path: &Path, nixos: bool) -> Option<&'static str> {
+    (nixos && is_system_path(path)).then_some("nixos")
 }
 
 fn is_system_path(path: &Path) -> bool {
@@ -1216,6 +1237,26 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
     use std::path::PathBuf;
+
+    #[test]
+    fn nixos_marks_only_system_configuration_files_as_managed() {
+        assert_eq!(
+            managed_by_on(Path::new("/etc/clamav/clamd.conf"), true),
+            Some("nixos")
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/etc/clamav/freshclam.conf"), true),
+            Some("nixos")
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/home/user/clamd.conf"), true),
+            None
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/etc/clamav/clamd.conf"), false),
+            None
+        );
+    }
 
     #[test]
     fn manual_configurations_preserve_native_text_for_failed_or_unconfirmed_writes() {

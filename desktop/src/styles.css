@@ -1833,6 +1833,16 @@ button.log-row:hover:not(:disabled),
 .settings-preferences { min-width: 0; }
 .settings-preferences { display: grid; gap: 12px; }
 .settings-preferences > h2 { margin: 0; font-size: 14px; }
+.settings-preferences > .config-fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.settings-preferences > .config-fieldset:disabled { opacity: 0.72; }
+.managed-config-notice p { margin: 0; }
 .form-section { display: grid; gap: 10px; }
 
 .preference-section > h2,
