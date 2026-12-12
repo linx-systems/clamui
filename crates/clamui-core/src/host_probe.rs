@@ -24,7 +24,17 @@ pub(crate) struct LimitedCommandOutput {
     pub signal: Option<i32>,
 }
 
-pub(crate) const PKEXEC_PATH: &str = "/usr/bin/pkexec";
+/// Build-time override for distributions without `/usr/bin/pkexec`, such as
+/// NixOS (`CLAMUI_PKEXEC_PATH=/run/wrappers/bin/pkexec`).
+pub(crate) const PKEXEC_OVERRIDE: Option<&str> = option_env!("CLAMUI_PKEXEC_PATH");
+pub(crate) const PKEXEC_PATH: &str = match PKEXEC_OVERRIDE {
+    Some(path) => path,
+    None => "/usr/bin/pkexec",
+};
+const _: () = assert!(
+    !PKEXEC_PATH.is_empty() && PKEXEC_PATH.as_bytes()[0] == b'/',
+    "CLAMUI_PKEXEC_PATH must be an absolute path"
+);
 const AUTH_TIMEOUT: Duration = Duration::from_secs(120);
 const TRUST_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const TRUST_PROBE_OUTPUT_LIMIT: usize = 4096;

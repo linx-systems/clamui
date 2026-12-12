@@ -33,6 +33,8 @@ export type HelperStatus = {
   installed: boolean;
   installable: boolean;
   needsOnboarding: boolean;
+  /** Absolute helper path this build trusts; differs from /usr/bin on NixOS. */
+  helperPath: string | null;
 };
 
 export function helperStatusFrom(value: unknown): HelperStatus | null {
@@ -62,6 +64,9 @@ export function helperStatusFrom(value: unknown): HelperStatus | null {
     installed: value.installed,
     installable: value.installable,
     needsOnboarding: value.needs_onboarding,
+    helperPath: "helper_path" in value && typeof value.helper_path === "string" && value.helper_path.startsWith("/")
+      ? value.helper_path
+      : null,
   };
 }
 
