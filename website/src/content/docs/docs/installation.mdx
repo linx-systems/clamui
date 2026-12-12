@@ -196,6 +196,7 @@ The repository is a flake for `x86_64-linux` and `aarch64-linux`. Add it as an i
         clamui.nixosModules.default
         {
           programs.clamui.enable = true;
+          # NixOS 26.11 and later only; drop this line on older releases
           security.polkit.enablePkexecWrapper = true;
           services.clamav.daemon.enable = true;
           services.clamav.updater.enable = true;
