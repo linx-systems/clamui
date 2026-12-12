@@ -697,6 +697,16 @@ p.helper-install-error {
   font: 12px/1.45 var(--font-mono);
 }
 
+/* A <pre> banner keeps its line breaks but must not run past the window. */
+pre.notice {
+  display: block;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: 12px/1.45 var(--font-mono);
+  user-select: text;
+}
+
 .notice,
 .status-banner {
   border-color: var(--info-border);
@@ -815,6 +825,10 @@ p.success,
   gap: 12px;
   margin: 0 0 12px;
 }
+
+.page-header { flex-wrap: wrap; }
+.page-header > div:first-child { flex: 1 1 16rem; }
+.page-header > .actions { margin-inline-start: auto; }
 
 .page-header > div,
 .section-header > div { min-width: 0; }
@@ -1005,6 +1019,10 @@ p.success,
 .config-path-row > :last-child:not(:first-child) {
   flex: 0 0 auto;
 }
+
+/* A long status shares the row instead of covering its title ("Aktualisierungsdienst"). */
+.group-row > .row-copy { min-width: min-content; }
+.group-row > .status-badge:last-child:not(:first-child) { flex: 0 1 auto; }
 
 .component-row {
   display: block;
@@ -1299,7 +1317,8 @@ button.destructive:hover:not(:disabled) { border-color: var(--danger-hover); bac
   font-size: 12px;
   font-weight: 600;
   line-height: 1.25;
-  overflow-wrap: anywhere;
+  /* break-word, unlike anywhere, never splits a word that fits on a line ("Niedrig"). */
+  overflow-wrap: break-word;
   text-align: center;
 }
 
@@ -1803,6 +1822,11 @@ button.log-row:hover:not(:disabled),
 /* .result-threat-row > :first-child sets flex:1 1 auto with equal (0,2,0) specificity;
    target the icon through the row to win on source order instead of !important. */
 .result-threat-row > .threat-symbol { flex: 0 0 38px; }
+/* Longer translations move the actions below the threat instead of squeezing its name and badge. */
+.result-threat-row { flex-wrap: wrap; }
+.result-threat-row > .row-copy { flex: 1 1 14rem; }
+.result-threat-row > .actions { margin-inline-start: auto; }
+.result-threat-row .row { flex-wrap: wrap; gap: 4px 8px; }
 
 .preferences-shell .header-title { flex: 1 1 auto; }
 

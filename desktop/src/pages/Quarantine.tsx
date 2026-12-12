@@ -3,6 +3,7 @@ import { notify, onEvent, request, errorMessage } from "../api";
 import { Icon } from "../Icon";
 import { _, ngettext } from "../i18n";
 import { Modal } from "../Modal";
+import { refreshesQuarantine } from "../quarantineThreats";
 import { useActivityRefresh } from "./useActivityRefresh";
 type QuarantineEntry = {
   id: number;
@@ -191,7 +192,7 @@ export default function Quarantine({ active }: { active: boolean }) {
     let listening = true;
     let dispose: (() => void) | undefined;
     void onEvent((event) => {
-      if (event.event === "scan-complete") void refreshEntries(false, false);
+      if (refreshesQuarantine(event)) void refreshEntries(false, false);
     }).then((unlisten) => {
       if (listening) dispose = unlisten;
       else unlisten();
