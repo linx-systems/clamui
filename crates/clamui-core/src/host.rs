@@ -725,16 +725,26 @@ pub(crate) fn distro() -> Option<Distro> {
     parse_distro(&source)
 }
 
+/// Removes one pair of matching quotes. A value with an unpaired quote stays
+/// as it is, so an invalid ID does not pass as a valid one.
+fn unquote(value: &str) -> &str {
+    for quote in ['"', '\''] {
+        if let Some(inner) = value
+            .strip_prefix(quote)
+            .and_then(|rest| rest.strip_suffix(quote))
+        {
+            return inner;
+        }
+    }
+    value
+}
+
 fn os_release_values(source: &str) -> BTreeMap<&str, String> {
     source
         .lines()
         .filter_map(|line| {
-            line.split_once('=').map(|(key, value)| {
-                (
-                    key.trim(),
-                    value.trim().trim_matches('"').to_ascii_lowercase(),
-                )
-            })
+            line.split_once('=')
+                .map(|(key, value)| (key.trim(), unquote(value.trim()).to_ascii_lowercase()))
         })
         .collect()
 }
@@ -1159,6 +1169,9 @@ PRETTY_NAME="openSUSE Leap 16.0"
         assert_eq!(host_os_from(Some("ID=\n")), HostOs::Unknown);
         assert_eq!(host_os_from(Some("ID=\"Debian Linux\"\n")), HostOs::Unknown);
         assert_eq!(host_os_from(Some("ID=fedora\n")), HostOs::Other);
+        assert_eq!(host_os_from(Some("ID='fedora'\n")), HostOs::Other);
+        assert_eq!(host_os_from(Some("ID=\"fedora\n")), HostOs::Unknown);
+        assert_eq!(host_os_from(Some("ID=nixos\"\n")), HostOs::Unknown);
     }
 
     #[test]

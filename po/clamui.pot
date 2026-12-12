@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-12 13:22+0100\n"
+"POT-Creation-Date: 2026-12-12 13:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1392,31 +1392,31 @@ msgstr ""
 msgid "translator-credits"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1001
+#: crates/clamui-core/src/host.rs:1011
 msgid "Daemon not responding: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1004
+#: crates/clamui-core/src/host.rs:1014
 msgid "{binary} found but returned error: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1009
+#: crates/clamui-core/src/host.rs:1019
 msgid "{service} is active"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1012
+#: crates/clamui-core/src/host.rs:1022
 msgid "No virus database files found in {path}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1018
+#: crates/clamui-core/src/host.rs:1028
 msgid "Error accessing database {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1024
+#: crates/clamui-core/src/host.rs:1034
 msgid "{binary} is not installed. Please install it with: {command}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1034
+#: crates/clamui-core/src/host.rs:1044
 msgid ""
 "{binary} is not installed. Install the required ClamAV package for your "
 "distribution."
@@ -1621,7 +1621,7 @@ msgid "Reading configuration"
 msgstr ""
 
 #. Translators: "privileged-helper" identifies the ClamUI helper component.
-#: crates/clamui-core/src/privileged.rs:3499
+#: crates/clamui-core/src/privileged.rs:3503
 msgid ""
 "The privileged-helper installation failed. Try again or install it manually."
 msgstr ""

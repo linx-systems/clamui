@@ -3098,7 +3098,11 @@ pub fn status() -> PrivilegedHelperStatus {
             } else {
                 missing_native_helper_state()
             };
-            if helper_installable(flatpak_host, backend, state) {
+            if HELPER_PATH_OVERRIDDEN {
+                // Only the build-time helper counts; package diagnostics
+                // would hide why it was rejected.
+                unavailable_helper_status(version, state, detail)
+            } else if helper_installable(flatpak_host, backend, state) {
                 PrivilegedHelperStatus {
                     state: "installable".to_owned(),
                     package_name: HELPER_PACKAGE.to_owned(),
