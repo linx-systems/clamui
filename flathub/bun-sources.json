@@ -1,30 +1,30 @@
 [
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.3.tgz",
-        "sha512": "e474ee444b608f4c48737e39cd4e20b43dbedef20f919a49c3bc14632b6dfe6cc14d0376996a46af59f1622a1c61ad84f2c5a081192b4a0fe4ec12b9d6903122",
-        "dest-filename": "@babel-helper-string-parser-8.1.3.tgz",
+        "url": "https://registry.npmjs.org/@babel/helper-string-parser/-/helper-string-parser-8.1.5.tgz",
+        "sha512": "06e9b7db8b14b5e517c4ad1de6c004c9eb97c5ebdf05a9a7f929992fa3c20fd767eeaabb92322d30120f978121da5ae0fc67aece7733fd549be20021e4498354",
+        "dest-filename": "@babel-helper-string-parser-8.1.5.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.0.6.tgz",
-        "sha512": "1d8c74626b9c851c514a99e3bdc35f7e73d2f0309ab8a3669ee988b871b78e740055ec1103b91f246c05d776b2129499b3bb3847fa011f87a9a6e5dc01077925",
-        "dest-filename": "@babel-helper-validator-identifier-8.0.6.tgz",
+        "url": "https://registry.npmjs.org/@babel/helper-validator-identifier/-/helper-validator-identifier-8.1.5.tgz",
+        "sha512": "35194f5b571612e8770518c3b2ba34bc51632b2a9128fe1791a9f5083718bb98a0af8997827437c635914c197b817c845f7514bd99753016cf3ddaac4ef3df96",
+        "dest-filename": "@babel-helper-validator-identifier-8.1.5.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.3.tgz",
-        "sha512": "bf7724d9637b8e7f201099447c80c4c1333c74206339a7350998e896f07afebd0ed6899ee84ef14b6703404390a84491419596acbae19e3c43d2a8e667c40182",
-        "dest-filename": "@babel-parser-8.1.3.tgz",
+        "url": "https://registry.npmjs.org/@babel/parser/-/parser-8.1.5.tgz",
+        "sha512": "a4fdc55193c39f02c770e211c15575f1e7cb5f1814fdbf0d7914ea57f304cca54d4b82fe62661908565f8532be6c6e4bd165d1cdb3da6edd763e7995a35f0681",
+        "dest-filename": "@babel-parser-8.1.5.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@babel/types/-/types-8.1.3.tgz",
-        "sha512": "7814441b00c744f1ed76c838e2dd3bd461362910c4b89adfd09dae4f9feabc93c1dbea5f3d938a971f7774c64e16413b416e46d095a8733c920fb6b4d497f48b",
-        "dest-filename": "@babel-types-8.1.3.tgz",
+        "url": "https://registry.npmjs.org/@babel/types/-/types-8.1.6.tgz",
+        "sha512": "94401bdf4bae656b375acdf6a8a7a1ea7581173e63f73f8493c53ae1b34690ad550df776eb6b633c415de9cd7537d9c716f1461270040d381870ce5557e01074",
+        "dest-filename": "@babel-types-8.1.6.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
@@ -151,6 +151,13 @@
         "url": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.0.1.tgz",
         "sha512": "da3f5b1ade4987c863faf3ed8333ed97bda3d324711c0cae9a8a3a4cd7c08ec2c1d3852da52bcf6cf703701331cfb9fef42601d1cd46c501716118368e29aa1b",
         "dest-filename": "@rolldown-pluginutils-1.0.1.tgz",
+        "dest": "flatpak-node/yarn-mirror"
+    },
+    {
+        "type": "file",
+        "url": "https://registry.npmjs.org/@rolldown/pluginutils/-/pluginutils-1.1.2.tgz",
+        "sha512": "f6bd5c0ed0f44f134117d955a16dd78f6f71cbe2beeb9f35c3848dfbec29a820e9f8f1bb8ba84bd6253a1f7a71cb450b900a402da867e2cf2ebcdfc0b0a00858",
+        "dest-filename": "@rolldown-pluginutils-1.1.2.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
@@ -400,9 +407,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.3.0.tgz",
-        "sha512": "1fd13de79695bc3d85e333470b0e1e2196c87c5eb12a576587b30dbbe85253bc7043387ae6523f37e0895aa99f862d0f1230d722dfc7ed3ec9ff8c14eb72898b",
-        "dest-filename": "@vitejs-plugin-react-6.3.0.tgz",
+        "url": "https://registry.npmjs.org/@vitejs/plugin-react/-/plugin-react-6.3.1.tgz",
+        "sha512": "91873f99067c867a455cd25776b6e6ea451b2f26be57e439a375768f4ead47ee25552c98f4f831d1e070f9e61356c78d522318da1affdcf33f10754e60d2ae1f",
+        "dest-filename": "@vitejs-plugin-react-6.3.1.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
@@ -603,9 +610,9 @@
     },
     {
         "type": "file",
-        "url": "https://registry.npmjs.org/vite/-/vite-8.4.0.tgz",
-        "sha512": "5f69d4260fbd72eb65cf7873ab23baa7e593c24f47db9ec38f00047fd11061416b41b0c8b667ad69d8bd81899bfa5ed50f2e2bdd55cb52798b4f0b8f9b37a30f",
-        "dest-filename": "vite-8.4.0.tgz",
+        "url": "https://registry.npmjs.org/vite/-/vite-8.4.1.tgz",
+        "sha512": "d9b97c9f7f8690a04a41047c0990beb7edcdbe358204d87d4b40db7eeee1afbf898de83bd6371993bb8a17a9a8f066578c8c2cf8d97a8e1bc07c750edf6d15b9",
+        "dest-filename": "vite-8.4.1.tgz",
         "dest": "flatpak-node/yarn-mirror"
     },
     {
