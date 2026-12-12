@@ -194,6 +194,7 @@ The repository is a flake for `x86_64-linux` and `aarch64-linux`. Add it as an i
         clamui.nixosModules.default
         {
           programs.clamui.enable = true;
+          security.polkit.enablePkexecWrapper = true;
           services.clamav.daemon.enable = true;
           services.clamav.updater.enable = true;
         }
@@ -203,7 +204,7 @@ The repository is a flake for `x86_64-linux` and `aarch64-linux`. Add it as an i
 }
 ```
 
-The module also enables polkit and the setuid `pkexec` wrapper. With Home Manager, `clamui.homeManagerModules.default` installs only the app; the helper still needs the NixOS module.
+The module enables polkit. ClamUI runs its helper through the setuid `pkexec` wrapper, which NixOS 26.11 and later only install with `security.polkit.enablePkexecWrapper` (GNOME and some other desktops turn it on already); without it, the module prints a warning. With Home Manager, `clamui.homeManagerModules.default` installs only the app; the helper still needs the NixOS module.
 
 ## AppImage
 

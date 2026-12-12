@@ -11,6 +11,7 @@
     {
       imports = [ self.nixosModules.clamui ];
       programs.clamui.enable = true;
+      security.polkit.enablePkexecWrapper = true;
 
       services.clamav.daemon.enable = true;
       services.clamav.updater.enable = true;

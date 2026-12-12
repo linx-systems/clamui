@@ -34,10 +34,15 @@ in
         ];
         security.polkit.enable = true;
       }
-      # Since NixOS 26.11 the setuid pkexec wrapper is opt-in. ClamUI calls
-      # /run/wrappers/bin/pkexec, so turn it on where the option exists.
+      # Since NixOS 26.11 the setuid pkexec wrapper is opt-in. ClamUI needs
+      # /run/wrappers/bin/pkexec for its helper but leaves that decision to
+      # the system configuration (desktops like GNOME already enable it).
       (lib.optionalAttrs (options.security.polkit ? enablePkexecWrapper) {
-        security.polkit.enablePkexecWrapper = lib.mkDefault true;
+        warnings = lib.optional (!config.security.polkit.enablePkexecWrapper) ''
+          programs.clamui: security.polkit.enablePkexecWrapper is off, so ClamUI
+          cannot run its privileged helper or other actions through pkexec.
+          Set it to true to use them.
+        '';
       })
     ]
   );
