@@ -4,8 +4,9 @@ use super::{
 };
 use crate::common::{atomic_write, format_rfc3339, local_now, new_operation_id, parse_rfc3339};
 use crate::host_probe::{
-    privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
-    trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
+    nixos_tool, privileged_probe_error, run_limited_command, run_privileged_probe,
+    timeout_unavailable, trusted_host_executable, trusted_system_tool, trusted_timeout_path,
+    LimitedCommandOutput, PKEXEC_PATH,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -206,9 +207,7 @@ fn probe(program: &str, args: &[&str]) -> LimitedCommandOutput {
 }
 
 fn trusted_ufw_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
-    UFW_PATHS
-        .into_iter()
-        .find(|path| trusted_host_executable(path, cancelled))
+    trusted_system_tool(&UFW_PATHS, nixos_tool!("ufw"), cancelled)
 }
 
 pub(super) fn request_ufw_status(ctx: &Context) -> crate::AppResult<Value> {

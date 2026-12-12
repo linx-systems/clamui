@@ -40,6 +40,70 @@ const TRUST_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 const TRUST_PROBE_OUTPUT_LIMIT: usize = 4096;
 const TRUSTED_TIMEOUT_PATHS: [&str; 2] = ["/usr/bin/timeout", "/bin/timeout"];
 
+/// NixOS has no system tools in `/usr/bin` or `/bin` (apart from `/bin/sh`
+/// and `/usr/bin/env`). The current system generation links them here, and
+/// root owns the whole chain from this directory into `/nix/store`. The
+/// path walk in [`trusted_path_owner_with`] checks that chain like any
+/// other link.
+pub(crate) const NIXOS_SYSTEM_BIN: &str = "/run/current-system/sw/bin";
+macro_rules! nixos_tool {
+    ($name:literal) => {
+        concat!("/run/current-system/sw/bin/", $name)
+    };
+}
+pub(crate) use nixos_tool;
+
+/// The fixed system paths for a tool, followed on NixOS hosts by the tool in
+/// the current system generation. Callers still check every candidate with
+/// [`trusted_host_executable`] before running it as root.
+pub(crate) fn system_tool_paths(
+    standard: &[&'static str],
+    nixos: &'static str,
+) -> Vec<&'static str> {
+    system_tool_paths_on(standard, nixos, crate::host::nixos_host())
+}
+
+fn system_tool_paths_on(
+    standard: &[&'static str],
+    nixos: &'static str,
+    nixos_host: bool,
+) -> Vec<&'static str> {
+    let mut paths = standard.to_vec();
+    if nixos_host {
+        paths.push(nixos);
+    }
+    paths
+}
+
+/// The first candidate that passes the trust walk.
+pub(crate) fn trusted_system_tool(
+    standard: &[&'static str],
+    nixos: &'static str,
+    cancelled: Option<&AtomicBool>,
+) -> Option<&'static str> {
+    system_tool_paths(standard, nixos)
+        .into_iter()
+        .find(|path| trusted_host_executable(path, cancelled))
+}
+
+/// `stat` and `readlink` are where the trust walk starts, so they are not
+/// checked by it: the fixed `/usr/bin` path, or the NixOS system generation.
+fn trust_probe_tool(standard: &'static str, nixos: &'static str) -> &'static str {
+    trust_probe_tool_on(standard, nixos, crate::host::nixos_host())
+}
+
+fn trust_probe_tool_on(
+    standard: &'static str,
+    nixos: &'static str,
+    nixos_host: bool,
+) -> &'static str {
+    if nixos_host {
+        nixos
+    } else {
+        standard
+    }
+}
+
 const LIMITED_READ_CHUNK: usize = 8192;
 const LIMITED_POLL_INTERVAL: Duration = Duration::from_millis(25);
 
@@ -63,20 +127,23 @@ pub(crate) fn run_limited_command_cancellable(
 }
 
 pub(crate) fn trusted_timeout_path(cancelled: Option<&AtomicBool>) -> Option<&'static str> {
-    TRUSTED_TIMEOUT_PATHS.into_iter().find(|path| {
-        let probe = |args: &[&str]| {
-            run_host_probe(
-                path,
-                args,
-                TRUST_PROBE_TIMEOUT,
-                TRUST_PROBE_OUTPUT_LIMIT,
-                cancelled,
-            )
-        };
-        trusted_host_executable(path, cancelled)
-            && reports_supported_timeout(&probe(&["--version"]))
-            && escalates_to_kill(&probe(&KILL_ESCALATION_PROBE))
-    })
+    let escalation_probe = kill_escalation_probe(crate::host::nixos_host());
+    system_tool_paths(&TRUSTED_TIMEOUT_PATHS, nixos_tool!("timeout"))
+        .into_iter()
+        .find(|path| {
+            let probe = |args: &[&str]| {
+                run_host_probe(
+                    path,
+                    args,
+                    TRUST_PROBE_TIMEOUT,
+                    TRUST_PROBE_OUTPUT_LIMIT,
+                    cancelled,
+                )
+            };
+            trusted_host_executable(path, cancelled)
+                && reports_supported_timeout(&probe(&["--version"]))
+                && escalates_to_kill(&probe(&escalation_probe))
+        })
 }
 
 /// A child that ignores SIGTERM and would sleep past the probe limit, so only
@@ -88,6 +155,23 @@ const KILL_ESCALATION_PROBE: [&str; 5] = [
     "-c",
     "trap '' TERM; exec /bin/sleep 3",
 ];
+
+/// NixOS keeps `/bin/sh` but has no `/bin/sleep`.
+const NIXOS_KILL_ESCALATION_PROBE: [&str; 5] = [
+    "--kill-after=0.2",
+    "0.1",
+    "/bin/sh",
+    "-c",
+    concat!("trap '' TERM; exec ", nixos_tool!("sleep"), " 3"),
+];
+
+fn kill_escalation_probe(nixos_host: bool) -> [&'static str; 5] {
+    if nixos_host {
+        NIXOS_KILL_ESCALATION_PROBE
+    } else {
+        KILL_ESCALATION_PROBE
+    }
+}
 
 /// The privileged call relies on SIGKILL to stop a root process that ignores
 /// SIGTERM. BusyBox rejects `--kill-after`, and uutils before 0.8 (Ubuntu
@@ -207,7 +291,8 @@ pub(crate) fn trusted_host_config(path: &str) -> Option<ConfigOwner> {
         return Some(ConfigOwner::Root);
     }
 
-    let caller_uid = read_trusted_host_tool("/usr/bin/id", &["-u"])?
+    let id = trusted_system_tool(&["/usr/bin/id"], nixos_tool!("id"), None)?;
+    let caller_uid = read_trusted_host_tool(id, &["-u"])?
         .trim()
         .parse::<u32>()
         .ok()?;
@@ -216,8 +301,9 @@ pub(crate) fn trusted_host_config(path: &str) -> Option<ConfigOwner> {
         return None;
     }
 
+    let getent = trusted_system_tool(&["/usr/bin/getent"], nixos_tool!("getent"), None)?;
     ["clamav", "clamupdate"].into_iter().find_map(|name| {
-        let passwd = read_trusted_host_tool("/usr/bin/getent", &["passwd", name])?;
+        let passwd = read_trusted_host_tool(getent, &["passwd", name])?;
         let mut fields = passwd.trim_end().split(':');
         let account = fields.next()?;
         let account_uid = fields.nth(1)?.parse::<u32>().ok()?;
@@ -242,14 +328,14 @@ fn read_trusted_host_tool(program: &str, args: &[&str]) -> Option<String> {
 }
 
 fn host_login_uid_min() -> Option<u32> {
-    const FIND: &str = "/usr/bin/find";
-    const AWK: &str = "/usr/bin/awk";
+    let find = trusted_system_tool(&["/usr/bin/find"], nixos_tool!("find"), None)?;
+    let awk = trusted_system_tool(&["/usr/bin/awk"], nixos_tool!("awk"), None)?;
 
     let mut directories = vec!["/etc"];
     // A successful parent lookup distinguishes absence from a path that
     // exists but fails the trust or read check, including dangling links.
     if !read_trusted_host_tool(
-        FIND,
+        find,
         &["-H", "/usr", "-maxdepth", "1", "-name", "etc", "-print"],
     )?
     .is_empty()
@@ -263,7 +349,7 @@ fn host_login_uid_min() -> Option<u32> {
             return None;
         }
         let entries = read_trusted_host_tool(
-            FIND,
+            find,
             &[
                 "-H",
                 directory,
@@ -295,7 +381,7 @@ fn host_login_uid_min() -> Option<u32> {
                 return None;
             }
             let paths = read_trusted_host_tool(
-                FIND,
+                find,
                 &[
                     "-H",
                     &drop_ins,
@@ -322,7 +408,7 @@ fn host_login_uid_min() -> Option<u32> {
             }
             // Only matching values cross the host probe's output boundary.
             let values = read_trusted_host_tool(
-                AWK,
+                awk,
                 &[
                     r#"{ sub(/#.*/, "") } $1 == "UID_MIN" { if (NF != 2) exit 1; print $2 }"#,
                     &path,
@@ -379,39 +465,89 @@ fn trusted_host_path_owner(
         );
         (output.code == Some(0) && !output.invalid_utf8).then_some(output.stdout)
     };
-    trusted_path_owner_with(
-        path,
-        kind,
-        |path| {
-            let path = path.to_str()?;
-            let output = probe("/usr/bin/stat", &["--format=%u:%f", "--", path])?;
-            let (uid, mode) = output.trim().split_once(':')?;
-            Some((
-                uid.parse::<u32>().ok()?,
-                u32::from_str_radix(mode, 16).ok()?,
-            ))
-        },
-        |path| {
-            let path = path.to_str()?;
-            let output = probe("/usr/bin/readlink", &["--", path])?;
-            Some(output.strip_suffix('\n')?.to_owned())
-        },
-    )
+    let walk = |path: &str| {
+        resolve_trusted_path_with(
+            path,
+            kind,
+            |path| {
+                let path = path.to_str()?;
+                let stat = trust_probe_tool("/usr/bin/stat", nixos_tool!("stat"));
+                let output = probe(stat, &["--format=%u:%f", "--", path])?;
+                let (uid, mode) = output.trim().split_once(':')?;
+                Some((
+                    uid.parse::<u32>().ok()?,
+                    u32::from_str_radix(mode, 16).ok()?,
+                ))
+            },
+            |path| {
+                let path = path.to_str()?;
+                let readlink = trust_probe_tool("/usr/bin/readlink", nixos_tool!("readlink"));
+                let output = probe(readlink, &["--", path])?;
+                Some(output.strip_suffix('\n')?.to_owned())
+            },
+        )
+    };
+    trusted_owner_via_system_profile(path, kind, walk)
 }
 
+/// A path that names a `/nix/store` entry directly never passes the walk:
+/// the Nix daemon adds root-owned paths there for any user. Such an executable, for
+/// example the resolved FreshClam, counts only when it is exactly what the
+/// system generation's link of the same name resolves to.
+fn trusted_owner_via_system_profile(
+    path: &str,
+    kind: TrustedPath,
+    walk: impl Fn(&str) -> Option<(u32, PathBuf)>,
+) -> Option<u32> {
+    match system_profile_link(path, kind) {
+        Some(link) => {
+            let (uid, resolved) = walk(&link)?;
+            (resolved == Path::new(path)).then_some(uid)
+        }
+        None => walk(path).map(|(uid, _)| uid),
+    }
+}
+
+fn system_profile_link(path: &str, kind: TrustedPath) -> Option<String> {
+    if kind != TrustedPath::Executable || !Path::new(path).starts_with(NIX_STORE) {
+        return None;
+    }
+    let name = Path::new(path).file_name()?.to_str()?;
+    Some(format!("{NIXOS_SYSTEM_BIN}/{name}"))
+}
+
+pub(crate) const NIX_STORE: &str = "/nix/store/";
+
+#[cfg(test)]
 fn trusted_path_owner_with(
     path: &str,
     kind: TrustedPath,
     metadata: impl Fn(&Path) -> Option<(u32, u32)>,
     read_link: impl Fn(&Path) -> Option<String>,
 ) -> Option<u32> {
-    fn components(path: &str) -> Option<VecDeque<String>> {
+    resolve_trusted_path_with(path, kind, metadata, read_link).map(|(uid, _)| uid)
+}
+
+/// Walks `path` from `/`, following root-owned links, and returns the owner
+/// and the resolved path when every step is trusted.
+fn resolve_trusted_path_with(
+    path: &str,
+    kind: TrustedPath,
+    metadata: impl Fn(&Path) -> Option<(u32, u32)>,
+    read_link: impl Fn(&Path) -> Option<String>,
+) -> Option<(u32, PathBuf)> {
+    /// Each name remembers whether it came from a root-owned link target.
+    fn components(path: &str, from_link: bool) -> Option<VecDeque<(String, bool)>> {
         Path::new(path)
             .components()
-            .map(|part| part.as_os_str().to_str().map(str::to_owned))
+            .map(|part| {
+                part.as_os_str()
+                    .to_str()
+                    .map(|part| (part.to_owned(), from_link))
+            })
             .collect()
     }
-    let mut pending = components(path)?;
+    let mut pending = components(path, false)?;
     let Some((0, root_mode)) = metadata(Path::new("/")) else {
         return None;
     };
@@ -419,26 +555,38 @@ fn trusted_path_owner_with(
         return None;
     }
     let mut current = PathBuf::from("/");
+    // One entry per directory below `/` in `current`: whether it is shared
+    // like `/nix/store`. Names in a shared directory must come from a
+    // root-owned link, so neither a literal store path nor `..` from a
+    // trusted link can pick an arbitrary entry there.
+    let mut shared = Vec::<bool>::new();
     // Bound both symlink cycles and hostile host path lengths.
-    for _ in 0..40 {
-        let part = pending.pop_front()?;
+    for _ in 0..64 {
+        let (part, from_link) = pending.pop_front()?;
         match part.as_str() {
             "/" => {
                 current = PathBuf::from("/");
+                shared.clear();
                 continue;
             }
             "." => continue,
             ".." => {
                 current.pop();
+                shared.pop();
                 continue;
             }
-            _ => current.push(part),
+            _ => {
+                if shared.last() == Some(&true) && !from_link {
+                    return None;
+                }
+                current.push(part);
+            }
         }
         let (uid, mode) = metadata(&current)?;
         match mode & 0o170000 {
             0o120000 if uid == 0 => {
                 let target = read_link(&current)?;
-                let mut target_parts = components(&target)?;
+                let mut target_parts = components(&target, true)?;
                 if target_parts.is_empty() {
                     return None;
                 }
@@ -446,10 +594,13 @@ fn trusted_path_owner_with(
                 target_parts.append(&mut pending);
                 pending = target_parts;
             }
-            0o040000 if uid == 0 && mode & 0o022 == 0 => {
+            0o040000 if uid == 0 && trusted_directory_mode(mode) => {
                 if pending.is_empty() {
-                    return (kind == TrustedPath::Directory).then_some(uid);
+                    return (kind == TrustedPath::Directory).then_some((uid, current));
                 }
+                // The store is shared whatever its mode: with 0755 or a
+                // read-only mount the daemon still adds entries for users.
+                shared.push(mode & 0o022 != 0 || current == Path::new(NIX_STORE));
             }
             0o100000
                 if pending.is_empty()
@@ -457,12 +608,21 @@ fn trusted_path_owner_with(
                     && kind != TrustedPath::Directory
                     && (kind != TrustedPath::Executable || (uid == 0 && mode & 0o100 != 0)) =>
             {
-                return Some(uid);
+                return Some((uid, current));
             }
             _ => return None,
         }
     }
     None
+}
+
+/// A root-owned directory nobody else can change, or one like `/nix/store`
+/// (`root:nixbld`, mode 1775): there the sticky bit stops build users from
+/// renaming or removing root's entries, and the walk only continues to
+/// entries named by a root-owned link. World-writable directories such as
+/// `/tmp` stay refused.
+fn trusted_directory_mode(mode: u32) -> bool {
+    mode & 0o022 == 0 || (mode & 0o1000 != 0 && mode & 0o002 == 0)
 }
 
 /// Collect stdout only when the command exits successfully with complete UTF-8
@@ -853,6 +1013,179 @@ mod tests {
         entries.insert("/usr/lib", (0, 0o040755));
         entries.insert("/usr/sbin/ufw", (1000, 0o120777));
         assert!(!trusted(&entries, "../lib/ufw"));
+    }
+
+    fn nixos_entries() -> std::collections::BTreeMap<&'static str, (u32, u32)> {
+        std::collections::BTreeMap::from([
+            ("/", (0, 0o040755)),
+            ("/run", (0, 0o040755)),
+            ("/run/current-system", (0, 0o120777)),
+            ("/nix", (0, 0o040755)),
+            ("/nix/store", (0, 0o041775)),
+            ("/nix/store/aaa-nixos-system", (0, 0o040555)),
+            ("/nix/store/aaa-nixos-system/sw", (0, 0o120777)),
+            ("/nix/store/bbb-system-path", (0, 0o040555)),
+            ("/nix/store/bbb-system-path/bin", (0, 0o040555)),
+            ("/nix/store/bbb-system-path/bin/ss", (0, 0o120777)),
+            ("/nix/store/ccc-iproute2", (0, 0o040555)),
+            ("/nix/store/ccc-iproute2/bin", (0, 0o040555)),
+            ("/nix/store/ccc-iproute2/bin/ss", (0, 0o100555)),
+            // Any Nix user can add a root-owned path like this one.
+            ("/nix/store/evil", (0, 0o040555)),
+            ("/nix/store/evil/bin", (0, 0o040555)),
+            ("/nix/store/evil/bin/ss", (0, 0o100555)),
+        ])
+    }
+
+    fn nixos_link(path: &Path) -> Option<String> {
+        Some(
+            match path.to_str()? {
+                "/run/current-system" => "/nix/store/aaa-nixos-system",
+                "/nix/store/aaa-nixos-system/sw" => "/nix/store/bbb-system-path",
+                "/nix/store/bbb-system-path/bin/ss" => "/nix/store/ccc-iproute2/bin/ss",
+                _ => return None,
+            }
+            .to_owned(),
+        )
+    }
+
+    fn nixos_walk(
+        entries: &std::collections::BTreeMap<&str, (u32, u32)>,
+        path: &str,
+        kind: TrustedPath,
+    ) -> Option<(u32, PathBuf)> {
+        resolve_trusted_path_with(
+            path,
+            kind,
+            |path| entries.get(path.to_str()?).copied(),
+            nixos_link,
+        )
+    }
+
+    #[test]
+    fn nixos_system_tools_resolve_through_root_owned_links_into_the_store() {
+        let entries = nixos_entries();
+        let walk = |path| nixos_walk(&entries, path, TrustedPath::Executable);
+        assert_eq!(
+            walk(nixos_tool!("ss")),
+            Some((0, PathBuf::from("/nix/store/ccc-iproute2/bin/ss")))
+        );
+        // A store path named directly, or reached with `..` from a trusted
+        // link, is not something root chose.
+        assert_eq!(walk("/nix/store/ccc-iproute2/bin/ss"), None);
+        assert_eq!(walk("/nix/store/evil/bin/ss"), None);
+        assert_eq!(walk("/run/current-system/../evil/bin/ss"), None);
+        assert_eq!(walk("/run/current-system/sw/bin/../../evil/bin/ss"), None);
+
+        let mut world_writable = entries.clone();
+        world_writable.insert("/nix/store", (0, 0o041777));
+        assert_eq!(
+            nixos_walk(&world_writable, nixos_tool!("ss"), TrustedPath::Executable),
+            None
+        );
+        let mut not_sticky = entries.clone();
+        not_sticky.insert("/nix/store", (0, 0o040775));
+        assert_eq!(
+            nixos_walk(&not_sticky, nixos_tool!("ss"), TrustedPath::Executable),
+            None
+        );
+        let mut daemon_only = entries.clone();
+        daemon_only.insert("/nix/store", (0, 0o040755));
+        let walk = |path| nixos_walk(&daemon_only, path, TrustedPath::Executable);
+        assert_eq!(
+            walk(nixos_tool!("ss")),
+            Some((0, PathBuf::from("/nix/store/ccc-iproute2/bin/ss")))
+        );
+        assert_eq!(walk("/nix/store/evil/bin/ss"), None);
+        assert_eq!(walk("/nix//store/./evil/bin/ss"), None);
+        assert_eq!(walk("/run/current-system/../evil/bin/ss"), None);
+        let mut foreign_link = entries.clone();
+        foreign_link.insert("/nix/store/bbb-system-path/bin/ss", (1000, 0o120777));
+        assert_eq!(
+            nixos_walk(&foreign_link, nixos_tool!("ss"), TrustedPath::Executable),
+            None
+        );
+    }
+
+    #[test]
+    fn a_store_executable_counts_only_as_the_system_generation_tool() {
+        let entries = nixos_entries();
+        let owner = |path, kind| {
+            trusted_owner_via_system_profile(path, kind, |path| nixos_walk(&entries, path, kind))
+        };
+        assert_eq!(
+            owner("/nix/store/ccc-iproute2/bin/ss", TrustedPath::Executable),
+            Some(0)
+        );
+        assert_eq!(
+            owner("/nix/store/evil/bin/ss", TrustedPath::Executable),
+            None
+        );
+        assert_eq!(
+            owner("/nix/store/ccc-iproute2/bin/ss", TrustedPath::File),
+            None
+        );
+        assert_eq!(owner(nixos_tool!("ss"), TrustedPath::Executable), Some(0));
+        assert_eq!(
+            owner("/nix//store/./ccc-iproute2/bin/ss", TrustedPath::Executable),
+            Some(0)
+        );
+        assert_eq!(
+            owner("/nix//store/./evil/bin/ss", TrustedPath::Executable),
+            None
+        );
+    }
+
+    #[test]
+    fn a_configuration_named_inside_the_store_is_never_trusted() {
+        // An explicitly selected FreshClam configuration is read by the
+        // elevated update. A store entry any user could have added must not
+        // pass, whatever mode the store directory has.
+        for store_mode in [0o041775, 0o040755, 0o040555] {
+            let mut entries = nixos_entries();
+            entries.insert("/nix/store", (0, store_mode));
+            entries.insert("/nix/store/evil/freshclam.conf", (0, 0o100444));
+            let owner = |path| {
+                trusted_owner_via_system_profile(path, TrustedPath::File, |path| {
+                    nixos_walk(&entries, path, TrustedPath::File)
+                })
+            };
+            assert_eq!(owner("/nix/store/evil/freshclam.conf"), None);
+            assert_eq!(owner("/nix//store/evil/freshclam.conf"), None);
+            assert_eq!(owner("/run/current-system/../evil/freshclam.conf"), None);
+        }
+    }
+
+    #[test]
+    fn nixos_candidates_follow_the_fixed_system_paths() {
+        assert_eq!(NIXOS_SYSTEM_BIN, "/run/current-system/sw/bin");
+        assert_eq!(nixos_tool!("ss"), format!("{NIXOS_SYSTEM_BIN}/ss"));
+        let standard = ["/usr/bin/ss", "/usr/sbin/ss"];
+        assert_eq!(
+            system_tool_paths_on(&standard, nixos_tool!("ss"), false),
+            standard
+        );
+        assert_eq!(
+            system_tool_paths_on(&standard, nixos_tool!("ss"), true),
+            [
+                "/usr/bin/ss",
+                "/usr/sbin/ss",
+                "/run/current-system/sw/bin/ss"
+            ]
+        );
+        assert_eq!(
+            trust_probe_tool_on("/usr/bin/stat", nixos_tool!("stat"), false),
+            "/usr/bin/stat"
+        );
+        assert_eq!(
+            trust_probe_tool_on("/usr/bin/stat", nixos_tool!("stat"), true),
+            "/run/current-system/sw/bin/stat"
+        );
+        assert_eq!(kill_escalation_probe(false), KILL_ESCALATION_PROBE);
+        assert_eq!(
+            kill_escalation_probe(true)[4],
+            "trap '' TERM; exec /run/current-system/sw/bin/sleep 3"
+        );
     }
 
     #[test]

@@ -207,7 +207,7 @@ function ManagedConfigNotice({ document, option }: { document: ConfigDocument | 
     <h3 className="section-heading">{_("Managed by NixOS")}</h3>
     <p>{formatCodeTerms(_(
       // Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
-      "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only.",
+      "Generated from {option}. Change it there and rebuild.",
       { option },
     ), [option])}</p>
   </section>;
