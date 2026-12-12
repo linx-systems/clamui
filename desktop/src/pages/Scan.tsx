@@ -8,6 +8,7 @@ import { scanLogChunks } from "../scanLog";
 import { ScanLogViewport } from "../ScanLogViewport";
 import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
+import { refusalText, setPowerOffAfterScan, type PowerOffChoice, type PowerOffRefusal } from "../powerOff";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
 import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, startOnce, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
@@ -334,6 +335,26 @@ export default function Scan() {
   }, []);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const scanning = activeId !== null;
+  const [powerOff, setPowerOff] = useState<PowerOffChoice>({ enabled: false, quarantine: false });
+  const [powerOffBusy, setPowerOffBusy] = useState(false);
+  const [powerOffError, setPowerOffError] = useState<string | null>(null);
+  const defaultQuarantineRef = useRef(false);
+  const changePowerOff = useCallback(async (next: PowerOffChoice) => {
+    const id = activeIdRef.current;
+    if (!id) return;
+    // The quarantine choice starts from the existing setting for unattended scans.
+    const choice = next.enabled && !powerOff.enabled ? { ...next, quarantine: defaultQuarantineRef.current } : next;
+    setPowerOffBusy(true);
+    setPowerOffError(null);
+    try {
+      await setPowerOffAfterScan(id, choice);
+      if (activeIdRef.current === id) setPowerOff(choice);
+    } catch (reason) {
+      if (activeIdRef.current === id) setPowerOffError(refusalText(reason as PowerOffRefusal));
+    } finally {
+      setPowerOffBusy(false);
+    }
+  }, [powerOff.enabled]);
 
   useEffect(() => {
     if (!result) setDetailsOpen(false);
@@ -372,6 +393,7 @@ export default function Scan() {
   const refreshLiveProgress = useCallback(async (id: string) => {
     try {
       const settings = await request<Record<string, unknown>>("settings.get");
+      defaultQuarantineRef.current = settings.schedule_auto_quarantine === true;
       if (activeIdRef.current === id && typeof settings.show_live_progress === "boolean") setShowLiveProgress(settings.show_live_progress);
     } catch {
       // Scans remain available if the preference cannot be refreshed.
@@ -391,6 +413,8 @@ export default function Scan() {
     activeIdRef.current = id;
     setActiveId(id);
     window.dispatchEvent(new CustomEvent("clamui-scan-state", { detail: { id, active: true } }));
+    setPowerOff({ enabled: false, quarantine: false });
+    setPowerOffError(null);
     setProgress({});
     setLiveThreats([]);
     setResult(null);
@@ -676,7 +700,7 @@ export default function Scan() {
       <div className="grouped-list scan-targets target-list">{paths.length === 0 ? <p className="empty-state">{_("No targets added")}</p> : paths.map((path) => <div className="group-row target-row" key={path}><code className="path-value">{path}</code><button className="button danger icon-button" title={_("Remove")} aria-label={_("Remove")} onClick={() => setPaths((current) => current.filter((candidate) => candidate !== path))} disabled={scanning}><Icon name="trash" /></button></div>)}</div>
     </section>
 
-    {scanning && <ScanProgressPanel progress={progress} liveThreats={liveThreats} showLiveProgress={showLiveProgress} multipleTargets={paths.length > 1} onCancel={() => void cancel()} />}
+    {scanning && <ScanProgressPanel progress={progress} liveThreats={liveThreats} showLiveProgress={showLiveProgress} multipleTargets={paths.length > 1} onCancel={() => void cancel()} powerOff={activeId?.startsWith("scan-") ? { choice: powerOff, busy: powerOffBusy, error: powerOffError, onChange: (next) => void changePowerOff(next) } : undefined} />}
 
     <div className="actions scan-actions"><button className="button primary icon-button" title={scanning ? _("Scanning…") : _("Start Scan")} aria-label={scanning ? _("Scanning…") : _("Start Scan")} onClick={() => void startScan()} disabled={scanning || paths.length === 0}><Icon name="play" /></button><button className="button icon-button" title={_("Run EICAR Test")} aria-label={_("Run EICAR Test")} onClick={() => void runEicar()} disabled={scanning}><Icon name="shield" /></button><button className="button icon-button" title={_("Scan with VirusTotal")} aria-label={_("Scan with VirusTotal")} onClick={() => { if (paths[0]) void openVirusTotal(paths[0]); else setNotice({ kind: "warning", message: _("Select one file before using VirusTotal") }); }} disabled={scanning || paths.length === 0}><Icon name="upload" /></button></div>
 

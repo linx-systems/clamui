@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-power-off-countdown-shown"
+description = "Enables the power_off_countdown_shown command without any pre-configured scope."
+commands.allow = ["power_off_countdown_shown"]
+
+[[permission]]
+identifier = "deny-power-off-countdown-shown"
+description = "Denies the power_off_countdown_shown command without any pre-configured scope."
+commands.deny = ["power_off_countdown_shown"]

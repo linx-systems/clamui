@@ -6865,3 +6865,97 @@ msgstr "Pare-feu UFW (dernière vérification administrateur)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Ce résultat enregistré ne compte pas dans l’état actuel tant qu’UFW n’a pas été vérifié à nouveau avec les droits administrateur."
+
+#: desktop/src/PowerOffDialog.tsx:8
+msgid "Shutting Down"
+msgstr "Arrêt en cours"
+
+#: desktop/src/PowerOffDialog.tsx:9
+msgid "The scan has finished. The computer shuts down in {count} second."
+msgid_plural "The scan has finished. The computer shuts down in {count} seconds."
+msgstr[0] "L’analyse est terminée. L’ordinateur s’éteindra dans {count} seconde."
+msgstr[1] "L’analyse est terminée. L’ordinateur s’éteindra dans {count} secondes."
+
+#: desktop/src/PowerOffDialog.tsx:15
+msgid "Time until shutdown"
+msgstr "Temps restant avant l’arrêt"
+
+#: desktop/src/PowerOffDialog.tsx:16
+msgid "{count} threat was moved to quarantine."
+msgid_plural "{count} threats were moved to quarantine."
+msgstr[0] "{count} menace a été placée en quarantaine."
+msgstr[1] "{count} menaces ont été placées en quarantaine."
+
+#: desktop/src/PowerOffDialog.tsx:17
+msgid "{count} threat could not be moved to quarantine."
+msgid_plural "{count} threats could not be moved to quarantine."
+msgstr[0] "{count} menace n’a pas pu être placée en quarantaine."
+msgstr[1] "{count} menaces n’ont pas pu être placées en quarantaine."
+
+#: desktop/src/PowerOffDialog.tsx:18
+msgid "The scan result is saved in the history."
+msgstr "Le résultat de l’analyse est enregistré dans l’historique."
+
+#: desktop/src/PowerOffDialog.tsx:19
+msgid "Test mode: the computer will not actually shut down."
+msgstr "Mode test : l’ordinateur ne sera pas réellement éteint."
+
+#: desktop/src/PowerOffDialog.tsx:20
+msgid "Cancel Shutdown"
+msgstr "Annuler l’arrêt"
+
+#: desktop/src/PowerOffDialog.tsx:87
+msgid "Test mode: ClamUI would shut down the computer now."
+msgstr "Mode test : ClamUI éteindrait l’ordinateur maintenant."
+
+#: desktop/src/PowerOffDialog.tsx:90
+msgid "The computer was not shut down: {reason}"
+msgstr "L’ordinateur n’a pas été éteint : {reason}"
+
+#: desktop/src/PowerOffDialog.tsx:82 desktop/src/PowerOffDialog.tsx:109
+msgid "Shutdown cancelled."
+msgstr "Arrêt annulé."
+
+#: desktop/src/ScanProgressPanel.tsx:18
+msgid "Shut down the computer when the scan finishes"
+msgstr "Éteindre l’ordinateur à la fin de l’analyse"
+
+#: desktop/src/ScanProgressPanel.tsx:19
+msgid "Move threats to quarantine before shutting down"
+msgstr "Placer les menaces en quarantaine avant l’arrêt"
+
+#: desktop/src/ScanProgressPanel.tsx:20
+msgid "A cancelled or failed scan does not shut down the computer. You can still cancel during a one-minute countdown."
+msgstr "Une analyse annulée ou en échec n’éteint pas l’ordinateur. Vous pouvez encore annuler pendant un compte à rebours d’une minute."
+
+#: desktop/src/powerOff.ts:41
+msgid "The scan has already finished."
+msgstr "L’analyse est déjà terminée."
+
+#: desktop/src/powerOff.ts:43
+msgid "This system asks for a password before shutting down, so ClamUI cannot shut it down unattended."
+msgstr "Ce système demande un mot de passe avant de s’éteindre ; ClamUI ne peut donc pas l’éteindre sans surveillance."
+
+#: desktop/src/powerOff.ts:45
+msgid "This system does not allow ClamUI to shut it down."
+msgstr "Ce système n’autorise pas ClamUI à l’éteindre."
+
+#: desktop/src/powerOff.ts:47
+msgid "ClamUI could not reach the system service that shuts down the computer."
+msgstr "ClamUI n’a pas pu joindre le service système qui éteint l’ordinateur."
+
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr "Le résultat de l’analyse n’a pas pu être enregistré, l’ordinateur n’a donc pas été éteint."
+
+#: desktop/src/PowerOffDialog.tsx:73
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr "L’analyse ne s’est pas terminée normalement, l’ordinateur n’a donc pas été éteint."
+
+#: desktop/src/PowerOffDialog.tsx:84
+msgid "The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr "Le compte à rebours avant l’arrêt n’a pas pu être affiché, l’ordinateur n’a donc pas été éteint."
+
+#: desktop/src/PowerOffDialog.tsx:72
+msgid "Another scan was running, so the computer was not shut down."
+msgstr "Une autre analyse était en cours, l’ordinateur n’a donc pas été éteint."

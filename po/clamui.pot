@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-09 18:04+0100\n"
+"POT-Creation-Date: 2026-12-11 10:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2294,341 +2294,341 @@ msgstr ""
 msgid "Security Audit Complete"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:319
+#: desktop/src-tauri/src/runtime.rs:323
 msgid "Quick Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:320
+#: desktop/src-tauri/src/runtime.rs:324
 msgid "Full Scan"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:321
+#: desktop/src-tauri/src/runtime.rs:325
 msgid "Home Folder"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:322
+#: desktop/src-tauri/src/runtime.rs:326
 msgid "Update Database"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:323
+#: desktop/src-tauri/src/runtime.rs:327
 msgid "Scan Profile"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:324
+#: desktop/src-tauri/src/runtime.rs:328
 msgid "Quit"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:325
+#: desktop/src-tauri/src/runtime.rs:329
 msgid "Scanning…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:326
+#: desktop/src-tauri/src/runtime.rs:330
 msgid "Updating…"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:330
+#: desktop/src-tauri/src/runtime.rs:334
 msgid "{count} file scanned"
 msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:773
+#: desktop/src-tauri/src/runtime.rs:1076
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:775
+#: desktop/src-tauri/src/runtime.rs:1078
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:819
+#: desktop/src-tauri/src/runtime.rs:1122
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1077
+#: desktop/src-tauri/src/runtime.rs:1380
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1078
+#: desktop/src-tauri/src/runtime.rs:1381
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1079
+#: desktop/src-tauri/src/runtime.rs:1382
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1080
+#: desktop/src-tauri/src/runtime.rs:1383
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1093
+#: desktop/src-tauri/src/runtime.rs:1396
 msgid "Open"
 msgstr ""
 
-#: desktop/src/App.tsx:117 desktop/src/pages/Dashboard.tsx:38
+#: desktop/src/App.tsx:118 desktop/src/pages/Dashboard.tsx:38
 msgid "Dashboard"
 msgstr ""
 
-#: desktop/src/App.tsx:119 desktop/src/pages/Scan.tsx:655
+#: desktop/src/App.tsx:120 desktop/src/pages/Scan.tsx:679
 msgid "Scan"
 msgstr ""
 
-#: desktop/src/App.tsx:121 desktop/src/pages/Database.tsx:287
+#: desktop/src/App.tsx:122 desktop/src/pages/Database.tsx:287
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr ""
 
-#: desktop/src/App.tsx:123 desktop/src/pages/Logs.tsx:395
+#: desktop/src/App.tsx:124 desktop/src/pages/Logs.tsx:395
 #: desktop/src/pages/ScanOverview.tsx:80
 msgid "Logs"
 msgstr ""
 
-#: desktop/src/App.tsx:125
+#: desktop/src/App.tsx:126
 msgid "Components"
 msgstr ""
 
-#: desktop/src/App.tsx:129 desktop/src/pages/Statistics.tsx:233
+#: desktop/src/App.tsx:130 desktop/src/pages/Statistics.tsx:233
 msgid "Statistics"
 msgstr ""
 
-#: desktop/src/App.tsx:131
+#: desktop/src/App.tsx:132
 msgid "Audit"
 msgstr ""
 
-#: desktop/src/App.tsx:133
+#: desktop/src/App.tsx:134
 msgid "Network"
 msgstr ""
 
-#: desktop/src/App.tsx:135 desktop/src/App.tsx:956
+#: desktop/src/App.tsx:136 desktop/src/App.tsx:957
 #: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr ""
 
-#: desktop/src/App.tsx:137
+#: desktop/src/App.tsx:138
 msgid "Profiles"
 msgstr ""
 
-#: desktop/src/App.tsx:139 desktop/src/pages/Results.tsx:299
+#: desktop/src/App.tsx:140 desktop/src/pages/Results.tsx:299
 #: desktop/src/pages/Results.tsx:300
 msgid "Results"
 msgstr ""
 
-#: desktop/src/App.tsx:344 desktop/src/pages/ConfigPreferences.tsx:608
+#: desktop/src/App.tsx:345 desktop/src/pages/ConfigPreferences.tsx:608
 msgid "Could not open link"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/App.tsx:428 desktop/src/App.tsx:443 desktop/src/App.tsx:461
-#: desktop/src/pages/Scan.tsx:446
+#: desktop/src/App.tsx:429 desktop/src/App.tsx:444 desktop/src/App.tsx:462
+#: desktop/src/pages/Scan.tsx:470
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 
-#: desktop/src/App.tsx:507
+#: desktop/src/App.tsx:508
 msgid "The privileged-helper installation returned an invalid status."
 msgstr ""
 
-#: desktop/src/App.tsx:514
+#: desktop/src/App.tsx:515
 msgid "The privileged helper was installed successfully."
 msgstr ""
 
-#: desktop/src/App.tsx:516
+#: desktop/src/App.tsx:517
 msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr ""
 
-#: desktop/src/App.tsx:829
+#: desktop/src/App.tsx:830
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 
-#: desktop/src/App.tsx:954
+#: desktop/src/App.tsx:955
 msgid "Back"
 msgstr ""
 
-#: desktop/src/App.tsx:962 desktop/src/pages/Profiles.tsx:109
-#: desktop/src/pages/Scan.tsx:293
+#: desktop/src/App.tsx:963 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/pages/Scan.tsx:294
 msgid "Saving…"
 msgstr ""
 
-#: desktop/src/App.tsx:962
+#: desktop/src/App.tsx:963
 msgid "Save"
 msgstr ""
 
-#: desktop/src/App.tsx:966
+#: desktop/src/App.tsx:967
 msgid "Overview"
 msgstr ""
 
-#: desktop/src/App.tsx:975 desktop/src/App.tsx:976 desktop/src/App.tsx:990
+#: desktop/src/App.tsx:976 desktop/src/App.tsx:977 desktop/src/App.tsx:991
 msgid "Scan File or Folder"
 msgstr ""
 
-#: desktop/src/App.tsx:997
+#: desktop/src/App.tsx:998
 msgid "Choose scan targets"
 msgstr ""
 
-#: desktop/src/App.tsx:1007
+#: desktop/src/App.tsx:1008
 msgid "Scan Files"
 msgstr ""
 
-#: desktop/src/App.tsx:1011
+#: desktop/src/App.tsx:1012
 msgid "Scan Folders"
 msgstr ""
 
-#: desktop/src/App.tsx:1016 desktop/src/App.tsx:1018
+#: desktop/src/App.tsx:1017 desktop/src/App.tsx:1019
 msgid "Scan System (Quick Scan)"
 msgstr ""
 
-#: desktop/src/App.tsx:1023 desktop/src/App.tsx:1024
+#: desktop/src/App.tsx:1024 desktop/src/App.tsx:1025
 msgid "About"
 msgstr ""
 
-#: desktop/src/App.tsx:1033
+#: desktop/src/App.tsx:1034
 msgid "Main navigation"
 msgstr ""
 
-#: desktop/src/App.tsx:1035
+#: desktop/src/App.tsx:1036
 msgid "Views"
 msgstr ""
 
-#: desktop/src/App.tsx:1052
+#: desktop/src/App.tsx:1053
 msgid "Menu"
 msgstr ""
 
-#: desktop/src/App.tsx:1063 desktop/src/App.tsx:1072
+#: desktop/src/App.tsx:1064 desktop/src/App.tsx:1073
 #: desktop/src/pages/Quarantine.tsx:282
 msgid "Dismiss"
 msgstr ""
 
-#: desktop/src/App.tsx:1091
+#: desktop/src/App.tsx:1093
 msgid "About ClamUI"
 msgstr ""
 
-#: desktop/src/App.tsx:1092
+#: desktop/src/App.tsx:1094
 msgid "A native desktop interface for ClamAV."
 msgstr ""
 
-#: desktop/src/App.tsx:1094
+#: desktop/src/App.tsx:1096
 msgid "Version"
 msgstr ""
 
-#: desktop/src/App.tsx:1095 desktop/src/pages/SettingsPreferences.tsx:233
+#: desktop/src/App.tsx:1097 desktop/src/pages/SettingsPreferences.tsx:233
 #: desktop/src/pages/SettingsPreferences.tsx:234
 msgid "Language"
 msgstr ""
 
-#: desktop/src/App.tsx:1096
+#: desktop/src/App.tsx:1098
 msgid "License"
 msgstr ""
 
-#: desktop/src/App.tsx:1099
+#: desktop/src/App.tsx:1101
 msgid "Project website"
 msgstr ""
 
-#: desktop/src/App.tsx:1100
+#: desktop/src/App.tsx:1102
 msgid "Issue tracker"
 msgstr ""
 
-#: desktop/src/App.tsx:1102
+#: desktop/src/App.tsx:1104
 msgid "Could not load contributor credits: {error}"
 msgstr ""
 
-#: desktop/src/App.tsx:1107
+#: desktop/src/App.tsx:1109
 msgid "Contributors"
 msgstr ""
 
-#: desktop/src/App.tsx:1116
+#: desktop/src/App.tsx:1118
 msgid "Translator credits"
 msgstr ""
 
-#: desktop/src/App.tsx:1119
+#: desktop/src/App.tsx:1121
 msgid "Loading contributor credits…"
 msgstr ""
 
-#: desktop/src/App.tsx:1121
+#: desktop/src/App.tsx:1123
 msgid "Close ClamUI?"
 msgstr ""
 
-#: desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1124
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr ""
 
-#: desktop/src/App.tsx:1123 desktop/src/pages/Scan.tsx:294
+#: desktop/src/App.tsx:1125 desktop/src/pages/Scan.tsx:295
 msgid "Remember my choice"
 msgstr ""
 
-#: desktop/src/App.tsx:1124 desktop/src/App.tsx:1128
-#: desktop/src/ScanProgressPanel.tsx:32 desktop/src/pages/Database.tsx:337
+#: desktop/src/App.tsx:1126 desktop/src/App.tsx:1130
+#: desktop/src/ScanProgressPanel.tsx:53 desktop/src/pages/Database.tsx:337
 #: desktop/src/pages/Database.tsx:369 desktop/src/pages/Logs.tsx:449
 #: desktop/src/pages/Network.tsx:462 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:319
-#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:280
-#: desktop/src/pages/Scan.tsx:286 desktop/src/pages/Scan.tsx:685
+#: desktop/src/pages/Results.tsx:210 desktop/src/pages/Scan.tsx:281
+#: desktop/src/pages/Scan.tsx:287 desktop/src/pages/Scan.tsx:709
 #: desktop/src/pages/SettingsPreferences.tsx:398
 #: desktop/src/pages/SettingsPreferences.tsx:487
 msgid "Cancel"
 msgstr ""
 
-#: desktop/src/App.tsx:1124
+#: desktop/src/App.tsx:1126
 msgid "Minimize to tray"
 msgstr ""
 
-#: desktop/src/App.tsx:1126 desktop/src/pages/ScanOverview.tsx:66
+#: desktop/src/App.tsx:1128 desktop/src/pages/ScanOverview.tsx:66
 msgid "Scan in Progress"
 msgstr ""
 
-#: desktop/src/App.tsx:1127
+#: desktop/src/App.tsx:1129
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr ""
 
-#: desktop/src/App.tsx:1128
+#: desktop/src/App.tsx:1130
 msgid "Keep Scanning"
 msgstr ""
 
-#: desktop/src/App.tsx:1128
+#: desktop/src/App.tsx:1130
 msgid "Cancel Scan and Close"
 msgstr ""
 
-#: desktop/src/App.tsx:1130
+#: desktop/src/App.tsx:1132
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1131
+#: desktop/src/App.tsx:1133
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr ""
 
-#: desktop/src/App.tsx:1133 desktop/src/HelperTrustErrorDialog.tsx:72
+#: desktop/src/App.tsx:1135 desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1134 desktop/src/HelperTrustErrorDialog.tsx:73
+#: desktop/src/App.tsx:1136 desktop/src/HelperTrustErrorDialog.tsx:73
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1139 desktop/src/HelperTrustErrorDialog.tsx:96
+#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:96
 msgid "Installing privileged helper…"
 msgstr ""
 
-#: desktop/src/App.tsx:1141
+#: desktop/src/App.tsx:1143
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/App.tsx:1143 desktop/src/HelperTrustErrorDialog.tsx:47
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:49
+#: desktop/src/App.tsx:1143 desktop/src/HelperTrustErrorDialog.tsx:49
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/App.tsx:1143 desktop/src/HelperTrustErrorDialog.tsx:45
 msgid "Install Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1141
+#: desktop/src/App.tsx:1143
 msgid "Open Preferences"
 msgstr ""
 
@@ -2762,50 +2762,132 @@ msgstr ""
 msgid "See Configuration"
 msgstr ""
 
+#: desktop/src/PowerOffDialog.tsx:8
+msgid "Shutting Down"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:9
+msgid "The scan has finished. The computer shuts down in {count} second."
+msgid_plural ""
+"The scan has finished. The computer shuts down in {count} seconds."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/PowerOffDialog.tsx:15
+msgid "Time until shutdown"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:16
+msgid "{count} threat was moved to quarantine."
+msgid_plural "{count} threats were moved to quarantine."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/PowerOffDialog.tsx:17
+msgid "{count} threat could not be moved to quarantine."
+msgid_plural "{count} threats could not be moved to quarantine."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/PowerOffDialog.tsx:18
+msgid "The scan result is saved in the history."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:19
+msgid "Test mode: the computer will not actually shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:20
+msgid "Cancel Shutdown"
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:72
+msgid "Another scan was running, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:74
+msgid "The scan result could not be saved, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:75
+msgid "The scan did not finish regularly, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:84 desktop/src/PowerOffDialog.tsx:111
+msgid "Shutdown cancelled."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:86
+msgid ""
+"The shutdown countdown could not be shown, so the computer was not shut down."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:89
+msgid "Test mode: ClamUI would shut down the computer now."
+msgstr ""
+
+#: desktop/src/PowerOffDialog.tsx:92
+msgid "The computer was not shut down: {reason}"
+msgstr ""
+
 #: desktop/src/ScanProgressPanel.tsx:18
+msgid "Shut down the computer when the scan finishes"
+msgstr ""
+
+#: desktop/src/ScanProgressPanel.tsx:19
+msgid "Move threats to quarantine before shutting down"
+msgstr ""
+
+#: desktop/src/ScanProgressPanel.tsx:20
+msgid ""
+"A cancelled or failed scan does not shut down the computer. You can still "
+"cancel during a one-minute countdown."
+msgstr ""
+
+#: desktop/src/ScanProgressPanel.tsx:38
 msgid "Target {index}/{count}: {path}"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:19 desktop/src/pages/Results.tsx:110
-#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:646
+#: desktop/src/ScanProgressPanel.tsx:39 desktop/src/pages/Results.tsx:110
+#: desktop/src/pages/Results.tsx:177 desktop/src/pages/Scan.tsx:670
 msgid "Scan target"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:22
+#: desktop/src/ScanProgressPanel.tsx:42
 msgid "Scanning"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:24
+#: desktop/src/ScanProgressPanel.tsx:44
 msgid "{count} file scanned overall"
 msgid_plural "{count} files scanned overall"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/ScanProgressPanel.tsx:26
+#: desktop/src/ScanProgressPanel.tsx:46
 msgid "Waiting for scan data…"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:27
+#: desktop/src/ScanProgressPanel.tsx:47
 msgid "Scan progress"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:28 desktop/src/pages/Scan.tsx:683
+#: desktop/src/ScanProgressPanel.tsx:48 desktop/src/pages/Scan.tsx:707
 #: desktop/src/pages/Statistics.tsx:161
 msgid "{count} threat"
 msgid_plural "{count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/ScanProgressPanel.tsx:29
+#: desktop/src/ScanProgressPanel.tsx:49
 msgid "File estimate is approximate; progress is indeterminate."
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:31
+#: desktop/src/ScanProgressPanel.tsx:51
 msgid ""
 "Live progress is disabled. The completed scan result will remain available."
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:32
+#: desktop/src/ScanProgressPanel.tsx:53
 msgid "Cancel All"
 msgstr ""
 
@@ -3166,7 +3248,7 @@ msgstr ""
 
 #: desktop/src/pages/Audit.tsx:714 desktop/src/pages/Components.tsx:277
 #: desktop/src/pages/Logs.tsx:425 desktop/src/pages/Logs.tsx:450
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/Scan.tsx:711
 #: desktop/src/pages/SettingsPreferences.tsx:485
 msgid "Copy"
 msgstr ""
@@ -3285,7 +3367,7 @@ msgid "Checking…"
 msgstr ""
 
 #: desktop/src/pages/Components.tsx:208 desktop/src/pages/Database.tsx:291
-#: desktop/src/pages/Scan.tsx:660
+#: desktop/src/pages/Scan.tsx:684
 msgid "Refresh status"
 msgstr ""
 
@@ -3419,7 +3501,7 @@ msgstr ""
 #: desktop/src/pages/ConfigPreferences.tsx:327
 #: desktop/src/pages/ConfigPreferences.tsx:403
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:676
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:700
 #: desktop/src/pages/SettingsPreferences.tsx:279
 msgid "Remove"
 msgstr ""
@@ -3888,7 +3970,7 @@ msgid "Used for monthly scans."
 msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:982
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:699
 msgid "Scan Targets"
 msgstr ""
 
@@ -4313,7 +4395,7 @@ msgid "Export JSON"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:407 desktop/src/pages/Logs.tsx:449
-#: desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Scan.tsx:699
 msgid "Clear All"
 msgstr ""
 
@@ -4348,7 +4430,7 @@ msgid "Export Text"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:429 desktop/src/pages/Logs.tsx:439
-#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:683
+#: desktop/src/pages/Results.tsx:204 desktop/src/pages/Scan.tsx:707
 msgid "Fullscreen"
 msgstr ""
 
@@ -4689,7 +4771,7 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:676
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:700
 msgid "No targets added"
 msgstr ""
 
@@ -5191,7 +5273,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr ""
 
 #: desktop/src/pages/Results.tsx:204 desktop/src/pages/Results.tsx:205
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/Scan.tsx:687
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/Scan.tsx:711
 msgid "Scan details"
 msgstr ""
 
@@ -5274,201 +5356,201 @@ msgstr ""
 msgid "Start a scan to see its results here."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:121
+#: desktop/src/pages/Scan.tsx:122
 msgid "Scan complete with warnings"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:122
+#: desktop/src/pages/Scan.tsx:123
 msgid "Scan complete — no threats found"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:130
+#: desktop/src/pages/Scan.tsx:131
 msgid "Scan complete — {count} threat detected"
 msgid_plural "Scan complete — {count} threats detected"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:140
+#: desktop/src/pages/Scan.tsx:141
 msgid "Scan cancelled — partial results are available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:145 desktop/src/pages/Scan.tsx:648
+#: desktop/src/pages/Scan.tsx:146 desktop/src/pages/Scan.tsx:672
 msgid "Scan error"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:145
+#: desktop/src/pages/Scan.tsx:146
 msgid "Unknown error"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:243
+#: desktop/src/pages/Scan.tsx:244
 msgid "API key must contain exactly 64 hexadecimal characters"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:273
+#: desktop/src/pages/Scan.tsx:274
 msgid "VirusTotal Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:274
+#: desktop/src/pages/Scan.tsx:275
 msgid "ClamUI checks the file hash on VirusTotal first."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:279
+#: desktop/src/pages/Scan.tsx:280
 msgid "VirusTotal scan progress"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:282
+#: desktop/src/pages/Scan.tsx:283
 msgid "VirusTotal does not know this file. Upload it?"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:283
+#: desktop/src/pages/Scan.tsx:284
 msgid "VirusTotal may share uploaded files with its premium customers."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:285
+#: desktop/src/pages/Scan.tsx:286
 msgid "Upload"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:289
+#: desktop/src/pages/Scan.tsx:290
 msgid "API key available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:290 desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:291 desktop/src/pages/Scan.tsx:705
 msgid "Scan with VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:292 desktop/src/pages/SettingsPreferences.tsx:398
+#: desktop/src/pages/Scan.tsx:293 desktop/src/pages/SettingsPreferences.tsx:398
 msgid "API Key"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:293
+#: desktop/src/pages/Scan.tsx:294
 msgid "Save & Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:295
+#: desktop/src/pages/Scan.tsx:296
 msgid "Upload file manually"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:327
+#: desktop/src/pages/Scan.tsx:328
 msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:332
+#: desktop/src/pages/Scan.tsx:333
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:346
+#: desktop/src/pages/Scan.tsx:367
 msgid "Unable to load scan profiles"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:353
+#: desktop/src/pages/Scan.tsx:374
 msgid "Unable to check scanner status"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:383 desktop/src/pages/Scan.tsx:464
+#: desktop/src/pages/Scan.tsx:405 desktop/src/pages/Scan.tsx:488
 msgid "Please select a file or folder to scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:397
+#: desktop/src/pages/Scan.tsx:421
 msgid "Starting scan…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:464
+#: desktop/src/pages/Scan.tsx:488
 msgid "Quick Scan profile has no valid targets"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:478 desktop/src/pages/Scan.tsx:581
-#: desktop/src/pages/Scan.tsx:632
+#: desktop/src/pages/Scan.tsx:502 desktop/src/pages/Scan.tsx:605
+#: desktop/src/pages/Scan.tsx:656
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:498
+#: desktop/src/pages/Scan.tsx:522
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Scan.tsx:513 desktop/src/pages/Scan.tsx:641
+#: desktop/src/pages/Scan.tsx:537 desktop/src/pages/Scan.tsx:665
 msgid "Only local files and folders can be scanned"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:590
+#: desktop/src/pages/Scan.tsx:614
 msgid "Unable to choose scan targets"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:597
+#: desktop/src/pages/Scan.tsx:621
 msgid "Cancelling scan…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:599
+#: desktop/src/pages/Scan.tsx:623
 msgid "Unable to cancel scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:615
+#: desktop/src/pages/Scan.tsx:639
 msgid "Running EICAR test…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:656 desktop/src/pages/Scan.tsx:683
+#: desktop/src/pages/Scan.tsx:680 desktop/src/pages/Scan.tsx:707
 msgid "Details"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:659
+#: desktop/src/pages/Scan.tsx:683
 msgid "Backend"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:660
+#: desktop/src/pages/Scan.tsx:684
 msgid "Manage Profiles"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:665
+#: desktop/src/pages/Scan.tsx:689
 msgid "Profile"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:671
+#: desktop/src/pages/Scan.tsx:695
 msgid "No Profile (Manual)"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Scan.tsx:699
 msgid "Drop local files or folders here, or add them below."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:705
 msgid "Start Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:705
 msgid "Run EICAR Test"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:681
+#: desktop/src/pages/Scan.tsx:705
 msgid "Select one file before using VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:80
+#: desktop/src/pages/Scan.tsx:707 desktop/src/pages/ScanOverview.tsx:80
 msgid "View Results"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:685
+#: desktop/src/pages/Scan.tsx:709
 msgid "Virus database is not available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:685 desktop/src/pages/ScanOverview.tsx:67
+#: desktop/src/pages/Scan.tsx:709 desktop/src/pages/ScanOverview.tsx:67
 msgid "Update the database before starting a scan."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:685
+#: desktop/src/pages/Scan.tsx:709
 msgid "Open Database Updates"
 msgstr ""
 
@@ -6315,6 +6397,24 @@ msgstr ""
 
 #: desktop/src/pages/Statistics.tsx:265
 msgid "See detailed scan history"
+msgstr ""
+
+#: desktop/src/powerOff.ts:41
+msgid "The scan has already finished."
+msgstr ""
+
+#: desktop/src/powerOff.ts:43
+msgid ""
+"This system asks for a password before shutting down, so ClamUI cannot shut "
+"it down unattended."
+msgstr ""
+
+#: desktop/src/powerOff.ts:45
+msgid "This system does not allow ClamUI to shut it down."
+msgstr ""
+
+#: desktop/src/powerOff.ts:47
+msgid "ClamUI could not reach the system service that shuts down the computer."
 msgstr ""
 
 #: desktop/src/profilePresentation.ts:30
