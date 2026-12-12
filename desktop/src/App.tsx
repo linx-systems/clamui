@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, 
 
 import clamuiLogo from "./assets/clamui-logo.svg";
 import { applyAccentColor, followColorScheme } from "./accentColor";
+import { appearance } from "./appearance";
 import {
   closeApplication,
   credits as loadCredits,
@@ -535,7 +536,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
     setOnboardingOpen(false);
   }, [helperStatus]);
 
-  useEffect(() => followColorScheme(), []);
+  useEffect(() => followColorScheme(undefined, (scheme) => appearance()?.schemeChanged(scheme)), []);
 
   useEffect(() => {
     if (!helperTrustError || helperTrustError.status !== undefined || helperTrustFailure(helperTrustError.rawError) !== "missing") {
@@ -770,6 +771,10 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         (typeof event.data.accent === "string" || event.data.accent === null)
       ) {
         applyAccentColor(event.data.accent);
+        return;
+      }
+      if (event.event === "appearance-files-changed") {
+        void appearance()?.reloadFiles();
         return;
       }
     };

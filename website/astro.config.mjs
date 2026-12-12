@@ -61,6 +61,7 @@ export default defineConfig({
             "docs/guides/quarantine",
             "docs/guides/scheduling",
             "docs/guides/settings",
+            "docs/guides/appearance",
             "docs/guides/history",
             "docs/guides/statistics",
             "docs/guides/tray",

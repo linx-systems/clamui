@@ -602,6 +602,7 @@ fn initialize_runtime(
     let state = app.state::<AppState>();
     crate::accent_color::init(app.clone(), state.ctx.clone());
     trace.mark("accent color initialised");
+    crate::appearance_watch::init(app.clone(), state.ctx.clone());
     let _ = clamui_core::logs::write_debug(
         &state.ctx,
         "INFO",

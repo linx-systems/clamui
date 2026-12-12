@@ -6660,3 +6660,90 @@ msgstr "Tường lửa UFW (lần kiểm tra quản trị gần nhất)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Kết quả đã lưu này không được tính vào trạng thái hiện tại cho đến khi UFW được kiểm tra lại bằng quyền quản trị."
+
+msgid "Appearance"
+msgstr "Giao diện"
+
+msgid "Theme"
+msgstr "Chủ đề"
+
+msgid "Built-in Themes"
+msgstr "Chủ đề có sẵn"
+
+msgid "Your Themes"
+msgstr "Chủ đề của bạn"
+
+msgid "System"
+msgstr "Hệ thống"
+
+msgid "Light"
+msgstr "Sáng"
+
+msgid "Dark"
+msgstr "Tối"
+
+msgid "High Contrast"
+msgstr "Độ tương phản cao"
+
+msgid "Sepia"
+msgstr "Nâu cổ điển"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "Chủ đề riêng là các tệp CSS trong thư mục chủ đề."
+
+msgid "Open Themes Folder"
+msgstr "Mở thư mục chủ đề"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "Không thể tải chủ đề {name}. ClamUI hiển thị chủ đề hệ thống thay thế."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS đã được đặt, nên CSS tùy chỉnh và chủ đề riêng bị tắt."
+
+msgid "Custom CSS"
+msgstr "CSS tùy chỉnh"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Tải custom.css từ thư mục cấu hình sau chủ đề. Thay đổi đã lưu áp dụng ngay."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "Với CSS tùy chỉnh, ClamUI không thể đảm bảo văn bản dễ đọc. Nếu có gì khó đọc, hãy tắt tùy chọn này."
+
+msgid "Open File"
+msgstr "Mở tệp"
+
+msgid "Open Folder"
+msgstr "Mở thư mục"
+
+msgid "Reload"
+msgstr "Tải lại"
+
+msgid "Reset"
+msgstr "Đặt lại"
+
+msgid "Reset Custom CSS"
+msgstr "Đặt lại CSS tùy chỉnh"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Thay custom.css bằng mẫu? Tệp hiện tại được giữ lại thành custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "Đã đặt lại custom.css."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css không tồn tại. Đặt lại sẽ tạo lại tệp."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css lớn hơn 256 KB nên không được tải."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css không phải văn bản UTF-8 nên không được tải."
+
+msgid "custom.css could not be read."
+msgstr "Không thể đọc custom.css."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Không thể thiết lập CSS tùy chỉnh: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "Không thể mở {path}: {error}"

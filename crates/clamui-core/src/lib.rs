@@ -1,6 +1,7 @@
 pub type AppResult<T> = Result<T, String>;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod appearance;
 pub mod audit;
 pub mod cli;
 pub mod common;
@@ -42,6 +43,8 @@ pub fn dispatch(ctx: &Context, operation: &str, args: Value) -> AppResult<Value>
         // writes read settings and write logs, so instrumenting either would
         // recurse through this boundary.
         "settings" => settings::dispatch(ctx, action, args),
+        // Polled on every stylesheet change, so kept out of the debug log too.
+        "appearance" => appearance::dispatch(ctx, action, args),
         "app" => instrument(ctx, "app", || credits::dispatch(ctx, action, args)),
         "logs" => logs::dispatch(ctx, action, args),
         "profiles" => instrument(ctx, "profiles", || profiles::dispatch(ctx, action, args)),

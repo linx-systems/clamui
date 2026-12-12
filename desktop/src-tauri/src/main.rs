@@ -1,4 +1,5 @@
 mod accent_color;
+mod appearance_watch;
 #[cfg(target_os = "linux")]
 mod clipboard;
 mod model;

@@ -4,8 +4,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { applyAccentColor } from "./accentColor";
-import { startupState } from "./api";
+import { request, startupState } from "./api";
 import App from "./App";
+import { installAppearance } from "./appearance";
 import { _, loadCatalog } from "./i18n";
 import { StartupBoundary, StartupReady } from "./StartupBoundary";
 import { bootMark, reportFrontend } from "./startup";
@@ -19,6 +20,9 @@ if (!rootElement) {
 }
 
 const root = createRoot(rootElement);
+// Theme and custom.css stylesheets go after the bundled one, and the system
+// accent goes into its own stylesheet between them.
+const appearanceController = installAppearance();
 // The native window stays hidden until the first render, so apply the system
 // accent and pick the titlebar before it instead of changing them after the
 // window appears.
@@ -28,7 +32,16 @@ const startup = startupState()
     return state.system_titlebar === true;
   })
   .catch(() => null);
-void Promise.all([loadCatalog(), startup])
+// The theme should be in place for the first frame too, but a slow or broken
+// stylesheet must not hold the window back.
+const APPEARANCE_WAIT_MS = 1500;
+const appearanceReady = Promise.race([
+  request<Record<string, unknown>>("settings.get")
+    .then((settings) => appearanceController.apply(settings))
+    .catch(() => undefined),
+  new Promise<void>((resolve) => setTimeout(resolve, APPEARANCE_WAIT_MS)),
+]);
+void Promise.all([loadCatalog(), startup, appearanceReady])
   .then(([, systemTitlebar]) => {
     bootMark("catalog loaded");
     root.render(

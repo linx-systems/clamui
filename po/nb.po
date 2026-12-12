@@ -6764,3 +6764,90 @@ msgstr "UFW-brannmur (siste administratorkontroll)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Dette lagrede resultatet teller ikke med i gjeldende status før UFW er kontrollert på nytt med administratortilgang."
+
+msgid "Appearance"
+msgstr "Utseende"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Built-in Themes"
+msgstr "Innebygde temaer"
+
+msgid "Your Themes"
+msgstr "Dine temaer"
+
+msgid "System"
+msgstr "System"
+
+msgid "Light"
+msgstr "Lyst"
+
+msgid "Dark"
+msgstr "Mørkt"
+
+msgid "High Contrast"
+msgstr "Høy kontrast"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "Egne temaer er CSS-filer i temamappen."
+
+msgid "Open Themes Folder"
+msgstr "Åpne temamappen"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "Temaet {name} kunne ikke lastes. ClamUI viser systemtemaet i stedet."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS er satt, så egendefinert CSS og egne temaer er av."
+
+msgid "Custom CSS"
+msgstr "Egendefinert CSS"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Last custom.css fra konfigurasjonsmappen etter temaet. Lagrede endringer gjelder med en gang."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "Med egendefinert CSS kan ikke ClamUI sikre at teksten er lesbar. Slå dette av hvis noe blir vanskelig å lese."
+
+msgid "Open File"
+msgstr "Åpne fil"
+
+msgid "Open Folder"
+msgstr "Åpne mappe"
+
+msgid "Reload"
+msgstr "Last inn på nytt"
+
+msgid "Reset"
+msgstr "Tilbakestill"
+
+msgid "Reset Custom CSS"
+msgstr "Tilbakestill egendefinert CSS"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Erstatte custom.css med malen? Den nåværende filen beholdes som custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "custom.css ble tilbakestilt."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css finnes ikke. Tilbakestill oppretter den på nytt."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css er større enn 256 KB og ble ikke lastet."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css er ikke UTF-8-tekst og ble ikke lastet."
+
+msgid "custom.css could not be read."
+msgstr "custom.css kunne ikke leses."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Kunne ikke sette opp egendefinert CSS: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "Kunne ikke åpne {path}: {error}"

@@ -5,6 +5,7 @@
 ### Added
 
 - An AppImage for 64-bit ARM (`ClamUI-<version>-aarch64.AppImage`) with its own update channel. (#195)
+- **Behavior > Appearance** has a theme choice: System, Light, Dark, High Contrast and Sepia, plus your own `.css` themes from the `themes` folder in the configuration directory. An optional `custom.css` in the same folder is loaded after the theme and applied as soon as it is saved. `CLAMUI_NO_CUSTOM_CSS=1` skips both for one start. The variables themes can set are listed in the [appearance guide](https://clamui.com/docs/guides/appearance/). (#559)
 
 ## [0.6.2] - 2026-12-04
 

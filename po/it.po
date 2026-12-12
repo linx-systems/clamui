@@ -6828,3 +6828,90 @@ msgstr "Firewall UFW (ultimo controllo amministratore)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Questo risultato salvato non conta per lo stato attuale finché UFW non viene controllato di nuovo con accesso amministratore."
+
+msgid "Appearance"
+msgstr "Aspetto"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Built-in Themes"
+msgstr "Temi inclusi"
+
+msgid "Your Themes"
+msgstr "I tuoi temi"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "Light"
+msgstr "Chiaro"
+
+msgid "Dark"
+msgstr "Scuro"
+
+msgid "High Contrast"
+msgstr "Contrasto elevato"
+
+msgid "Sepia"
+msgstr "Seppia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "I tuoi temi sono file CSS nella cartella dei temi."
+
+msgid "Open Themes Folder"
+msgstr "Apri cartella dei temi"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "Impossibile caricare il tema {name}. ClamUI mostra invece il tema di sistema."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS è impostata, quindi il CSS personalizzato e i tuoi temi sono disattivati."
+
+msgid "Custom CSS"
+msgstr "CSS personalizzato"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Carica custom.css dalla cartella di configurazione dopo il tema. Le modifiche salvate si applicano subito."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "Con il CSS personalizzato ClamUI non può garantire la leggibilità del testo. Se qualcosa diventa difficile da leggere, disattiva questa opzione."
+
+msgid "Open File"
+msgstr "Apri file"
+
+msgid "Open Folder"
+msgstr "Apri cartella"
+
+msgid "Reload"
+msgstr "Ricarica"
+
+msgid "Reset"
+msgstr "Ripristina"
+
+msgid "Reset Custom CSS"
+msgstr "Ripristina CSS personalizzato"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Sostituire custom.css con il modello? Il file attuale viene conservato come custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "custom.css è stato ripristinato."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css non esiste. Ripristina lo crea di nuovo."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css supera 256 KB e non è stato caricato."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css non è testo UTF-8 e non è stato caricato."
+
+msgid "custom.css could not be read."
+msgstr "Impossibile leggere custom.css."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Impossibile configurare il CSS personalizzato: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "Impossibile aprire {path}: {error}"

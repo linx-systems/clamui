@@ -6756,3 +6756,90 @@ msgstr "UFW Firewall (last administrator check)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "This saved result does not count toward the current status until UFW is checked again with administrator access."
+
+msgid "Appearance"
+msgstr "Appearance"
+
+msgid "Theme"
+msgstr "Theme"
+
+msgid "Built-in Themes"
+msgstr "Built-in Themes"
+
+msgid "Your Themes"
+msgstr "Your Themes"
+
+msgid "System"
+msgstr "System"
+
+msgid "Light"
+msgstr "Light"
+
+msgid "Dark"
+msgstr "Dark"
+
+msgid "High Contrast"
+msgstr "High Contrast"
+
+msgid "Sepia"
+msgstr "Sepia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "Your own themes are CSS files in the themes folder."
+
+msgid "Open Themes Folder"
+msgstr "Open Themes Folder"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+
+msgid "Custom CSS"
+msgstr "Custom CSS"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+
+msgid "Open File"
+msgstr "Open File"
+
+msgid "Open Folder"
+msgstr "Open Folder"
+
+msgid "Reload"
+msgstr "Reload"
+
+msgid "Reset"
+msgstr "Reset"
+
+msgid "Reset Custom CSS"
+msgstr "Reset Custom CSS"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Replace custom.css with the template? The current file is kept as custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "custom.css was reset."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css does not exist. Reset creates it again."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css is larger than 256 KB and was not loaded."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css is not UTF-8 text and was not loaded."
+
+msgid "custom.css could not be read."
+msgstr "custom.css could not be read."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Could not set up custom CSS: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "Could not open {path}: {error}"

@@ -6790,3 +6790,90 @@ msgstr "UFW tűzfal (utolsó rendszergazdai ellenőrzés)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Ez a mentett eredmény nem számít bele a jelenlegi állapotba, amíg az UFW-t újra nem ellenőrzik rendszergazdai hozzáféréssel."
+
+msgid "Appearance"
+msgstr "Megjelenés"
+
+msgid "Theme"
+msgstr "Téma"
+
+msgid "Built-in Themes"
+msgstr "Beépített témák"
+
+msgid "Your Themes"
+msgstr "Saját témák"
+
+msgid "System"
+msgstr "Rendszer"
+
+msgid "Light"
+msgstr "Világos"
+
+msgid "Dark"
+msgstr "Sötét"
+
+msgid "High Contrast"
+msgstr "Nagy kontraszt"
+
+msgid "Sepia"
+msgstr "Szépia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "A saját témák CSS-fájlok a témák mappájában."
+
+msgid "Open Themes Folder"
+msgstr "Témák mappájának megnyitása"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "A(z) {name} téma nem tölthető be. A ClamUI helyette a rendszertémát mutatja."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "A CLAMUI_NO_CUSTOM_CSS be van állítva, ezért az egyéni CSS és a saját témák ki vannak kapcsolva."
+
+msgid "Custom CSS"
+msgstr "Egyéni CSS"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "A custom.css betöltése a konfigurációs mappából a téma után. A mentett módosítások azonnal érvényesek."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "Egyéni CSS mellett a ClamUI nem tudja biztosítani a szöveg olvashatóságát. Ha valami nehezen olvashatóvá válik, kapcsold ki."
+
+msgid "Open File"
+msgstr "Fájl megnyitása"
+
+msgid "Open Folder"
+msgstr "Mappa megnyitása"
+
+msgid "Reload"
+msgstr "Újratöltés"
+
+msgid "Reset"
+msgstr "Visszaállítás"
+
+msgid "Reset Custom CSS"
+msgstr "Egyéni CSS visszaállítása"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Lecseréli a custom.css fájlt a sablonra? A jelenlegi fájl custom.css.bak néven megmarad."
+
+msgid "custom.css was reset."
+msgstr "A custom.css visszaállítva."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "A custom.css nem létezik. A visszaállítás újra létrehozza."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "A custom.css nagyobb 256 KB-nál, ezért nem lett betöltve."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "A custom.css nem UTF-8 szöveg, ezért nem lett betöltve."
+
+msgid "custom.css could not be read."
+msgstr "A custom.css nem olvasható."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Az egyéni CSS nem állítható be: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "Nem sikerült megnyitni: {path}: {error}"

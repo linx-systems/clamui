@@ -6389,3 +6389,90 @@ msgstr ""
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr ""
+
+msgid "Appearance"
+msgstr "Välimus"
+
+msgid "Theme"
+msgstr "Teema"
+
+msgid "Built-in Themes"
+msgstr "Sisseehitatud teemad"
+
+msgid "Your Themes"
+msgstr "Sinu teemad"
+
+msgid "System"
+msgstr "Süsteem"
+
+msgid "Light"
+msgstr "Hele"
+
+msgid "Dark"
+msgstr "Tume"
+
+msgid "High Contrast"
+msgstr "Kõrge kontrast"
+
+msgid "Sepia"
+msgstr "Seepia"
+
+msgid "Your own themes are CSS files in the themes folder."
+msgstr "Omad teemad on CSS-failid teemade kaustas."
+
+msgid "Open Themes Folder"
+msgstr "Ava teemade kaust"
+
+msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
+msgstr "Teemat {name} ei õnnestunud laadida. ClamUI näitab selle asemel süsteemi teemat."
+
+msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
+msgstr "CLAMUI_NO_CUSTOM_CSS on määratud, seega kohandatud CSS ja omad teemad on välja lülitatud."
+
+msgid "Custom CSS"
+msgstr "Kohandatud CSS"
+
+msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
+msgstr "Laadi custom.css seadistuskaustast pärast teemat. Salvestatud muudatused rakenduvad kohe."
+
+msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
+msgstr "Kohandatud CSS-i korral ei saa ClamUI tagada, et tekst jääb loetavaks. Kui midagi muutub raskesti loetavaks, lülita see välja."
+
+msgid "Open File"
+msgstr "Ava fail"
+
+msgid "Open Folder"
+msgstr "Ava kaust"
+
+msgid "Reload"
+msgstr "Laadi uuesti"
+
+msgid "Reset"
+msgstr "Lähtesta"
+
+msgid "Reset Custom CSS"
+msgstr "Lähtesta kohandatud CSS"
+
+msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
+msgstr "Kas asendada custom.css mallist? Praegune fail jääb alles nimega custom.css.bak."
+
+msgid "custom.css was reset."
+msgstr "custom.css on lähtestatud."
+
+msgid "custom.css does not exist. Reset creates it again."
+msgstr "custom.css puudub. Lähtestamine loob selle uuesti."
+
+msgid "custom.css is larger than 256 KB and was not loaded."
+msgstr "custom.css on suurem kui 256 KB ja seda ei laaditud."
+
+msgid "custom.css is not UTF-8 text and was not loaded."
+msgstr "custom.css ei ole UTF-8 tekst ja seda ei laaditud."
+
+msgid "custom.css could not be read."
+msgstr "custom.css-i ei saanud lugeda."
+
+msgid "Could not set up custom CSS: {error}"
+msgstr "Kohandatud CSS-i ei saanud seadistada: {error}"
+
+msgid "Could not open {path}: {error}"
+msgstr "{path} avamine ebaõnnestus: {error}"

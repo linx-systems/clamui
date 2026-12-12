@@ -115,6 +115,9 @@ const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
   "app.credits": () => ({ contributors: ["Example Contributor https://github.com/example"], translator_credits: null }),
   "settings.get": () => ({}),
   "settings.update": (args) => args,
+  "appearance.themes": () => ({ dir: "/home/user/.config/clamui/themes", themes: [{ id: "nord", name: "nord" }], disabled: false }),
+  "appearance.theme": () => ({ css: null, error: "missing" }),
+  "appearance.custom_css": () => ({ path: "/home/user/.config/clamui/custom.css", dir: "/home/user/.config/clamui", css: "", error: null, disabled: false }),
   "privileged.status": () => helperStatus,
   "platform.system_info": () => ({
     installation_type: "Native",
