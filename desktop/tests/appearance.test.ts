@@ -299,6 +299,14 @@ describe("declaredScheme", () => {
     expect(declaredScheme(":root { color-scheme: dark !important; color-scheme: light !important; }")).toBe("light");
     expect(declaredScheme(":root { color-scheme: dark; color-scheme: light ! important }")).toBe("light");
   });
+
+  test("an invalid declaration does not take part, even with !important", () => {
+    expect(declaredScheme(":root { color-scheme: 42px !important; color-scheme: dark; }")).toBe("dark");
+    expect(declaredScheme(":root { color-scheme: dark; color-scheme: ; }")).toBe("dark");
+    expect(declaredScheme(":root { color-scheme: dark; color-scheme: only !important; }")).toBe("dark");
+    expect(declaredScheme(":root { color-scheme: light; color-scheme: normal dark; }")).toBe("light");
+    expect(declaredScheme(":root { color-scheme: dark; color-scheme: normal; }")).toBeNull();
+  });
 });
 
 describe("ruleTarget", () => {
