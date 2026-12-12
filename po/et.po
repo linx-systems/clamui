@@ -6389,3 +6389,18 @@ msgstr ""
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr ""
+
+msgid "Managed by NixOS"
+msgstr "Haldab NixOS"
+
+#. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
+msgid "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only."
+msgstr "NixOS loob selle faili seadest {option}. Muutke seadet seal ja ehitage süsteem uuesti. ClamUI näitab praeguseid väärtusi kirjutuskaitstult."
+
+#. Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+msgid "NixOS manages {path}. Change services.clamav in the NixOS configuration instead."
+msgstr "NixOS haldab faili {path}. Muutke selle asemel NixOS-i konfiguratsioonis services.clamav seadet."
+
+#. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
+msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them."
+msgstr "NixOS-is pärinevad privilegeeritud abiprogramm ja selle polkit-poliitika ClamUI NixOS-i moodulist (programs.clamui.enable). See käsk neid ei paigalda."
