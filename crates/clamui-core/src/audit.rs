@@ -407,6 +407,35 @@ fn clamd_connection() -> bool {
     command_ok("clamdscan", &["--ping", "1"])
 }
 
+/// Without ClamAV there is no virus protection at all, so this row is one of
+/// the essential checks that decide the summary banner.
+fn clamav_installation_check(ctx: &Context, version: Option<String>) -> AuditCheck {
+    let mut row = match version {
+        Some(version) => check(
+            ctx,
+            "clamav_installation",
+            "ClamAV Installation",
+            AuditStatus::Pass,
+            text(ctx, "Installed: {version}", &[("{version}", version)]),
+        ),
+        None => {
+            let mut missing = check(
+                ctx,
+                "clamav_installation",
+                "ClamAV Installation",
+                AuditStatus::Fail,
+                tr(ctx, "ClamAV is not installed"),
+            );
+            missing.recommendation = Some(tr(ctx, "Install ClamAV to enable virus scanning"));
+            missing.install_command = install_command("clamav");
+            missing
+        }
+    };
+    row.info_url = Some(URL_CLAMAV.to_owned());
+    row.essential = true;
+    row
+}
+
 fn check_clamav_health(ctx: &Context) -> AuditSection {
     let mut section = AuditSection::new(
         ctx,
@@ -415,36 +444,20 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
         "security-high-symbolic",
     );
     let version = run_command("clamscan", &["--version"], COMMAND_TIMEOUT);
-    if version.code != Some(0) {
-        let mut missing = check(
-            ctx,
-            "clamav_installation",
-            "ClamAV Installation",
-            AuditStatus::Fail,
-            tr(ctx, "ClamAV is not installed"),
-        );
-        missing.recommendation = Some(tr(ctx, "Install ClamAV to enable virus scanning"));
-        missing.install_command = install_command("clamav");
-        missing.info_url = Some(URL_CLAMAV.to_owned());
-        section.push(missing);
+    let version_text = (version.code == Some(0)).then(|| {
+        version
+            .stdout
+            .lines()
+            .next()
+            .unwrap_or("ClamAV")
+            .trim()
+            .to_owned()
+    });
+    let installed = version_text.is_some();
+    section.push(clamav_installation_check(ctx, version_text));
+    if !installed {
         return section;
     }
-    let version_text = version
-        .stdout
-        .lines()
-        .next()
-        .unwrap_or("ClamAV")
-        .trim()
-        .to_owned();
-    let mut installed = check(
-        ctx,
-        "clamav_installation",
-        "ClamAV Installation",
-        AuditStatus::Pass,
-        text(ctx, "Installed: {version}", &[("{version}", version_text)]),
-    );
-    installed.info_url = Some(URL_CLAMAV.to_owned());
-    section.push(installed);
 
     match database_age(ctx) {
         Some((days, date)) if days <= 3 => {
