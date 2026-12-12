@@ -1,14 +1,34 @@
 import { _, ngettext } from "./i18n";
+import type { PowerOffChoice } from "./powerOff";
 
 export type Threat = { file_path: string; threat_name: string; category?: string; severity?: string };
 export type ScanProgress = { path?: string; target_index?: number; target_count?: number; files_scanned_total?: number; total_estimate?: number | null; estimate_approximate?: boolean; percentage?: number | null; current_file?: string; files_scanned?: number; scanned_files?: number; files_total?: number | null; total_files?: number | null; infected_count?: number; new_threats?: Threat[]; bytes_scanned?: number; estimate_exceeded?: boolean };
 
-export function ScanProgressPanel({ progress, liveThreats, showLiveProgress, multipleTargets, onCancel }: {
+/** "Shut down when finished" for this one scan run (#216). */
+export type PowerOffControl = {
+  choice: PowerOffChoice;
+  busy: boolean;
+  error?: string | null;
+  onChange: (choice: PowerOffChoice) => void;
+};
+
+function PowerOffOptions({ control }: { control: PowerOffControl }) {
+  const { choice, busy, error, onChange } = control;
+  return <div className="scan-power-off" aria-busy={busy || undefined}>
+    <label className="check-row"><input type="checkbox" checked={choice.enabled} disabled={busy} onChange={(event) => onChange({ ...choice, enabled: event.currentTarget.checked })} />{_("Shut down the computer when the scan finishes")}</label>
+    {choice.enabled && <label className="check-row"><input type="checkbox" checked={choice.quarantine} disabled={busy} onChange={(event) => onChange({ ...choice, quarantine: event.currentTarget.checked })} />{_("Move threats to quarantine before shutting down")}</label>}
+    {choice.enabled && <p className="muted">{_("A cancelled or failed scan does not shut down the computer. You can still cancel during a one-minute countdown.")}</p>}
+    {error && <p className="notice error" role="alert">{error}</p>}
+  </div>;
+}
+
+export function ScanProgressPanel({ progress, liveThreats, showLiveProgress, multipleTargets, onCancel, powerOff }: {
   progress: ScanProgress;
   liveThreats: Threat[];
   showLiveProgress: boolean;
   multipleTargets: boolean;
   onCancel: () => void;
+  powerOff?: PowerOffControl;
 }) {
   const filesScanned = progress.files_scanned ?? progress.scanned_files ?? 0;
   const filesTotal = progress.files_total ?? progress.total_files;
@@ -29,5 +49,6 @@ export function ScanProgressPanel({ progress, liveThreats, showLiveProgress, mul
       {estimateIndeterminate && <p className="muted">{_("File estimate is approximate; progress is indeterminate.")}</p>}
       {liveThreats.length > 0 && <ul className="summary-list">{liveThreats.slice(-10).map((threat, index) => <li key={`${threat.file_path}-${index}`}><strong>{threat.threat_name}</strong><span className="path-value">{threat.file_path}</span></li>)}</ul>}
     </> : <p className="row-description">{_("Live progress is disabled. The completed scan result will remain available.")}</p>}
+    {powerOff && <PowerOffOptions control={powerOff} />}
   </div><button className="button danger" onClick={onCancel}>{multipleTargets ? _("Cancel All") : _("Cancel")}</button></div></section>;
 }

@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { applyAccentColor } from "./accentColor";
-import { request, startupState } from "./api";
+import { startupState, errorMessage } from "./api";
 import App from "./App";
 import { installAppearance } from "./appearance";
 import { _, loadCatalog } from "./i18n";
@@ -54,7 +54,7 @@ void Promise.all([loadCatalog(), startup, appearanceReady])
     );
   })
   .catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
+    const message = errorMessage(error);
     bootMark("catalog failed");
     void reportFrontend("catalog", message);
     root.render(

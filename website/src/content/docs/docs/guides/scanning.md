@@ -47,6 +47,8 @@ Run `clamui help scan` for examples. History, quarantine, and profiles have thei
 
 With several targets, **Target i/n** shows which one is running; the file counter keeps counting across targets. Flatpak scans estimate file counts on the host first. When an estimate is unavailable or exceeded, progress turns approximate or indeterminate and the scan continues.
 
+While a scan runs, **Shut down the computer when the scan finishes** powers the computer off after this run, optionally after moving threats to quarantine. A one-minute countdown can be cancelled; a cancelled or failed scan never shuts down. The system must allow shutdown without a password prompt.
+
 ## Results and detections
 
 The result page leads with a verdict banner: clean, threats found, error, or cancelled. A cancelled scan keeps the partial result. Each detection shows its path and ClamAV signature name.
