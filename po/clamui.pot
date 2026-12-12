@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-12 14:07+0100\n"
+"POT-Creation-Date: 2026-12-12 15:02+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1630,7 +1630,7 @@ msgstr ""
 #: crates/clamui-core/src/privileged/cli_install.rs:29
 msgid ""
 "On NixOS, the privileged helper and its polkit policy come from the ClamUI "
-"NixOS module (programs.clamui.enable). This command does not install them."
+"NixOS module (programs.clamui.enable)."
 msgstr ""
 
 #. Translators: keep "Flatpak" and "clamui-privileged-helper" unchanged.
@@ -3417,9 +3417,7 @@ msgstr ""
 
 #. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
 #: desktop/src/pages/ConfigPreferences.tsx:208
-msgid ""
-"NixOS creates this file from {option}. Change the setting there and rebuild "
-"the system. ClamUI shows the current values read-only."
+msgid "Generated from {option}. Change it there and rebuild."
 msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:315

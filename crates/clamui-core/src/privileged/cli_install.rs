@@ -29,7 +29,7 @@ pub(super) fn install_cli_helper(ctx: &Context, prefix: &Path) -> AppResult<Stri
         return Err(crate::i18n::translate(
             ctx,
             // Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
-            "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them.",
+            "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable).",
         ));
     }
     if prefix_components.is_empty() {

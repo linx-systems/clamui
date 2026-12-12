@@ -6762,12 +6762,12 @@ msgid "NixOS manages {path}. Change services.clamav in the NixOS configuration i
 msgstr "NixOS manages {path}. Change services.clamav in the NixOS configuration instead."
 
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
-msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them."
-msgstr "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them."
+msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
+msgstr "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 
 msgid "Managed by NixOS"
 msgstr "Managed by NixOS"
 
 #. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
-msgid "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only."
-msgstr "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only."
+msgid "Generated from {option}. Change it there and rebuild."
+msgstr "Generated from {option}. Change it there and rebuild."
