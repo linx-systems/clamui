@@ -28,8 +28,28 @@ pub(crate) fn install_cli_helper(ctx: &Context, prefix: &Path) -> AppResult<Stri
 
 pub const PROTOCOL_VERSION: u8 = 4;
 pub const MAX_CONFIG_READ_BYTES: usize = 1024 * 1024;
-pub const HELPER_PATH: &str = "/usr/bin/clamui-apply-preferences";
-pub const POLICY_PATH: &str = "/usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy";
+/// The helper and polkit policy live in /usr unless the build sets
+/// `CLAMUI_HELPER_PATH` and `CLAMUI_POLICY_PATH`, as the Nix package does with
+/// its immutable store paths. The protocol, `PKEXEC_UID` check and allowlists
+/// are the same for every path.
+pub const HELPER_PATH: &str = match option_env!("CLAMUI_HELPER_PATH") {
+    Some(path) => path,
+    None => "/usr/bin/clamui-apply-preferences",
+};
+pub const POLICY_PATH: &str = match option_env!("CLAMUI_POLICY_PATH") {
+    Some(path) => path,
+    None => "/usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy",
+};
+/// True when the helper path comes from the build, not the FHS default.
+pub const HELPER_PATH_OVERRIDDEN: bool = option_env!("CLAMUI_HELPER_PATH").is_some();
+const _: () = assert!(
+    !HELPER_PATH.is_empty() && HELPER_PATH.as_bytes()[0] == b'/',
+    "CLAMUI_HELPER_PATH must be an absolute path"
+);
+const _: () = assert!(
+    !POLICY_PATH.is_empty() && POLICY_PATH.as_bytes()[0] == b'/',
+    "CLAMUI_POLICY_PATH must be an absolute path"
+);
 pub const POLICY_ACTION: &str = "io.github.linx_systems.clamui.apply-preferences";
 pub const HELPER_PACKAGE: &str = "clamui-privileged-helper";
 
@@ -473,8 +493,28 @@ pub fn validate_destination(destination: &Path) -> AppResult<PathBuf> {
     let parent = canonical_parent(destination)?;
     let name = destination.file_name().expect("checked above");
     let candidate = parent.join(name);
+    match allowlisted_destination(&candidate) {
+        Ok(()) => Ok(candidate),
+        Err(DestinationRejection::NotNamedConf) => Err(format!(
+            "destination must be a named .conf file: {}",
+            destination.display()
+        )),
+        Err(DestinationRejection::NotAllowedDirectory) => Err(format!(
+            "destination is not an allowed ClamAV config path: {}",
+            destination.display()
+        )),
+    }
+}
+
+enum DestinationRejection {
+    NotNamedConf,
+    NotAllowedDirectory,
+}
+
+/// The write and read allowlist for an already canonical destination.
+fn allowlisted_destination(candidate: &Path) -> Result<(), DestinationRejection> {
     if candidate == Path::new(ALLOWED_DEST_FILE) {
-        return Ok(candidate);
+        return Ok(());
     }
     let stem = candidate
         .file_stem()
@@ -486,21 +526,15 @@ pub fn validate_destination(destination: &Path) -> AppResult<PathBuf> {
         != Some("conf")
         || stem.is_empty()
     {
-        return Err(format!(
-            "destination must be a named .conf file: {}",
-            destination.display()
-        ));
+        return Err(DestinationRejection::NotNamedConf);
     }
     if !ALLOWED_DEST_DIRS
         .iter()
         .any(|allowed| candidate.parent() == Some(Path::new(allowed)))
     {
-        return Err(format!(
-            "destination is not an allowed ClamAV config path: {}",
-            destination.display()
-        ));
+        return Err(DestinationRejection::NotAllowedDirectory);
     }
-    Ok(candidate)
+    Ok(())
 }
 
 fn safe_metadata(path: &Path) -> AppResult<std::fs::Metadata> {
@@ -531,6 +565,51 @@ fn root_owned_regular_trust(path: &Path, executable: bool) -> Result<(), RootOwn
     } else {
         Err(RootOwnedRegularError::Untrusted)
     }
+}
+
+/// A directory on the way to a build-time helper path: a real directory owned
+/// by root that only root can change. Group- or world-writable directories are
+/// accepted only with the sticky bit (the Nix store is `root:nixbld 1775`), so
+/// other users cannot rename or replace the root-owned entry below them.
+fn trusted_helper_ancestor(mode: u32, uid: u32) -> bool {
+    mode & libc::S_IFMT == libc::S_IFDIR
+        && uid == 0
+        && (mode & 0o022 == 0 || mode & libc::S_ISVTX != 0)
+}
+
+/// Trust for a helper path set at build time, such as
+/// `/nix/store/<hash>-clamui-<version>/bin/clamui-apply-preferences`. No
+/// component may be a symbolic link and every directory above the helper must
+/// pass [`trusted_helper_ancestor`], so the checked file is the one pkexec runs.
+fn immutable_helper_path_trust(path: &Path) -> Result<(), RootOwnedRegularError> {
+    // components() drops inner "." and repeated slashes, so the raw path is
+    // checked for them as well.
+    let raw = path.as_os_str().as_encoded_bytes();
+    if !path.is_absolute()
+        || raw.windows(2).any(|pair| pair == b"//")
+        || raw.windows(3).any(|triple| triple == b"/./")
+        || raw.ends_with(b"/.")
+        || raw.ends_with(b"/")
+        || path
+            .components()
+            .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
+    {
+        return Err(RootOwnedRegularError::Untrusted);
+    }
+    let ancestors: Vec<_> = path.ancestors().skip(1).collect();
+    for directory in ancestors.into_iter().rev() {
+        let metadata = match fs::symlink_metadata(directory) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                return Err(RootOwnedRegularError::Missing);
+            }
+            Err(_) => return Err(RootOwnedRegularError::Untrusted),
+        };
+        if !trusted_helper_ancestor(metadata.mode(), metadata.uid()) {
+            return Err(RootOwnedRegularError::Untrusted);
+        }
+    }
+    root_owned_regular_trust(path, true)
 }
 
 fn root_owned_regular(path: &Path, executable: bool) -> bool {
@@ -571,10 +650,31 @@ fn canonical_host_helper_exists() -> bool {
 pub fn trusted_helper_path() -> AppResult<PathBuf> {
     let canonical = PathBuf::from(HELPER_PATH);
     if flatpak() {
+        if HELPER_PATH_OVERRIDDEN {
+            // The sandbox cannot run the ownership and symlink checks a
+            // build-time helper path needs on the host.
+            return Err(
+                "a Flatpak build cannot use a build-time privileged helper path".to_owned(),
+            );
+        }
         if canonical_host_helper_exists() {
             return Ok(canonical);
         }
         return Err("the canonical host privileged helper is unavailable".to_owned());
+    }
+    if HELPER_PATH_OVERRIDDEN {
+        // A build-time path is a native helper from the same build; the
+        // legacy Python wrapper is never accepted there.
+        return match immutable_helper_path_trust(&canonical) {
+            Ok(()) if has_elf_magic(&canonical) => Ok(canonical),
+            Err(RootOwnedRegularError::Missing) => {
+                Err("the canonical privileged helper is missing".to_owned())
+            }
+            Ok(()) | Err(RootOwnedRegularError::Untrusted) => Err(
+                "the canonical privileged helper is not a root-owned immutable executable"
+                    .to_owned(),
+            ),
+        };
     }
     match root_owned_regular_trust(&canonical, true) {
         Ok(()) => {}
@@ -607,6 +707,164 @@ pub fn trusted_helper_path() -> AppResult<PathBuf> {
 mod helper_trust_tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn build_time_helper_ancestors_must_be_root_controlled() {
+        assert!(trusted_helper_ancestor(libc::S_IFDIR | 0o755, 0));
+        assert!(trusted_helper_ancestor(libc::S_IFDIR | 0o555, 0));
+        // The Nix store directory is root:nixbld 1775.
+        assert!(trusted_helper_ancestor(libc::S_IFDIR | 0o1775, 0));
+        assert!(!trusted_helper_ancestor(libc::S_IFDIR | 0o775, 0));
+        assert!(!trusted_helper_ancestor(libc::S_IFDIR | 0o757, 0));
+        assert!(!trusted_helper_ancestor(libc::S_IFDIR | 0o755, 1000));
+        assert!(!trusted_helper_ancestor(libc::S_IFDIR | 0o1777, 1000));
+        assert!(!trusted_helper_ancestor(libc::S_IFLNK | 0o777, 0));
+        assert!(!trusted_helper_ancestor(libc::S_IFREG | 0o755, 0));
+    }
+
+    #[test]
+    fn build_time_helper_path_accepts_a_root_owned_executable() {
+        let tool = fs::canonicalize("/usr/bin/chown").unwrap();
+        assert_eq!(immutable_helper_path_trust(&tool), Ok(()));
+    }
+
+    #[test]
+    fn build_time_helper_path_rejects_links_and_relative_parts() {
+        let tool = fs::canonicalize("/usr/bin/chown").unwrap();
+        let parent = tool.parent().unwrap();
+        let name = tool.file_name().unwrap();
+        let dotted = parent
+            .join("..")
+            .join(parent.file_name().unwrap())
+            .join(name);
+        assert_eq!(
+            immutable_helper_path_trust(&dotted),
+            Err(RootOwnedRegularError::Untrusted)
+        );
+        assert_eq!(
+            immutable_helper_path_trust(Path::new("usr/bin/chown")),
+            Err(RootOwnedRegularError::Untrusted)
+        );
+        for spelling in [
+            format!("{}/./{}", parent.display(), name.to_string_lossy()),
+            format!("{}//{}", parent.display(), name.to_string_lossy()),
+            format!("{}/", tool.display()),
+        ] {
+            assert_eq!(
+                immutable_helper_path_trust(Path::new(&spelling)),
+                Err(RootOwnedRegularError::Untrusted),
+                "{spelling}"
+            );
+        }
+
+        let directory = TempDir::new().unwrap();
+        let link = directory.path().join("helper");
+        std::os::unix::fs::symlink(&tool, &link).unwrap();
+        assert_eq!(
+            immutable_helper_path_trust(&link),
+            Err(RootOwnedRegularError::Untrusted)
+        );
+    }
+
+    #[test]
+    fn build_time_helper_path_rejects_user_owned_directories() {
+        // A user directory below a sticky, world-writable root directory is
+        // the shape an attacker could create next to a store path.
+        let directory = TempDir::new().unwrap();
+        let helper = directory.path().join("clamui-apply-preferences");
+        fs::copy("/usr/bin/chown", &helper).unwrap();
+        assert_eq!(
+            immutable_helper_path_trust(&helper),
+            Err(RootOwnedRegularError::Untrusted)
+        );
+    }
+
+    #[test]
+    fn build_time_helper_path_reports_missing_paths() {
+        assert_eq!(
+            immutable_helper_path_trust(Path::new(
+                "/nonexistent-clamui-store/bin/clamui-apply-preferences"
+            )),
+            Err(RootOwnedRegularError::Missing)
+        );
+    }
+
+    #[test]
+    fn helper_writes_only_on_identified_non_nixos_hosts() {
+        assert_eq!(config_writes_allowed_on(crate::host::HostOs::Other), Ok(()));
+        assert!(config_writes_allowed_on(crate::host::HostOs::NixOs)
+            .unwrap_err()
+            .contains("NixOS"));
+        assert!(config_writes_allowed_on(crate::host::HostOs::Unknown)
+            .unwrap_err()
+            .contains("os-release"));
+    }
+
+    #[test]
+    fn clamav_config_destinations_match_the_write_allowlist() {
+        assert!(is_clamav_config_destination(Path::new(
+            "/etc/clamav/clamd.conf"
+        )));
+        assert!(is_clamav_config_destination(Path::new(
+            "/etc/clamd.d/scan.conf"
+        )));
+        assert!(is_clamav_config_destination(Path::new(
+            "/etc/freshclam.conf"
+        )));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/opt/clamav/clamd.conf"
+        )));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/etc/clamav/sub/clamd.conf"
+        )));
+        assert!(!is_clamav_config_destination(Path::new("/etc/clamd.conf")));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/etc/clamav/README"
+        )));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/etc/clamav/.conf"
+        )));
+    }
+
+    #[test]
+    fn helper_accepts_only_its_own_protocol_version() {
+        assert!(protocol_argument_matches(Some(&format!(
+            "--protocol={PROTOCOL_VERSION}"
+        ))));
+        assert!(!protocol_argument_matches(Some(&format!(
+            "--protocol={}",
+            PROTOCOL_VERSION - 1
+        ))));
+        assert!(!protocol_argument_matches(Some(&format!(
+            "--protocol={}",
+            PROTOCOL_VERSION + 1
+        ))));
+        assert!(!protocol_argument_matches(Some(&format!(
+            "--protocol={PROTOCOL_VERSION}0"
+        ))));
+        assert!(!protocol_argument_matches(Some("--read-config")));
+        assert!(!protocol_argument_matches(None));
+    }
+
+    #[test]
+    fn nixos_status_offers_no_installation_or_onboarding() {
+        let status = nixos_helper_status("1.2.3".to_owned());
+        assert_eq!(status.state, "nixos");
+        assert!(!status.installed);
+        assert!(!status.installable);
+        assert!(!status.needs_onboarding);
+        assert!(status
+            .detail
+            .as_deref()
+            .is_some_and(|detail| detail.contains("programs.clamui.enable")));
+    }
+
+    #[test]
+    fn status_value_reports_the_build_helper_path() {
+        let value = status_value(nixos_helper_status("1.2.3".to_owned())).unwrap();
+        assert_eq!(value["helper_path"], HELPER_PATH);
+    }
+
     fn host_stat_metadata(mode: u32, uid: u32) -> String {
         format!("{mode:x}:{uid}\n")
     }
@@ -1135,10 +1393,13 @@ pub fn stage_config(bytes: &[u8], destination: &Path) -> AppResult<StagedConfig>
 fn helper_command(helper: &Path) -> Command {
     if flatpak() {
         let mut command = Command::new("flatpak-spawn");
-        command.arg("--host").arg("pkexec").arg(helper);
+        command
+            .arg("--host")
+            .arg(crate::host_probe::PKEXEC_OVERRIDE.unwrap_or("pkexec"))
+            .arg(helper);
         command
     } else {
-        let mut command = Command::new("pkexec");
+        let mut command = Command::new(crate::host_probe::PKEXEC_OVERRIDE.unwrap_or("pkexec"));
         command.arg(helper);
         command
     }
@@ -1820,6 +2081,7 @@ fn run_config_helper(args: &[String], uid: u32) -> AppResult<()> {
     if args.is_empty() || !args.len().is_multiple_of(2) {
         return Err("expected one or more staged-source/destination pairs".to_owned());
     }
+    config_writes_allowed_on(crate::host::host_os())?;
     let root = staging_root_for_uid(uid)?;
     verify_staging_root(&root, uid)?;
     let mut pairs = Vec::with_capacity(args.len() / 2);
@@ -2452,6 +2714,36 @@ fn verify_rpm_embedded_signature(package: &Path) -> AppResult<()> {
 
 /// Core binary entry point for `/usr/bin/clamui-apply-preferences`.
 /// Exit values preserve the installed Python helper's v4 contract.
+/// Root writes ClamAV files only on an identified host other than NixOS. On
+/// NixOS the next system activation would undo the change, because
+/// services.clamav in the NixOS configuration owns these files. Without a
+/// readable os-release the helper cannot tell, so it refuses as well.
+fn config_writes_allowed_on(host: crate::host::HostOs) -> AppResult<()> {
+    match host {
+        crate::host::HostOs::Other => Ok(()),
+        crate::host::HostOs::NixOs => {
+            Err("NixOS manages the ClamAV configuration declaratively".to_owned())
+        }
+        crate::host::HostOs::Unknown => Err(
+            "cannot identify the host system from os-release; refusing to change the ClamAV configuration"
+                .to_owned(),
+        ),
+    }
+}
+
+/// True when the path is one of the ClamAV configuration files the helper
+/// may write. On NixOS exactly these come from services.clamav.
+pub(crate) fn is_clamav_config_destination(path: &Path) -> bool {
+    allowlisted_destination(path).is_ok()
+}
+
+/// The GUI and the helper must come from the same protocol version. A Nix
+/// build ships both in one derivation; other packages can drift, and then the
+/// helper refuses the request before touching anything.
+fn protocol_argument_matches(argument: Option<&str>) -> bool {
+    argument.is_some_and(|argument| argument == format!("--protocol={PROTOCOL_VERSION}"))
+}
+
 pub fn run_helper(args: &[String]) -> i32 {
     let uid = match parse_pkexec_uid() {
         Ok(uid) => uid,
@@ -2460,11 +2752,7 @@ pub fn run_helper(args: &[String]) -> i32 {
             return 3;
         }
     };
-    let Some(protocol) = args.first() else {
-        eprintln!("Error: missing --protocol=4");
-        return 4;
-    };
-    if protocol != &format!("--protocol={PROTOCOL_VERSION}") {
+    if !protocol_argument_matches(args.first().map(String::as_str)) {
         eprintln!("Error: missing --protocol=4");
         return 4;
     }
@@ -2679,7 +2967,9 @@ fn helper_installable(
     backend: Option<HelperBackend>,
     state: CanonicalHelperState,
 ) -> bool {
-    helper_install_policy(flatpak_host, backend, state)
+    // A build with its own helper path never uses a packaged FHS helper.
+    !HELPER_PATH_OVERRIDDEN
+        && helper_install_policy(flatpak_host, backend, state)
         && backend.is_some_and(helper_backend_available)
 }
 
@@ -2764,6 +3054,24 @@ fn trusted_helper_status(
     }
 }
 
+/// NixOS gets neither an install offer nor onboarding: the ClamUI NixOS module
+/// provides the helper, and services.clamav owns the configuration it would
+/// write. This also covers the Flatpak, which cannot see a Nix store helper.
+fn nixos_helper_status(version: String) -> PrivilegedHelperStatus {
+    PrivilegedHelperStatus {
+        state: "nixos".to_owned(),
+        package_name: HELPER_PACKAGE.to_owned(),
+        version,
+        mismatched_installed_version: None,
+        detail: Some(
+            "On NixOS, services.clamav in the system configuration manages the ClamAV settings, and the ClamUI NixOS module (programs.clamui.enable) provides the privileged helper.".to_owned(),
+        ),
+        installed: false,
+        installable: false,
+        needs_onboarding: false,
+    }
+}
+
 pub fn status() -> PrivilegedHelperStatus {
     let version = app_version();
     let flatpak_host = flatpak();
@@ -2783,13 +3091,18 @@ pub fn status() -> PrivilegedHelperStatus {
                 && backend.is_some_and(helper_backend_available);
             trusted_helper_status(version, flatpak_host, backend_installable, package_check)
         }
+        Err(_) if crate::host::nixos_host() => nixos_helper_status(version),
         Err(detail) => {
             let state = if flatpak_host {
                 CanonicalHelperState::Missing
             } else {
                 missing_native_helper_state()
             };
-            if helper_installable(flatpak_host, backend, state) {
+            if HELPER_PATH_OVERRIDDEN {
+                // Only the build-time helper counts; package diagnostics
+                // would hide why it was rejected.
+                unavailable_helper_status(version, state, detail)
+            } else if helper_installable(flatpak_host, backend, state) {
                 PrivilegedHelperStatus {
                     state: "installable".to_owned(),
                     package_name: HELPER_PACKAGE.to_owned(),
@@ -3059,10 +3372,10 @@ fn release_asset(backend: HelperBackend) -> AppResult<HelperAsset> {
 fn first_install_command(backend: HelperBackend) -> Command {
     let mut command = if flatpak() {
         let mut command = Command::new("flatpak-spawn");
-        command.args(["--host", "/usr/bin/pkexec"]);
+        command.args(["--host", crate::host_probe::PKEXEC_PATH]);
         command
     } else {
-        Command::new("/usr/bin/pkexec")
+        Command::new(crate::host_probe::PKEXEC_PATH)
     };
     let script = match backend {
         HelperBackend::Debian => FIRST_INSTALL_SCRIPT,
@@ -3171,9 +3484,18 @@ fn install_matching_helper() -> AppResult<PrivilegedHelperStatus> {
     result
 }
 
+/// The status plus the helper path of this build, which the repair dialog shows.
+fn status_value(status: PrivilegedHelperStatus) -> AppResult<Value> {
+    let mut value = serde_json::to_value(status).map_err(|error| error.to_string())?;
+    if let Value::Object(object) = &mut value {
+        object.insert("helper_path".to_owned(), Value::from(HELPER_PATH));
+    }
+    Ok(value)
+}
+
 pub fn dispatch(ctx: &Context, action: &str, _args: Value) -> AppResult<Value> {
     match action {
-        "status" => serde_json::to_value(status()).map_err(|error| error.to_string()),
+        "status" => status_value(status()),
         "install" => {
             let status = install_matching_helper().map_err(|error| {
                 format!(
@@ -3185,7 +3507,7 @@ pub fn dispatch(ctx: &Context, action: &str, _args: Value) -> AppResult<Value> {
                     )
                 )
             })?;
-            serde_json::to_value(status).map_err(|error| error.to_string())
+            status_value(status)
         }
         _ => Err(format!("unknown privileged action: {action}")),
     }

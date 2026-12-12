@@ -70,3 +70,11 @@ describe("partitionByElevation", () => {
     expect(partitionByElevation([], new Map())).toEqual({ direct: [], deferred: [] });
   });
 });
+
+describe("documents managed by NixOS", () => {
+  test("are never pending, even with edits or a size-unit migration", () => {
+    const managed = document({ kind: "clamd", managedBy: "nixos", needsSizeUnitMigration: true, values: { LogVerbose: ["yes"] }, baseline: { LogVerbose: ["no"] } });
+    expect(isDocumentPending(managed)).toBe(false);
+    expect(pendingProposals([managed])).toEqual([]);
+  });
+});

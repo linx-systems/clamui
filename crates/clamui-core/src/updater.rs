@@ -2811,7 +2811,7 @@ fi
         )
         .unwrap();
         let args: Vec<_> = command.get_args().collect();
-        assert_eq!(command.get_program(), "/usr/bin/pkexec");
+        assert_eq!(command.get_program(), crate::host_probe::PKEXEC_PATH);
         assert_eq!(args[0], "/usr/bin/sh");
         assert_eq!(args[5], freshclam.as_os_str());
         assert_eq!(args[6], "/etc/clamav/freshclam.conf");
@@ -2902,7 +2902,10 @@ fi
 
         std::fs::write(&config, "datadir \"/custom/clamav database\" # comment\n").unwrap();
         let authorized_command = command(true).expect("an explicit directory needs no clamconf");
-        assert_eq!(authorized_command.get_program(), "/usr/bin/pkexec");
+        assert_eq!(
+            authorized_command.get_program(),
+            crate::host_probe::PKEXEC_PATH
+        );
     }
 
     #[test]
@@ -2934,7 +2937,7 @@ fi
         )
         .expect("an unreadable trusted config must be left to the authorized process");
         let args: Vec<_> = command.get_args().collect();
-        assert_eq!(command.get_program(), "/usr/bin/pkexec");
+        assert_eq!(command.get_program(), crate::host_probe::PKEXEC_PATH);
         assert_eq!(args[4], "1");
         assert_eq!(args[6], config.as_os_str());
         assert_eq!(args[9], "");
@@ -3327,24 +3330,28 @@ fi
 
         assert_eq!(
             resolve(
-                &["/usr/bin/pkexec", "/usr/bin/systemctl", "/bin/systemctl"],
+                &[
+                    crate::host_probe::PKEXEC_PATH,
+                    "/usr/bin/systemctl",
+                    "/bin/systemctl"
+                ],
                 true
             ),
             Some(Ok(Elevation {
-                pkexec: "/usr/bin/pkexec",
+                pkexec: crate::host_probe::PKEXEC_PATH,
                 systemctl: "/usr/bin/systemctl",
             }))
         );
         // A /usr/bin/systemctl that fails the check is skipped, not used.
         assert_eq!(
-            resolve(&["/usr/bin/pkexec", "/bin/systemctl"], true),
+            resolve(&[crate::host_probe::PKEXEC_PATH, "/bin/systemctl"], true),
             Some(Ok(Elevation {
-                pkexec: "/usr/bin/pkexec",
+                pkexec: crate::host_probe::PKEXEC_PATH,
                 systemctl: "/bin/systemctl",
             }))
         );
         // No verified systemctl: no fallback to PATH, the call is refused.
-        assert_eq!(resolve(&["/usr/bin/pkexec"], true), untrusted);
+        assert_eq!(resolve(&[crate::host_probe::PKEXEC_PATH], true), untrusted);
         // pkexec installed elsewhere or failing the check: refused as well.
         assert_eq!(resolve(&["/usr/bin/systemctl"], true), untrusted);
         assert_eq!(resolve(&[], true), untrusted);

@@ -6790,3 +6790,18 @@ msgstr "UFW tűzfal (utolsó rendszergazdai ellenőrzés)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Ez a mentett eredmény nem számít bele a jelenlegi állapotba, amíg az UFW-t újra nem ellenőrzik rendszergazdai hozzáféréssel."
+
+msgid "Managed by NixOS"
+msgstr "A NixOS kezeli"
+
+#. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
+msgid "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only."
+msgstr "A NixOS ezt a fájlt a(z) {option} alapján hozza létre. Ott módosítsa a beállítást, majd építse újra a rendszert. A ClamUI csak olvasható módon mutatja a jelenlegi értékeket."
+
+#. Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+msgid "NixOS manages {path}. Change services.clamav in the NixOS configuration instead."
+msgstr "A(z) {path} fájlt a NixOS kezeli. Helyette a NixOS-konfigurációban módosítsa a services.clamav beállítást."
+
+#. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
+msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them."
+msgstr "NixOS alatt a jogosultsággal futó segédprogram és a polkit-szabályzata a ClamUI NixOS-moduljából származik (programs.clamui.enable). Ez a parancs nem telepíti őket."

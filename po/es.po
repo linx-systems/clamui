@@ -6826,3 +6826,18 @@ msgstr "Cortafuegos UFW (última comprobación de administrador)"
 #. Translators: UFW is the name of the firewall application.
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Este resultado guardado no cuenta para el estado actual hasta que UFW se compruebe de nuevo con acceso de administrador."
+
+msgid "Managed by NixOS"
+msgstr "Gestionado por NixOS"
+
+#. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
+msgid "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only."
+msgstr "NixOS crea este archivo a partir de {option}. Cambie el ajuste allí y reconstruya el sistema. ClamUI muestra los valores actuales en modo de solo lectura."
+
+#. Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+msgid "NixOS manages {path}. Change services.clamav in the NixOS configuration instead."
+msgstr "NixOS gestiona {path}. Cambie services.clamav en la configuración de NixOS."
+
+#. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
+msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them."
+msgstr "En NixOS, el asistente privilegiado y su política de polkit provienen del módulo de NixOS de ClamUI (programs.clamui.enable). Este comando no los instala."

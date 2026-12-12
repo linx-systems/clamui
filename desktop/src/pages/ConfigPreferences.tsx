@@ -20,6 +20,7 @@ type LoadResult = {
   needs_size_unit_migration?: boolean;
   readable?: boolean;
   error?: string;
+  managed_by?: string;
 };
 
 type DetectResult = {
@@ -192,6 +193,23 @@ function ConfigLocation({
       // Translators: Authorize read is a button label; use its translation.
       "Selecting a file keeps the path in this pending proposal, which is validated and saved automatically when you leave this section. Authorization is requested only when you explicitly choose Authorize read.",
     )}</p>
+  </section>;
+}
+
+/**
+ * Shown instead of editable controls when the host system owns the file. On
+ * NixOS, services.clamav writes /etc/clamav and the next rebuild would undo
+ * any change made here.
+ */
+function ManagedConfigNotice({ document, option }: { document: ConfigDocument | null; option: string }) {
+  if (document?.managedBy !== "nixos") return null;
+  return <section className="preference-section form-section managed-config-notice" role="note">
+    <h3 className="section-heading">{_("Managed by NixOS")}</h3>
+    <p>{formatCodeTerms(_(
+      // Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
+      "NixOS creates this file from {option}. Change the setting there and rebuild the system. ClamUI shows the current values read-only.",
+      { option },
+    ), [option])}</p>
   </section>;
 }
 
@@ -474,6 +492,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         needsSizeUnitMigration: loaded.needs_size_unit_migration === true,
         readable: loaded.readable ?? false,
         error: loaded.error,
+        ...(loaded.managed_by === "nixos" ? { managedBy: "nixos" as const } : {}),
       };
       changeConfigContext();
       if (kind === "freshclam") setFreshclam(next);
@@ -834,6 +853,8 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
   }, [scanner]);
 
   const freshclamValues = freshclam?.values ?? EMPTY_VALUES;
+  const freshclamManaged = freshclam?.managedBy === "nixos";
+  const clamdManaged = clamd?.managedBy === "nixos";
   const clamdValues = clamd?.values ?? EMPTY_VALUES;
   const setFreshclamField = (key: string, next: string) => updateConfig("freshclam", (values) => valuesForSingle(values, key, next));
   const setClamdField = (key: string, next: string) => updateConfig("clamd", (values) => valuesForSingle(values, key, next));
@@ -856,6 +877,8 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         // Translators: Keep freshclam.conf unchanged; it is a configuration file name.
         "freshclam.conf",
       )} kind="freshclam" document={freshclam} onDetect={detectConfig} onBrowse={browseConfig} onAuthorize={authorizeRead} />
+      <ManagedConfigNotice document={freshclam} option="services.clamav.updater.settings" />
+      <fieldset className="config-fieldset" disabled={freshclamManaged}>
       <section className="preference-section form-section"><h3 className="section-heading">{_("Paths")}</h3>
         <TextField label={_("Database Directory")} field="DatabaseDirectory" value={value(freshclamValues, "DatabaseDirectory")} onChange={(next) => setFreshclamField("DatabaseDirectory", next)} />
         <TextField label={_("Update Log File")} field="UpdateLogFile" value={value(freshclamValues, "UpdateLogFile")} onChange={(next) => setFreshclamField("UpdateLogFile", next)} />
@@ -880,6 +903,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         )}</p>
         <CustomUrlListField failedSourceFingerprint={failedSourceFingerprint} values={freshclamValues.DatabaseCustomURL ?? NO_CUSTOM_URLS} onChange={(next) => updateConfig("freshclam", (values) => valuesForMany(values, "DatabaseCustomURL", next))} />
       </section>
+      </fieldset>
       <section className="preference-section form-section signature-providers" aria-labelledby="signature-providers-title">
         <h3 id="signature-providers-title" className="section-heading">{_("Signature Providers")}</h3>
         <ul className="signature-provider-list">
@@ -891,12 +915,14 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
           <li className="signature-provider-row"><span className="row-copy signature-provider-copy"><strong id="signature-provider-interserver">InterServer</strong><small className="muted">{_("Community hash, web-shell, and general malware signature databases.")}</small></span><button className="button signature-provider-action" type="button" aria-describedby="signature-provider-interserver" onClick={() => void openReference("http://sigs.interserver.net/")}>{_("Open provider")}<Icon name="external-link" /></button></li>
         </ul>
       </section>
+      <fieldset className="config-fieldset" disabled={freshclamManaged}>
       <section className="preference-section form-section"><h3 className="section-heading">{_("Proxy Settings")}</h3>
         <TextField label={_("Proxy Server")} field="HTTPProxyServer" value={value(freshclamValues, "HTTPProxyServer")} onChange={(next) => setFreshclamField("HTTPProxyServer", next)} />
         <NumberField label={_("Proxy Port")} field="HTTPProxyPort" value={numberValue(freshclamValues, "HTTPProxyPort", 0)} min={0} max={65535} note={_("0 disables the proxy port.")} onChange={(next) => setFreshclamField("HTTPProxyPort", String(next))} />
         <TextField label={_("Proxy Username")} field="HTTPProxyUsername" value={value(freshclamValues, "HTTPProxyUsername")} onChange={(next) => setFreshclamField("HTTPProxyUsername", next)} />
         <TextField label={_("Proxy Password")} field="HTTPProxyPassword" type="password" value={value(freshclamValues, "HTTPProxyPassword")} onChange={(next) => setFreshclamField("HTTPProxyPassword", next)} />
       </section>
+      </fieldset>
     </>}
 
     {section === "scanner" && <>
@@ -916,6 +942,8 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         // Translators: Keep clamd.conf unchanged; it is a configuration file name.
         "clamd.conf",
       )} kind="clamd" document={clamd} onDetect={detectConfig} onBrowse={browseConfig} onAuthorize={authorizeRead} />
+      <ManagedConfigNotice document={clamd} option="services.clamav.daemon.settings" />
+      <fieldset className="config-fieldset" disabled={clamdManaged}>
       <section className="preference-section form-section"><h3 className="section-heading">{_("File Type Scanning")}</h3>
         {FILE_TYPE_FIELDS.map((key) => <BooleanField key={key} label={fileTypeLabels[key]} field={key} checked={enabled(clamdValues, key, true)} onChange={(next) => setClamdField(key, next ? "yes" : "no")} />)}
       </section>
@@ -929,6 +957,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         <TextField label={_("Log File Path")} field="clamd-LogFile" value={value(clamdValues, "LogFile")} onChange={(next) => setClamdField("LogFile", next)} />
         {SCANNER_BOOLEAN_FIELDS.map((key) => <BooleanField key={key} label={key === "LogVerbose" ? _("Verbose Logging") : _("Syslog Logging")} field={`clamd-${key}`} checked={enabled(clamdValues, key)} onChange={(next) => setClamdField(key, next ? "yes" : "no")} />)}
       </section>
+      </fieldset>
     </>}
 
     {section === "onaccess" && <>
@@ -937,6 +966,8 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         // Translators: Keep clamd.conf unchanged; it is a configuration file name.
         "clamd.conf",
       )} kind="clamd" document={clamd} onDetect={detectConfig} onBrowse={browseConfig} onAuthorize={authorizeRead} />
+      <ManagedConfigNotice document={clamd} option="services.clamav.daemon.settings" />
+      <fieldset className="config-fieldset" disabled={clamdManaged}>
       <section className="preference-section form-section"><h3 className="section-heading">{_("Monitored Paths")}</h3>
         <StringListField label={_("Include Paths")} field="OnAccessIncludePath" values={clamdValues.OnAccessIncludePath ?? []} placeholder="/home" onChange={(next) => setClamdMany("OnAccessIncludePath", next)} />
         <StringListField label={_("Exclude Paths")} field="OnAccessExcludePath" values={clamdValues.OnAccessExcludePath ?? []} placeholder="/proc" onChange={(next) => setClamdMany("OnAccessExcludePath", next)} />
@@ -969,6 +1000,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
         <NumberField label={_("Exclude User ID")} field="OnAccessExcludeUID" value={numberValue(clamdValues, "OnAccessExcludeUID", 0)} min={0} max={65534} onChange={(next) => setClamdField("OnAccessExcludeUID", String(next))} />
         <BooleanField label={_("Exclude Root User")} field="OnAccessExcludeRootUID" checked={enabled(clamdValues, "OnAccessExcludeRootUID")} onChange={(next) => setClamdField("OnAccessExcludeRootUID", next ? "yes" : "no")} />
       </section>
+      </fieldset>
     </>}
 
     {section === "scheduled" && <>
