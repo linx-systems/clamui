@@ -493,8 +493,28 @@ pub fn validate_destination(destination: &Path) -> AppResult<PathBuf> {
     let parent = canonical_parent(destination)?;
     let name = destination.file_name().expect("checked above");
     let candidate = parent.join(name);
+    match allowlisted_destination(&candidate) {
+        Ok(()) => Ok(candidate),
+        Err(DestinationRejection::NotNamedConf) => Err(format!(
+            "destination must be a named .conf file: {}",
+            destination.display()
+        )),
+        Err(DestinationRejection::NotAllowedDirectory) => Err(format!(
+            "destination is not an allowed ClamAV config path: {}",
+            destination.display()
+        )),
+    }
+}
+
+enum DestinationRejection {
+    NotNamedConf,
+    NotAllowedDirectory,
+}
+
+/// The write and read allowlist for an already canonical destination.
+fn allowlisted_destination(candidate: &Path) -> Result<(), DestinationRejection> {
     if candidate == Path::new(ALLOWED_DEST_FILE) {
-        return Ok(candidate);
+        return Ok(());
     }
     let stem = candidate
         .file_stem()
@@ -506,21 +526,15 @@ pub fn validate_destination(destination: &Path) -> AppResult<PathBuf> {
         != Some("conf")
         || stem.is_empty()
     {
-        return Err(format!(
-            "destination must be a named .conf file: {}",
-            destination.display()
-        ));
+        return Err(DestinationRejection::NotNamedConf);
     }
     if !ALLOWED_DEST_DIRS
         .iter()
         .any(|allowed| candidate.parent() == Some(Path::new(allowed)))
     {
-        return Err(format!(
-            "destination is not an allowed ClamAV config path: {}",
-            destination.display()
-        ));
+        return Err(DestinationRejection::NotAllowedDirectory);
     }
-    Ok(candidate)
+    Ok(())
 }
 
 fn safe_metadata(path: &Path) -> AppResult<std::fs::Metadata> {
@@ -804,6 +818,12 @@ mod helper_trust_tests {
             "/etc/clamav/sub/clamd.conf"
         )));
         assert!(!is_clamav_config_destination(Path::new("/etc/clamd.conf")));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/etc/clamav/README"
+        )));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/etc/clamav/.conf"
+        )));
     }
 
     #[test]
@@ -2714,10 +2734,7 @@ fn config_writes_allowed_on(host: crate::host::HostOs) -> AppResult<()> {
 /// True when the path is one of the ClamAV configuration files the helper
 /// may write. On NixOS exactly these come from services.clamav.
 pub(crate) fn is_clamav_config_destination(path: &Path) -> bool {
-    path == Path::new(ALLOWED_DEST_FILE)
-        || ALLOWED_DEST_DIRS
-            .iter()
-            .any(|allowed| path.parent() == Some(Path::new(allowed)))
+    allowlisted_destination(path).is_ok()
 }
 
 /// The GUI and the helper must come from the same protocol version. A Nix
@@ -2950,7 +2967,9 @@ fn helper_installable(
     backend: Option<HelperBackend>,
     state: CanonicalHelperState,
 ) -> bool {
-    helper_install_policy(flatpak_host, backend, state)
+    // A build with its own helper path never uses a packaged FHS helper.
+    !HELPER_PATH_OVERRIDDEN
+        && helper_install_policy(flatpak_host, backend, state)
         && backend.is_some_and(helper_backend_available)
 }
 

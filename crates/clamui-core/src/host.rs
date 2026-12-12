@@ -739,13 +739,8 @@ fn os_release_values(source: &str) -> BTreeMap<&str, String> {
         .collect()
 }
 
-/// True when an os-release document describes NixOS. Only the exact `ID`
-/// counts, as in [`parse_distro`].
-pub(crate) fn os_release_is_nixos(source: &str) -> bool {
-    os_release_values(source).get("ID").map(String::as_str) == Some("nixos")
-}
-
-/// What the host's os-release says about NixOS.
+/// What the host's os-release says about NixOS. Only the exact `ID` counts,
+/// as in [`parse_distro`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostOs {
     NixOs,
@@ -755,10 +750,21 @@ pub enum HostOs {
 }
 
 pub(crate) fn host_os_from(source: Option<&str>) -> HostOs {
-    match source {
-        Some(source) if os_release_is_nixos(source) => HostOs::NixOs,
+    let Some(source) = source else {
+        return HostOs::Unknown;
+    };
+    match os_release_values(source).get("ID").map(|id| id.trim()) {
+        Some("nixos") => HostOs::NixOs,
+        // Without a usable ID the host is not identified.
+        None | Some("") => HostOs::Unknown,
+        Some(id)
+            if !id.bytes().all(|byte| {
+                byte.is_ascii_lowercase() || byte.is_ascii_digit() || b"._-".contains(&byte)
+            }) =>
+        {
+            HostOs::Unknown
+        }
         Some(_) => HostOs::Other,
-        None => HostOs::Unknown,
     }
 }
 
@@ -1148,17 +1154,25 @@ PRETTY_NAME="openSUSE Leap 16.0"
         assert_eq!(host_os_from(None), HostOs::Unknown);
         assert_eq!(host_os_from(Some("ID=nixos\n")), HostOs::NixOs);
         assert_eq!(host_os_from(Some("ID=debian\n")), HostOs::Other);
-        assert_eq!(host_os_from(Some("")), HostOs::Other);
+        assert_eq!(host_os_from(Some("")), HostOs::Unknown);
+        assert_eq!(host_os_from(Some("NAME=Linux\n")), HostOs::Unknown);
+        assert_eq!(host_os_from(Some("ID=\n")), HostOs::Unknown);
+        assert_eq!(host_os_from(Some("ID=\"Debian Linux\"\n")), HostOs::Unknown);
+        assert_eq!(host_os_from(Some("ID=fedora\n")), HostOs::Other);
     }
 
     #[test]
     fn nixos_is_detected_from_the_exact_os_release_id() {
-        assert!(os_release_is_nixos(
-            "NAME=NixOS\nID=nixos\nVERSION_ID=\"26.05\"\n"
-        ));
-        assert!(os_release_is_nixos("ID=\"nixos\"\n"));
-        assert!(!os_release_is_nixos("ID=debian\nID_LIKE=nixos\n"));
-        assert!(!os_release_is_nixos(TUMBLEWEED_OS_RELEASE));
+        assert_eq!(
+            host_os_from(Some("NAME=NixOS\nID=nixos\nVERSION_ID=\"26.05\"\n")),
+            HostOs::NixOs
+        );
+        assert_eq!(host_os_from(Some("ID=\"nixos\"\n")), HostOs::NixOs);
+        assert_eq!(
+            host_os_from(Some("ID=debian\nID_LIKE=nixos\n")),
+            HostOs::Other
+        );
+        assert_eq!(host_os_from(Some(TUMBLEWEED_OS_RELEASE)), HostOs::Other);
         assert_eq!(parse_distro("ID=nixos\n"), None);
     }
 
