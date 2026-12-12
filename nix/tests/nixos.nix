@@ -1,8 +1,10 @@
 # VM test: the NixOS module installs ClamUI, polkit maps the policy to the
 # helper in the same store path, and the helper keeps its protocol and
-# PKEXEC_UID checks and refuses to write NixOS-managed ClamAV files. A small
-# probe built from the same derivation reads a protected file the way the GUI
-# does: trust check of the store helper, pkexec wrapper and polkit.
+# PKEXEC_UID checks and refuses to write NixOS-managed ClamAV files. Small
+# probes built from the same derivation read a protected file the way the GUI
+# does (trust check of the store helper, pkexec wrapper and polkit), read the
+# module's linked configuration, and run the administrator tasks that need
+# system tools from the NixOS system generation.
 { self }:
 { lib, ... }:
 {
@@ -19,10 +21,14 @@
             cargoBuildFlags = old.cargoBuildFlags ++ [
               "--example"
               "helper_read_probe"
+              "--example"
+              "dispatch_probe"
             ];
             postInstall = old.postInstall + ''
-              probe=$(find target -type f -path '*/release/examples/helper_read_probe' | head -n1)
-              install -Dm755 "$probe" $out/libexec/clamui/helper_read_probe
+              for example in helper_read_probe dispatch_probe; do
+                probe=$(find target -type f -path "*/release/examples/$example" | head -n1)
+                install -Dm755 "$probe" $out/libexec/clamui/$example
+              done
             '';
           });
       security.polkit.enablePkexecWrapper = true;
@@ -40,10 +46,13 @@
       };
 
       # Lets the test user pass the admin check without an agent, so the
-      # test reaches the helper through pkexec and the shipped policy.
+      # test reaches the helper through pkexec and the shipped policy, and
+      # the administrator probes through plain pkexec.
       security.polkit.extraConfig = ''
         polkit.addRule(function(action, subject) {
-          if (action.id == "io.github.linx_systems.clamui.apply-preferences" && subject.user == "alice") {
+          if ((action.id == "io.github.linx_systems.clamui.apply-preferences"
+               || action.id == "org.freedesktop.policykit.exec")
+              && subject.user == "alice") {
             return polkit.Result.YES;
           }
         });
@@ -56,8 +65,17 @@
       package = nodes.machine.programs.clamui.package;
       helper = "${package}/bin/clamui-apply-preferences";
       probe = "${package}/libexec/clamui/helper_read_probe";
+      dispatchProbe = "${package}/libexec/clamui/dispatch_probe";
     in
     ''
+      import json
+      import shlex
+
+      def dispatch(operation, arguments, timeout=300):
+          command = shlex.join(["timeout", str(timeout), "${dispatchProbe}", operation, json.dumps(arguments)])
+          output = machine.succeed("su - alice -c " + shlex.quote(command))
+          return json.loads(output.strip().splitlines()[-1])
+
       machine.wait_for_unit("multi-user.target")
 
       with subtest("package and policy are installed"):
@@ -92,9 +110,33 @@
           machine.fail("su - alice -c 'cat /etc/clamav/clamui-probe.conf'")
           output = machine.succeed("su - alice -c '${probe} /etc/clamav/clamui-probe.conf'")
           assert "LogTime yes" in output, output
-          # Information only: the module's own files are links into the store.
-          status, output = machine.execute("su - alice -c '${probe} /etc/clamav/clamd.conf' 2>&1")
-          print(f"probe on /etc/clamav/clamd.conf: exit {status}: {output[:200]}")
+
+      with subtest("the GUI reads the module's linked configuration itself"):
+          # The module's files are world-readable links into the store. The
+          # helper opens without following links and is not needed for them.
+          machine.succeed("test -L /etc/clamav/clamd.conf")
+          machine.fail("su - alice -c '${probe} /etc/clamav/clamd.conf'")
+          loaded = dispatch("config.load", {"kind": "clamd", "path": "/etc/clamav/clamd.conf"})
+          assert loaded["readable"] is True, loaded
+          assert loaded["managed_by"] == "nixos", loaded
+
+      with subtest("administrator probes find ss, timeout and stat in the system generation"):
+          machine.fail("test -e /usr/bin/ss -o -e /usr/bin/stat -o -e /usr/bin/timeout")
+          snapshot = dispatch("network.snapshot", {})
+          assert snapshot["privileged_available"] is True, snapshot
+          result = dispatch("network.snapshot_privileged", {})
+          assert result["cancelled"] is False, result
+          assert result["snapshot"]["privileged"] is True, result
+          assert result["snapshot"]["sockets"], result
+
+      with subtest("a forced update runs the system FreshClam as root"):
+          # Without network FreshClam itself fails, after every trust check
+          # has passed and the elevated script has started.
+          result = dispatch("updater.update", {"force": True}, timeout=900)
+          print(f"forced update: {json.dumps(result)[:3000]}")
+          message = json.dumps(result)
+          for refusal in ["trusted", "Cannot verify", "Cannot locate", "No trusted configuration", "Select the FreshClam"]:
+              assert refusal not in message, message
 
       with subtest("the CLI installer refuses on NixOS"):
           status, output = machine.execute("clamui install-privileged-helper 2>&1")

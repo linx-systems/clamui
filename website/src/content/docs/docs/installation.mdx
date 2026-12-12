@@ -178,6 +178,8 @@ sudo pacman -S clamui
 On NixOS the system configuration owns ClamAV, so ClamUI leaves it alone:
 
 - **Preferences → Database, Scanner, On-Access** show `/etc/clamav` read-only with a *Managed by NixOS* note. Change `services.clamav.updater.settings` (freshclam) or `services.clamav.daemon.settings` (clamd and on-access) instead, then run `nixos-rebuild switch`.
+- The files in `/etc/clamav` are symlinks into the Nix store. ClamUI reads them directly; its root helper does not follow symlinks and is not needed for them.
+- Privileged checks (database update, firewall audit, network connections) use the tools from `/run/current-system/sw/bin` and only accept them when they resolve to root-owned links into the Nix store.
 - ClamUI offers no helper installation and no `.deb` or `.rpm`. The helper and its polkit policy come from the ClamUI NixOS module (`programs.clamui.enable`). ClamUI runs only the helper at the Nix store path it was built with.
 - The same applies to the Flatpak on a NixOS host.
 

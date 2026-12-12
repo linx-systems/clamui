@@ -105,7 +105,7 @@ pub fn host_binary(binary: &str) -> Option<String> {
             }
         }
     }
-    fallback_binary_paths(binary)
+    fallback_binary_paths(binary, nixos_host())
         .into_iter()
         .find(|candidate| host_regular_executable(candidate))
 }
@@ -114,14 +114,19 @@ pub fn host_binary(binary: &str) -> Option<String> {
 ///
 /// Minimal installs (for example the openSUSE Tumbleweed Minimal VM image) do
 /// not ship `which`, so package-manager binaries such as `/usr/bin/zypper`
-/// must still be found without it.
-fn fallback_binary_paths(binary: &str) -> [String; 4] {
-    [
+/// must still be found without it. NixOS links its system tools from the
+/// current system generation instead.
+fn fallback_binary_paths(binary: &str, nixos_host: bool) -> Vec<String> {
+    let mut paths = vec![
         format!("/usr/sbin/{binary}"),
         format!("/usr/bin/{binary}"),
         format!("/sbin/{binary}"),
         format!("/bin/{binary}"),
-    ]
+    ];
+    if nixos_host {
+        paths.push(format!("{}/{binary}", crate::host_probe::NIXOS_SYSTEM_BIN));
+    }
+    paths
 }
 
 fn host_regular_executable(path: &str) -> bool {
@@ -1136,13 +1141,17 @@ PRETTY_NAME="openSUSE Leap 16.0"
     #[test]
     fn host_binary_fallback_covers_usr_bin_and_bin() {
         assert_eq!(
-            fallback_binary_paths("zypper"),
+            fallback_binary_paths("zypper", false),
             [
                 "/usr/sbin/zypper",
                 "/usr/bin/zypper",
                 "/sbin/zypper",
                 "/bin/zypper",
             ]
+        );
+        assert_eq!(
+            fallback_binary_paths("freshclam", true).last().unwrap(),
+            "/run/current-system/sw/bin/freshclam"
         );
     }
 

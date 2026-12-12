@@ -7,8 +7,9 @@ use std::time::Duration;
 
 use crate::common::{new_operation_id, now_iso, sanitize_line, Context};
 use crate::host_probe::{
-    privileged_probe_error, run_limited_command, run_privileged_probe, timeout_unavailable,
-    trusted_host_executable, trusted_timeout_path, LimitedCommandOutput, PKEXEC_PATH,
+    nixos_tool, privileged_probe_error, run_limited_command, run_privileged_probe,
+    timeout_unavailable, trusted_host_executable, trusted_system_tool, trusted_timeout_path,
+    LimitedCommandOutput, PKEXEC_PATH,
 };
 use crate::AppResult;
 
@@ -190,9 +191,7 @@ fn privileged_tools(
     if !trusted_host_executable(PKEXEC_PATH, cancelled) {
         return Err(PrivilegeUnavailable::Pkexec);
     }
-    let socket_tool = TRUSTED_SS_PATHS
-        .into_iter()
-        .find(|path| trusted_host_executable(path, cancelled))
+    let socket_tool = trusted_system_tool(&TRUSTED_SS_PATHS, nixos_tool!("ss"), cancelled)
         .ok_or(PrivilegeUnavailable::SocketTool)?;
     let timeout = trusted_timeout_path(cancelled).ok_or(PrivilegeUnavailable::Timeout)?;
     Ok((socket_tool, timeout))
