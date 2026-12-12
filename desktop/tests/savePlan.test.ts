@@ -72,9 +72,24 @@ describe("partitionByElevation", () => {
 });
 
 describe("documents managed by NixOS", () => {
-  test("are never pending, even with edits or a size-unit migration", () => {
+  test("ignore value edits and a size-unit migration", () => {
     const managed = document({ kind: "clamd", managedBy: "nixos", needsSizeUnitMigration: true, values: { LogVerbose: ["yes"] }, baseline: { LogVerbose: ["no"] } });
     expect(isDocumentPending(managed)).toBe(false);
     expect(pendingProposals([managed])).toEqual([]);
+  });
+
+  test("still save a switch to a managed file, with the values as read", () => {
+    const values = { LogVerbose: ["no"] };
+    const switched = document({
+      kind: "clamd",
+      managedBy: "nixos",
+      needsSizeUnitMigration: true,
+      path: "/etc/clamav/clamd.conf",
+      baselinePath: "/home/user/clamd.conf",
+      values,
+      baseline: values,
+    });
+    expect(isDocumentPending(switched)).toBe(true);
+    expect(pendingProposals([switched])).toEqual([{ kind: "clamd", path: "/etc/clamav/clamd.conf", values }]);
   });
 });
