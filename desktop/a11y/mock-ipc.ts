@@ -9,6 +9,10 @@ type Payload = InvokeArgs | undefined;
 declare global {
   interface Window {
     __a11yUnmocked?: string[];
+    /** Every native request in order, for the UI flow checks (flows.mjs). */
+    __ipcCalls?: Array<{ action: string; args: Record<string, unknown> }>;
+    /** Per-operation answers a flow check installs before the app starts; they win over the defaults below; an override that returns undefined falls back to them. */
+    __mockOverrides?: Record<string, (args: Record<string, unknown>) => unknown>;
   }
 }
 
@@ -214,7 +218,7 @@ function operation(payload: Payload): { action: string; args: Record<string, unk
   return { action, args };
 }
 
-export function mockInvoke(command: string, payload?: Payload): unknown {
+export async function mockInvoke(command: string, payload?: Payload): Promise<unknown> {
   switch (command) {
     case "startup_state":
       return startupState;
@@ -223,6 +227,12 @@ export function mockInvoke(command: string, payload?: Payload): unknown {
       return null;
     case "request": {
       const { action, args } = operation(payload);
+      (window.__ipcCalls ??= []).push({ action, args });
+      const override = window.__mockOverrides?.[action];
+      if (override) {
+        const answer = await override(args);
+        if (answer !== undefined) return answer;
+      }
       const handler = operations[action];
       if (handler) return handler(args);
       (window.__a11yUnmocked ??= []).push(action);

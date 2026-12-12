@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type JSX } from "react";
 
-import { copyText, notify, onEvent, openExternal, request, type NetworkSnapshot } from "../api";
+import { copyText, notify, onEvent, openExternal, request, type NetworkSnapshot, errorMessage } from "../api";
 import { Icon } from "../Icon";
 import { _, ngettext } from "../i18n";
 
@@ -57,9 +57,6 @@ function categoryTitle(category: (typeof CATEGORY_ORDER)[number]): string {
   }
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 
 function statusLabel(status: AuditStatus): string {
@@ -393,7 +390,7 @@ export default function Audit(): JSX.Element {
       else if (summary.warning > 0) notify(ngettext("{count} audit check needs review", "{count} audit checks need review", summary.warning, { count: summary.warning }), "warning");
       else notify(_("Security audit completed"), "success");
     } catch (requestError) {
-      if (runSequence.current === sequence) setError(errorText(requestError));
+      if (runSequence.current === sequence) setError(errorMessage(requestError));
     } finally {
       if (runSequence.current === sequence) setRunning(false);
     }
@@ -435,7 +432,7 @@ export default function Audit(): JSX.Element {
       }
     }).catch((eventError) => {
       if (active) {
-        setError(_("Could not receive progressive audit results: {error}", { error: errorText(eventError) }));
+        setError(_("Could not receive progressive audit results: {error}", { error: errorMessage(eventError) }));
         void restoreLastReport().then(() => { if (active) void runAudit(); });
       }
     });
@@ -457,7 +454,7 @@ export default function Audit(): JSX.Element {
       applySection(section);
       notify(_("{tool} check completed", { tool: tool === "lynis" ? "Lynis" : "chkrootkit" }), section.overall_status === "fail" ? "warning" : "info");
     } catch (requestError) {
-      setError(errorText(requestError));
+      setError(errorMessage(requestError));
     } finally {
       setDeepRunning(null);
       activeOperation.current = null;
@@ -474,7 +471,7 @@ export default function Audit(): JSX.Element {
       const response = await request<{ launched: boolean; error?: string }>("audit.launch", { command });
       if (!response.launched) throw new Error(response.error || _("The selected application did not start"));
     } catch (launchError) {
-      setActionError(command, errorText(launchError));
+      setActionError(command, errorMessage(launchError));
     }
   };
 
@@ -494,7 +491,7 @@ export default function Audit(): JSX.Element {
         setActionError("__portmaster_authorize__", response.message || _("Portmaster authorization was not granted."));
       }
     } catch (authorizationError) {
-      setActionError("__portmaster_authorize__", errorText(authorizationError));
+      setActionError("__portmaster_authorize__", errorMessage(authorizationError));
     } finally {
       setAuthorizationRunning(false);
       activeOperation.current = null;
@@ -531,7 +528,7 @@ export default function Audit(): JSX.Element {
         "UFW status check completed",
       ), "success");
     } catch (requestError) {
-      if (runSequence.current === sequence) setActionError("__ufw_status__", errorText(requestError));
+      if (runSequence.current === sequence) setActionError("__ufw_status__", errorMessage(requestError));
     } finally {
       activeOperation.current = null;
       setUfwChecking(false);
@@ -554,7 +551,7 @@ export default function Audit(): JSX.Element {
       const response = await request<{ acknowledged: boolean }>("audit.acknowledge", { id: check.id, fingerprint: check.fingerprint });
       setCheckAcknowledged(check.id, response.acknowledged);
     } catch (acknowledgeError) {
-      setActionError(key, errorText(acknowledgeError));
+      setActionError(key, errorMessage(acknowledgeError));
     } finally {
       setAcknowledgingIds((current) => {
         const next = new Set(current);
@@ -572,7 +569,7 @@ export default function Audit(): JSX.Element {
       const response = await request<{ acknowledged: boolean }>("audit.revoke", { id: check.id });
       setCheckAcknowledged(check.id, response.acknowledged);
     } catch (revokeError) {
-      setActionError(key, errorText(revokeError));
+      setActionError(key, errorMessage(revokeError));
     } finally {
       setAcknowledgingIds((current) => {
         const next = new Set(current);
@@ -693,14 +690,14 @@ function CheckView({ check, onLaunch, onAuthorize, onCheckUfw, onAcknowledge, ac
       await copyText(check.install_command!);
       notify(_("Command copied to clipboard"), "success");
     } catch (copyError) {
-      notify(_("Could not copy command: {error}", { error: errorText(copyError) }), "error");
+      notify(_("Could not copy command: {error}", { error: errorMessage(copyError) }), "error");
     }
   };
   const learn = async (): Promise<void> => {
     try {
       await openExternal(check.info_url!);
     } catch (openError) {
-      notify(_("Could not open documentation: {error}", { error: errorText(openError) }), "error");
+      notify(_("Could not open documentation: {error}", { error: errorMessage(openError) }), "error");
     }
   };
   const showAcknowledge = check.status === "warning" && !check.acknowledged;
