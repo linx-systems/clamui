@@ -754,22 +754,9 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
                     .replace("{error}", &error)
             })?,
         };
-        let mut proposal = loaded.replace_values(proposed_values);
-        proposal.normalize_size_units();
-        let errors = validate_values(ctx, kind, &proposal.values);
-        if !errors.is_empty() {
-            return Err(errors.join("\n"));
-        }
-        let content = proposal.serialize();
-        let changed = content != loaded.serialize();
-        if changed && managed_by(&path).is_some() {
-            return Err(crate::i18n::translate(
-                ctx,
-                // Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
-                "NixOS manages {path}. Change services.clamav in the NixOS configuration instead.",
-            )
-            .replace("{path}", &path.to_string_lossy()));
-        }
+        let managed = managed_by(&path).is_some();
+        let (proposal, content, changed) =
+            proposed_document(ctx, kind, &path, &loaded, proposed_values, managed)?;
         proposals.push(Proposal {
             kind,
             path,
@@ -779,6 +766,38 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
         });
     }
     Ok(proposals)
+}
+
+/// Applies the proposed values to the file as loaded. A file the host
+/// manages is never rewritten: its size units stay as they are and only its
+/// current values pass, so switching to it stores just the path.
+fn proposed_document(
+    ctx: &Context,
+    kind: ConfigKind,
+    path: &Path,
+    loaded: &ConfigDocument,
+    proposed_values: BTreeMap<String, Vec<String>>,
+    managed: bool,
+) -> AppResult<(ConfigDocument, String, bool)> {
+    let mut proposal = loaded.replace_values(proposed_values);
+    if !managed {
+        proposal.normalize_size_units();
+        let errors = validate_values(ctx, kind, &proposal.values);
+        if !errors.is_empty() {
+            return Err(errors.join("\n"));
+        }
+    }
+    let content = proposal.serialize();
+    let changed = content != loaded.serialize();
+    if changed && managed {
+        return Err(crate::i18n::translate(
+            ctx,
+            // Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+            "NixOS manages {path}. Change services.clamav in the NixOS configuration instead.",
+        )
+        .replace("{path}", &path.to_string_lossy()));
+    }
+    Ok((proposal, content, changed))
 }
 
 fn manual_configurations(proposals: Vec<Proposal>, outcomes: &[ConfigOutcome]) -> Vec<Value> {
@@ -1370,6 +1389,42 @@ mod tests {
                 }),
             ]
         );
+    }
+
+    #[test]
+    fn a_managed_file_is_selected_as_read_and_never_rewritten() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let ctx = test_context(directory.path());
+        let path = Path::new("/etc/clamav/clamd.conf");
+        // Plain byte counts would get size units in a file ClamUI owns.
+        let loaded = ConfigDocument::parse(b"MaxFileSize 104857600\nLogVerbose no\n");
+        let proposed = loaded.values.clone();
+
+        let (_, _, changed) = proposed_document(
+            &ctx,
+            ConfigKind::Clamd,
+            path,
+            &loaded,
+            proposed.clone(),
+            true,
+        )
+        .expect("selecting the managed file as read");
+        assert!(!changed);
+        let (_, _, changed) = proposed_document(
+            &ctx,
+            ConfigKind::Clamd,
+            path,
+            &loaded,
+            proposed.clone(),
+            false,
+        )
+        .expect("an owned file");
+        assert!(changed);
+
+        let mut edited = proposed;
+        edited.insert("LogVerbose".to_owned(), vec!["yes".to_owned()]);
+        let refused = proposed_document(&ctx, ConfigKind::Clamd, path, &loaded, edited, true).err();
+        assert!(refused.is_some_and(|error| error.contains("NixOS manages")));
     }
 
     fn test_context(directory: &std::path::Path) -> Context {
