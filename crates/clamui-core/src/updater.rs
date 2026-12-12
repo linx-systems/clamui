@@ -4,7 +4,7 @@ use crate::host::{
     detect_freshclam_conf_path, freshclam_database_dir, host_binary, run_host, FRESHCLAM_CONFIGS,
 };
 use crate::host_probe::run_limited_command;
-use crate::host_probe::ConfigOwner;
+use crate::host_probe::{nixos_tool, system_tool_paths, ConfigOwner, NIX_STORE};
 use crate::AppResult;
 use jiff::{
     civil::{Date, Time},
@@ -1371,7 +1371,7 @@ fn resolve_elevation(
         return pkexec_installed().then(untrusted);
     }
     Some(
-        TRUSTED_SYSTEMCTL_PATHS
+        system_tool_paths(&TRUSTED_SYSTEMCTL_PATHS, nixos_tool!("systemctl"))
             .into_iter()
             .find(|path| trusted(path))
             .map(|systemctl| Elevation {
@@ -1413,6 +1413,35 @@ fn elevated_systemctl(
         SIGNAL_OUTPUT_LIMIT,
         cancelled,
     )
+}
+
+/// Whether a FreshClam configuration, or the file a link of it resolves to,
+/// belongs to the detected installation. Distribution installs use the
+/// system config directories; NixOS links the generated files there from
+/// /nix/store. Other installs keep their configuration below their prefix.
+fn config_belongs_to_installation(
+    path: &Path,
+    prefix: &str,
+    distro_installation: bool,
+    nixos_installation: bool,
+) -> bool {
+    if distro_installation {
+        path.starts_with("/etc")
+            || path.starts_with("/usr/etc")
+            || (nixos_installation && path.starts_with(NIX_STORE))
+    } else {
+        path.starts_with(prefix)
+    }
+}
+
+/// The search path of the elevated update script. NixOS links its system
+/// tools from the current system generation instead of /usr/bin.
+fn update_script_path(nixos_host: bool) -> &'static str {
+    if nixos_host {
+        "/usr/bin:/usr/sbin:/bin:/sbin:/run/current-system/sw/bin"
+    } else {
+        "/usr/bin:/usr/sbin:/bin:/sbin"
+    }
 }
 
 pub fn force_update_script() -> &'static str {
@@ -1554,7 +1583,7 @@ fn trusted_update_command(
     trusted: impl Fn(&str) -> bool,
     trusted_host_config: impl Fn(&str) -> Option<ConfigOwner>,
 ) -> AppResult<Command> {
-    let shell = ["/usr/bin/sh", "/bin/sh"]
+    let shell = system_tool_paths(&["/usr/bin/sh", "/bin/sh"], nixos_tool!("sh"))
         .into_iter()
         .find(|path| trusted(path))
         .ok_or("Administrator authorization requires a trusted system shell")?;
@@ -1581,16 +1610,16 @@ fn elevated_update_command(
 ) -> AppResult<Command> {
     use crate::host_probe::PKEXEC_PATH;
 
-    const READLINK: &str = "/usr/bin/readlink";
+    let readlink = system_tool_paths(&["/usr/bin/readlink"], nixos_tool!("readlink"))
+        .into_iter()
+        .find(|path| trusted(path));
     let explicit_owner = config
         .map(|path| {
             trusted_config(path)
                 .ok_or("Administrator authorization requires a trusted FreshClam configuration")
         })
         .transpose()?;
-    let resolved = trusted(READLINK)
-        .then(|| resolved_host_path(READLINK, freshclam))
-        .flatten();
+    let resolved = readlink.and_then(|readlink| resolved_host_path(readlink, freshclam));
     if resolved.as_deref().is_some_and(|path| !trusted(path)) {
         return Err("Administrator authorization requires a trusted FreshClam executable".into());
     }
@@ -1598,7 +1627,11 @@ fn elevated_update_command(
     let executable = Path::new(freshclam);
     let prefix = freshclam_prefix(executable);
     let is_distro_prefix = |prefix: &str| matches!(prefix, "/" | "/usr");
-    let distro_installation = resolved.is_some() && is_distro_prefix(prefix);
+    // A resolved store path only passed `trusted` as the FreshClam of the
+    // NixOS system generation, whose configuration lives in /etc.
+    let nixos_installation = resolved.is_some() && prefix.starts_with(NIX_STORE);
+    let distro_installation =
+        resolved.is_some() && (is_distro_prefix(prefix) || nixos_installation);
     let companion = (resolved.is_some() && (force || config.is_none()))
         .then(|| executable.with_file_name("clamconf"));
 
@@ -1607,14 +1640,16 @@ fn elevated_update_command(
         .and_then(Path::to_str)
         .filter(|path| trusted(path));
     let companion = if let Some(companion) = companion {
-        let target = resolved_host_path(READLINK, companion).filter(|path| trusted(path));
+        let target = readlink
+            .and_then(|readlink| resolved_host_path(readlink, companion))
+            .filter(|path| trusted(path));
         let target = target.filter(|path| {
             let path = Path::new(path);
             let target_prefix = freshclam_prefix(path);
             // The system tool directories can resolve through /usr on merged-/usr systems.
             path.parent() == executable.parent()
                 || (!prefix.is_empty() && prefix == target_prefix)
-                || (distro_installation && is_distro_prefix(target_prefix))
+                || (is_distro_prefix(prefix) && is_distro_prefix(target_prefix))
         });
         Some(target.ok_or("Cannot verify the matching clamconf for this FreshClam installation.")?)
     } else {
@@ -1627,18 +1662,14 @@ fn elevated_update_command(
         None
     };
     let belongs_to_installation = |path: &Path| {
-        if distro_installation {
-            // Distribution installs use the system config directories.
-            path.starts_with("/etc") || path.starts_with("/usr/etc")
-        } else {
-            path.starts_with(prefix)
-        }
+        config_belongs_to_installation(path, prefix, distro_installation, nixos_installation)
     };
     let matching_config = |path: &str| {
         if resolved.is_none()
             || prefix.is_empty()
             || !belongs_to_installation(Path::new(path))
-            || !resolved_host_path(READLINK, path)
+            || !readlink
+                .and_then(|readlink| resolved_host_path(readlink, path))
                 .is_some_and(|target| belongs_to_installation(Path::new(&target)))
         {
             return None;
@@ -1676,7 +1707,8 @@ fn elevated_update_command(
         }
     }
     let script = format!(
-        "PATH=/usr/bin:/usr/sbin:/bin:/sbin; export PATH\n{}",
+        "PATH={}; export PATH\n{}",
+        update_script_path(crate::host::nixos_host()),
         force_update_script()
     );
     let script_args = |mode, config: Option<&str>| {
@@ -1738,7 +1770,7 @@ fn elevated_update_command(
     let owner = explicit_owner.or_else(|| selected.map(|(_, owner)| *owner));
     let mut args = Vec::new();
     if let Some(ConfigOwner::Service { uid, gid }) = owner {
-        let setpriv = ["/usr/bin/setpriv", "/bin/setpriv"]
+        let setpriv = system_tool_paths(&["/usr/bin/setpriv", "/bin/setpriv"], nixos_tool!("setpriv"))
             .into_iter()
             .find(|path| trusted(path))
             .ok_or("Administrator authorization requires a trusted setpriv for a service-owned FreshClam configuration")?;
@@ -2555,6 +2587,37 @@ case "$2" in --datadir=*) printf staged > "${2#--datadir=}/daily.cvd" ;; esac
 
     fn root_config(trusted: impl Fn(&str) -> bool) -> impl Fn(&str) -> Option<super::ConfigOwner> {
         move |path| trusted(path).then_some(super::ConfigOwner::Root)
+    }
+
+    #[test]
+    fn nixos_configuration_links_into_the_store_belong_to_the_system_installation() {
+        use super::config_belongs_to_installation as belongs;
+        use std::path::Path;
+        let store = "/nix/store/aaa-clamav-1.4.3";
+        let etc = Path::new("/etc/clamav/freshclam.conf");
+        let generated = Path::new("/nix/store/bbb-freshclam.conf");
+        assert!(belongs(etc, store, true, true));
+        assert!(belongs(generated, store, true, true));
+        // Only the NixOS system installation accepts store targets.
+        assert!(!belongs(generated, "/usr", true, false));
+        assert!(belongs(etc, "/usr", true, false));
+        assert!(!belongs(etc, "/opt/clamav", false, false));
+        assert!(belongs(
+            Path::new("/opt/clamav/etc/freshclam.conf"),
+            "/opt/clamav",
+            false,
+            false
+        ));
+    }
+
+    #[test]
+    fn the_elevated_update_script_finds_nixos_system_tools() {
+        assert_eq!(
+            super::update_script_path(false),
+            "/usr/bin:/usr/sbin:/bin:/sbin"
+        );
+        assert!(super::update_script_path(true)
+            .ends_with(&format!(":{}", crate::host_probe::NIXOS_SYSTEM_BIN)));
     }
 
     #[test]
