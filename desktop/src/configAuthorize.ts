@@ -11,6 +11,8 @@ export type ConfigDocument = {
   needsSizeUnitMigration: boolean;
   readable: boolean;
   error?: string;
+  /** Set when the host system owns the file, such as NixOS for /etc/clamav. */
+  managedBy?: "nixos";
 };
 
 export type AuthorizedConfigLoad = {
@@ -50,5 +52,6 @@ export function mergeAuthorizedConfig(document: ConfigDocument, loaded: Authoriz
     needsSizeUnitMigration: loaded.needs_size_unit_migration === true,
     readable: loaded.readable ?? true,
     error: loaded.error,
+    managedBy: document.managedBy,
   };
 }

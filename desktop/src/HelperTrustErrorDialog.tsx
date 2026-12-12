@@ -6,7 +6,7 @@ import { Icon } from "./Icon";
 import { _ } from "./i18n";
 import { Modal } from "./Modal";
 
-const HELPER_PATH = "/usr/bin/clamui-apply-preferences";
+const DEFAULT_HELPER_PATH = "/usr/bin/clamui-apply-preferences";
 const REPAIR_GUIDE_URL = "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted";
 
 type HelperTrustErrorDialogProps = {
@@ -77,7 +77,7 @@ export function HelperTrustErrorDialog({
       </> : null}
       <div className="helper-trust-error-location">
         <strong>{_("Helper location")}</strong>
-        <code>{HELPER_PATH}</code>
+        <code>{status?.helperPath ?? DEFAULT_HELPER_PATH}</code>
       </div>
       {untrusted && <p className="helper-trust-error-requirement">{_("The helper must be an executable file owned by root, not a symbolic link, and other users must not be able to change it.")}</p>}
       <h3>{_("How to fix it")}</h3>

@@ -362,14 +362,17 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
         );
     };
     let path = absolute_path(&path)?;
+    let managed = managed_by(&path);
     match read_config_bytes(ctx, &path) {
         Ok(bytes) => {
             let mut document = ConfigDocument::parse(&bytes);
-            let needs_size_unit_migration = if kind.resolved_kind() == ConfigKind::Clamd {
-                document.normalize_size_units()
-            } else {
-                false
-            };
+            // A managed file is shown as read, since it is never rewritten here.
+            let needs_size_unit_migration =
+                if kind.resolved_kind() == ConfigKind::Clamd && managed.is_none() {
+                    document.normalize_size_units()
+                } else {
+                    false
+                };
             Ok(json!({
                 "kind": kind.as_str(),
                 "path": path,
@@ -377,6 +380,7 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
                 "readable": true,
                 "encoding": document.encoding,
                 "needs_size_unit_migration": needs_size_unit_migration,
+                "managed_by": managed,
             }))
         }
         Err(error) => Ok(json!({
@@ -386,6 +390,7 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
             "readable": false,
             "needs_size_unit_migration": false,
             "error": error,
+            "managed_by": managed,
         })),
     }
 }
@@ -398,7 +403,8 @@ fn read_authorized(ctx: &Context, args: Value) -> AppResult<Value> {
     let document = ConfigDocument::parse(&bytes);
     cache_authorized_document(path.clone(), document.clone());
     let mut display_document = document;
-    let needs_size_unit_migration = display_document.normalize_size_units();
+    let needs_size_unit_migration =
+        managed_by(&path).is_none() && display_document.normalize_size_units();
     Ok(json!({
         "path": path,
         "values": display_document.values_json(),
@@ -752,14 +758,9 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
                     .replace("{error}", &error)
             })?,
         };
-        let mut proposal = loaded.replace_values(proposed_values);
-        proposal.normalize_size_units();
-        let errors = validate_values(ctx, kind, &proposal.values);
-        if !errors.is_empty() {
-            return Err(errors.join("\n"));
-        }
-        let content = proposal.serialize();
-        let changed = content != loaded.serialize();
+        let managed = managed_by(&path).is_some();
+        let (proposal, content, changed) =
+            proposed_document(ctx, kind, &path, &loaded, proposed_values, managed)?;
         proposals.push(Proposal {
             kind,
             path,
@@ -769,6 +770,42 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
         });
     }
     Ok(proposals)
+}
+
+/// Applies the proposed values to the file as loaded. A file the host
+/// manages is never rewritten: only its current values pass, compared with
+/// size units normalized on both sides, so switching to it stores just the path.
+fn proposed_document(
+    ctx: &Context,
+    kind: ConfigKind,
+    path: &Path,
+    loaded: &ConfigDocument,
+    proposed_values: BTreeMap<String, Vec<String>>,
+    managed: bool,
+) -> AppResult<(ConfigDocument, String, bool)> {
+    let mut proposal = loaded.replace_values(proposed_values);
+    if managed {
+        let mut current = loaded.clone();
+        current.normalize_size_units();
+        proposal.normalize_size_units();
+        if proposal.serialize() != current.serialize() {
+            return Err(crate::i18n::translate(
+                ctx,
+                // Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
+                "NixOS manages {path}. Change services.clamav in the NixOS configuration instead.",
+            )
+            .replace("{path}", &path.to_string_lossy()));
+        }
+        return Ok((loaded.clone(), loaded.serialize(), false));
+    }
+    proposal.normalize_size_units();
+    let errors = validate_values(ctx, kind, &proposal.values);
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
+    }
+    let content = proposal.serialize();
+    let changed = content != loaded.serialize();
+    Ok((proposal, content, changed))
 }
 
 fn manual_configurations(proposals: Vec<Proposal>, outcomes: &[ConfigOutcome]) -> Vec<Value> {
@@ -899,6 +936,17 @@ fn needs_elevation(path: &Path) -> bool {
         return fs::OpenOptions::new().write(true).open(path).is_err();
     }
     crate::privileged::validate_destination(path).is_ok()
+}
+
+/// The system that owns a configuration file ClamUI must not change. On NixOS
+/// the system ClamAV files come from services.clamav, and the next activation
+/// would undo a change, so ClamUI shows them read-only.
+fn managed_by(path: &Path) -> Option<&'static str> {
+    managed_by_on(path, crate::host::nixos_host())
+}
+
+fn managed_by_on(path: &Path, nixos: bool) -> Option<&'static str> {
+    (nixos && crate::privileged::is_clamav_config_destination(path)).then_some("nixos")
 }
 
 fn is_system_path(path: &Path) -> bool {
@@ -1218,6 +1266,30 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
+    fn nixos_marks_only_clamav_configuration_files_as_managed() {
+        assert_eq!(
+            managed_by_on(Path::new("/etc/clamav/clamd.conf"), true),
+            Some("nixos")
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/etc/clamav/freshclam.conf"), true),
+            Some("nixos")
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/home/user/clamd.conf"), true),
+            None
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/opt/clamav/clamd.conf"), true),
+            None
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/etc/clamav/clamd.conf"), false),
+            None
+        );
+    }
+
+    #[test]
     fn manual_configurations_preserve_native_text_for_failed_or_unconfirmed_writes() {
         let failed_path = PathBuf::from("/etc/clamav/freshclam.conf");
         let failed_document = ConfigDocument::parse(
@@ -1325,6 +1397,51 @@ mod tests {
                 }),
             ]
         );
+    }
+
+    #[test]
+    fn a_managed_file_is_selected_as_read_and_never_rewritten() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let ctx = test_context(directory.path());
+        let path = Path::new("/etc/clamav/clamd.conf");
+        // Plain byte counts would get size units in a file ClamUI owns.
+        let loaded = ConfigDocument::parse(b"MaxFileSize 104857600\nLogVerbose no\n");
+        let proposed = loaded.values.clone();
+
+        let (_, _, changed) = proposed_document(
+            &ctx,
+            ConfigKind::Clamd,
+            path,
+            &loaded,
+            proposed.clone(),
+            true,
+        )
+        .expect("selecting the managed file as read");
+        assert!(!changed);
+        // The GUI may hold the same values with size units added.
+        let mut shown = proposed.clone();
+        shown.insert("MaxFileSize".to_owned(), vec!["104857600M".to_owned()]);
+        let (document, content, changed) =
+            proposed_document(&ctx, ConfigKind::Clamd, path, &loaded, shown, true)
+                .expect("selecting the managed file as shown");
+        assert!(!changed);
+        assert_eq!(content, loaded.serialize());
+        assert_eq!(document.values, loaded.values);
+        let (_, _, changed) = proposed_document(
+            &ctx,
+            ConfigKind::Clamd,
+            path,
+            &loaded,
+            proposed.clone(),
+            false,
+        )
+        .expect("an owned file");
+        assert!(changed);
+
+        let mut edited = proposed;
+        edited.insert("LogVerbose".to_owned(), vec!["yes".to_owned()]);
+        let refused = proposed_document(&ctx, ConfigKind::Clamd, path, &loaded, edited, true).err();
+        assert!(refused.is_some_and(|error| error.contains("NixOS manages")));
     }
 
     fn test_context(directory: &std::path::Path) -> Context {

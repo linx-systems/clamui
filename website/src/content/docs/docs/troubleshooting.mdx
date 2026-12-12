@@ -167,6 +167,8 @@ ls -l /usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy
 Do not `chown` or `chmod` an unknown executable to get past this check. Reinstall it from a verified package instead.
 </Aside>
 
+**NixOS:** the helper lives in the Nix store, and the dialog shows the exact path this ClamUI build trusts. Enable `programs.clamui.enable` and rebuild; ClamUI does not install the helper there. See [NixOS](/docs/installation/#nixos).
+
 **Missing helper:** on Debian-family and Fedora hosts ClamUI offers **Install Helper**. It installs only the signed package published for your exact version and architecture. See [privileged helper](/docs/installation/#privileged-helper).
 
 **Outdated, untrusted, or no published package:** repair it manually.

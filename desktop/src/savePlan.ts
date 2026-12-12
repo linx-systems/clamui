@@ -21,6 +21,8 @@ export type ConfigDocument = ConfigDraftLike & {
   kind: ConfigKind;
   /** clamd.conf legacy size units (e.g. `MaxFileSize 100M`) pending a one-time rewrite. */
   needsSizeUnitMigration?: boolean;
+  /** Set when the host system owns the file, such as NixOS for /etc/clamav. */
+  managedBy?: "nixos";
 };
 
 export type ConfigProposal = { kind: ConfigKind; path: string; values: ConfigValues };
@@ -28,6 +30,8 @@ export type ConfigProposal = { kind: ConfigKind; path: string; values: ConfigVal
 /** True if a document has edits that have not yet been durably saved. */
 export function isDocumentPending(document: ConfigDocument | null | undefined): boolean {
   if (!document) return false;
+  // A managed file is read-only, but switching to it is still a choice to save.
+  if (document.managedBy) return document.path !== document.baselinePath;
   return isConfigDraftDirty(document) || (document.kind === "clamd" && document.needsSizeUnitMigration === true);
 }
 
@@ -36,6 +40,18 @@ export function pendingProposals(documents: ReadonlyArray<ConfigDocument | null 
   return documents
     .filter((document): document is ConfigDocument => isDocumentPending(document))
     .map((document) => ({ kind: document.kind, path: document.path, values: document.values }));
+}
+
+/**
+ * The proposals whose content can change. A managed file only switches the
+ * path, so content checks such as validation do not apply to it.
+ */
+export function contentProposals(
+  proposals: readonly ConfigProposal[],
+  documents: ReadonlyArray<ConfigDocument | null | undefined>,
+): ConfigProposal[] {
+  const managed = new Set(documents.filter((document) => document?.managedBy).map((document) => document?.kind));
+  return proposals.filter((proposal) => !managed.has(proposal.kind));
 }
 
 /**
