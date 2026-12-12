@@ -1,6 +1,8 @@
 # VM test: the NixOS module installs ClamUI, polkit maps the policy to the
 # helper in the same store path, and the helper keeps its protocol and
-# PKEXEC_UID checks and refuses to write NixOS-managed ClamAV files.
+# PKEXEC_UID checks and refuses to write NixOS-managed ClamAV files. A small
+# probe built from the same derivation reads a protected file the way the GUI
+# does: trust check of the store helper, pkexec wrapper and polkit.
 { self }:
 { lib, ... }:
 {
@@ -11,6 +13,18 @@
     {
       imports = [ self.nixosModules.clamui ];
       programs.clamui.enable = true;
+      programs.clamui.package =
+        self.packages.${pkgs.stdenv.hostPlatform.system}.clamui.overrideAttrs
+          (old: {
+            cargoBuildFlags = old.cargoBuildFlags ++ [
+              "--example"
+              "helper_read_probe"
+            ];
+            postInstall = old.postInstall + ''
+              probe=$(find target -type f -path '*/release/examples/helper_read_probe' | head -n1)
+              install -Dm755 "$probe" $out/libexec/clamui/helper_read_probe
+            '';
+          });
       security.polkit.enablePkexecWrapper = true;
 
       services.clamav.daemon.enable = true;
@@ -41,6 +55,7 @@
     let
       package = nodes.machine.programs.clamui.package;
       helper = "${package}/bin/clamui-apply-preferences";
+      probe = "${package}/libexec/clamui/helper_read_probe";
     in
     ''
       machine.wait_for_unit("multi-user.target")
@@ -70,6 +85,16 @@
           assert "NixOS manages the ClamAV configuration" in output, output
           assert status == 1, f"expected exit 1, got {status}: {output}"
           machine.fail("grep -q '^LogVerbose yes' /etc/clamav/clamd.conf")
+
+      with subtest("ClamUI trusts the store helper and reads through pkexec"):
+          machine.succeed("install -m 0600 -o root -g root /dev/null /etc/clamav/clamui-probe.conf")
+          machine.succeed("echo 'LogTime yes' > /etc/clamav/clamui-probe.conf")
+          machine.fail("su - alice -c 'cat /etc/clamav/clamui-probe.conf'")
+          output = machine.succeed("su - alice -c '${probe} /etc/clamav/clamui-probe.conf'")
+          assert "LogTime yes" in output, output
+          # Information only: the module's own files are links into the store.
+          status, output = machine.execute("su - alice -c '${probe} /etc/clamav/clamd.conf' 2>&1")
+          print(f"probe on /etc/clamav/clamd.conf: exit {status}: {output[:200]}")
 
       with subtest("the CLI installer refuses on NixOS"):
           status, output = machine.execute("clamui install-privileged-helper 2>&1")
