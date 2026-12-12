@@ -104,7 +104,8 @@ function validColorScheme(value: string): boolean {
 
 /** A value the browser only resolves at computed-value time. */
 function dynamicValue(value: string): boolean {
-  return /\b(?:var|env)\(/i.test(value);
+  // A hyphen or underscore before the name makes it another function, such as not-var().
+  return /(?:^|[^\w-])(?:var|env)\(/i.test(value);
 }
 
 /**
