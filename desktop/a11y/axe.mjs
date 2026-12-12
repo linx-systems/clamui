@@ -24,6 +24,8 @@ validateExemptions(exemptions);
 const pages = ["Dashboard", "Scan", "Database", "Logs", "Components", "Quarantine", "Statistics", "Audit", "Network", "Results", "Profiles", "Preferences"];
 const preferenceCategories = ["Behavior", "Exclusions", "Database", "Scanner", "Scheduled", "Device Scan", "On-Access", "VirusTotal", "Debug"];
 const schemes = ["light", "dark"];
+// Built-in themes with their own palette; Light and Dark are the schemes above.
+const themes = [{ id: "high-contrast", scheme: "dark" }, { id: "sepia", scheme: "light" }];
 
 const { origin, close: closeServer } = await serveStatic(root);
 const browser = await chromium.launch();
@@ -124,6 +126,37 @@ try {
     if (problems.length > 0) {
       failed += 1;
       console.log(`Uncaught errors while rendering (${scheme}):\n  ${problems.join("\n  ")}`);
+    }
+    await context.close();
+  }
+
+  // The desktop scheme is the opposite one, so the theme has to win over it.
+  for (const theme of themes) {
+    const context = await browser.newContext({ colorScheme: theme.scheme === "dark" ? "light" : "dark", reducedMotion: "reduce", viewport: { width: 1100, height: 760 } });
+    const page = await context.newPage();
+    const problems = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto(`${origin}/index.html`);
+    await page.getByRole("button", { name: "Dashboard", exact: true }).waitFor({ timeout: 15_000 });
+    await page.getByRole("button", { name: "Preferences", exact: true }).click();
+    await page.locator(`select:has(option[value="${theme.id}"])`).selectOption(theme.id);
+    await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme.id);
+
+    for (const name of pages) {
+      await page.getByRole("button", { name, exact: true }).click();
+      await settle(page);
+      await check(page, `${name} (theme ${theme.id})`);
+    }
+    await page.getByRole("button", { name: "Preferences", exact: true }).click();
+    const categories = page.getByRole("navigation", { name: "Preference categories" });
+    for (const name of preferenceCategories) {
+      await categories.getByRole("button", { name, exact: true }).click();
+      await settle(page);
+      await check(page, `Preferences / ${name} (theme ${theme.id})`);
+    }
+    if (problems.length > 0) {
+      failed += 1;
+      console.log(`Uncaught errors while rendering (theme ${theme.id}):\n  ${problems.join("\n  ")}`);
     }
     await context.close();
   }
