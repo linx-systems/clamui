@@ -137,6 +137,18 @@
           message = json.dumps(result)
           for refusal in ["trusted", "Cannot verify", "Cannot locate", "No trusted configuration", "Select the FreshClam"]:
               assert refusal not in message, message
+          # pkexec logs the root command: the elevated script with the
+          # system generation's FreshClam and the module's configuration.
+          freshclam = machine.succeed("readlink -f /run/current-system/sw/bin/freshclam").strip()
+          expected = [f"clamui-freshclam 1 {freshclam} ", "--trusted-configs /etc/clamav/freshclam.conf"]
+          started = []
+          for line in machine.succeed("journalctl -t pkexec -o json --all").splitlines():
+              entry = json.loads(line).get("MESSAGE") or ""
+              if isinstance(entry, list):
+                  entry = bytes(entry).decode("utf-8", "replace")
+              if "[USER=root]" in entry and all(part in entry for part in expected):
+                  started.append(entry)
+          assert started, f"no root FreshClam start for {freshclam}"
 
       with subtest("the CLI installer refuses on NixOS"):
           status, output = machine.execute("clamui install-privileged-helper 2>&1")

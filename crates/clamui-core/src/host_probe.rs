@@ -491,7 +491,7 @@ fn trusted_host_path_owner(
 }
 
 /// A path that names a `/nix/store` entry directly never passes the walk:
-/// every Nix user can add root-owned paths there. Such an executable, for
+/// the Nix daemon adds root-owned paths there for any user. Such an executable, for
 /// example the resolved FreshClam, counts only when it is exactly what the
 /// system generation's link of the same name resolves to.
 fn trusted_owner_via_system_profile(
@@ -509,7 +509,7 @@ fn trusted_owner_via_system_profile(
 }
 
 fn system_profile_link(path: &str, kind: TrustedPath) -> Option<String> {
-    if kind != TrustedPath::Executable || !path.starts_with(NIX_STORE) {
+    if kind != TrustedPath::Executable || !Path::new(path).starts_with(NIX_STORE) {
         return None;
     }
     let name = Path::new(path).file_name()?.to_str()?;
@@ -598,7 +598,9 @@ fn resolve_trusted_path_with(
                 if pending.is_empty() {
                     return (kind == TrustedPath::Directory).then_some((uid, current));
                 }
-                shared.push(mode & 0o022 != 0);
+                // The store is shared whatever its mode: with 0755 or a
+                // read-only mount the daemon still adds entries for users.
+                shared.push(mode & 0o022 != 0 || current == Path::new(NIX_STORE));
             }
             0o100000
                 if pending.is_empty()
@@ -1087,6 +1089,16 @@ mod tests {
             nixos_walk(&not_sticky, nixos_tool!("ss"), TrustedPath::Executable),
             None
         );
+        let mut daemon_only = entries.clone();
+        daemon_only.insert("/nix/store", (0, 0o040755));
+        let walk = |path| nixos_walk(&daemon_only, path, TrustedPath::Executable);
+        assert_eq!(
+            walk(nixos_tool!("ss")),
+            Some((0, PathBuf::from("/nix/store/ccc-iproute2/bin/ss")))
+        );
+        assert_eq!(walk("/nix/store/evil/bin/ss"), None);
+        assert_eq!(walk("/nix//store/./evil/bin/ss"), None);
+        assert_eq!(walk("/run/current-system/../evil/bin/ss"), None);
         let mut foreign_link = entries.clone();
         foreign_link.insert("/nix/store/bbb-system-path/bin/ss", (1000, 0o120777));
         assert_eq!(
@@ -1114,6 +1126,34 @@ mod tests {
             None
         );
         assert_eq!(owner(nixos_tool!("ss"), TrustedPath::Executable), Some(0));
+        assert_eq!(
+            owner("/nix//store/./ccc-iproute2/bin/ss", TrustedPath::Executable),
+            Some(0)
+        );
+        assert_eq!(
+            owner("/nix//store/./evil/bin/ss", TrustedPath::Executable),
+            None
+        );
+    }
+
+    #[test]
+    fn a_configuration_named_inside_the_store_is_never_trusted() {
+        // An explicitly selected FreshClam configuration is read by the
+        // elevated update. A store entry any user could have added must not
+        // pass, whatever mode the store directory has.
+        for store_mode in [0o041775, 0o040755, 0o040555] {
+            let mut entries = nixos_entries();
+            entries.insert("/nix/store", (0, store_mode));
+            entries.insert("/nix/store/evil/freshclam.conf", (0, 0o100444));
+            let owner = |path| {
+                trusted_owner_via_system_profile(path, TrustedPath::File, |path| {
+                    nixos_walk(&entries, path, TrustedPath::File)
+                })
+            };
+            assert_eq!(owner("/nix/store/evil/freshclam.conf"), None);
+            assert_eq!(owner("/nix//store/evil/freshclam.conf"), None);
+            assert_eq!(owner("/run/current-system/../evil/freshclam.conf"), None);
+        }
     }
 
     #[test]
