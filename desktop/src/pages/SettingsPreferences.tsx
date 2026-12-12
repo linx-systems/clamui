@@ -314,13 +314,25 @@ function customCssProblem(error: StylesheetError | null): string | null {
     case "disabled":
       return null;
     case "missing":
-      return _("custom.css does not exist. Reset creates it again.");
+      return _(
+        // Translators: Keep custom.css unchanged; it is a file name.
+        "custom.css does not exist. Reset creates it again.",
+      );
     case "too_large":
-      return _("custom.css is larger than 256 KB and was not loaded.");
+      return _(
+        // Translators: Keep custom.css unchanged; it is a file name.
+        "custom.css is larger than 256 KB and was not loaded.",
+      );
     case "not_utf8":
-      return _("custom.css is not UTF-8 text and was not loaded.");
+      return _(
+        // Translators: Keep custom.css unchanged; it is a file name.
+        "custom.css is not UTF-8 text and was not loaded.",
+      );
     default:
-      return _("custom.css could not be read.");
+      return _(
+        // Translators: Keep custom.css unchanged; it is a file name.
+        "custom.css could not be read.",
+      );
   }
 }
 
@@ -383,7 +395,10 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
       await resetCustomCss();
       await controller?.reloadFiles();
       setResetOpen(false);
-      notify(_("custom.css was reset."), "success");
+      notify(_(
+        // Translators: Keep custom.css unchanged; it is a file name.
+        "custom.css was reset.",
+      ), "success");
     } catch (error) {
       notify(_("Could not set up custom CSS: {error}", { error: String(error) }), "error");
     } finally {
@@ -404,7 +419,10 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
   const problem = customCss ? customCssProblem(customCss.error) : null;
 
   return <Section title={_("Appearance")}>
-    {disabled && <p role="status">{_("CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off.")}</p>}
+    {disabled && <p role="status">{_(
+      // Translators: Keep CLAMUI_NO_CUSTOM_CSS unchanged; it is an environment variable.
+      "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off.",
+    )}</p>}
     <Field label={_("Theme")} detail={_("Your own themes are CSS files in the themes folder.")}>
       <select value={theme} onChange={(event) => void saveSetting("theme", event.target.value)}>
         <optgroup label={_("Built-in Themes")}>
@@ -419,7 +437,10 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
     <div className="button-row">
       <button type="button" disabled={disabled} onClick={() => void openThemesFolder()}>{_("Open Themes Folder")}</button>
     </div>
-    <Field label={_("Custom CSS")} detail={_("Load custom.css from the configuration folder after the theme. Saved changes apply right away.")}>
+    <Field label={_("Custom CSS")} detail={_(
+      // Translators: Keep custom.css unchanged; it is a file name.
+      "Load custom.css from the configuration folder after the theme. Saved changes apply right away.",
+    )}>
       <input type="checkbox" checked={customCssEnabled} disabled={busy || disabled} onChange={(event) => void toggleCustomCss(event.target.checked)} />
     </Field>
     {customCssEnabled && !disabled && <>
@@ -434,7 +455,10 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
       </div>
     </>}
     {resetOpen && <Modal title={_("Reset Custom CSS")} busy={busy} onClose={() => setResetOpen(false)}>
-      <p>{_("Replace custom.css with the template? The current file is kept as custom.css.bak.")}</p>
+      <p>{_(
+        // Translators: Keep custom.css and custom.css.bak unchanged; they are file names.
+        "Replace custom.css with the template? The current file is kept as custom.css.bak.",
+      )}</p>
       <footer><button type="button" onClick={() => setResetOpen(false)}>{_("Cancel")}</button><button type="button" className="destructive" disabled={busy} onClick={() => void reset()}>{_("Reset")}</button></footer>
     </Modal>}
   </Section>;
