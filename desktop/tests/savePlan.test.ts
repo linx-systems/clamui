@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type ConfigDocument, isDocumentPending, partitionByElevation, pendingProposals } from "../src/savePlan";
+import { type ConfigDocument, contentProposals, isDocumentPending, partitionByElevation, pendingProposals } from "../src/savePlan";
 
 function document(overrides: Partial<ConfigDocument> = {}): ConfigDocument {
   return {
@@ -91,5 +91,15 @@ describe("documents managed by NixOS", () => {
     });
     expect(isDocumentPending(switched)).toBe(true);
     expect(pendingProposals([switched])).toEqual([{ kind: "clamd", path: "/etc/clamav/clamd.conf", values }]);
+  });
+
+  test("skip content checks for a switch to a managed file", () => {
+    // An On-Access list without loop prevention would fail the checks if they ran.
+    const values = { OnAccessIncludePath: ["/home"] };
+    const clamd = document({ kind: "clamd", managedBy: "nixos", path: "/etc/clamav/clamd.conf", baselinePath: "/home/user/clamd.conf", values, baseline: values });
+    const freshclam = document({ kind: "freshclam", path: "/home/user/freshclam.conf", baselinePath: "/home/user/old.conf" });
+    const proposals = pendingProposals([freshclam, clamd]);
+    expect(proposals.map((proposal) => proposal.kind)).toEqual(["freshclam", "clamd"]);
+    expect(contentProposals(proposals, [freshclam, clamd]).map((proposal) => proposal.kind)).toEqual(["freshclam"]);
   });
 });
