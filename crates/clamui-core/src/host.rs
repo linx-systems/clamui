@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::process::Stdio;
+use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
 const DATABASE_SUFFIXES: [&str; 3] = ["cvd", "cld", "cud"];
@@ -724,14 +725,8 @@ pub(crate) fn distro() -> Option<Distro> {
     parse_distro(&source)
 }
 
-/// Resolve a distribution family from an os-release document.
-///
-/// Only the exact `ID` is authoritative; `ID_LIKE` is deliberately ignored so
-/// that derivatives sharing a package manager but not package names are not
-/// misdetected (e.g. transactional openSUSE MicroOS/Aeon, which use
-/// `transactional-update` instead of `zypper`).
-pub(crate) fn parse_distro(source: &str) -> Option<Distro> {
-    let values = source
+fn os_release_values(source: &str) -> BTreeMap<&str, String> {
+    source
         .lines()
         .filter_map(|line| {
             line.split_once('=').map(|(key, value)| {
@@ -741,7 +736,41 @@ pub(crate) fn parse_distro(source: &str) -> Option<Distro> {
                 )
             })
         })
-        .collect::<BTreeMap<_, _>>();
+        .collect()
+}
+
+/// True when an os-release document describes NixOS. Only the exact `ID`
+/// counts, as in [`parse_distro`].
+pub(crate) fn os_release_is_nixos(source: &str) -> bool {
+    os_release_values(source).get("ID").map(String::as_str) == Some("nixos")
+}
+
+/// True when the host runs NixOS. There the ClamAV configuration comes from
+/// the declarative system configuration (`services.clamav`), so ClamUI shows
+/// it read-only and never offers to install a helper package. In Flatpak the
+/// host's os-release is read, not the runtime's.
+pub fn nixos_host() -> bool {
+    static NIXOS: OnceLock<bool> = OnceLock::new();
+    *NIXOS.get_or_init(|| {
+        let source = if is_flatpak() {
+            fs::read_to_string("/run/host/os-release")
+                .ok()
+                .or_else(|| read_host_file("/etc/os-release").ok())
+        } else {
+            fs::read_to_string("/etc/os-release").ok()
+        };
+        source.is_some_and(|source| os_release_is_nixos(&source))
+    })
+}
+
+/// Resolve a distribution family from an os-release document.
+///
+/// Only the exact `ID` is authoritative; `ID_LIKE` is deliberately ignored so
+/// that derivatives sharing a package manager but not package names are not
+/// misdetected (e.g. transactional openSUSE MicroOS/Aeon, which use
+/// `transactional-update` instead of `zypper`).
+pub(crate) fn parse_distro(source: &str) -> Option<Distro> {
+    let values = os_release_values(source);
     match values.get("ID").map(String::as_str) {
         Some("debian" | "ubuntu" | "linuxmint" | "pop") => Some(Distro::Debian),
         Some("fedora")
@@ -1086,6 +1115,17 @@ PRETTY_NAME="openSUSE Leap 16.0"
         let derivative =
             "ID=\"opensuse-microos\"\nID_LIKE=\"suse opensuse opensuse-tumbleweed microos\"\n";
         assert_eq!(parse_distro(derivative), None);
+    }
+
+    #[test]
+    fn nixos_is_detected_from_the_exact_os_release_id() {
+        assert!(os_release_is_nixos(
+            "NAME=NixOS\nID=nixos\nVERSION_ID=\"26.05\"\n"
+        ));
+        assert!(os_release_is_nixos("ID=\"nixos\"\n"));
+        assert!(!os_release_is_nixos("ID=debian\nID_LIKE=nixos\n"));
+        assert!(!os_release_is_nixos(TUMBLEWEED_OS_RELEASE));
+        assert_eq!(parse_distro("ID=nixos\n"), None);
     }
 
     #[test]
