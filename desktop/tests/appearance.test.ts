@@ -313,6 +313,7 @@ describe("declaredScheme", () => {
     expect(declaredScheme(":root { color-scheme: var(--scheme) !important; color-scheme: dark; }")).toBeNull();
     expect(declaredScheme(":root { color-scheme: env(x); }")).toBeNull();
     expect(declaredScheme(":root { color-scheme: var(--scheme); color-scheme: light; }")).toBe("light");
+    expect(declaredScheme(":root { color-scheme: dark; color-scheme: var (--scheme); }")).toBe("dark");
   });
 });
 
