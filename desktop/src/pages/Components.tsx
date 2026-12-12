@@ -2,7 +2,7 @@ import { useEffect, useState, type JSX } from "react";
 
 import { Icon } from "../Icon";
 import { _ } from "../i18n";
-import { copyText, notify, request } from "../api";
+import { copyText, notify, request, errorMessage } from "../api";
 
 type ComponentId = "clamscan" | "freshclam" | "clamdscan" | "clamd";
 type ComponentState = "installed" | "missing" | "not_installed" | "running" | "stopped" | "unknown";
@@ -139,9 +139,6 @@ function componentNote(id: ComponentId): string {
   }
 }
 
-function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function statusLabel(status: ComponentState): string {
   if (status === "installed" || status === "running") return status === "running" ? _("Running") : _("Installed");
@@ -175,7 +172,7 @@ export default function Components(): JSX.Element {
       setComponents(status.components);
       setInstallCommands(commands);
     } catch (requestError) {
-      setError(errorText(requestError));
+      setError(errorMessage(requestError));
     } finally {
       setChecking(false);
     }
@@ -192,7 +189,7 @@ export default function Components(): JSX.Element {
       notify(_("Command copied to clipboard"), "success");
       window.setTimeout(() => setCopied((value) => value === command ? null : value), 1500);
     } catch (copyError) {
-      notify(_("Could not copy command: {error}", { error: errorText(copyError) }), "error");
+      notify(_("Could not copy command: {error}", { error: errorMessage(copyError) }), "error");
     }
   };
   const detectedDistro = installCommands?.distro;

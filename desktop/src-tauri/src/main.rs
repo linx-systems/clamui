@@ -4,6 +4,7 @@ mod clipboard;
 mod model;
 mod notifications;
 mod policy;
+mod power_off;
 mod restart;
 mod runtime;
 mod scan_progress;

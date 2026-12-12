@@ -150,3 +150,22 @@ fn lynis_runs_noninteractively_with_an_open_parent_stdin() {
         "completed"
     );
 }
+
+#[test]
+fn clamav_installation_is_an_essential_check_when_present_or_missing() {
+    let temp = tempfile::tempdir().unwrap();
+    let ctx = Context::with_paths(Paths {
+        home: temp.path().join("home"),
+        config_dir: temp.path().join("config"),
+        data_dir: temp.path().join("data"),
+    })
+    .unwrap();
+
+    let missing = clamav_installation_check(&ctx, None);
+    assert_eq!(missing.status, AuditStatus::Fail);
+    assert!(missing.essential, "a missing ClamAV must decide the banner");
+
+    let present = clamav_installation_check(&ctx, Some("ClamAV 1.5.4".into()));
+    assert_eq!(present.status, AuditStatus::Pass);
+    assert!(present.essential);
+}

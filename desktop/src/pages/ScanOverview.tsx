@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { navigate, notify, onEvent, request } from "../api";
+import { navigate, notify, onEvent, request, errorMessage } from "../api";
 import { Icon } from "../Icon";
 import { _, scanStatusLabel } from "../i18n";
 
 import { parseLatestScan, type LatestScan } from "../scanHistory";
 import { useActivityRefresh } from "./useActivityRefresh";
 
-function readableError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export function ScanOverview({ available, databaseAvailable, scanning, result, active = true, onQuickScan }: {
   available?: boolean;
@@ -41,7 +38,7 @@ export function ScanOverview({ available, databaseAvailable, scanning, result, a
     }).then((unlisten) => {
       if (listening) dispose = unlisten;
       else unlisten();
-    }).catch((listenError: unknown) => notify(_("Scan overview updates are unavailable: {error}", { error: readableError(listenError) }), "warning"));
+    }).catch((listenError: unknown) => notify(_("Scan overview updates are unavailable: {error}", { error: errorMessage(listenError) }), "warning"));
     return () => {
       listening = false;
       dispose?.();

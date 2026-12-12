@@ -20,3 +20,11 @@ condition = "AND"
 commits = ["48991866318c153398c723e94f641f5292cda016"]
 paths = ['''^tests/core/test_keyring_manager\.py$''']
 regexes = ['''^0123456789abcdefABCDEF$''']
+
+# Synthetic 64-character VirusTotal key the desktop flow checks type into the
+# mocked key dialog. It is not a credential.
+[[allowlists]]
+description = "Synthetic VirusTotal key in desktop flow checks"
+condition = "AND"
+paths = ['''^desktop/a11y/flows\.mjs$''']
+regexes = ['''^0123456789abcdef$''']
