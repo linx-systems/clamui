@@ -90,15 +90,11 @@ export function ruleTarget(slot: TextSlot): StyleTarget {
 }
 
 /**
- * The scheme a user theme fixes with `color-scheme: light` or `dark` declared
- * directly in a top-level `:root` rule, or `null` when it follows the desktop.
- * Nested rules, other selectors and rules inside `@media` or other at-rules do
- * not count. As in CSS, an `!important` declaration beats normal ones and the
- * last declaration of equal priority wins. Invalid declarations are dropped
- * before that, as a browser does.
+ * Whether a `color-scheme` value parses: `normal`, keywords with at most one
+ * `only`, or a value with `var()` or `env()`, which the browser accepts as is.
  */
-/** Whether a `color-scheme` value parses: `normal`, or keywords with at most one `only`. */
 function validColorScheme(value: string): boolean {
+  if (dynamicValue(value)) return true;
   const words = value.trim().toLowerCase().split(/\s+/);
   if (words[0] === "" || !words.every((word) => /^-?[a-z_][a-z0-9_-]*$/.test(word))) return false;
   if (words.includes("normal")) return words.length === 1;
@@ -106,6 +102,20 @@ function validColorScheme(value: string): boolean {
   return only <= 1 && words.length > only;
 }
 
+/** A value the browser only resolves at computed-value time. */
+function dynamicValue(value: string): boolean {
+  return /\b(?:var|env)\s*\(/i.test(value);
+}
+
+/**
+ * The scheme a user theme fixes with `color-scheme: light` or `dark` declared
+ * directly in a top-level `:root` rule, or `null` when it follows the desktop.
+ * Nested rules, other selectors and rules inside `@media` or other at-rules do
+ * not count. As in CSS, an `!important` declaration beats normal ones and the
+ * last declaration of equal priority wins. Invalid declarations are dropped
+ * before that, as a browser does; a winning `var()` or `env()` value follows
+ * the desktop.
+ */
 export function declaredScheme(css: string): ColorScheme | null {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
   let scheme: ColorScheme | null = null;
@@ -137,8 +147,9 @@ export function declaredScheme(css: string): ColorScheme | null {
             const isImportant = match[2] !== undefined;
             if (important && !isImportant) continue;
             important = isImportant;
+            // A dynamic winner is unknown here, so the desktop decides.
             const value = match[1].toLowerCase();
-            scheme = value === "light" || value === "dark" ? value : null;
+            scheme = !dynamicValue(value) && (value === "light" || value === "dark") ? value : null;
           }
         }
         rootRule = false;

@@ -307,6 +307,13 @@ describe("declaredScheme", () => {
     expect(declaredScheme(":root { color-scheme: light; color-scheme: normal dark; }")).toBe("light");
     expect(declaredScheme(":root { color-scheme: dark; color-scheme: normal; }")).toBeNull();
   });
+
+  test("a winning var() or env() value follows the desktop", () => {
+    expect(declaredScheme(":root { --scheme: light dark; color-scheme: dark; color-scheme: var(--scheme); }")).toBeNull();
+    expect(declaredScheme(":root { color-scheme: var(--scheme) !important; color-scheme: dark; }")).toBeNull();
+    expect(declaredScheme(":root { color-scheme: env(x); }")).toBeNull();
+    expect(declaredScheme(":root { color-scheme: var(--scheme); color-scheme: light; }")).toBe("light");
+  });
 });
 
 describe("ruleTarget", () => {
