@@ -1195,21 +1195,24 @@ impl MonitorShared {
                     "notifications_enabled": notifications_enabled,
                 }),
             );
-            let result = crate::scanner::dispatch(
-                &shared.ctx,
-                "scan",
-                json!({
-                    "id": id,
-                    "paths": [entry.info.mount_point],
-                    "recursive": true,
-                    "scheduled": false,
-                }),
-            );
-            let quarantined_count = if entry.cancelled.load(Ordering::Acquire) {
-                0
-            } else {
-                shared.auto_quarantine(result.as_ref().ok())
-            };
+            let (result, quarantined_count) = always_complete(|| {
+                let result = crate::scanner::dispatch(
+                    &shared.ctx,
+                    "scan",
+                    json!({
+                        "id": id,
+                        "paths": [entry.info.mount_point],
+                        "recursive": true,
+                        "scheduled": false,
+                    }),
+                );
+                let quarantined_count = if entry.cancelled.load(Ordering::Acquire) {
+                    0
+                } else {
+                    shared.auto_quarantine(result.as_ref().ok())
+                };
+                (result, quarantined_count)
+            });
             let payload = match result {
                 Ok(result) => json!({
                     "id": id,
@@ -1307,6 +1310,13 @@ impl MonitorShared {
             let _ = crate::scanner::dispatch(&self.ctx, "cancel", json!({ "id": entry.job_id }));
         }
     }
+}
+
+/// Turns a panic into an error, so a device scan always sends its completion
+/// event and frees its mount point. The desktop app waits for that event.
+fn always_complete(scan: impl FnOnce() -> (AppResult<Value>, u64)) -> (AppResult<Value>, u64) {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(scan))
+        .unwrap_or_else(|_| (Err("The device scan stopped unexpectedly".into()), 0))
 }
 
 fn threat_details(result: &Value) -> Vec<Value> {
@@ -1438,6 +1448,14 @@ pub fn start_monitor(ctx: Context) -> AppResult<MonitorHandle> {
 mod monitor_lifecycle_tests {
     use super::*;
     use std::sync::mpsc;
+
+    #[test]
+    fn a_panicking_device_scan_still_completes_with_an_error() {
+        let (result, quarantined) = always_complete(|| panic!("scanner bug"));
+        assert!(result.is_err());
+        assert_eq!(quarantined, 0);
+        assert_eq!(always_complete(|| (Ok(json!({})), 2)), (Ok(json!({})), 2));
+    }
 
     #[test]
     fn policy_explains_each_rejection() {

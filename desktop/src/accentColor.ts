@@ -25,7 +25,7 @@ export const THEME_BACKGROUNDS: Record<ColorScheme, readonly [bg: string, surfac
 const FOCUS_CONTRAST = 3;
 const LINK_CONTRAST = 4.5;
 
-type StyleTarget = { style: Pick<CSSStyleDeclaration, "setProperty" | "removeProperty"> };
+export type StyleTarget = { style: Pick<CSSStyleDeclaration, "setProperty" | "removeProperty"> };
 
 function channels(hex: string): number[] {
   return [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
@@ -74,13 +74,50 @@ function readableOn(hex: string, backgrounds: readonly string[], minimum: number
   return target;
 }
 
-function currentScheme(): ColorScheme {
+function systemScheme(): ColorScheme {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(DARK_QUERY).matches
     ? "dark"
     : "light";
 }
 
-let appliedAccent: string | null = null;
+/** The latest valid system accent, kept while a theme turns it off. */
+let systemAccent: string | null = null;
+let accentAllowed = true;
+let forcedScheme: ColorScheme | null = null;
+let defaultTarget: StyleTarget | null = null;
+
+/** The light or dark scheme in use: the theme's, or else the desktop's. */
+export function currentScheme(): ColorScheme {
+  return forcedScheme ?? systemScheme();
+}
+
+function documentTarget(): StyleTarget {
+  return defaultTarget ?? document.documentElement;
+}
+
+/**
+ * Where the accent properties go when no target is passed. appearance.ts
+ * points this at a stylesheet that sits before custom.css, so custom.css can
+ * still override the system accent.
+ */
+export function setAccentTarget(target: StyleTarget | null): void {
+  defaultTarget = target;
+}
+
+/**
+ * Applies a theme's accent policy: `allowed` false keeps the theme's own
+ * accent, `scheme` forces light or dark derivation (`null` follows the
+ * desktop). The system accent is kept and reapplied once allowed again.
+ */
+export function setAccentPolicy(
+  allowed: boolean,
+  scheme: ColorScheme | null,
+  root: StyleTarget = documentTarget(),
+): void {
+  accentAllowed = allowed;
+  forcedScheme = scheme;
+  writeAccent(allowed ? systemAccent : null, root, currentScheme());
+}
 
 /**
  * Applies the system accent color, or restores the stylesheet defaults when the
@@ -91,21 +128,23 @@ let appliedAccent: string | null = null;
  */
 export function applyAccentColor(
   accent: string | null,
-  root: StyleTarget = document.documentElement,
+  root: StyleTarget = documentTarget(),
   scheme: ColorScheme = currentScheme(),
 ): void {
-  if (accent === null) {
-    appliedAccent = null;
+  if (accent !== null && !HEX_PATTERN.test(accent)) {
+    return;
+  }
+  systemAccent = accent === null ? null : accent.toLowerCase();
+  writeAccent(accentAllowed ? systemAccent : null, root, scheme);
+}
+
+function writeAccent(color: string | null, root: StyleTarget, scheme: ColorScheme): void {
+  if (color === null) {
     for (const property of ACCENT_PROPERTIES) {
       root.style.removeProperty(property);
     }
     return;
   }
-  if (!HEX_PATTERN.test(accent)) {
-    return;
-  }
-  const color = accent.toLowerCase();
-  appliedAccent = color;
   const hover = scheme === "dark" ? mix(color, "#ffffff", 0.18) : mix(color, "#000000", 0.14);
   const backgrounds = THEME_BACKGROUNDS[scheme];
   root.style.setProperty("--accent", color);
@@ -120,15 +159,19 @@ export function applyAccentColor(
  * Re-derives the system accent when the light/dark preference changes, so hover,
  * focus and link colors match the new theme. Returns a cleanup function.
  */
-export function followColorScheme(root: StyleTarget = document.documentElement): () => void {
+export function followColorScheme(root?: StyleTarget, onChange?: (scheme: ColorScheme) => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
     return () => undefined;
   }
   const query = window.matchMedia(DARK_QUERY);
   const reapply = () => {
-    if (appliedAccent !== null) {
-      applyAccentColor(appliedAccent, root, query.matches ? "dark" : "light");
+    // A theme that forces light or dark ignores the desktop preference.
+    if (forcedScheme !== null) return;
+    const scheme = query.matches ? "dark" : "light";
+    if (accentAllowed && systemAccent !== null) {
+      writeAccent(systemAccent, root ?? documentTarget(), scheme);
     }
+    onChange?.(scheme);
   };
   query.addEventListener("change", reapply);
   return () => query.removeEventListener("change", reapply);
