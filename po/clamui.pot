@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-12 12:48+0100\n"
+"POT-Creation-Date: 2026-12-12 13:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1392,31 +1392,31 @@ msgstr ""
 msgid "translator-credits"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:969
+#: crates/clamui-core/src/host.rs:995
 msgid "Daemon not responding: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:972
+#: crates/clamui-core/src/host.rs:998
 msgid "{binary} found but returned error: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:977
+#: crates/clamui-core/src/host.rs:1003
 msgid "{service} is active"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:980
+#: crates/clamui-core/src/host.rs:1006
 msgid "No virus database files found in {path}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:986
+#: crates/clamui-core/src/host.rs:1012
 msgid "Error accessing database {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:992
+#: crates/clamui-core/src/host.rs:1018
 msgid "{binary} is not installed. Please install it with: {command}"
 msgstr ""
 
-#: crates/clamui-core/src/host.rs:1002
+#: crates/clamui-core/src/host.rs:1028
 msgid ""
 "{binary} is not installed. Install the required ClamAV package for your "
 "distribution."
@@ -1566,75 +1566,75 @@ msgid "Not running as Flatpak"
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1388
+#: crates/clamui-core/src/privileged.rs:1447
 msgid "Authorization was cancelled while {operation}."
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1394
+#: crates/clamui-core/src/privileged.rs:1453
 msgid "The privileged helper is unavailable while {operation}."
 msgstr ""
 
 #. Translators: PKEXEC_UID is a technical environment-variable name; keep it unchanged.
-#: crates/clamui-core/src/privileged.rs:1400
+#: crates/clamui-core/src/privileged.rs:1459
 msgid "The privileged helper rejected PKEXEC_UID while {operation}."
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1406
+#: crates/clamui-core/src/privileged.rs:1465
 msgid "The privileged helper reported a protocol mismatch while {operation}."
 msgstr ""
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
-#: crates/clamui-core/src/privileged.rs:1413
+#: crates/clamui-core/src/privileged.rs:1472
 msgid ""
 "The privileged helper could not use a required system tool while "
 "{operation}. Exit code: {code}. Details: {detail}"
 msgstr ""
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
-#: crates/clamui-core/src/privileged.rs:1422
+#: crates/clamui-core/src/privileged.rs:1481
 msgid "The privileged helper failed while {operation} (exit {code}): {detail}."
 msgstr ""
 
 #. Translators: keep the {operation} and numeric {code} placeholders.
-#: crates/clamui-core/src/privileged.rs:1430
+#: crates/clamui-core/src/privileged.rs:1489
 msgid "The privileged helper failed while {operation} (exit {code})."
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1437
+#: crates/clamui-core/src/privileged.rs:1496
 msgid "The privileged helper was terminated while {operation}."
 msgstr ""
 
-#: crates/clamui-core/src/privileged.rs:1496
+#: crates/clamui-core/src/privileged.rs:1555
 msgid "Applying configuration"
 msgstr ""
 
 #. Translators: keep {message}; it is the complete preceding helper error.
-#: crates/clamui-core/src/privileged.rs:1498
+#: crates/clamui-core/src/privileged.rs:1557
 msgid "{message} One or more earlier replacements may have succeeded."
 msgstr ""
 
-#: crates/clamui-core/src/privileged.rs:1740
+#: crates/clamui-core/src/privileged.rs:1799
 msgid "Reading configuration"
 msgstr ""
 
 #. Translators: "privileged-helper" identifies the ClamUI helper component.
-#: crates/clamui-core/src/privileged.rs:3399
+#: crates/clamui-core/src/privileged.rs:3480
 msgid ""
 "The privileged-helper installation failed. Try again or install it manually."
 msgstr ""
 
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
-#: crates/clamui-core/src/privileged/cli_install.rs:26
+#: crates/clamui-core/src/privileged/cli_install.rs:29
 msgid ""
 "On NixOS, the privileged helper and its polkit policy come from the ClamUI "
 "NixOS module (programs.clamui.enable). This command does not install them."
 msgstr ""
 
 #. Translators: keep "Flatpak" and "clamui-privileged-helper" unchanged.
-#: crates/clamui-core/src/privileged/cli_install.rs:33
+#: crates/clamui-core/src/privileged/cli_install.rs:37
 msgid ""
 "ClamUI is running inside a Flatpak sandbox, which cannot install files on "
 "the host. Install the matching clamui-privileged-helper package on the host "
@@ -1642,19 +1642,19 @@ msgid ""
 msgstr ""
 
 #. Translators: keep the paths and "sudo clamui install-privileged-helper" command unchanged.
-#: crates/clamui-core/src/privileged/cli_install.rs:40
+#: crates/clamui-core/src/privileged/cli_install.rs:44
 msgid ""
 "This command installs files under /usr and /usr/share and must be run as "
 "root. Try: sudo clamui install-privileged-helper"
 msgstr ""
 
 #. Translators: keep the {error} placeholder; it is a sanitized installation error.
-#: crates/clamui-core/src/privileged/cli_install.rs:126
+#: crates/clamui-core/src/privileged/cli_install.rs:130
 msgid "Failed to install privileged helper: {error}"
 msgstr ""
 
 #. Translators: keep the {bin} and {policy} placeholders; they are installed file paths.
-#: crates/clamui-core/src/privileged/cli_install.rs:136
+#: crates/clamui-core/src/privileged/cli_install.rs:140
 msgid ""
 "Installed privileged helper at {bin} and polkit policy at {policy}. Saving "
 "system ClamAV configuration from ClamUI should now work."

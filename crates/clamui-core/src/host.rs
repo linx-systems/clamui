@@ -745,22 +745,48 @@ pub(crate) fn os_release_is_nixos(source: &str) -> bool {
     os_release_values(source).get("ID").map(String::as_str) == Some("nixos")
 }
 
-/// True when the host runs NixOS. There the ClamAV configuration comes from
-/// the declarative system configuration (`services.clamav`), so ClamUI shows
-/// it read-only and never offers to install a helper package. In Flatpak the
-/// host's os-release is read, not the runtime's.
-pub fn nixos_host() -> bool {
-    static NIXOS: OnceLock<bool> = OnceLock::new();
-    *NIXOS.get_or_init(|| {
+/// What the host's os-release says about NixOS.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HostOs {
+    NixOs,
+    Other,
+    /// No os-release could be read, so the host is not identified.
+    Unknown,
+}
+
+pub(crate) fn host_os_from(source: Option<&str>) -> HostOs {
+    match source {
+        Some(source) if os_release_is_nixos(source) => HostOs::NixOs,
+        Some(_) => HostOs::Other,
+        None => HostOs::Unknown,
+    }
+}
+
+/// The host system, read once from os-release (`/etc/os-release`, then
+/// `/usr/lib/os-release`). In Flatpak the host's file is read, not the
+/// runtime's.
+pub fn host_os() -> HostOs {
+    static HOST_OS: OnceLock<HostOs> = OnceLock::new();
+    *HOST_OS.get_or_init(|| {
         let source = if is_flatpak() {
             fs::read_to_string("/run/host/os-release")
                 .ok()
                 .or_else(|| read_host_file("/etc/os-release").ok())
+                .or_else(|| read_host_file("/usr/lib/os-release").ok())
         } else {
-            fs::read_to_string("/etc/os-release").ok()
+            fs::read_to_string("/etc/os-release")
+                .ok()
+                .or_else(|| fs::read_to_string("/usr/lib/os-release").ok())
         };
-        source.is_some_and(|source| os_release_is_nixos(&source))
+        host_os_from(source.as_deref())
     })
+}
+
+/// True when the host runs NixOS. There the ClamAV configuration comes from
+/// the declarative system configuration (`services.clamav`), so ClamUI shows
+/// it read-only and never offers to install a helper package.
+pub fn nixos_host() -> bool {
+    host_os() == HostOs::NixOs
 }
 
 /// Resolve a distribution family from an os-release document.
@@ -1115,6 +1141,14 @@ PRETTY_NAME="openSUSE Leap 16.0"
         let derivative =
             "ID=\"opensuse-microos\"\nID_LIKE=\"suse opensuse opensuse-tumbleweed microos\"\n";
         assert_eq!(parse_distro(derivative), None);
+    }
+
+    #[test]
+    fn unreadable_os_release_leaves_the_host_unknown() {
+        assert_eq!(host_os_from(None), HostOs::Unknown);
+        assert_eq!(host_os_from(Some("ID=nixos\n")), HostOs::NixOs);
+        assert_eq!(host_os_from(Some("ID=debian\n")), HostOs::Other);
+        assert_eq!(host_os_from(Some("")), HostOs::Other);
     }
 
     #[test]

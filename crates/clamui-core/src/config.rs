@@ -919,7 +919,7 @@ fn managed_by(path: &Path) -> Option<&'static str> {
 }
 
 fn managed_by_on(path: &Path, nixos: bool) -> Option<&'static str> {
-    (nixos && is_system_path(path)).then_some("nixos")
+    (nixos && crate::privileged::is_clamav_config_destination(path)).then_some("nixos")
 }
 
 fn is_system_path(path: &Path) -> bool {
@@ -1239,7 +1239,7 @@ mod tests {
     use std::path::PathBuf;
 
     #[test]
-    fn nixos_marks_only_system_configuration_files_as_managed() {
+    fn nixos_marks_only_clamav_configuration_files_as_managed() {
         assert_eq!(
             managed_by_on(Path::new("/etc/clamav/clamd.conf"), true),
             Some("nixos")
@@ -1250,6 +1250,10 @@ mod tests {
         );
         assert_eq!(
             managed_by_on(Path::new("/home/user/clamd.conf"), true),
+            None
+        );
+        assert_eq!(
+            managed_by_on(Path::new("/opt/clamav/clamd.conf"), true),
             None
         );
         assert_eq!(

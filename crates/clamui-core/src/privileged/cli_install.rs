@@ -21,14 +21,18 @@ static TEMPORARY_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 pub(super) fn install_cli_helper(ctx: &Context, prefix: &Path) -> AppResult<String> {
     let prefix_components = normalized_prefix_components(prefix)?;
+    // A build with its own helper path (the Nix package) only trusts the
+    // helper at that path, so files staged under /usr would never be used.
+    let nixos_refusal = super::HELPER_PATH_OVERRIDDEN
+        || (prefix_components.is_empty() && crate::host::nixos_host());
+    if nixos_refusal {
+        return Err(crate::i18n::translate(
+            ctx,
+            // Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
+            "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them.",
+        ));
+    }
     if prefix_components.is_empty() {
-        if super::HELPER_PATH_OVERRIDDEN || crate::host::nixos_host() {
-            return Err(crate::i18n::translate(
-                ctx,
-                // Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
-                "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable). This command does not install them.",
-            ));
-        }
         if flatpak() {
             return Err(crate::i18n::translate(
                 ctx,

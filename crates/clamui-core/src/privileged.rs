@@ -568,7 +568,14 @@ fn trusted_helper_ancestor(mode: u32, uid: u32) -> bool {
 /// component may be a symbolic link and every directory above the helper must
 /// pass [`trusted_helper_ancestor`], so the checked file is the one pkexec runs.
 fn immutable_helper_path_trust(path: &Path) -> Result<(), RootOwnedRegularError> {
+    // components() drops inner "." and repeated slashes, so the raw path is
+    // checked for them as well.
+    let raw = path.as_os_str().as_encoded_bytes();
     if !path.is_absolute()
+        || raw.windows(2).any(|pair| pair == b"//")
+        || raw.windows(3).any(|triple| triple == b"/./")
+        || raw.ends_with(b"/.")
+        || raw.ends_with(b"/")
         || path
             .components()
             .any(|part| !matches!(part, Component::RootDir | Component::Normal(_)))
@@ -629,6 +636,13 @@ fn canonical_host_helper_exists() -> bool {
 pub fn trusted_helper_path() -> AppResult<PathBuf> {
     let canonical = PathBuf::from(HELPER_PATH);
     if flatpak() {
+        if HELPER_PATH_OVERRIDDEN {
+            // The sandbox cannot run the ownership and symlink checks a
+            // build-time helper path needs on the host.
+            return Err(
+                "a Flatpak build cannot use a build-time privileged helper path".to_owned(),
+            );
+        }
         if canonical_host_helper_exists() {
             return Ok(canonical);
         }
@@ -717,6 +731,17 @@ mod helper_trust_tests {
             immutable_helper_path_trust(Path::new("usr/bin/chown")),
             Err(RootOwnedRegularError::Untrusted)
         );
+        for spelling in [
+            format!("{}/./{}", parent.display(), name.to_string_lossy()),
+            format!("{}//{}", parent.display(), name.to_string_lossy()),
+            format!("{}/", tool.display()),
+        ] {
+            assert_eq!(
+                immutable_helper_path_trust(Path::new(&spelling)),
+                Err(RootOwnedRegularError::Untrusted),
+                "{spelling}"
+            );
+        }
 
         let directory = TempDir::new().unwrap();
         let link = directory.path().join("helper");
@@ -748,6 +773,37 @@ mod helper_trust_tests {
             )),
             Err(RootOwnedRegularError::Missing)
         );
+    }
+
+    #[test]
+    fn helper_writes_only_on_identified_non_nixos_hosts() {
+        assert_eq!(config_writes_allowed_on(crate::host::HostOs::Other), Ok(()));
+        assert!(config_writes_allowed_on(crate::host::HostOs::NixOs)
+            .unwrap_err()
+            .contains("NixOS"));
+        assert!(config_writes_allowed_on(crate::host::HostOs::Unknown)
+            .unwrap_err()
+            .contains("os-release"));
+    }
+
+    #[test]
+    fn clamav_config_destinations_match_the_write_allowlist() {
+        assert!(is_clamav_config_destination(Path::new(
+            "/etc/clamav/clamd.conf"
+        )));
+        assert!(is_clamav_config_destination(Path::new(
+            "/etc/clamd.d/scan.conf"
+        )));
+        assert!(is_clamav_config_destination(Path::new(
+            "/etc/freshclam.conf"
+        )));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/opt/clamav/clamd.conf"
+        )));
+        assert!(!is_clamav_config_destination(Path::new(
+            "/etc/clamav/sub/clamd.conf"
+        )));
+        assert!(!is_clamav_config_destination(Path::new("/etc/clamd.conf")));
     }
 
     #[test]
@@ -1317,7 +1373,10 @@ pub fn stage_config(bytes: &[u8], destination: &Path) -> AppResult<StagedConfig>
 fn helper_command(helper: &Path) -> Command {
     if flatpak() {
         let mut command = Command::new("flatpak-spawn");
-        command.arg("--host").arg("pkexec").arg(helper);
+        command
+            .arg("--host")
+            .arg(crate::host_probe::PKEXEC_OVERRIDE.unwrap_or("pkexec"))
+            .arg(helper);
         command
     } else {
         let mut command = Command::new(crate::host_probe::PKEXEC_OVERRIDE.unwrap_or("pkexec"));
@@ -2002,11 +2061,7 @@ fn run_config_helper(args: &[String], uid: u32) -> AppResult<()> {
     if args.is_empty() || !args.len().is_multiple_of(2) {
         return Err("expected one or more staged-source/destination pairs".to_owned());
     }
-    if crate::host::nixos_host() {
-        // The next system activation would undo the change; services.clamav
-        // in the NixOS configuration owns these files.
-        return Err("NixOS manages the ClamAV configuration declaratively".to_owned());
-    }
+    config_writes_allowed_on(crate::host::host_os())?;
     let root = staging_root_for_uid(uid)?;
     verify_staging_root(&root, uid)?;
     let mut pairs = Vec::with_capacity(args.len() / 2);
@@ -2639,6 +2694,32 @@ fn verify_rpm_embedded_signature(package: &Path) -> AppResult<()> {
 
 /// Core binary entry point for `/usr/bin/clamui-apply-preferences`.
 /// Exit values preserve the installed Python helper's v4 contract.
+/// Root writes ClamAV files only on an identified host other than NixOS. On
+/// NixOS the next system activation would undo the change, because
+/// services.clamav in the NixOS configuration owns these files. Without a
+/// readable os-release the helper cannot tell, so it refuses as well.
+fn config_writes_allowed_on(host: crate::host::HostOs) -> AppResult<()> {
+    match host {
+        crate::host::HostOs::Other => Ok(()),
+        crate::host::HostOs::NixOs => {
+            Err("NixOS manages the ClamAV configuration declaratively".to_owned())
+        }
+        crate::host::HostOs::Unknown => Err(
+            "cannot identify the host system from os-release; refusing to change the ClamAV configuration"
+                .to_owned(),
+        ),
+    }
+}
+
+/// True when the path is one of the ClamAV configuration files the helper
+/// may write. On NixOS exactly these come from services.clamav.
+pub(crate) fn is_clamav_config_destination(path: &Path) -> bool {
+    path == Path::new(ALLOWED_DEST_FILE)
+        || ALLOWED_DEST_DIRS
+            .iter()
+            .any(|allowed| path.parent() == Some(Path::new(allowed)))
+}
+
 /// The GUI and the helper must come from the same protocol version. A Nix
 /// build ships both in one derivation; other packages can drift, and then the
 /// helper refuses the request before touching anything.
