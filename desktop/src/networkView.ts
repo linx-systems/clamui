@@ -2,6 +2,7 @@
 // checks, sorting, grouping and the administrator snapshot outcome. Kept free
 // of React and i18n so tests can exercise it directly.
 import type { NetworkEndpoint, NetworkProcess, NetworkReachability, NetworkSnapshot, NetworkSocket } from "./api";
+import { errorMessage } from "./api";
 
 export type NetworkView = "table" | "grouped";
 export type SortKey = "protocol" | "port" | "service" | "local" | "remote" | "process";
@@ -252,7 +253,7 @@ export async function requestPrivilegedSnapshot(fetch: () => Promise<unknown>): 
     }
     return response.cancelled ? { kind: "cancelled" } : { kind: "snapshot", snapshot: response.snapshot };
   } catch (error) {
-    return { kind: "error", message: error instanceof Error ? error.message : String(error) };
+    return { kind: "error", message: errorMessage(error) };
   }
 }
 

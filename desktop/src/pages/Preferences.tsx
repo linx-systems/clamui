@@ -1,6 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 
-import { notify, onEvent, request, startupState } from "../api";
+import { notify, onEvent, request, startupState, errorMessage } from "../api";
 import { type ManualConfiguration, useConfigurationRecovery } from "../ConfigurationRecovery";
 import { _ } from "../i18n";
 import ConfigPreferences, { type ConfigPreferencesHandle, type SaveReport } from "./ConfigPreferences";
@@ -68,7 +68,7 @@ const Preferences = forwardRef<PreferencesHandle, PreferencesProps>(function Pre
         confirmedSettingsRef.current = loaded;
         setSettings(loaded);
       })
-      .catch((error: unknown) => notify(_("Unable to load preferences: {error}", { error: String(error) }), "error"));
+      .catch((error: unknown) => notify(_("Unable to load preferences: {error}", { error: errorMessage(error) }), "error"));
     void request<Record<string, unknown>>("platform.system_info")
       .then((info) => {
         if (!active) return;
@@ -118,7 +118,7 @@ const Preferences = forwardRef<PreferencesHandle, PreferencesProps>(function Pre
           const durableValue = confirmedSettingsRef.current[key];
           settingsRef.current = { ...settingsRef.current, [key]: durableValue };
           setSettings(settingsRef.current);
-          notify(_("Could not save preference: {error}", { error: String(error) }), "error");
+          notify(_("Could not save preference: {error}", { error: errorMessage(error) }), "error");
         }
         return false;
       }

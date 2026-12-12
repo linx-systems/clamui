@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { navigate, notify, onEvent, request } from "../api";
+import { navigate, notify, onEvent, request, errorMessage } from "../api";
 import { _ } from "../i18n";
 import { ScanOverview } from "./ScanOverview";
 import { useActivityRefresh } from "./useActivityRefresh";
 
 type ScannerStatus = { available?: boolean; database_available?: boolean };
 
-function readableError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 export default function Dashboard({ active, scanning }: { active: boolean; scanning: boolean }) {
   const [scanner, setScanner] = useState<ScannerStatus | null>(null);
@@ -28,7 +25,7 @@ export default function Dashboard({ active, scanning }: { active: boolean; scann
     }).then((unlisten) => {
       if (listening) dispose = unlisten;
       else unlisten();
-    }).catch((listenError: unknown) => notify(_("Dashboard updates are unavailable: {error}", { error: readableError(listenError) }), "warning"));
+    }).catch((listenError: unknown) => notify(_("Dashboard updates are unavailable: {error}", { error: errorMessage(listenError) }), "warning"));
     return () => {
       listening = false;
       dispose?.();

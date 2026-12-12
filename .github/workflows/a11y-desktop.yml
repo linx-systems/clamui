@@ -63,3 +63,9 @@ jobs:
       - name: Check accessibility
         working-directory: desktop/a11y
         run: bun run a11y
+
+      # Reuses the build above: drives scan, quarantine, database update,
+      # preferences and the VirusTotal key through the mocked native bridge.
+      - name: Check UI flows
+        working-directory: desktop
+        run: node --test --test-concurrency=1 a11y/flows.mjs

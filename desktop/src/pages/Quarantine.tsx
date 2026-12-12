@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { notify, onEvent, request } from "../api";
+import { notify, onEvent, request, errorMessage } from "../api";
 import { Icon } from "../Icon";
 import { _, ngettext } from "../i18n";
 import { Modal } from "../Modal";
@@ -72,9 +72,6 @@ function parseResult(value: unknown): QuarantineResult | null {
   return { status, ...(typeof errorMessage === "string" ? { errorMessage } : {}) };
 }
 
-function readableError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function formatFileSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -131,7 +128,7 @@ export default function Quarantine({ active }: { active: boolean }) {
       lastRefresh.current = Date.now();
     } catch (error) {
       if (generation !== responseGeneration.current) return;
-      const message = readableError(error);
+      const message = errorMessage(error);
       const failure = _("Failed to load quarantine: {error}", { error: message });
       setBanner({ message: failure, type: "error" });
       notify(failure, "error");
@@ -168,7 +165,7 @@ export default function Quarantine({ active }: { active: boolean }) {
         setCursorHistory(parsed.cursor === null ? [] : [...historyBeforePage, parsed.cursor]);
       } catch (error) {
         if (generation !== responseGeneration.current) return;
-        const message = readableError(error);
+        const message = errorMessage(error);
         const failure = _("Failed to load quarantine: {error}", { error: message });
         setBanner({ message: failure, type: "error" });
         notify(failure, "error");
@@ -198,7 +195,7 @@ export default function Quarantine({ active }: { active: boolean }) {
     }).then((unlisten) => {
       if (listening) dispose = unlisten;
       else unlisten();
-    }).catch((listenError: unknown) => notify(_("Quarantine updates are unavailable: {error}", { error: readableError(listenError) }), "warning"));
+    }).catch((listenError: unknown) => notify(_("Quarantine updates are unavailable: {error}", { error: errorMessage(listenError) }), "warning"));
     return () => {
       listening = false;
       dispose?.();
@@ -236,7 +233,7 @@ export default function Quarantine({ active }: { active: boolean }) {
       });
       if (removed > 0) await refreshEntries();
     } catch (error) {
-      const message = readableError(error);
+      const message = errorMessage(error);
       setBanner({ message: _("Failed to clear old items: {error}", { error: message }), type: "error" });
       notify(_("Failed to clear old quarantine items: {error}", { error: message }), "error");
     }
@@ -262,7 +259,7 @@ export default function Quarantine({ active }: { active: boolean }) {
       }
       setBanner({ message: result.errorMessage ?? (action === "restore" ? _("Failed to restore quarantined file ({status}).", { status: result.status }) : _("Failed to delete quarantined file ({status}).", { status: result.status })), type: "error" });
     } catch (error) {
-      const message = readableError(error);
+      const message = errorMessage(error);
       const failure = action === "restore"
         ? _("Failed to restore quarantined file: {error}", { error: message })
         : _("Failed to delete quarantined file: {error}", { error: message });
