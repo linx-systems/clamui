@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { applyAccentColor } from "./accentColor";
-import { startupState, errorMessage } from "./api";
+import { errorMessage, request, startupState } from "./api";
 import App from "./App";
 import { installAppearance } from "./appearance";
 import { _, loadCatalog } from "./i18n";

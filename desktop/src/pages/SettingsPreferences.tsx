@@ -1,6 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import { copyText, notify, openExternal, openPath, openPaths, request, requestRestart, saveBinary, errorMessage } from "../api";
+import {
+  appearance,
+  createCustomCss,
+  customCssSetting,
+  ensureThemesDir,
+  listUserThemes,
+  resetCustomCss,
+  themeSetting,
+  type AppearanceStatus,
+  type StylesheetError,
+  type UserThemes,
+} from "../appearance";
 import { _, activeCatalog, ngettext } from "../i18n";
 import { Icon } from "../Icon";
 import { Modal } from "../Modal";
@@ -352,7 +364,7 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
     try {
       await openPath(path);
     } catch (error) {
-      notify(_("Could not open {path}: {error}", { path, error: String(error) }), "error");
+      notify(_("Could not open {path}: {error}", { path, error: errorMessage(error) }), "error");
     }
   };
   const openThemesFolder = async () => {
@@ -360,7 +372,7 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
       const { dir } = await ensureThemesDir();
       await open(dir);
     } catch (error) {
-      notify(_("Could not open {path}: {error}", { path: userThemes?.dir ?? "themes", error: String(error) }), "error");
+      notify(_("Could not open {path}: {error}", { path: userThemes?.dir ?? "themes", error: errorMessage(error) }), "error");
     }
   };
   const toggleCustomCss = async (enabled: boolean) => {
@@ -369,7 +381,7 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
       try {
         await createCustomCss();
       } catch (error) {
-        notify(_("Could not set up custom CSS: {error}", { error: String(error) }), "error");
+        notify(_("Could not set up custom CSS: {error}", { error: errorMessage(error) }), "error");
         return;
       } finally {
         setBusy(false);
@@ -388,7 +400,7 @@ function AppearanceSection({ settings, saveSetting }: { settings: Settings; save
         "custom.css was reset.",
       ), "success");
     } catch (error) {
-      notify(_("Could not set up custom CSS: {error}", { error: String(error) }), "error");
+      notify(_("Could not set up custom CSS: {error}", { error: errorMessage(error) }), "error");
     } finally {
       setBusy(false);
     }
