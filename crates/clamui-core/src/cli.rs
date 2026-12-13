@@ -427,13 +427,41 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
         return argument_error(ctx, "the following arguments are required: PATH");
     }
 
-    let valid_paths = validate_scan_paths(ctx, &paths);
+    let mut valid_paths = Vec::new();
+    let mut output_targets = Vec::new();
+    let mut path_errors = Vec::new();
+    for path in paths {
+        match fs::canonicalize(expand_path(&path)) {
+            Ok(resolved) => {
+                let resolved = resolved.display().to_string();
+                output_targets.push(resolved.clone());
+                valid_paths.push(resolved);
+            }
+            Err(_) => {
+                let error = trf(Some(ctx), "Path not found: {path}", &[("{path}", &path)]);
+                eprintln!("{}: {}", tr(Some(ctx), "error"), sanitize_line(&error));
+                path_errors.push(error);
+                output_targets.push(path);
+            }
+        }
+    }
     if valid_paths.is_empty() {
         eprintln!(
             "{}: {}",
             tr(Some(ctx), "error"),
             tr(Some(ctx), "No valid paths to scan")
         );
+        if json_output {
+            print_json(&json!({
+                "status": "error",
+                "scanned_files": 0,
+                "infected_count": 0,
+                "duration_seconds": 0.0,
+                "targets": output_targets,
+                "threats": [],
+                "errors": path_errors,
+            }));
+        }
         return 2;
     }
 
@@ -507,7 +535,6 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
         }
     }
 
-    let output_targets = request["paths"].clone();
     let started = Instant::now();
     let result = match dispatch(ctx, "scanner.scan", request) {
         Ok(result) => result,
@@ -521,7 +548,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
     let infected_count = result["infected_count"]
         .as_u64()
         .unwrap_or(threats.len() as u64);
-    let has_errors = scan_has_errors(&result);
+    let has_errors = !path_errors.is_empty() || scan_has_errors(&result);
     let cancelled = scan_is_cancelled(&result);
     let infected = infected_count > 0 || scan_is_infected(&result);
 
@@ -545,8 +572,8 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
                 "severity": threat["severity"].clone(),
             })).collect::<Vec<_>>(),
         });
-        if output["targets"].is_null() {
-            output["targets"] = output_targets;
+        if output["targets"].is_null() || !path_errors.is_empty() {
+            output["targets"] = json!(output_targets);
         }
         if let Some((quarantined, failures)) = &quarantine_info {
             output["quarantined"] = json!(quarantined);
@@ -554,9 +581,9 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
                 output["quarantine_failures"] = Value::Array(failures.clone());
             }
         }
-        let errors = scan_errors(&result);
-        if !errors.is_empty() {
-            output["errors"] = json!(errors);
+        path_errors.extend(scan_errors(&result));
+        if !path_errors.is_empty() {
+            output["errors"] = json!(path_errors);
         }
         print_json(&output);
     } else {
@@ -600,25 +627,6 @@ fn print_scan_help(ctx: &Context) -> i32 {
         )
     );
     0
-}
-
-fn validate_scan_paths(ctx: &Context, paths: &[String]) -> Vec<String> {
-    paths
-        .iter()
-        .filter_map(|path| {
-            let expanded = expand_path(path);
-            match fs::canonicalize(&expanded) {
-                Ok(resolved) => Some(resolved.display().to_string()),
-                Err(_) => {
-                    eprintln!(
-                        "error: {}",
-                        trf(Some(ctx), "Path not found: {path}", &[("{path}", path)])
-                    );
-                    None
-                }
-            }
-        })
-        .collect()
 }
 
 fn find_profile(ctx: &Context, name: &str) -> Result<Value, String> {
