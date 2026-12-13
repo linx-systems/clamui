@@ -33,6 +33,12 @@ describe("path list", () => {
     expect(localPath("file://localhost/tmp/a%20b%FE")).toBe("file:///tmp/a%20b%FE");
   });
 
+  test("refuses file URIs with malformed percent escapes", () => {
+    expect(localPath("file:///tmp/%ZZ")).toBeNull();
+    expect(localPath("file:///tmp/a%FF%2")).toBeNull();
+    expect(localPath("file:///tmp/%")).toBeNull();
+  });
+
   test("decodes UTF-8 file URIs and refuses non-local ones", () => {
     expect(localPath("file:///tmp/scan%20target")).toBe("/tmp/scan target");
     expect(localPath("file:///tmp/%C3%A4")).toBe("/tmp/\u00e4");
