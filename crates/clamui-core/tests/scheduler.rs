@@ -444,6 +444,7 @@ enable)
     fi
     : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
 disable) /bin/rm -f "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
+is-active) test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
 daemon-reload) exit 0;;
 *) exit 1;;
 esac"#,
@@ -452,7 +453,13 @@ esac"#,
                 "crontab",
                 r#"case "$1" in
 -l) exec /bin/cat "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
--) /bin/cat > "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
+-)
+    if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-crontab"; then
+        /bin/cat > /dev/null
+        echo "crontab write failed" >&2
+        exit 1
+    fi
+    /bin/cat > "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
 *) exit 1;;
 esac"#,
             ),
@@ -500,6 +507,20 @@ esac"#,
     assert_eq!(fs::read_to_string(&installed).unwrap(), with_clamui);
     assert!(!path.join("timer-active").exists());
     fs::remove_file(fail_enable).unwrap();
+
+    let fail_crontab = path.join("fail-crontab");
+    fs::write(&fail_crontab, "").unwrap();
+    let failed = apply(&schedule);
+    assert_eq!(failed["success"], false, "{failed}");
+    assert_eq!(failed["durable"], false);
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("crontab write failed"));
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_clamui);
+    assert!(!path.join("timer-active").exists());
+    assert_eq!(fs::read_dir(path.join("systemd/user")).unwrap().count(), 0);
+    fs::remove_file(fail_crontab).unwrap();
 
     let switched = apply(&schedule);
     assert_eq!(switched["success"], true, "{switched}");

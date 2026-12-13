@@ -226,7 +226,7 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
         ));
     }
     let result = match backend {
-        SchedulerBackend::Systemd => enable_systemd(ctx, schedule).and_then(|()| disable_cron()),
+        SchedulerBackend::Systemd => enable_systemd_and_remove_cron(ctx, schedule),
         SchedulerBackend::Cron => disable_systemd(ctx).and_then(|()| enable_cron(schedule)),
         SchedulerBackend::None => unreachable!(),
     };
@@ -307,6 +307,23 @@ fn run_host(program: &str, args: &[&str]) -> AppResult<std::process::Output> {
         .map_err(|error| format!("Could not run {program}: {error}"))
 }
 
+fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
+    let timer = format!("{TIMER_NAME}.timer");
+    let was_active = systemd_timer_active(&timer);
+    enable_systemd(ctx, schedule)?;
+    if let Err(error) = disable_cron() {
+        if !was_active {
+            if let Err(rollback) = disable_systemd(ctx) {
+                return Err(format!(
+                    "{error}; failed to roll back systemd timer: {rollback}"
+                ));
+            }
+        }
+        return Err(error);
+    }
+    Ok(())
+}
+
 fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
     let command = launcher_command()
         .ok_or_else(|| "Could not find clamui-scheduled-scan command".to_string())?;
@@ -384,11 +401,14 @@ fn disable_systemd(ctx: &Context) -> AppResult<()> {
     Ok(())
 }
 
+fn systemd_timer_active(timer: &str) -> bool {
+    run_host("systemctl", &["--user", "is-active", timer])
+        .is_ok_and(|output| output.status.success())
+}
+
 fn systemd_status() -> AppResult<Value> {
     let timer = format!("{TIMER_NAME}.timer");
-    let active = run_host("systemctl", &["--user", "is-active", &timer])
-        .is_ok_and(|output| output.status.success());
-    if !active {
+    if !systemd_timer_active(&timer) {
         return Ok(
             json!({"backend":"systemd", "available":true, "active":false, "next_run":Value::Null}),
         );
