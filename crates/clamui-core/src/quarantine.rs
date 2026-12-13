@@ -1423,41 +1423,41 @@ fn is_protected_restore_path(path: &Path) -> bool {
         .any(|root| path.starts_with(root))
 }
 
-/// Returns the destination with existing symlinked ancestors resolved when it
-/// lies inside the user's home directory. Fedora Atomic and similar systems
-/// keep home directories below `/var/home`, which must stay restorable even
-/// though `/var` itself is protected.
+/// Fedora Atomic and similar systems keep home directories below `/var/home`,
+/// which must stay restorable even though `/var` itself is protected. Returns
+/// the destination rebased onto the canonical home directory when it lies
+/// inside it. Only the home prefix is resolved; the remainder is still opened
+/// component by component without following symlinks.
 fn home_restore_destination(path: &Path, home: &Path) -> Option<PathBuf> {
-    if unsafe { libc::geteuid() } == 0 {
+    let home = trusted_home_below_var(home)?;
+    let mut prefix = PathBuf::new();
+    for component in path.components() {
+        prefix.push(component);
+        if prefix.canonicalize().ok().as_deref() == Some(home.as_path()) {
+            let rest = path.strip_prefix(&prefix).ok()?;
+            if rest.as_os_str().is_empty() {
+                return None;
+            }
+            return Some(home.join(rest));
+        }
+    }
+    None
+}
+
+/// The exception only covers a non-root user's own home directory, so a
+/// redirected `HOME` cannot unlock other protected locations.
+fn trusted_home_below_var(home: &Path) -> Option<PathBuf> {
+    let euid = unsafe { libc::geteuid() };
+    if euid == 0 {
         return None;
     }
     let home = home.canonicalize().ok()?;
-    if home == Path::new("/")
-        || PROTECTED_RESTORE_ROOTS
-            .iter()
-            .any(|root| home == Path::new(root))
-    {
+    let var = Path::new("/var");
+    if home == var || !home.starts_with(var) {
         return None;
     }
-    let leaf = path.file_name()?;
-    let mut existing = path.parent()?.to_path_buf();
-    let mut missing = Vec::new();
-    let resolved_parent = loop {
-        match existing.canonicalize() {
-            Ok(resolved) => break resolved,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                missing.push(existing.file_name()?.to_os_string());
-                existing = existing.parent()?.to_path_buf();
-            }
-            Err(_) => return None,
-        }
-    };
-    let mut resolved = resolved_parent;
-    for part in missing.iter().rev() {
-        resolved.push(part);
-    }
-    resolved.push(leaf);
-    (resolved.starts_with(&home) && resolved != home).then_some(resolved)
+    let metadata = fs::metadata(&home).ok()?;
+    (metadata.is_dir() && metadata.uid() == euid).then_some(home)
 }
 
 fn validate_restore_path(path: &Path, home: &Path) -> io::Result<PathBuf> {

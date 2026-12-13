@@ -767,6 +767,10 @@ fn regression_quarantine_rejects_nonregular_input_without_waiting() {
 fn context_with_home(root: &Path) -> Context {
     let home = root.join("home/user");
     fs::create_dir_all(&home).unwrap();
+    context_with_home_path(root, home)
+}
+
+fn context_with_home_path(root: &Path, home: PathBuf) -> Context {
     Context::with_paths(Paths {
         home,
         config_dir: root.join("config/clamui"),
@@ -775,17 +779,38 @@ fn context_with_home(root: &Path) -> Context {
     .unwrap()
 }
 
+fn running_as_root() -> bool {
+    fs::metadata("/proc/self")
+        .map(|m| std::os::unix::fs::MetadataExt::uid(&m) == 0)
+        .unwrap_or(false)
+}
+
+fn set_original_path(root: &Path, id: i64, path: &Path) {
+    Connection::open(root.join("data/clamui/quarantine.db"))
+        .unwrap()
+        .execute(
+            "UPDATE quarantine SET original_path = ?1 WHERE id = ?2",
+            params![path.as_os_str().as_bytes(), id],
+        )
+        .unwrap();
+}
+
 #[test]
 fn regression_restores_into_a_home_directory_below_var() {
-    // Fedora Atomic keeps home directories in /var/home.
+    // Fedora Atomic keeps home directories in /var/home. Root keeps the old rules.
+    if running_as_root() {
+        return;
+    }
     let root = tempfile::tempdir_in("/var/tmp").unwrap();
     let context = context_with_home(root.path());
-    let source = root.path().join("home/user/Downloads/infected.bin");
+    let source = root.path().join("home/user/Downloads/nested/infected.bin");
     fs::create_dir_all(source.parent().unwrap()).unwrap();
     fs::write(&source, b"quarantined payload").unwrap();
 
     let quarantined = quarantine(&context, &source);
     assert_eq!(quarantined["status"], "success");
+    // A missing intermediate directory is recreated.
+    fs::remove_dir_all(root.path().join("home/user/Downloads")).unwrap();
     let restored = dispatch(
         &context,
         "restore",
@@ -798,29 +823,55 @@ fn regression_restores_into_a_home_directory_below_var() {
 
 #[test]
 fn regression_restores_through_a_symlinked_home_alias() {
-    // /home is a symlink to /var/home on Fedora Atomic.
+    // /home is a symlink to /var/home on Fedora Atomic, and HOME may use either form.
+    if running_as_root() {
+        return;
+    }
     let root = tempfile::tempdir_in("/var/tmp").unwrap();
-    let context = context_with_home(root.path());
+    fs::create_dir_all(root.path().join("home/user")).unwrap();
     let alias_root = tempfile::tempdir().unwrap();
     let alias = alias_root.path().join("home");
     symlink(root.path().join("home"), &alias).unwrap();
-    let real = root.path().join("home/user/infected.bin");
-    fs::write(&real, b"quarantined payload").unwrap();
-    let quarantined = quarantine(&context, &real);
-    assert_eq!(quarantined["status"], "success");
-    let id = quarantined["entry"]["id"].as_i64().unwrap();
-    let connection = Connection::open(root.path().join("data/clamui/quarantine.db")).unwrap();
-    let alias_path = alias.join("user/infected.bin");
-    connection
-        .execute(
-            "UPDATE quarantine SET original_path = ?1 WHERE id = ?2",
-            params![alias_path.as_os_str().as_bytes(), id],
-        )
-        .unwrap();
+    for home in [root.path().join("home/user"), alias.join("user")] {
+        let context = context_with_home_path(root.path(), home);
+        let real = root.path().join("home/user/infected.bin");
+        fs::write(&real, b"quarantined payload").unwrap();
+        let quarantined = quarantine(&context, &real);
+        assert_eq!(quarantined["status"], "success");
+        let id = quarantined["entry"]["id"].as_i64().unwrap();
+        set_original_path(root.path(), id, &alias.join("user/infected.bin"));
 
-    let restored = dispatch(&context, "restore", json!({"id": id})).unwrap();
-    assert_eq!(restored["status"], "success", "{restored}");
-    assert_eq!(fs::read(&real).unwrap(), b"quarantined payload");
+        let restored = dispatch(&context, "restore", json!({"id": id})).unwrap();
+        assert_eq!(restored["status"], "success", "{restored}");
+        assert_eq!(fs::read(&real).unwrap(), b"quarantined payload");
+        fs::remove_file(&real).unwrap();
+    }
+}
+
+#[test]
+fn restore_inside_home_does_not_follow_a_replaced_parent_symlink() {
+    let root = tempfile::tempdir_in("/var/tmp").unwrap();
+    let context = context_with_home(root.path());
+    let source = root.path().join("home/user/docs/infected.bin");
+    let other = root.path().join("home/user/other");
+    fs::create_dir_all(source.parent().unwrap()).unwrap();
+    fs::create_dir_all(&other).unwrap();
+    fs::write(&source, b"quarantined payload").unwrap();
+    let quarantined = quarantine(&context, &source);
+    assert_eq!(quarantined["status"], "success");
+    let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+
+    fs::remove_dir(root.path().join("home/user/docs")).unwrap();
+    symlink(&other, root.path().join("home/user/docs")).unwrap();
+    let restored = dispatch(
+        &context,
+        "restore",
+        json!({"id": quarantined["entry"]["id"]}),
+    )
+    .unwrap();
+    assert_ne!(restored["status"], "success");
+    assert!(!other.join("infected.bin").exists());
+    assert!(payload.exists());
 }
 
 #[test]
@@ -829,6 +880,26 @@ fn restore_below_var_outside_home_stays_blocked() {
     let context = context_with_home(root.path());
     let source = root.path().join("outside/infected.bin");
     fs::create_dir_all(source.parent().unwrap()).unwrap();
+    fs::write(&source, b"quarantined payload").unwrap();
+
+    let quarantined = quarantine(&context, &source);
+    assert_eq!(quarantined["status"], "success");
+    let restored = dispatch(
+        &context,
+        "restore",
+        json!({"id": quarantined["entry"]["id"]}),
+    )
+    .unwrap();
+    assert_ne!(restored["status"], "success");
+    assert!(!source.exists());
+}
+
+#[test]
+fn restore_ignores_a_home_that_the_user_does_not_own() {
+    // A redirected HOME must not unlock protected locations.
+    let root = tempfile::tempdir_in("/var/tmp").unwrap();
+    let context = context_with_home_path(root.path(), PathBuf::from("/var/tmp"));
+    let source = root.path().join("infected.bin");
     fs::write(&source, b"quarantined payload").unwrap();
 
     let quarantined = quarantine(&context, &source);
