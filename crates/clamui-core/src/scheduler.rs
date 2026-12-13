@@ -312,6 +312,9 @@ fn run_host(program: &str, args: &[&str]) -> AppResult<std::process::Output> {
 fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
     let command = launcher_command()
         .ok_or_else(|| "Could not find clamui-scheduled-scan command".to_string())?;
+    if command[0].contains(['\\', '"']) {
+        return Err("Systemd launcher path cannot contain backslashes or double quotes".to_owned());
+    }
     let dir = systemd_dir(ctx);
     fs::create_dir_all(&dir).map_err(|error| format!("Error creating systemd files: {error}"))?;
     fs::write(

@@ -430,15 +430,59 @@ fn service_preserves_backslashes_and_quotes_in_exec_arguments() {
     let mut schedule = schedule();
     schedule.targets = vec![r#"/scan/\t and \q with "quotes" ' %h $HOME"#.to_owned()];
     let unit = service_file(
-        &[r"/opt/\tools/clamui-scheduled-scan".to_owned()],
+        &[r"/opt/ClamUI Tools/clamui-scheduled-scan".to_owned()],
         &schedule,
     );
     assert!(
         unit.contains(concat!(
-            r#"ExecStart="/opt/\\tools/clamui-scheduled-scan" --skip-on-battery --auto-quarantine"#,
+            r#"ExecStart="/opt/ClamUI Tools/clamui-scheduled-scan" --skip-on-battery --auto-quarantine"#,
             r#" --target "/scan/\\t and \\q with \"quotes\" ' %%h $$HOME""#,
             "\n",
         )),
         "{unit}"
     );
+}
+
+#[test]
+fn rejects_systemd_launcher_paths_that_cannot_be_parsed() {
+    use std::os::unix::fs::PermissionsExt;
+
+    const FIXTURE: &str = "CLAMUI_SYSTEMD_LAUNCHER_FIXTURE";
+    if let Some(root) = std::env::var_os(FIXTURE) {
+        let root = std::path::PathBuf::from(root);
+        let (ctx, schedule) = busybox_schedule(&root);
+        let result = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+        assert_eq!(result["success"], false, "{result}");
+        assert!(result["error"]
+            .as_str()
+            .unwrap()
+            .contains("Systemd launcher path"));
+        assert!(!root.join("config/systemd").exists());
+        return;
+    }
+
+    let root = tempdir().unwrap();
+    let systemctl = root.path().join("systemctl");
+    fs::write(&systemctl, "#!/bin/sh\nexit 0\n").unwrap();
+    fs::set_permissions(systemctl, fs::Permissions::from_mode(0o700)).unwrap();
+    for filename in [r"clamui\launcher", "clamui\"launcher"] {
+        let launcher = root.path().join(filename);
+        fs::write(&launcher, "#!/bin/sh\nexit 0\n").unwrap();
+        fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700)).unwrap();
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "rejects_systemd_launcher_paths_that_cannot_be_parsed",
+            ])
+            .env("PATH", root.path())
+            .env("APPIMAGE", launcher)
+            .env(FIXTURE, root.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
 }
