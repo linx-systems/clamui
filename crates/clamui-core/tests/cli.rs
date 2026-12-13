@@ -1024,3 +1024,34 @@ fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
     std::fs::remove_dir_all(root).unwrap();
     assert_eq!(output.status.code(), Some(130), "{:?}", output.status);
 }
+
+#[test]
+fn global_options_work_before_commands_and_around_quarantine_ids() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let status = command
+        .args(["--json", "status", "--verbose"])
+        .output()
+        .unwrap();
+    assert!(status.status.success(), "{}", stderr(&status));
+    let value: serde_json::Value = serde_json::from_slice(&status.stdout).unwrap();
+    assert!(value["clamav"].is_object());
+    let history = cli_with_xdg(&root)
+        .args(["--verbose", "history", "--json"])
+        .output()
+        .unwrap();
+    assert!(history.status.success(), "{}", stderr(&history));
+    assert!(serde_json::from_slice::<serde_json::Value>(&history.stdout).is_ok());
+
+    for args in [
+        ["quarantine", "restore", "9999", "--json", "-v"],
+        ["quarantine", "delete", "--json", "--verbose", "9999"],
+        ["--json", "quarantine", "--verbose", "delete", "9999"],
+    ] {
+        let output = cli_with_xdg(&root).args(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+        assert!(stderr(&output).contains("9999"));
+    }
+
+    std::fs::remove_dir_all(root).unwrap();
+}
