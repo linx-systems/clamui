@@ -37,7 +37,7 @@ To scan a filename that starts with a dash **headlessly**, put the delimiter aft
 
 ## Run the Flatpak CLI from scripts
 
-With the Flatpak, a signal sent to the outer `flatpak run` process, for example by `timeout`, stops only the launcher. The sandbox and the ClamAV scan on the host keep running until the scan ends. Add `--die-with-parent` so the sandbox and the scan stop together with the launcher:
+With the Flatpak, a signal sent to the outer `flatpak run` process, for example by `timeout`, can stop only the launcher. The sandbox and the ClamAV scan on the host keep running until the scan ends. Add `--die-with-parent` so the sandbox and the scan stop together with the launcher:
 
 ```bash
 timeout 1h flatpak run --die-with-parent io.github.linx_systems.ClamUI scan "$HOME/Downloads"
