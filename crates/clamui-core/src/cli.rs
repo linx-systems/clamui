@@ -88,7 +88,10 @@ fn with_context(run_command: impl FnOnce(&Context) -> i32) -> i32 {
 
 fn with_interrupt_context(run_command: impl FnOnce(&Context) -> i32) -> i32 {
     match HeadlessContext::new() {
-        Ok(headless) => run_command(headless.context()),
+        Ok(headless) => {
+            let code = run_command(headless.context());
+            headless.signal_exit_code().unwrap_or(code)
+        }
         Err(error) => {
             eprintln!("error: {error}");
             1
