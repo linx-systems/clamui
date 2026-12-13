@@ -437,7 +437,12 @@ fn switching_backends_and_disabling_remove_stale_schedules() {
                 "systemctl",
                 r#"case "$2" in
 status) test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/systemd-online";;
-enable) : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
+enable)
+    if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-enable"; then
+        echo "timer activation failed" >&2
+        exit 1
+    fi
+    : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
 disable) /bin/rm -f "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
 daemon-reload) exit 0;;
 *) exit 1;;
@@ -484,6 +489,18 @@ esac"#,
     assert!(with_clamui.contains(CRON_MARKER));
 
     fs::write(path.join("systemd-online"), "").unwrap();
+    let fail_enable = path.join("fail-enable");
+    fs::write(&fail_enable, "").unwrap();
+    let failed = apply(&schedule);
+    assert_eq!(failed["success"], false, "{failed}");
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("timer activation failed"));
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_clamui);
+    assert!(!path.join("timer-active").exists());
+    fs::remove_file(fail_enable).unwrap();
+
     let switched = apply(&schedule);
     assert_eq!(switched["success"], true, "{switched}");
     assert!(path.join("timer-active").exists());

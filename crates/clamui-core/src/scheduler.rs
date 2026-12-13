@@ -226,7 +226,7 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
         ));
     }
     let result = match backend {
-        SchedulerBackend::Systemd => disable_cron().and_then(|()| enable_systemd(ctx, schedule)),
+        SchedulerBackend::Systemd => enable_systemd(ctx, schedule).and_then(|()| disable_cron()),
         SchedulerBackend::Cron => disable_systemd(ctx).and_then(|()| enable_cron(schedule)),
         SchedulerBackend::None => unreachable!(),
     };
