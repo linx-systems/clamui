@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { cancelScanThenClose, ScanEndWaiters } from "../src/scanClose";
+import { cancelScanThenClose, runScanRequest, ScanEndWaiters } from "../src/scanClose";
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -57,5 +57,48 @@ describe("cancel scan and close", () => {
       },
     });
     expect(closed).toBe(true);
+  });
+
+  test("closes only after the scan request returned, not on scan-complete", async () => {
+    const waiters = new ScanEndWaiters();
+    const steps: string[] = [];
+    let completeEvent = (): void => undefined;
+    let returnRequest = (): void => undefined;
+    const scan = runScanRequest("scan-1", async () => {
+      // The core sends scan-complete first and releases the job afterwards.
+      await new Promise<void>((resolve) => {
+        completeEvent = resolve;
+      });
+      steps.push("scan-complete");
+      await new Promise<void>((resolve) => {
+        returnRequest = resolve;
+      });
+      steps.push("request returned");
+    }, (id) => waiters.settle(id));
+    const closing = cancelScanThenClose({
+      id: "scan-1",
+      cancel: async (id) => ({ id, cancelled: true }),
+      waitForEnd: (id) => waiters.wait(id),
+      close: async () => {
+        steps.push("close");
+      },
+    });
+    await tick();
+    completeEvent();
+    await tick();
+    // The native request is still active, so closing now would ask again.
+    expect(steps).toEqual(["scan-complete"]);
+    returnRequest();
+    await scan;
+    await closing;
+    expect(steps).toEqual(["scan-complete", "request returned", "close"]);
+  });
+
+  test("reports the end when the scan request fails", async () => {
+    const ended: string[] = [];
+    await expect(runScanRequest("scan-1", async () => {
+      throw new Error("lost");
+    }, (id) => ended.push(id))).rejects.toThrow("lost");
+    expect(ended).toEqual(["scan-1"]);
   });
 });

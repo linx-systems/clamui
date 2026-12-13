@@ -7,11 +7,16 @@ import { formatScanOutput } from "../scanOutput";
 import { scanLogChunks } from "../scanLog";
 import { ScanLogViewport } from "../ScanLogViewport";
 import { resultStore } from "../resultStore";
+import { runScanRequest } from "../scanClose";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import { refusalText, setPowerOffAfterScan, type PowerOffChoice, type PowerOffRefusal } from "../powerOff";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
 import { profileDescription, profileLabel } from "../profilePresentation";
 import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, startOnce, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
+
+function scanEnded(id: string): void {
+  window.dispatchEvent(new CustomEvent("clamui-scan-state", { detail: { id, active: false } }));
+}
 
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
@@ -377,14 +382,13 @@ export default function Scan() {
   const replacePaths = useCallback((incoming: string[]) => setPaths(uniquePaths(incoming)), []);
   const addPaths = useCallback((incoming: string[]) => setPaths((current) => uniquePaths([...current, ...incoming])), []);
   const finish = useCallback((scanResult: ScanResult) => {
-    const completedId = activeIdRef.current;
     setResult(scanResult);
     setNotice(resultNotice(scanResult));
     setActiveId(null);
     activeIdRef.current = null;
     setProgress({});
     resultStore.remember("scan", scanResult);
-    if (completedId) window.dispatchEvent(new CustomEvent("clamui-scan-state", { detail: { id: completedId, active: false } }));
+    // The end of the scan is reported by runScanRequest once the request has returned.
     window.dispatchEvent(new CustomEvent("clamui-scan-result", { detail: scanResult }));
   }, []);
 
@@ -419,21 +423,23 @@ export default function Scan() {
     setLiveThreats([]);
     setResult(null);
     setNotice({ kind: "info", message: _("Starting scan…") });
-    await refreshLiveProgress(id);
-    if (activeIdRef.current !== id) return;
-    try {
-      const response = await request<ScanResult>("scanner.scan", {
-        id,
-        paths,
-        recursive: true,
-        profile_id: selectedProfile?.id,
-        profile_name: selectedProfile?.name,
-        exclusions: selectedProfile?.exclusions,
-      });
-      if (activeIdRef.current === id) finish(response);
-    } catch (reason) {
-      if (activeIdRef.current === id) finish({ status: "error", error_message: errorMessage(reason), threat_details: [] });
-    }
+    await runScanRequest(id, async () => {
+      await refreshLiveProgress(id);
+      if (activeIdRef.current !== id) return;
+      try {
+        const response = await request<ScanResult>("scanner.scan", {
+          id,
+          paths,
+          recursive: true,
+          profile_id: selectedProfile?.id,
+          profile_name: selectedProfile?.name,
+          exclusions: selectedProfile?.exclusions,
+        });
+        if (activeIdRef.current === id) finish(response);
+      } catch (reason) {
+        if (activeIdRef.current === id) finish({ status: "error", error_message: errorMessage(reason), threat_details: [] });
+      }
+    }, scanEnded);
   }, [finish, paths, refreshLiveProgress, scanner?.database_available, selectedProfile]);
 
   const startScanRef = useRef(startScan);
@@ -642,16 +648,18 @@ export default function Scan() {
     setLiveThreats([]);
     setResult(null);
     setNotice({ kind: "info", message: _("Running EICAR test…") });
-    await refreshLiveProgress(id);
-    if (activeIdRef.current !== id) return;
-    try {
-      const response = await request<ScanResult>("scanner.eicar", scanner?.backend === "daemon" || scanner?.active_backend === "daemon"
-        ? { id, backend_override: "daemon", force_stream: true }
-        : { id });
-      if (activeIdRef.current === id) finish(response);
-    } catch (reason) {
-      if (activeIdRef.current === id) finish({ status: "error", error_message: errorMessage(reason), threat_details: [] });
-    }
+    await runScanRequest(id, async () => {
+      await refreshLiveProgress(id);
+      if (activeIdRef.current !== id) return;
+      try {
+        const response = await request<ScanResult>("scanner.eicar", scanner?.backend === "daemon" || scanner?.active_backend === "daemon"
+          ? { id, backend_override: "daemon", force_stream: true }
+          : { id });
+        if (activeIdRef.current === id) finish(response);
+      } catch (reason) {
+        if (activeIdRef.current === id) finish({ status: "error", error_message: errorMessage(reason), threat_details: [] });
+      }
+    }, scanEnded);
   };
   const drop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();

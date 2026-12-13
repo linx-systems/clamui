@@ -647,6 +647,8 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         // native runtime no longer counts the scan as active.
         pageScanIdsRef.current.delete(event.detail.id);
         scanEndWaitersRef.current.settle(event.detail.id);
+        // A new scan may already have started while this request was returning.
+        if (scanJobIdRef.current !== event.detail.id) return;
       }
       scanJobIdRef.current = nextScanJobId;
       setScanJobId(nextScanJobId);
