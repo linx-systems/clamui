@@ -200,6 +200,7 @@ struct FileMove {
 struct QuarantineManager {
     db_path: PathBuf,
     quarantine_dir: PathBuf,
+    home: PathBuf,
 }
 
 #[derive(Default)]
@@ -219,6 +220,7 @@ impl QuarantineManager {
         let manager = Self {
             db_path: ctx.paths.data_dir.join("quarantine.db"),
             quarantine_dir,
+            home: ctx.paths.home.clone(),
         };
         manager
             .ensure_quarantine_dir()
@@ -832,8 +834,7 @@ impl QuarantineManager {
         expected_hash: &str,
     ) -> Result<(), io::Error> {
         self.validate_quarantine_path(payload)?;
-        let destination = absolute_without_following(destination);
-        validate_restore_path(&destination)?;
+        let destination = validate_restore_path(destination, &self.home)?;
         let payload_parent = pin_parent(payload)?;
         let mut source = open_at(
             payload_parent.directory.as_raw_fd(),
@@ -1412,7 +1413,54 @@ fn lexical_normalize(path: &Path) -> PathBuf {
     normalized
 }
 
-fn validate_restore_path(path: &Path) -> io::Result<()> {
+const PROTECTED_RESTORE_ROOTS: [&str; 11] = [
+    "/etc", "/var", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/root", "/sys", "/proc",
+];
+
+fn is_protected_restore_path(path: &Path) -> bool {
+    PROTECTED_RESTORE_ROOTS
+        .iter()
+        .any(|root| path.starts_with(root))
+}
+
+/// Returns the destination with existing symlinked ancestors resolved when it
+/// lies inside the user's home directory. Fedora Atomic and similar systems
+/// keep home directories below `/var/home`, which must stay restorable even
+/// though `/var` itself is protected.
+fn home_restore_destination(path: &Path, home: &Path) -> Option<PathBuf> {
+    if unsafe { libc::geteuid() } == 0 {
+        return None;
+    }
+    let home = home.canonicalize().ok()?;
+    if home == Path::new("/")
+        || PROTECTED_RESTORE_ROOTS
+            .iter()
+            .any(|root| home == Path::new(root))
+    {
+        return None;
+    }
+    let leaf = path.file_name()?;
+    let mut existing = path.parent()?.to_path_buf();
+    let mut missing = Vec::new();
+    let resolved_parent = loop {
+        match existing.canonicalize() {
+            Ok(resolved) => break resolved,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                missing.push(existing.file_name()?.to_os_string());
+                existing = existing.parent()?.to_path_buf();
+            }
+            Err(_) => return None,
+        }
+    };
+    let mut resolved = resolved_parent;
+    for part in missing.iter().rev() {
+        resolved.push(part);
+    }
+    resolved.push(leaf);
+    (resolved.starts_with(&home) && resolved != home).then_some(resolved)
+}
+
+fn validate_restore_path(path: &Path, home: &Path) -> io::Result<PathBuf> {
     let bytes = path.as_os_str().as_bytes();
     if bytes.is_empty() || bytes.iter().any(|byte| matches!(byte, b'\n' | b'\r' | 0)) {
         return Err(io::Error::new(
@@ -1421,11 +1469,10 @@ fn validate_restore_path(path: &Path) -> io::Result<()> {
         ));
     }
     let absolute = absolute_without_following(path);
-    let protected = [
-        "/etc", "/var", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/root", "/sys",
-        "/proc",
-    ];
-    if protected.iter().any(|root| absolute.starts_with(root)) {
+    if let Some(resolved) = home_restore_destination(&absolute, home) {
+        return Ok(resolved);
+    }
+    if is_protected_restore_path(&absolute) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "Restore to protected system directory not allowed",
@@ -1438,7 +1485,7 @@ fn validate_restore_path(path: &Path) -> io::Result<()> {
             if let Ok(metadata) = fs::symlink_metadata(&current) {
                 if metadata.file_type().is_symlink() {
                     let target = current.canonicalize()?;
-                    if protected.iter().any(|root| target.starts_with(root)) {
+                    if is_protected_restore_path(&target) {
                         return Err(io::Error::new(
                             io::ErrorKind::PermissionDenied,
                             "Restore path contains symlink to protected directory",
@@ -1448,7 +1495,7 @@ fn validate_restore_path(path: &Path) -> io::Result<()> {
             }
         }
     }
-    Ok(())
+    Ok(absolute)
 }
 
 fn sidecar_path(db_path: &Path, suffix: &[u8]) -> PathBuf {
