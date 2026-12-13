@@ -200,6 +200,7 @@ struct FileMove {
 struct QuarantineManager {
     db_path: PathBuf,
     quarantine_dir: PathBuf,
+    home: PathBuf,
 }
 
 #[derive(Default)]
@@ -219,6 +220,7 @@ impl QuarantineManager {
         let manager = Self {
             db_path: ctx.paths.data_dir.join("quarantine.db"),
             quarantine_dir,
+            home: ctx.paths.home.clone(),
         };
         manager
             .ensure_quarantine_dir()
@@ -830,8 +832,7 @@ impl QuarantineManager {
         expected_hash: &str,
     ) -> Result<(), io::Error> {
         self.validate_quarantine_path(payload)?;
-        let destination = absolute_without_following(destination);
-        validate_restore_path(&destination)?;
+        let destination = validate_restore_path(destination, &self.home)?;
         let payload_parent = pin_parent(payload)?;
         let mut source = open_at(
             payload_parent.directory.as_raw_fd(),
@@ -1402,7 +1403,65 @@ fn lexical_normalize(path: &Path) -> PathBuf {
     normalized
 }
 
-fn validate_restore_path(path: &Path) -> io::Result<()> {
+const PROTECTED_RESTORE_ROOTS: [&str; 11] = [
+    "/etc", "/var", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/root", "/sys", "/proc",
+];
+
+fn is_protected_restore_path(path: &Path) -> bool {
+    PROTECTED_RESTORE_ROOTS
+        .iter()
+        .any(|root| path.starts_with(root))
+}
+
+/// Fedora Atomic and similar systems keep home directories below `/var/home`,
+/// which must stay restorable even though `/var` itself is protected. Returns
+/// the destination rebased onto the canonical home directory when it lies
+/// inside it. Only the canonical home and the system `/home/<name>` spelling
+/// are accepted, so neither a replaced parent directory elsewhere nor a
+/// re-pointed `HOME` symlink can redirect a restore into a home. The remainder
+/// is still opened component by component without following symlinks.
+fn home_restore_destination(path: &Path, home: &Path) -> Option<PathBuf> {
+    let canonical = trusted_home_below_var(home)?;
+    home_aliases(&canonical, Path::new("/home"))
+        .iter()
+        .filter_map(|alias| path.strip_prefix(alias).ok())
+        .find(|rest| !rest.as_os_str().is_empty())
+        .map(|rest| canonical.join(rest))
+}
+
+/// The canonical home and `<system_home_root>/<name>` when that root resolves
+/// to the directory holding the home (`/home` linking to `/var/home` on Fedora
+/// Atomic).
+fn home_aliases(canonical: &Path, system_home_root: &Path) -> Vec<PathBuf> {
+    let mut aliases = vec![canonical.to_path_buf()];
+    if let (Some(parent), Some(name)) = (canonical.parent(), canonical.file_name()) {
+        if system_home_root.canonicalize().ok().as_deref() == Some(parent) {
+            let alias = system_home_root.join(name);
+            if !aliases.contains(&alias) {
+                aliases.push(alias);
+            }
+        }
+    }
+    aliases
+}
+
+/// The exception only covers a non-root user's own home directory, so a
+/// redirected `HOME` cannot unlock other protected locations.
+fn trusted_home_below_var(home: &Path) -> Option<PathBuf> {
+    let euid = unsafe { libc::geteuid() };
+    if euid == 0 {
+        return None;
+    }
+    let home = home.canonicalize().ok()?;
+    let var = Path::new("/var");
+    if home == var || !home.starts_with(var) {
+        return None;
+    }
+    let metadata = fs::metadata(&home).ok()?;
+    (metadata.is_dir() && metadata.uid() == euid).then_some(home)
+}
+
+fn validate_restore_path(path: &Path, home: &Path) -> io::Result<PathBuf> {
     let bytes = path.as_os_str().as_bytes();
     if bytes.is_empty() || bytes.iter().any(|byte| matches!(byte, b'\n' | b'\r' | 0)) {
         return Err(io::Error::new(
@@ -1411,11 +1470,10 @@ fn validate_restore_path(path: &Path) -> io::Result<()> {
         ));
     }
     let absolute = absolute_without_following(path);
-    let protected = [
-        "/etc", "/var", "/usr", "/bin", "/sbin", "/lib", "/lib64", "/boot", "/root", "/sys",
-        "/proc",
-    ];
-    if protected.iter().any(|root| absolute.starts_with(root)) {
+    if let Some(resolved) = home_restore_destination(&absolute, home) {
+        return Ok(resolved);
+    }
+    if is_protected_restore_path(&absolute) {
         return Err(io::Error::new(
             io::ErrorKind::PermissionDenied,
             "Restore to protected system directory not allowed",
@@ -1428,7 +1486,7 @@ fn validate_restore_path(path: &Path) -> io::Result<()> {
             if let Ok(metadata) = fs::symlink_metadata(&current) {
                 if metadata.file_type().is_symlink() {
                     let target = current.canonicalize()?;
-                    if protected.iter().any(|root| target.starts_with(root)) {
+                    if is_protected_restore_path(&target) {
                         return Err(io::Error::new(
                             io::ErrorKind::PermissionDenied,
                             "Restore path contains symlink to protected directory",
@@ -1438,7 +1496,7 @@ fn validate_restore_path(path: &Path) -> io::Result<()> {
             }
         }
     }
-    Ok(())
+    Ok(absolute)
 }
 
 fn sidecar_path(db_path: &Path, suffix: &[u8]) -> PathBuf {
@@ -1534,6 +1592,24 @@ fn restore_error_status(error: &io::Error) -> Status {
 mod tests {
     use super::*;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn home_aliases_cover_a_system_home_root_symlink() {
+        // Mirrors /home -> /var/home on Fedora Atomic.
+        let root = tempfile::tempdir().unwrap();
+        let real_parent = root.path().join("var/home");
+        fs::create_dir_all(real_parent.join("user")).unwrap();
+        let system_root = root.path().join("home");
+        symlink(&real_parent, &system_root).unwrap();
+        let canonical = real_parent.join("user").canonicalize().unwrap();
+
+        let aliases = home_aliases(&canonical, &system_root);
+        assert_eq!(aliases, vec![canonical.clone(), system_root.join("user")]);
+
+        let unrelated = root.path().join("elsewhere");
+        fs::create_dir_all(&unrelated).unwrap();
+        assert_eq!(home_aliases(&canonical, &unrelated), vec![canonical]);
+    }
 
     #[test]
     fn regression_restore_falls_back_to_no_replace_link() {
