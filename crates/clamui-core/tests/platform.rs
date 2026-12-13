@@ -177,3 +177,89 @@ fn removal_rejects_symlinked_managed_parent_without_touching_target() {
     fs::remove_dir_all(root).expect("remove temporary integration root");
     fs::remove_dir_all(outside).expect("remove temporary external root");
 }
+
+/// Fedora Atomic (Silverblue, Kinoite, Bazzite) links /home to var/home, so the
+/// integration root reached through $HOME has a symlinked ancestor (#566).
+#[cfg(unix)]
+#[test]
+fn installation_follows_symlinks_above_the_integration_root() {
+    use std::os::unix::fs::symlink;
+
+    let base = temporary_share("atomic-home");
+    let var_home = base.join("var/home");
+    fs::create_dir_all(var_home.join("user")).expect("create real home");
+    symlink("var/home", base.join("home")).expect("link home to var/home");
+    let local_share = base.join("home/user/.local/share");
+
+    for (manager, installed) in [
+        (
+            "dolphin",
+            "kio/servicemenus/io.github.linx_systems.ClamUI.service.desktop",
+        ),
+        (
+            "nemo",
+            "nemo/actions/io.github.linx_systems.ClamUI.nemo_action",
+        ),
+        ("nautilus", "nautilus/scripts/Scan with ClamUI"),
+    ] {
+        let paths = paths(local_share.clone(), Some("6"));
+        install_integration_at(&paths, manager, false)
+            .unwrap_or_else(|error| panic!("install {manager} through /home symlink: {error}"));
+        assert_eq!(status(&paths, manager), "installed", "{manager}");
+        assert!(
+            var_home.join("user/.local/share").join(installed).is_file(),
+            "{manager} files land in the resolved home"
+        );
+        remove_integration_at(&paths, manager)
+            .unwrap_or_else(|error| panic!("remove {manager} through /home symlink: {error}"));
+        assert_eq!(status(&paths, manager), "not_installed", "{manager}");
+    }
+
+    fs::remove_dir_all(base).expect("remove temporary atomic layout");
+}
+
+/// Resolving the root must not relax the check for managed directories below it.
+#[cfg(unix)]
+#[test]
+fn installation_through_symlinked_home_still_rejects_symlinks_below_the_root() {
+    use std::os::unix::fs::symlink;
+
+    let base = temporary_share("atomic-below");
+    let share = base.join("var/home/user/.local/share");
+    fs::create_dir_all(&share).expect("create real data directory");
+    symlink("var/home", base.join("home")).expect("link home to var/home");
+    let outside = temporary_share("atomic-outside");
+    symlink(&outside, share.join("kio")).expect("create unsafe managed parent");
+
+    let paths = paths(base.join("home/user/.local/share"), Some("6"));
+    assert!(install_integration_at(&paths, "dolphin", false).is_err());
+    assert!(
+        !outside.join("servicemenus").exists(),
+        "no directory may be created through the managed symlink"
+    );
+
+    fs::remove_dir_all(base).expect("remove temporary atomic layout");
+    fs::remove_dir_all(outside).expect("remove temporary external root");
+}
+
+/// Dotfile managers can link the data directory itself; it is the user's own root.
+#[cfg(unix)]
+#[test]
+fn installation_and_removal_follow_a_symlinked_data_directory() {
+    use std::os::unix::fs::symlink;
+
+    let base = temporary_share("linked-share");
+    let target = base.join("dotfiles/share");
+    fs::create_dir_all(&target).expect("create linked data directory");
+    let share = base.join("share");
+    symlink(&target, &share).expect("link data directory");
+
+    let paths = paths(share, Some("6"));
+    install_integration_at(&paths, "nemo", false).expect("install through linked root");
+    let action = target.join("nemo/actions/io.github.linx_systems.ClamUI.nemo_action");
+    assert!(action.is_file(), "files land in the link target");
+    remove_integration_at(&paths, "nemo").expect("remove through linked root");
+    assert!(!action.exists(), "removal reaches the link target");
+
+    fs::remove_dir_all(base).expect("remove temporary layout");
+}
