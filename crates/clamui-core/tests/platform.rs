@@ -241,3 +241,25 @@ fn installation_through_symlinked_home_still_rejects_symlinks_below_the_root() {
     fs::remove_dir_all(base).expect("remove temporary atomic layout");
     fs::remove_dir_all(outside).expect("remove temporary external root");
 }
+
+/// Dotfile managers can link the data directory itself; it is the user's own root.
+#[cfg(unix)]
+#[test]
+fn installation_and_removal_follow_a_symlinked_data_directory() {
+    use std::os::unix::fs::symlink;
+
+    let base = temporary_share("linked-share");
+    let target = base.join("dotfiles/share");
+    fs::create_dir_all(&target).expect("create linked data directory");
+    let share = base.join("share");
+    symlink(&target, &share).expect("link data directory");
+
+    let paths = paths(share, Some("6"));
+    install_integration_at(&paths, "nemo", false).expect("install through linked root");
+    let action = target.join("nemo/actions/io.github.linx_systems.ClamUI.nemo_action");
+    assert!(action.is_file(), "files land in the link target");
+    remove_integration_at(&paths, "nemo").expect("remove through linked root");
+    assert!(!action.exists(), "removal reaches the link target");
+
+    fs::remove_dir_all(base).expect("remove temporary layout");
+}
