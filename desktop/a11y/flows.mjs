@@ -125,6 +125,31 @@ describe("scan", () => {
   });
 });
 
+describe("privileged helper", () => {
+  test("a missing helper without installer is explained and leads to the repair instructions", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "privileged.status": () => ({
+          version: "0.6.1",
+          installed: false,
+          installable: false,
+          needs_onboarding: true,
+          detail: "the canonical privileged helper is missing",
+        }),
+      };
+    });
+    const dialog = app.page.getByRole("dialog");
+    await dialog.waitFor();
+    const text = await dialog.innerText();
+    assert.doesNotMatch(text, /canonical/, "the dialog shows the internal status text");
+    assert.match(text, /the helper is not installed/);
+    await dialog.locator(".dialog-actions .button.primary").click();
+    const [opened] = await app.calls("open_external");
+    assert.equal(opened?.url, "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted");
+    await app.close();
+  });
+});
+
 describe("quarantine", () => {
   test("restoring a file asks first, then restores that entry and refreshes the list", async () => {
     const app = await openApp(() => {
