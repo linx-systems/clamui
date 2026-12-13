@@ -21,7 +21,7 @@ use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     env,
-    path::{Path, PathBuf},
+    path::Path,
     sync::{
         atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc, Arc, Condvar, Mutex, OnceLock,
@@ -387,20 +387,16 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
     };
 
     let single_instance = tauri_plugin_single_instance::init(move |app, args, cwd| {
-        let args = forwarded_instance_args(args);
-        let cwd = PathBuf::from(cwd);
-        if let Ok(targets) = parse_startup_targets(&args, &cwd) {
-            if !targets.paths.is_empty() {
-                let _ = app.emit(
-                        "clamui-event",
-                        json!({
-                            "event": "open-targets",
-                            "data": { "paths": targets.paths, "virustotal": targets.virustotal, "start": true }
-                        }),
-                    );
-                let _ = show_window(app);
-            }
+        if let SecondStart::Open(targets) = second_start(args, Path::new(&cwd)) {
+            let _ = app.emit(
+                "clamui-event",
+                json!({
+                    "event": "open-targets",
+                    "data": { "paths": targets.paths, "virustotal": targets.virustotal, "start": true }
+                }),
+            );
         }
+        let _ = show_window(app);
     });
     let builder = tauri::Builder::default();
     let (builder, deferred_single_instance) = if restarted {
@@ -584,11 +580,11 @@ fn activate_replacement(
         gtk::gio::ApplicationFlags::empty(),
     );
     let gtk_window = window.gtk_window().map_err(|error| error.to_string())?;
-    let window_for_activation = gtk_window.downgrade();
+    // A second start reaches this name without arguments. Show the window the
+    // same way the tray does, also when it is hidden there.
+    let app_for_activation = app.clone();
     activation.connect_activate(move |_| {
-        if let Some(window) = window_for_activation.upgrade() {
-            window.present();
-        }
+        let _ = show_window(&app_for_activation);
     });
     activation
         .register(gtk::gio::Cancellable::NONE)
@@ -1436,7 +1432,22 @@ fn forwarded_instance_args(args: Vec<String>) -> Vec<String> {
     args.into_iter().skip(1).collect()
 }
 
-#[derive(Default)]
+/// What a second start asks of the running instance. Every second start
+/// brings the window up; one with targets also opens them.
+#[derive(Debug, PartialEq)]
+enum SecondStart {
+    Show,
+    Open(Targets),
+}
+
+fn second_start(args: Vec<String>, cwd: &Path) -> SecondStart {
+    match parse_startup_targets(&forwarded_instance_args(args), cwd) {
+        Ok(targets) if !targets.paths.is_empty() => SecondStart::Open(targets),
+        _ => SecondStart::Show,
+    }
+}
+
+#[derive(Debug, Default, PartialEq)]
 struct Targets {
     paths: Vec<String>,
     virustotal: bool,
@@ -1666,6 +1677,25 @@ mod tests {
             parse_startup_targets(&["/a".into(), "file:///b%20c".into()], Path::new("/")).unwrap();
         assert_eq!(parsed.paths, vec!["/a", "/b c"]);
         assert!(!parsed.virustotal);
+    }
+
+    #[test]
+    fn second_start_without_arguments_shows_the_window() {
+        assert_eq!(
+            second_start(vec!["clamui".into()], Path::new("/")),
+            SecondStart::Show
+        );
+        assert_eq!(
+            second_start(vec!["clamui".into(), "--virustotal".into()], Path::new("/")),
+            SecondStart::Show
+        );
+        assert_eq!(
+            second_start(vec!["clamui".into(), "/a".into()], Path::new("/")),
+            SecondStart::Open(Targets {
+                paths: vec!["/a".into()],
+                virustotal: false,
+            })
+        );
     }
 
     #[test]

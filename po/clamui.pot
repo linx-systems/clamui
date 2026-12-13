@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-13 23:25+0100\n"
+"POT-Creation-Date: 2026-12-14 00:08+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1059,8 +1059,8 @@ msgstr ""
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:450
-#: crates/clamui-core/src/quarantine.rs:487
+#: crates/clamui-core/src/cli.rs:1073 crates/clamui-core/src/quarantine.rs:452
+#: crates/clamui-core/src/quarantine.rs:489
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
@@ -1346,7 +1346,7 @@ msgid ""
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1108 crates/clamui-core/src/profiles.rs:632
+#: crates/clamui-core/src/config.rs:1108 crates/clamui-core/src/profiles.rs:657
 msgid "Invalid {kind}: contains invalid characters"
 msgstr ""
 
@@ -1660,121 +1660,121 @@ msgid ""
 "system ClamAV configuration from ClamUI should now work."
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:240
-#: crates/clamui-core/src/profiles.rs:311
+#: crates/clamui-core/src/profiles.rs:260
+#: crates/clamui-core/src/profiles.rs:331
 msgid "Profile name must be a string"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:244
+#: crates/clamui-core/src/profiles.rs:264
 msgid "Cannot rename a default profile"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:248
+#: crates/clamui-core/src/profiles.rs:268
 msgid "Cannot change whether a profile is default"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:296
+#: crates/clamui-core/src/profiles.rs:316
 msgid "Cannot delete default profile"
 msgstr ""
 
 #. Translators: Preserve `{path}` exactly as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/profiles.rs:336
+#: crates/clamui-core/src/profiles.rs:356
 msgid "Could not read import file '{path}': {error}"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:390
+#: crates/clamui-core/src/profiles.rs:410
 msgid "Could not serialize profile export: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:403
+#: crates/clamui-core/src/profiles.rs:423
 msgid "Export path must be a non-empty string"
 msgstr ""
 
 #. Translators: Preserve `{id}` exactly; it is the profile's technical identifier.
-#: crates/clamui-core/src/profiles.rs:490
+#: crates/clamui-core/src/profiles.rs:515
 msgid "Profile with ID '{id}' not found"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:569
+#: crates/clamui-core/src/profiles.rs:594
 msgid "Profile name cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:572
+#: crates/clamui-core/src/profiles.rs:597
 msgid "Profile name cannot exceed {max} characters"
 msgstr ""
 
 #. Translators: Preserve `{name}` exactly; it is a user-provided profile name.
-#: crates/clamui-core/src/profiles.rs:582
+#: crates/clamui-core/src/profiles.rs:607
 msgid "Profile name '{name}' already exists"
 msgstr ""
 
 #. Translators: Keep `paths` unchanged; it is the configuration key.
-#: crates/clamui-core/src/profiles.rs:594
+#: crates/clamui-core/src/profiles.rs:619
 msgid "Exclusions 'paths' must be a list"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:603
+#: crates/clamui-core/src/profiles.rs:628
 msgid "Exclusion path must be a string"
 msgstr ""
 
 #. Translators: Keep `patterns` unchanged; it is the configuration key.
-#: crates/clamui-core/src/profiles.rs:609
+#: crates/clamui-core/src/profiles.rs:634
 msgid "Exclusions 'patterns' must be a list"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:620
+#: crates/clamui-core/src/profiles.rs:645
 msgid "Exclusion pattern cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:629
+#: crates/clamui-core/src/profiles.rs:654
 msgid "{kind} cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:641
+#: crates/clamui-core/src/profiles.rs:666
 msgid "Invalid {kind} path format: {path}"
 msgstr ""
 
 #. Translators: Preserve `{name}` exactly; it is a user-provided profile name.
-#: crates/clamui-core/src/profiles.rs:663
+#: crates/clamui-core/src/profiles.rs:688
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:402
+#: crates/clamui-core/src/quarantine.rs:404
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:424
+#: crates/clamui-core/src/quarantine.rs:426
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:427
+#: crates/clamui-core/src/quarantine.rs:429
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:475
+#: crates/clamui-core/src/quarantine.rs:477
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:502
+#: crates/clamui-core/src/quarantine.rs:504
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1485
+#: crates/clamui-core/src/quarantine.rs:1543
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1503
+#: crates/clamui-core/src/quarantine.rs:1561
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
@@ -2346,35 +2346,35 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:1077
+#: desktop/src-tauri/src/runtime.rs:1073
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1079
+#: desktop/src-tauri/src/runtime.rs:1075
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1123
+#: desktop/src-tauri/src/runtime.rs:1119
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1381
+#: desktop/src-tauri/src/runtime.rs:1377
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1382
+#: desktop/src-tauri/src/runtime.rs:1378
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1383
+#: desktop/src-tauri/src/runtime.rs:1379
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1384
+#: desktop/src-tauri/src/runtime.rs:1380
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1397
+#: desktop/src-tauri/src/runtime.rs:1393
 msgid "Open"
 msgstr ""
 
