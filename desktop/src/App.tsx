@@ -37,6 +37,7 @@ import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
 import { Modal } from "./Modal";
 import { isRestartRefusal, restartFailureMessage } from "./restart";
+import { cancelScanThenClose, ScanEndWaiters } from "./scanClose";
 import { runToastAction, toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
 import type { PageId } from "./pageId";
 import Audit from "./pages/Audit";
@@ -239,6 +240,8 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   const [activity, setActivity] = useState<string | null>(null);
   const [scanJobId, setScanJobId] = useState<string | null>(null);
   const scanJobIdRef = useRef<string | null>(null);
+  const scanEndWaitersRef = useRef(new ScanEndWaiters());
+  const pageScanIdsRef = useRef(new Set<string>());
   const helperInstallInFlightRef = useRef(false);
   const [openMenu, setOpenMenu] = useState<"targets" | null>(null);
   const targetMenuRef = useRef<HTMLDivElement>(null);
@@ -396,16 +399,24 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
 
   const cancelScanAndClose = useCallback(async (): Promise<void> => {
     try {
-      if (scanJobId) {
-        await request("scanner.cancel", { id: scanJobId });
-      }
-      setScanCloseOpen(false);
-      await flushPreferencesBeforeClose();
-      await closeApplication(closeIntent === "quit" ? "quit" : undefined);
+      await cancelScanThenClose({
+        id: scanJobIdRef.current,
+        cancel: async (id) => {
+          const response = await request("scanner.cancel", { id });
+          setScanCloseOpen(false);
+          return response;
+        },
+        waitForEnd: (id) => scanEndWaitersRef.current.wait(id),
+        close: async () => {
+          setScanCloseOpen(false);
+          await flushPreferencesBeforeClose();
+          await closeApplication(closeIntent === "quit" ? "quit" : undefined);
+        },
+      });
     } catch (error) {
       notify(errorMessage(error), "error");
     }
-  }, [closeIntent, flushPreferencesBeforeClose, scanJobId]);
+  }, [closeIntent, flushPreferencesBeforeClose]);
   const startUpdate = useCallback((): void => {
     selectPage("database");
     setUpdateStartRequest((current) => current + 1);
@@ -629,6 +640,14 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         return;
       }
       const nextScanJobId = "active" in event.detail && event.detail.active === true ? event.detail.id : null;
+      if (nextScanJobId) {
+        pageScanIdsRef.current.add(nextScanJobId);
+      } else {
+        // The Scan page reports the end after its request returned, when the
+        // native runtime no longer counts the scan as active.
+        pageScanIdsRef.current.delete(event.detail.id);
+        scanEndWaitersRef.current.settle(event.detail.id);
+      }
       scanJobIdRef.current = nextScanJobId;
       setScanJobId(nextScanJobId);
     };
@@ -745,6 +764,9 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         typeof event.data.id === "string"
       ) {
         const completedId = event.data.id;
+        if (!pageScanIdsRef.current.has(completedId)) {
+          scanEndWaitersRef.current.settle(completedId);
+        }
         setScanJobId((current) => {
           const nextScanJobId = current === completedId ? null : current;
           scanJobIdRef.current = nextScanJobId;

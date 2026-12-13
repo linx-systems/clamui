@@ -1,0 +1,61 @@
+import { describe, expect, test } from "bun:test";
+import { cancelScanThenClose, ScanEndWaiters } from "../src/scanClose";
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+describe("cancel scan and close", () => {
+  test("closes only after the cancelled scan has ended", async () => {
+    const waiters = new ScanEndWaiters();
+    const steps: string[] = [];
+    const done = cancelScanThenClose({
+      id: "scan-1",
+      cancel: async (id) => {
+        steps.push(`cancel ${id}`);
+        return { id, cancelled: true };
+      },
+      waitForEnd: (id) => waiters.wait(id),
+      close: async () => {
+        steps.push("close");
+      },
+    });
+    await tick();
+    // The runtime still counts the scan as active, so closing now would ask again.
+    expect(steps).toEqual(["cancel scan-1"]);
+    waiters.settle("scan-other");
+    await tick();
+    expect(steps).toEqual(["cancel scan-1"]);
+    waiters.settle("scan-1");
+    await done;
+    expect(steps).toEqual(["cancel scan-1", "close"]);
+  });
+
+  test("does not miss a scan that ends before the cancel answers", async () => {
+    const waiters = new ScanEndWaiters();
+    let closed = false;
+    await cancelScanThenClose({
+      id: "scan-1",
+      cancel: async (id) => {
+        waiters.settle(id);
+        return { id, cancelled: true };
+      },
+      waitForEnd: (id) => waiters.wait(id),
+      close: async () => {
+        closed = true;
+      },
+    });
+    expect(closed).toBe(true);
+  });
+
+  test("closes at once when the scan was already gone", async () => {
+    let closed = false;
+    await cancelScanThenClose({
+      id: "scan-1",
+      cancel: async (id) => ({ id, cancelled: false }),
+      waitForEnd: () => new Promise(() => undefined),
+      close: async () => {
+        closed = true;
+      },
+    });
+    expect(closed).toBe(true);
+  });
+});
