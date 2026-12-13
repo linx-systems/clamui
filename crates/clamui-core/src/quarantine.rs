@@ -1426,28 +1426,24 @@ fn is_protected_restore_path(path: &Path) -> bool {
 /// Fedora Atomic and similar systems keep home directories below `/var/home`,
 /// which must stay restorable even though `/var` itself is protected. Returns
 /// the destination rebased onto the canonical home directory when it lies
-/// inside it. Only known spellings of the home directory are accepted, so a
-/// replaced parent directory elsewhere cannot redirect a restore into the
-/// home. The remainder is still opened component by component without
-/// following symlinks.
+/// inside it. Only the canonical home and the system `/home/<name>` spelling
+/// are accepted, so neither a replaced parent directory elsewhere nor a
+/// re-pointed `HOME` symlink can redirect a restore into a home. The remainder
+/// is still opened component by component without following symlinks.
 fn home_restore_destination(path: &Path, home: &Path) -> Option<PathBuf> {
     let canonical = trusted_home_below_var(home)?;
-    home_aliases(home, &canonical, Path::new("/home"))
+    home_aliases(&canonical, Path::new("/home"))
         .iter()
         .filter_map(|alias| path.strip_prefix(alias).ok())
         .find(|rest| !rest.as_os_str().is_empty())
         .map(|rest| canonical.join(rest))
 }
 
-/// The canonical home, `HOME` as configured, and `<system_home_root>/<name>`
-/// when that root resolves to the directory holding the home (`/home` linking
-/// to `/var/home` on Fedora Atomic).
-fn home_aliases(home: &Path, canonical: &Path, system_home_root: &Path) -> Vec<PathBuf> {
+/// The canonical home and `<system_home_root>/<name>` when that root resolves
+/// to the directory holding the home (`/home` linking to `/var/home` on Fedora
+/// Atomic).
+fn home_aliases(canonical: &Path, system_home_root: &Path) -> Vec<PathBuf> {
     let mut aliases = vec![canonical.to_path_buf()];
-    let configured = absolute_without_following(home);
-    if configured != canonical {
-        aliases.push(configured);
-    }
     if let (Some(parent), Some(name)) = (canonical.parent(), canonical.file_name()) {
         if system_home_root.canonicalize().ok().as_deref() == Some(parent) {
             let alias = system_home_root.join(name);
@@ -1617,15 +1613,12 @@ mod tests {
         symlink(&real_parent, &system_root).unwrap();
         let canonical = real_parent.join("user").canonicalize().unwrap();
 
-        let aliases = home_aliases(&canonical, &canonical, &system_root);
+        let aliases = home_aliases(&canonical, &system_root);
         assert_eq!(aliases, vec![canonical.clone(), system_root.join("user")]);
 
         let unrelated = root.path().join("elsewhere");
         fs::create_dir_all(&unrelated).unwrap();
-        assert_eq!(
-            home_aliases(&canonical, &canonical, &unrelated),
-            vec![canonical]
-        );
+        assert_eq!(home_aliases(&canonical, &unrelated), vec![canonical]);
     }
 
     #[test]
