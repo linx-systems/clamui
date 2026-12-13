@@ -41,6 +41,8 @@ type CancelThenClose = {
   id: string | null;
   cancel: (id: string) => Promise<unknown>;
   waitForEnd: (id: string) => Promise<void>;
+  /** True while the scan's own request has not returned yet. */
+  requestRunning?: (id: string) => boolean;
   close: () => Promise<unknown>;
 };
 
@@ -48,15 +50,16 @@ type CancelThenClose = {
  * Cancels the running scan and closes only after it has ended, so the close
  * is no longer blocked by the scan the user just chose to cancel.
  */
-export async function cancelScanThenClose({ id, cancel, waitForEnd, close }: CancelThenClose): Promise<void> {
+export async function cancelScanThenClose({ id, cancel, waitForEnd, requestRunning, close }: CancelThenClose): Promise<void> {
   if (id) {
     const ended = waitForEnd(id);
     const response = await cancel(id);
     const cancelled = typeof response === "object" && response !== null && "cancelled" in response
       ? response.cancelled === true
       : false;
-    // A scan the core no longer knows has already ended.
-    if (cancelled) await ended;
+    // A cancel that finds nothing left to stop can come from a job that is
+    // still finishing; it has ended only once its request has returned.
+    if (cancelled || requestRunning?.(id)) await ended;
   }
   await close();
 }

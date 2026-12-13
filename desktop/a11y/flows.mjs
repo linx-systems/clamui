@@ -125,6 +125,56 @@ describe("scan", () => {
   });
 });
 
+describe("closing during a scan", () => {
+  test("a close after scan-complete waits until the scan request has returned", async () => {
+    const app = await openApp(() => {
+      let finish;
+      // Like the runtime: the scan job stays registered until the scan request
+      // returns, and a close while it is registered asks again.
+      window.__nativeScanActive = false;
+      window.__releaseScan = (result) => {
+        window.__nativeScanActive = false;
+        finish(result);
+      };
+      const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
+      window.__nativeEvent = nativeEvent;
+      window.__mockOverrides = {
+        "scanner.scan": () => {
+          window.__nativeScanActive = true;
+          return new Promise((resolve) => { finish = resolve; });
+        },
+        // The job is already finishing, so there is nothing left to cancel.
+        "scanner.cancel": (args) => ({ id: args.id, cancelled: false }),
+        app_close: () => {
+          if (!window.__nativeScanActive) return { action: "quit" };
+          nativeEvent("close-requested", { scan_active: true, tray_available: false });
+          return { action: "prompt" };
+        },
+      };
+    });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    const [scan] = await app.calls("scanner.scan");
+    const result = { status: "clean", scanned_files: 12, infected_count: 0, threat_details: [] };
+    await app.page.evaluate(({ id, result }) => window.__nativeEvent("scan-complete", { id, result }), { id: scan.id, result });
+    await app.page.locator("#latest-scan-title").waitFor();
+    // The user closes the window while the native request is still returning.
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: false }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.waitFor();
+    await dialog.locator(".dialog-actions button").last().click();
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await app.calls("app_close"), [], "closed while the scan request was still active");
+    assert.equal(await dialog.count(), 0);
+    await app.page.evaluate((result) => window.__releaseScan(result), result);
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
+    await app.page.waitForTimeout(200);
+    assert.equal((await app.calls("app_close")).length, 1);
+    assert.equal(await dialog.count(), 0, "the close dialog appeared again");
+    await app.close();
+  });
+});
+
 describe("quarantine", () => {
   test("restoring a file asks first, then restores that entry and refreshes the list", async () => {
     const app = await openApp(() => {

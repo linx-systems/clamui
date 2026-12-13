@@ -101,4 +101,23 @@ describe("cancel scan and close", () => {
     }, (id) => ended.push(id))).rejects.toThrow("lost");
     expect(ended).toEqual(["scan-1"]);
   });
+
+  test("waits for a finishing scan whose cancel found nothing to stop", async () => {
+    const waiters = new ScanEndWaiters();
+    let closed = false;
+    const done = cancelScanThenClose({
+      id: "scan-1",
+      cancel: async (id) => ({ id, cancelled: false }),
+      waitForEnd: (id) => waiters.wait(id),
+      requestRunning: () => true,
+      close: async () => {
+        closed = true;
+      },
+    });
+    await tick();
+    expect(closed).toBe(false);
+    waiters.settle("scan-1");
+    await done;
+    expect(closed).toBe(true);
+  });
 });

@@ -407,6 +407,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           return response;
         },
         waitForEnd: (id) => scanEndWaitersRef.current.wait(id),
+        requestRunning: (id) => pageScanIdsRef.current.has(id),
         close: async () => {
           setScanCloseOpen(false);
           await flushPreferencesBeforeClose();
@@ -766,9 +767,10 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         typeof event.data.id === "string"
       ) {
         const completedId = event.data.id;
-        if (!pageScanIdsRef.current.has(completedId)) {
-          scanEndWaitersRef.current.settle(completedId);
-        }
+        // A scan the Scan page started stays active until its request has
+        // returned; the page reports that end itself.
+        if (pageScanIdsRef.current.has(completedId)) return;
+        scanEndWaitersRef.current.settle(completedId);
         setScanJobId((current) => {
           const nextScanJobId = current === completedId ? null : current;
           scanJobIdRef.current = nextScanJobId;
