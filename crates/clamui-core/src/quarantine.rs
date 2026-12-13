@@ -1426,22 +1426,37 @@ fn is_protected_restore_path(path: &Path) -> bool {
 /// Fedora Atomic and similar systems keep home directories below `/var/home`,
 /// which must stay restorable even though `/var` itself is protected. Returns
 /// the destination rebased onto the canonical home directory when it lies
-/// inside it. Only the home prefix is resolved; the remainder is still opened
-/// component by component without following symlinks.
+/// inside it. Only known spellings of the home directory are accepted, so a
+/// replaced parent directory elsewhere cannot redirect a restore into the
+/// home. The remainder is still opened component by component without
+/// following symlinks.
 fn home_restore_destination(path: &Path, home: &Path) -> Option<PathBuf> {
-    let home = trusted_home_below_var(home)?;
-    let mut prefix = PathBuf::new();
-    for component in path.components() {
-        prefix.push(component);
-        if prefix.canonicalize().ok().as_deref() == Some(home.as_path()) {
-            let rest = path.strip_prefix(&prefix).ok()?;
-            if rest.as_os_str().is_empty() {
-                return None;
+    let canonical = trusted_home_below_var(home)?;
+    home_aliases(home, &canonical, Path::new("/home"))
+        .iter()
+        .filter_map(|alias| path.strip_prefix(alias).ok())
+        .find(|rest| !rest.as_os_str().is_empty())
+        .map(|rest| canonical.join(rest))
+}
+
+/// The canonical home, `HOME` as configured, and `<system_home_root>/<name>`
+/// when that root resolves to the directory holding the home (`/home` linking
+/// to `/var/home` on Fedora Atomic).
+fn home_aliases(home: &Path, canonical: &Path, system_home_root: &Path) -> Vec<PathBuf> {
+    let mut aliases = vec![canonical.to_path_buf()];
+    let configured = absolute_without_following(home);
+    if configured != canonical {
+        aliases.push(configured);
+    }
+    if let (Some(parent), Some(name)) = (canonical.parent(), canonical.file_name()) {
+        if system_home_root.canonicalize().ok().as_deref() == Some(parent) {
+            let alias = system_home_root.join(name);
+            if !aliases.contains(&alias) {
+                aliases.push(alias);
             }
-            return Some(home.join(rest));
         }
     }
-    None
+    aliases
 }
 
 /// The exception only covers a non-root user's own home directory, so a
@@ -1591,6 +1606,27 @@ fn restore_error_status(error: &io::Error) -> Status {
 mod tests {
     use super::*;
     use std::os::unix::fs::symlink;
+
+    #[test]
+    fn home_aliases_cover_a_system_home_root_symlink() {
+        // Mirrors /home -> /var/home on Fedora Atomic.
+        let root = tempfile::tempdir().unwrap();
+        let real_parent = root.path().join("var/home");
+        fs::create_dir_all(real_parent.join("user")).unwrap();
+        let system_root = root.path().join("home");
+        symlink(&real_parent, &system_root).unwrap();
+        let canonical = real_parent.join("user").canonicalize().unwrap();
+
+        let aliases = home_aliases(&canonical, &canonical, &system_root);
+        assert_eq!(aliases, vec![canonical.clone(), system_root.join("user")]);
+
+        let unrelated = root.path().join("elsewhere");
+        fs::create_dir_all(&unrelated).unwrap();
+        assert_eq!(
+            home_aliases(&canonical, &canonical, &unrelated),
+            vec![canonical]
+        );
+    }
 
     #[test]
     fn regression_restore_falls_back_to_no_replace_link() {
