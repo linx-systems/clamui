@@ -424,3 +424,21 @@ fn regression_scheduler_checks_crontab_after_install() {
         "enable={enabled} disable={disabled}"
     );
 }
+
+#[test]
+fn service_preserves_backslashes_and_quotes_in_exec_arguments() {
+    let mut schedule = schedule();
+    schedule.targets = vec![r#"/scan/\t and \q with "quotes" ' %h $HOME"#.to_owned()];
+    let unit = service_file(
+        &[r"/opt/\tools/clamui-scheduled-scan".to_owned()],
+        &schedule,
+    );
+    assert!(
+        unit.contains(concat!(
+            r#"ExecStart="/opt/\\tools/clamui-scheduled-scan" --skip-on-battery --auto-quarantine"#,
+            r#" --target "/scan/\\t and \\q with \"quotes\" ' %%h $$HOME""#,
+            "\n",
+        )),
+        "{unit}"
+    );
+}
