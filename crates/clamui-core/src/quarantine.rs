@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, OpenFlags, Row, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::ffi::{CStr, CString, OsStr, OsString};
+use std::ffi::{CStr, CString, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd};
@@ -779,9 +779,7 @@ impl QuarantineManager {
         if available_space(&self.quarantine_dir)? < file_size.saturating_add(SPACE_RESERVE) {
             return Err(io::Error::from_raw_os_error(libc::ENOSPC));
         }
-        let destination = self
-            .quarantine_dir
-            .join(OsString::from_vec(quarantine_name(source)));
+        let destination = self.quarantine_dir.join(quarantine_name());
         let destination_parent = pin_parent(&destination)?;
         let mut destination_file = open_at(
             destination_parent.directory.as_raw_fd(),
@@ -1354,7 +1352,7 @@ fn copy_hash(file: &mut File) -> io::Result<String> {
     Ok(hex::encode(hash.finalize()))
 }
 
-fn quarantine_name(source: &Path) -> Vec<u8> {
+fn quarantine_name() -> String {
     let mut random = [0_u8; 8];
     if File::open("/dev/urandom")
         .and_then(|mut file| file.read_exact(&mut random))
@@ -1362,15 +1360,7 @@ fn quarantine_name(source: &Path) -> Vec<u8> {
     {
         random = unix_timestamp().to_le_bytes();
     }
-    let mut result = hex::encode(random).into_bytes();
-    result.push(b'_');
-    result.extend_from_slice(
-        source
-            .file_name()
-            .unwrap_or_else(|| OsStr::new("payload"))
-            .as_bytes(),
-    );
-    result
+    format!("{}.payload", hex::encode(random))
 }
 
 fn available_space(path: &Path) -> io::Result<u64> {
