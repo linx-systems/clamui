@@ -720,22 +720,33 @@ fn open_root_directory(root: &Path, create: bool) -> io::Result<fs::File> {
             "integration root must be absolute",
         ));
     }
-    let mut directory = open_path(
-        Path::new("/"),
-        libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW,
-        0,
-    )?;
-    for component in root.components() {
-        let Component::Normal(component) = component else {
-            continue;
-        };
+    // The root is the user's own data directory, so symlinks in its existing
+    // path are followed: Fedora Atomic links /home to var/home (#566), and
+    // dotfile managers link ~/.local. Only directories created here and the
+    // managed directories below the root are walked with O_NOFOLLOW.
+    let mut existing = root;
+    let mut missing = Vec::new();
+    let mut directory = loop {
+        match open_path(existing, libc::O_RDONLY | libc::O_DIRECTORY, 0) {
+            Ok(directory) => break directory,
+            Err(error) if create && error.kind() == io::ErrorKind::NotFound => {
+                let (Some(name), Some(parent)) = (existing.file_name(), existing.parent()) else {
+                    return Err(error);
+                };
+                missing.push(name);
+                existing = parent;
+            }
+            Err(error) => return Err(error),
+        }
+    };
+    for component in missing.into_iter().rev() {
         let component = CString::new(component.as_bytes()).map_err(|_| {
             io::Error::new(
                 io::ErrorKind::InvalidInput,
                 "integration root contains a NUL byte",
             )
         })?;
-        directory = open_or_create_directory(directory.as_raw_fd(), &component, create)?;
+        directory = open_or_create_directory(directory.as_raw_fd(), &component, true)?;
     }
     Ok(directory)
 }
