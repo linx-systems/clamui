@@ -226,8 +226,8 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
         ));
     }
     let result = match backend {
-        SchedulerBackend::Systemd => enable_systemd(ctx, schedule),
-        SchedulerBackend::Cron => enable_cron(schedule),
+        SchedulerBackend::Systemd => disable_cron().and_then(|()| enable_systemd(ctx, schedule)),
+        SchedulerBackend::Cron => disable_systemd(ctx).and_then(|()| enable_cron(schedule)),
         SchedulerBackend::None => unreachable!(),
     };
     match result {
@@ -237,11 +237,9 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
 }
 
 fn disable(ctx: &Context, backend: SchedulerBackend) -> AppResult<Value> {
-    let result = match backend {
-        SchedulerBackend::Systemd => disable_systemd(ctx),
-        SchedulerBackend::Cron => disable_cron(),
-        SchedulerBackend::None => Ok(()),
-    };
+    let systemd = disable_systemd(ctx);
+    let cron = disable_cron();
+    let result = systemd.and(cron);
     match result {
         Ok(()) => Ok(provision_result(true, true, false, backend, None)),
         Err(error) => Ok(provision_result(false, false, false, backend, Some(&error))),
@@ -344,19 +342,45 @@ fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
 
 fn disable_systemd(ctx: &Context) -> AppResult<()> {
     let timer = format!("{TIMER_NAME}.timer");
-    let _ = run_host("systemctl", &["--user", "disable", "--now", &timer]);
     let dir = systemd_dir(ctx);
-    for name in [
-        format!("{SERVICE_NAME}.service"),
-        format!("{TIMER_NAME}.timer"),
-    ] {
-        let path = dir.join(name);
-        if path.exists() {
-            fs::remove_file(&path)
-                .map_err(|error| format!("Error removing systemd files: {error}"))?;
+    let files = [
+        dir.join(format!("{SERVICE_NAME}.service")),
+        dir.join(&timer),
+    ];
+    let enabled_link = dir.join("timers.target.wants").join(&timer);
+    let mut owned_schedule = false;
+    for path in files.iter().chain([&enabled_link]) {
+        match fs::symlink_metadata(path) {
+            Ok(_) => owned_schedule = true,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Error inspecting systemd files: {error}")),
         }
     }
-    let _ = run_host("systemctl", &["--user", "daemon-reload"])?;
+    if !owned_schedule {
+        return Ok(());
+    }
+
+    let output = run_host("systemctl", &["--user", "disable", "--now", &timer])?;
+    if !output.status.success() {
+        return Err(format!(
+            "Failed to disable timer: {}",
+            output_message(&output)
+        ));
+    }
+    for path in files {
+        match fs::remove_file(path) {
+            Ok(()) => {}
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Error removing systemd files: {error}")),
+        }
+    }
+    let output = run_host("systemctl", &["--user", "daemon-reload"])?;
+    if !output.status.success() {
+        return Err(format!(
+            "Failed to reload systemd: {}",
+            output_message(&output)
+        ));
+    }
     Ok(())
 }
 
@@ -455,9 +479,20 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
 }
 
 fn disable_cron() -> AppResult<()> {
+    let available = if is_flatpak() {
+        host::host_binary("crontab").is_some()
+    } else {
+        host_program_available("crontab")
+    };
+    if !available {
+        return Ok(());
+    }
     let Some(existing) = read_crontab()? else {
         return Ok(());
     };
+    if !existing.lines().any(|line| line.trim() == CRON_MARKER) {
+        return Ok(());
+    }
     let lines = remove_our_cron_lines(&existing);
     // Never invoke `crontab -r`: an unrelated/user-owned crontab must not be deleted.
     install_crontab(&format!("{}\n", lines.join("\n")), None)

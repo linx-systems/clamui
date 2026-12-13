@@ -424,3 +424,75 @@ fn regression_scheduler_checks_crontab_after_install() {
         "enable={enabled} disable={disabled}"
     );
 }
+
+#[test]
+fn switching_backends_and_disabling_remove_stale_schedules() {
+    use std::os::unix::fs::PermissionsExt;
+
+    const FIXTURE: &str = "CLAMUI_BACKEND_SWITCH_FIXTURE";
+    let Some(path) = std::env::var_os(FIXTURE).map(std::path::PathBuf::from) else {
+        let temp = tempdir().unwrap();
+        for (name, body) in [
+            (
+                "systemctl",
+                r#"case "$2" in
+status) test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/systemd-online";;
+enable) : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
+disable) /bin/rm -f "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
+daemon-reload) exit 0;;
+*) exit 1;;
+esac"#,
+            ),
+            (
+                "crontab",
+                r#"case "$1" in
+-l) exec /bin/cat "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
+-) /bin/cat > "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
+*) exit 1;;
+esac"#,
+            ),
+            ("clamui-scheduled-scan", "exit 0"),
+        ] {
+            let program = temp.path().join(name);
+            fs::write(&program, format!("#!/bin/sh\n{body}\n")).unwrap();
+            fs::set_permissions(program, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let output = Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "switching_backends_and_disabling_remove_stale_schedules",
+            ])
+            .env("PATH", temp.path())
+            .env(FIXTURE, temp.path())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+        return;
+    };
+
+    let (ctx, mut schedule) = busybox_schedule(&path);
+    let installed = path.join("installed");
+    let user_entry = "0 1 * * * /usr/bin/backup\n";
+    fs::write(&installed, user_entry).unwrap();
+    let apply = |schedule: &ScheduleConfig| clamui_core::scheduler::apply(&ctx, schedule).unwrap();
+    assert_eq!(apply(&schedule)["backend"], "cron");
+    let with_clamui = fs::read_to_string(&installed).unwrap();
+    assert!(with_clamui.contains(CRON_MARKER));
+
+    fs::write(path.join("systemd-online"), "").unwrap();
+    let switched = apply(&schedule);
+    assert_eq!(switched["success"], true, "{switched}");
+    assert!(path.join("timer-active").exists());
+    assert_eq!(fs::read_to_string(&installed).unwrap(), user_entry);
+
+    fs::write(&installed, with_clamui).unwrap();
+    schedule.enabled = false;
+    let disabled = apply(&schedule);
+    assert_eq!(disabled["success"], true, "{disabled}");
+    assert!(!path.join("timer-active").exists());
+    assert_eq!(fs::read_to_string(&installed).unwrap(), user_entry);
+}
