@@ -959,7 +959,10 @@ pub fn battery_observation() -> BatteryObservation {
     // "plugged in". A known online AC adapter always wins over a concurrently
     // stale Discharging battery status. Charge remains independently observed
     // so callers can accurately explain an actual battery skip.
-    let root = Path::new("/sys/class/power_supply");
+    battery_observation_in(Path::new("/sys/class/power_supply"))
+}
+
+fn battery_observation_in(root: &Path) -> BatteryObservation {
     let Ok(entries) = fs::read_dir(root) else {
         return BatteryObservation {
             on_battery: false,
@@ -972,6 +975,14 @@ pub fn battery_observation() -> BatteryObservation {
     let mut charge_count = 0_u32;
     for entry in entries.flatten() {
         let path = entry.path();
+        // Peripherals such as HID mice and keyboards report scope=Device and
+        // say nothing about how the system itself is powered.
+        if fs::read_to_string(path.join("scope"))
+            .ok()
+            .is_some_and(|value| value.trim().eq_ignore_ascii_case("device"))
+        {
+            continue;
+        }
         let kind = fs::read_to_string(path.join("type"))
             .ok()
             .map(|value| value.trim().to_owned());
@@ -1281,5 +1292,71 @@ PRETTY_NAME="openSUSE Leap 16.0"
                 .expect("inventory large database directory");
         assert_eq!(inventory.files, 6_000);
         assert!(inventory.latest_modified_unix.is_some());
+    }
+}
+
+#[cfg(test)]
+mod battery_tests {
+    use super::battery_observation_in;
+    use std::fs;
+    use std::path::Path;
+
+    fn supply(root: &Path, name: &str, fields: &[(&str, &str)]) {
+        let dir = root.join(name);
+        fs::create_dir_all(&dir).unwrap();
+        for (field, value) in fields {
+            fs::write(dir.join(field), format!("{value}\n")).unwrap();
+        }
+    }
+
+    #[test]
+    fn regression_device_scoped_hid_battery_is_not_the_system_battery() {
+        // A wireless mouse on a desktop without a Mains entry.
+        let root = tempfile::tempdir().unwrap();
+        supply(
+            root.path(),
+            "hid-00:11:22:33:44:55-battery",
+            &[
+                ("type", "Battery"),
+                ("scope", "Device"),
+                ("status", "Discharging"),
+                ("capacity", "40"),
+            ],
+        );
+        let observation = battery_observation_in(root.path());
+        assert!(!observation.on_battery);
+        assert_eq!(observation.charge_percent, None);
+    }
+
+    #[test]
+    fn system_battery_still_counts_next_to_a_device_battery() {
+        let root = tempfile::tempdir().unwrap();
+        supply(
+            root.path(),
+            "BAT0",
+            &[
+                ("type", "Battery"),
+                ("status", "Discharging"),
+                ("capacity", "80"),
+            ],
+        );
+        supply(
+            root.path(),
+            "hid-mouse-battery",
+            &[
+                ("type", "Battery"),
+                ("scope", "Device"),
+                ("status", "Discharging"),
+                ("capacity", "10"),
+            ],
+        );
+        supply(
+            root.path(),
+            "hid-dock-usb",
+            &[("type", "USB"), ("scope", "Device"), ("online", "1")],
+        );
+        let observation = battery_observation_in(root.path());
+        assert!(observation.on_battery);
+        assert_eq!(observation.charge_percent, Some(80.0));
     }
 }
