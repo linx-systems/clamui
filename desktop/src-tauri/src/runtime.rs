@@ -1,7 +1,10 @@
 use crate::{
     model::{ChoosePathsOptions, ChosenPaths, CloseResult, SavedExport, StartupState},
     notifications::Notifications,
-    policy::{decode_open_target, is_safe_external_url, select_close_action, CloseAction},
+    policy::{
+        decode_open_target, is_safe_external_url, select_close_action, select_tray_quit_action,
+        CloseAction,
+    },
     power_off::{self, CountdownOutcome, Finished, Plan, PowerOff, Refusal},
     restart,
     scan_progress::ScanProgressCoalescer,
@@ -276,7 +279,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         move |event, data| {
             if let Some(app) = slot.lock().expect("app handle poisoned").as_ref() {
                 if event == "quit" {
-                    app.exit(0);
+                    request_tray_quit(app);
                 } else if event == "toggle-window" {
                     toggle_window(app);
                 } else {
@@ -1280,6 +1283,21 @@ fn request_close(
             })
         }
     }
+}
+
+/// A running scan gets the same confirmation as closing the window. The window
+/// comes up first, because it may be hidden in the tray.
+fn request_tray_quit(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if select_tray_quit_action(state.scan_active()) != CloseAction::Prompt {
+        app.exit(0);
+        return;
+    }
+    let _ = reveal_window(app);
+    let _ = app.emit(
+        "clamui-event",
+        json!({ "event": "close-requested", "data": { "scan_active": true, "tray_available": state.tray.available(), "intent": "quit" } }),
+    );
 }
 
 /// Starts a fresh instance and exits through the normal shutdown path once the

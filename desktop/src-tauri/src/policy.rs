@@ -38,6 +38,16 @@ pub fn select_close_action(
     }
 }
 
+/// Quit from the tray asks first while a scan runs, like closing the window or
+/// quitting from inside the app; otherwise it quits at once.
+pub fn select_tray_quit_action(scan_active: bool) -> CloseAction {
+    if scan_active {
+        CloseAction::Prompt
+    } else {
+        CloseAction::Quit
+    }
+}
+
 pub fn is_safe_external_url(input: &str) -> Result<Url, String> {
     let url = Url::parse(input).map_err(|_| "invalid URL".to_owned())?;
     match url.scheme() {
@@ -49,6 +59,12 @@ pub fn is_safe_external_url(input: &str) -> Result<Url, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tray_quit_asks_while_a_scan_runs() {
+        assert_eq!(select_tray_quit_action(true), CloseAction::Prompt);
+        assert_eq!(select_tray_quit_action(false), CloseAction::Quit);
+    }
 
     #[test]
     fn decodes_local_file_uris_without_losing_escaped_bytes() {

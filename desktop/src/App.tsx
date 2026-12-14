@@ -725,8 +725,9 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         return;
       }
       if (event.event === "close-requested") {
-        setCloseIntent("window");
         const data = event.data;
+        // Quit from the tray must not end in "Minimize to tray" after the scan is cancelled.
+        setCloseIntent(typeof data === "object" && data !== null && "intent" in data && data.intent === "quit" ? "quit" : "window");
         const trayAvailable = (
           typeof data === "object" &&
           data !== null &&
