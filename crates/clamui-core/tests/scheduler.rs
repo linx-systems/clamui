@@ -715,8 +715,22 @@ fn active_timer_with_missing_appimage_reports_a_broken_schedule() {
         )
         .unwrap();
         let status = clamui_core::scheduler::status(&ctx).unwrap();
+        assert_eq!(status["backend"], "systemd", "{status}");
+        assert_eq!(status["available"], true, "{status}");
         assert_eq!(status["active"], false, "{status}");
-        assert!(status["error"].is_string(), "{status}");
+        assert!(status["next_run"].is_null(), "{status}");
+        let error = status["error"].as_str().expect("broken schedule detail");
+
+        let report = clamui_core::audit::dispatch(&ctx, "run", serde_json::json!({})).unwrap();
+        let report: clamui_core::audit::AuditReport = serde_json::from_value(report).unwrap();
+        let check = report
+            .sections
+            .iter()
+            .flat_map(|section| &section.checks)
+            .find(|check| check.id == "scheduled_scans")
+            .expect("scheduled scans audit check");
+        assert_eq!(check.status, clamui_core::audit::AuditStatus::Warning);
+        assert_eq!(check.detail, error);
         return;
     }
 
@@ -728,6 +742,10 @@ fn active_timer_with_missing_appimage_reports_a_broken_schedule() {
     )
     .unwrap();
     fs::set_permissions(systemctl, fs::Permissions::from_mode(0o700)).unwrap();
+    // The audit skips schedule checks when ClamAV is absent.
+    let clamscan = root.path().join("clamscan");
+    fs::write(&clamscan, "#!/bin/sh\nprintf 'ClamAV 1.4.0\\n'\n").unwrap();
+    fs::set_permissions(clamscan, fs::Permissions::from_mode(0o700)).unwrap();
     let output = Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
