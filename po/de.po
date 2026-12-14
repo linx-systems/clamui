@@ -7049,3 +7049,11 @@ msgstr "Unter NixOS stammen der privilegierte Helfer und seine polkit-Richtlinie
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "Das AppImage für geplante Scans fehlt oder kann nicht ausgeführt werden."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} wurde möglicherweise durch {signal} beendet. Eine mögliche Ursache ist Speichermangel."
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} wurde durch Signal {signal} beendet"

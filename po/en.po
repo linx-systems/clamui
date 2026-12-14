@@ -6967,3 +6967,11 @@ msgstr "Generated from {option}. Change it there and rebuild."
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "The AppImage for scheduled scans is missing or cannot be executed."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} may have been killed by {signal}, possibly out of memory"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} was terminated by signal {signal}"

@@ -1403,3 +1403,75 @@ fn quick_scan_migration_keeps_downloads_when_xdg_reports_the_home_directory() {
     );
     let _ = std::fs::remove_dir_all(root);
 }
+
+#[test]
+fn killed_scanner_reports_signal_in_text_and_history() {
+    for (termination, expected) in [
+        ("kill -KILL $$", "SIGKILL (9)"),
+        ("exit 137", "possibly out of memory"),
+        ("kill -TERM $$", "SIGTERM (15)"),
+    ] {
+        let (output, history) = terminated_scan("OK", termination);
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "{termination}: {}",
+            stderr(&output)
+        );
+        assert!(
+            stdout(&output).contains(expected),
+            "{termination}: {}",
+            stdout(&output)
+        );
+        assert!(history.status.success(), "{}", stderr(&history));
+        let history: serde_json::Value = serde_json::from_slice(&history.stdout).unwrap();
+        let details = history[0]["details"].as_str().unwrap();
+        assert!(details.contains(expected), "{termination}: {details}");
+    }
+}
+
+#[test]
+fn killed_scanner_keeps_partial_threats_and_reports_signal() {
+    let (output, history) = terminated_scan("Eicar-Test-Signature FOUND", "kill -KILL $$");
+    assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+    let text = stdout(&output);
+    assert!(text.contains("Eicar-Test-Signature"), "{text}");
+    assert!(text.contains("SIGKILL (9)"), "{text}");
+
+    assert!(history.status.success(), "{}", stderr(&history));
+    let history: serde_json::Value = serde_json::from_slice(&history.stdout).unwrap();
+    let details = history[0]["details"].as_str().unwrap();
+    assert!(details.contains("Eicar-Test-Signature"), "{details}");
+    assert!(details.contains("SIGKILL (9)"), "{details}");
+}
+
+fn terminated_scan(finding: &str, termination: &str) -> (Output, Output) {
+    let root = isolated_xdg(&mut cli());
+    let bin = root.join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let target = root.join("target");
+    std::fs::write(&target, b"clean").unwrap();
+    let scanner = bin.join("clamscan");
+    std::fs::write(
+        &scanner,
+        format!(
+            "#!/bin/sh\nif [ \"$1\" = --version ]; then echo 'ClamAV fixture'; exit 0; fi\nfor argument do target=\"$argument\"; done\nprintf '%s: %s\\n' \"$target\" '{finding}'; {termination}\n"
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let output = cli_with_xdg(&root)
+        .env("PATH", &bin)
+        .arg("scan")
+        .arg(&target)
+        .output()
+        .unwrap();
+    let history = cli_with_xdg(&root)
+        .args(["history", "--json"])
+        .output()
+        .unwrap();
+    std::fs::remove_dir_all(root).unwrap();
+
+    (output, history)
+}

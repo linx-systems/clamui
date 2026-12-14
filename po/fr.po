@@ -7077,3 +7077,11 @@ msgstr "Sous NixOS, le helper privilégié et sa politique polkit proviennent du
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "L’AppImage utilisée pour les analyses planifiées manque ou ne peut pas être exécutée."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{signal} a peut-être arrêté {program} par manque de mémoire"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "Le signal {signal} a arrêté {program}"
