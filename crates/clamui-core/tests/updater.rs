@@ -454,3 +454,30 @@ fn force_transaction_rolls_back_live_database_when_promotion_fails() {
     assert!(marker.exists());
     assert_eq!(fs::read(&live).unwrap(), b"original-live-database");
 }
+
+#[test]
+fn freshclam_errors_distinguish_cdn_blocks_from_locks_and_version_numbers() {
+    let error = |stdout: &str, stderr: &str| {
+        interpret_result(stdout.to_owned(), stderr.to_owned(), 1)
+            .error_message
+            .unwrap()
+    };
+    assert!(error("", "ERROR: Forbidden; Blocked by CDN").starts_with("Update blocked by CDN."));
+    assert_eq!(
+        error(
+            "daily.cvd updated (version: 27429)",
+            "ERROR: database verification failed"
+        ),
+        "ERROR: database verification failed"
+    );
+    assert!(error(
+        "",
+        "ERROR: /var/log/freshclam.log is locked by another process"
+    )
+    .starts_with("Database is locked."));
+    assert!(error(
+        "",
+        "ERROR: downloadFile: Unexpected response (429) from https://example.com/custom.ndb"
+    )
+    .starts_with("Update rate limited by mirror."));
+}
