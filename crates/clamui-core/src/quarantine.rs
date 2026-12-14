@@ -222,8 +222,10 @@ impl QuarantineManager {
             quarantine_dir,
             home: ctx.paths.home.clone(),
         };
+        // Only quarantining creates the folder. Recreating it here would make
+        // a renamed or unmounted folder look present and empty.
         manager
-            .ensure_quarantine_dir()
+            .harden_existing_quarantine_dir()
             .map_err(|error| error.to_string())?;
         let database_state = ctx.shared_state(QuarantineDatabaseState::default)?;
         manager.initialize_database(&database_state)?;
@@ -232,6 +234,17 @@ impl QuarantineManager {
 
     fn ensure_quarantine_dir(&self) -> io::Result<()> {
         fs::create_dir_all(&self.quarantine_dir)?;
+        self.harden_quarantine_dir()
+    }
+
+    fn harden_existing_quarantine_dir(&self) -> io::Result<()> {
+        match self.harden_quarantine_dir() {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            result => result,
+        }
+    }
+
+    fn harden_quarantine_dir(&self) -> io::Result<()> {
         let dir = open_path(
             &self.quarantine_dir,
             libc::O_RDONLY | libc::O_DIRECTORY | libc::O_NOFOLLOW,

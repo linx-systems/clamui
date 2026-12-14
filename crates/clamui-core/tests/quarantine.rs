@@ -427,21 +427,20 @@ fn delete_keeps_an_entry_when_the_quarantine_folder_is_unavailable() {
     fs::write(&source, b"payload").unwrap();
     let quarantined = quarantine(&test.context, &source);
     let id = quarantined["entry"]["id"].as_i64().unwrap();
-    let unavailable_root = test.root.path().join("detached-volume/quarantine");
-    let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
-    connection
-        .execute(
-            "UPDATE quarantine SET quarantine_path = ?1 WHERE id = ?2",
-            params![unavailable_root.join("payload").as_os_str().as_bytes(), id],
-        )
-        .unwrap();
-    drop(connection);
+    let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+    let detached = test.root.path().join("detached-volume");
+    fs::rename(test.quarantine_dir(), &detached).unwrap();
 
     let deleted = dispatch(&test.context, "delete", json!({"id": id})).unwrap();
     assert_ne!(deleted["status"], "success");
     assert_eq!(
         dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
         1
+    );
+    assert!(!test.quarantine_dir().exists());
+    assert_eq!(
+        fs::read(detached.join(payload.file_name().unwrap())).unwrap(),
+        b"payload"
     );
 }
 
