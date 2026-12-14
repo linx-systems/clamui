@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 
-import { helperStatusSentence, openHelperRepairGuide } from "./HelperTrustErrorDialog";
+import { helperStatusSentence, openHelperInstallGuide } from "./HelperTrustErrorDialog";
 import type { HelperStatus } from "./helperTrustError";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
@@ -31,7 +31,7 @@ export function HelperUnavailableNotice({ status, onDismiss }: HelperUnavailable
       <p>{_("Install the helper with your distribution's ClamUI package. The instructions list each distribution.")}</p>
     </div>
     <div className="helper-notice-actions">
-      <button className="button" type="button" onClick={openHelperRepairGuide}><Icon name="external-link" />{_("How to get the helper")}</button>
+      <button className="button" type="button" onClick={openHelperInstallGuide}><Icon name="external-link" />{_("How to get the helper")}</button>
       <button className="icon-button" type="button" aria-label={_("Dismiss")} title={_("Dismiss")} onClick={onDismiss}><Icon name="close" /></button>
     </div>
   </section>;

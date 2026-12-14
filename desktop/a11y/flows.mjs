@@ -233,6 +233,21 @@ describe("privileged helper", () => {
     await notice.waitFor({ state: "detached" });
     await app.close();
   });
+
+  test("an untrusted helper leads to the repair steps", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "privileged.status": () => { throw "the canonical privileged helper is not a root-owned immutable executable"; },
+      };
+    });
+    const dialog = app.page.getByRole("dialog");
+    await dialog.waitFor();
+    assert.match(await dialog.innerText(), /Protected settings are blocked/);
+    await dialog.getByRole("button", { name: "Open repair instructions" }).click();
+    const [opened] = await app.calls("open_external");
+    assert.equal(opened?.url, "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted");
+    await app.close();
+  });
 });
 
 describe("quarantine", () => {
