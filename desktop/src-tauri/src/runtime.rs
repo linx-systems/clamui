@@ -610,6 +610,14 @@ fn initialize_runtime(
 ) {
     *app_slot.lock().expect("app handle poisoned") = Some(app.clone());
     let state = app.state::<AppState>();
+    if std::env::var_os("APPIMAGE").is_some() {
+        let ctx = state.ctx.clone();
+        drop(tauri::async_runtime::spawn_blocking(move || {
+            if let Err(error) = clamui_core::scheduler::rebind_appimage_schedule(&ctx) {
+                let _ = clamui_core::logs::write_debug(&ctx, "WARNING", "scheduler", &error);
+            }
+        }));
+    }
     crate::accent_color::init(app.clone(), state.ctx.clone());
     trace.mark("accent color initialised");
     crate::appearance_watch::init(app.clone(), state.ctx.clone());

@@ -6,13 +6,19 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 pub const SERVICE_NAME: &str = "clamui-scheduled-scan";
 pub const TIMER_NAME: &str = "clamui-scheduled-scan";
 pub const CRON_MARKER: &str = "# ClamUI Scheduled Scan";
+const SERVICE_PREFIX: &str = "[Unit]\nDescription=ClamUI Scheduled Antivirus Scan\nAfter=network.target\n\n[Service]\nType=oneshot\nExecStart=";
+const SERVICE_SUFFIX: &str =
+    "\nNice=19\nIOSchedulingClass=idle\n\n[Install]\nWantedBy=default.target\n";
+static SYSTEMD_SCHEDULE_LOCK: Mutex<()> = Mutex::new(());
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -162,10 +168,10 @@ fn schedule_argument(args: &Value) -> AppResult<ScheduleConfig> {
     normalize_schedule(schedule)
 }
 
-pub fn status(_ctx: &Context) -> AppResult<Value> {
+pub fn status(ctx: &Context) -> AppResult<Value> {
     let backend = detect_backend();
     let status = match backend {
-        SchedulerBackend::Systemd => systemd_status(),
+        SchedulerBackend::Systemd => systemd_status(ctx),
         SchedulerBackend::Cron => cron_status(),
         SchedulerBackend::None => {
             return Ok(json!({
@@ -212,6 +218,9 @@ pub fn preview(_ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
 /// so a failed systemd/cron operation can never silently claim a durable preference update.
 pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
     validate_schedule(schedule)?;
+    let _guard = SYSTEMD_SCHEDULE_LOCK
+        .lock()
+        .expect("schedule lock poisoned");
     let backend = detect_backend();
     if !schedule.enabled {
         return disable(ctx, backend);
@@ -500,12 +509,25 @@ fn systemd_timer_active(timer: &str) -> bool {
         .is_ok_and(|output| output.status.success())
 }
 
-fn systemd_status() -> AppResult<Value> {
+fn systemd_status(ctx: &Context) -> AppResult<Value> {
+    let _guard = SYSTEMD_SCHEDULE_LOCK
+        .lock()
+        .expect("schedule lock poisoned");
     let timer = format!("{TIMER_NAME}.timer");
     if !systemd_timer_active(&timer) {
         return Ok(
             json!({"backend":"systemd", "available":true, "active":false, "next_run":Value::Null}),
         );
+    }
+    if let Some((_, unit, _)) = read_scheduled_service(ctx)? {
+        if let Some((_, launcher)) = appimage_exec_start(&unit) {
+            if !is_executable(Path::new(&launcher)) {
+                return Err(i18n::translate(
+                    ctx,
+                    "The AppImage for scheduled scans is missing or cannot be executed.",
+                ));
+            }
+        }
     }
     let next = run_host(
         "systemctl",
@@ -527,6 +549,120 @@ fn systemd_status() -> AppResult<Value> {
     })
     .filter(|value| !value.is_empty());
     Ok(json!({"backend":"systemd", "available":true, "active":true, "next_run":next}))
+}
+
+fn read_scheduled_service(ctx: &Context) -> AppResult<Option<(PathBuf, String, u32)>> {
+    let path = systemd_dir(ctx).join(format!("{SERVICE_NAME}.service"));
+    let metadata = match fs::symlink_metadata(&path) {
+        Ok(metadata) if metadata.is_file() => metadata,
+        Ok(_) => return Ok(None),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(format!("Could not inspect scheduled scan service: {error}")),
+    };
+    let unit = fs::read_to_string(&path)
+        .map_err(|error| format!("Could not read scheduled scan service: {error}"))?;
+    Ok(Some((path, unit, metadata.permissions().mode() & 0o777)))
+}
+
+// Match the generated service and its dispatcher flag before touching ExecStart.
+fn appimage_exec_start(unit: &str) -> Option<(&str, String)> {
+    let command = unit
+        .strip_prefix(SERVICE_PREFIX)?
+        .strip_suffix(SERVICE_SUFFIX)?;
+    if command.contains(['\n', '\r']) {
+        return None;
+    }
+    let (encoded, arguments) = command.strip_prefix('"')?.split_once('"')?;
+    let rest = arguments.strip_prefix(" \"--scheduled-scan\"")?;
+    if !rest.is_empty() && !rest.starts_with(' ') {
+        return None;
+    }
+    let mut launcher = String::new();
+    let mut characters = encoded.chars();
+    while let Some(character) = characters.next() {
+        launcher.push(match character {
+            '%' if characters.next()? == '%' => '%',
+            '\\' if characters.next()? == 'x' => {
+                let value =
+                    characters.next()?.to_digit(16)? * 16 + characters.next()?.to_digit(16)?;
+                char::from_u32(value)?
+            }
+            '%' | '\\' => return None,
+            _ => character,
+        });
+    }
+    let word = &command[..encoded.len() + 2];
+    (Path::new(&launcher).is_absolute() && systemd_quote(&launcher, false) == word)
+        .then_some((word, launcher))
+}
+
+fn is_executable(path: &Path) -> bool {
+    fs::metadata(path)
+        .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
+}
+
+fn is_persistent_appimage(path: &Path) -> bool {
+    if !path.is_absolute() || !is_executable(path) {
+        return false;
+    }
+    let Ok(resolved) = path.canonicalize() else {
+        return false;
+    };
+    let runtime_dir = env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute());
+    let resolved_runtime_dir = runtime_dir.as_ref().and_then(|dir| dir.canonicalize().ok());
+
+    // Check both the stored path and its target so a symlink cannot hide a temporary launcher.
+    let persistent = [Path::new("/tmp"), Path::new("/var/tmp")]
+        .into_iter()
+        .chain(runtime_dir.as_deref())
+        .chain(resolved_runtime_dir.as_deref())
+        .all(|dir| !path.starts_with(dir) && !resolved.starts_with(dir));
+    persistent
+}
+
+/// Rebind a systemd schedule whose installed AppImage launcher no longer works.
+pub fn rebind_appimage_schedule(ctx: &Context) -> AppResult<()> {
+    let Some(appimage) = env::var("APPIMAGE")
+        .ok()
+        .filter(|path| is_persistent_appimage(Path::new(path)))
+    else {
+        return Ok(());
+    };
+    if is_flatpak() || crate::common::snap_root().is_some() || appimage.contains(['\\', '"']) {
+        return Ok(());
+    }
+
+    let _guard = SYSTEMD_SCHEDULE_LOCK
+        .lock()
+        .expect("schedule lock poisoned");
+    let Some((path, unit, mode)) = read_scheduled_service(ctx)? else {
+        return Ok(());
+    };
+    let Some((word, old_path)) = appimage_exec_start(&unit) else {
+        return Ok(());
+    };
+    if old_path == appimage || is_executable(Path::new(&old_path)) {
+        return Ok(());
+    }
+    let mut updated = unit.clone();
+    updated.replace_range(
+        SERVICE_PREFIX.len()..SERVICE_PREFIX.len() + word.len(),
+        &systemd_quote(&appimage, false),
+    );
+    crate::common::atomic_write(&path, updated.as_bytes(), mode)?;
+    let reload = crate::host_probe::run_limited_command(
+        "systemctl",
+        &["--user", "daemon-reload"],
+        Duration::from_secs(10),
+        4096,
+    );
+    if reload.code != Some(0) {
+        crate::common::atomic_write(&path, unit.as_bytes(), mode)?;
+        return Err("Could not reload the updated scheduled scan service".to_owned());
+    }
+    Ok(())
 }
 
 fn read_crontab() -> AppResult<Option<String>> {
@@ -750,7 +886,7 @@ pub fn service_file(command: &[String], schedule: &ScheduleConfig) -> String {
         command.push_str(" --target ");
         command.push_str(&systemd_quote(target, true));
     }
-    format!("[Unit]\nDescription=ClamUI Scheduled Antivirus Scan\nAfter=network.target\n\n[Service]\nType=oneshot\nExecStart={command}\nNice=19\nIOSchedulingClass=idle\n\n[Install]\nWantedBy=default.target\n")
+    format!("{SERVICE_PREFIX}{command}{SERVICE_SUFFIX}")
 }
 
 fn systemd_quote(word: &str, expand_environment: bool) -> String {

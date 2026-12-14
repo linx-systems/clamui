@@ -121,6 +121,15 @@ try {
     const unmockedFirst = await first.evaluate(() => window.__a11yUnmocked ?? []);
     await first.close();
 
+    // A host without an installer gets a notice instead of the dialog.
+    const unavailable = await context.newPage();
+    unavailable.on("pageerror", (error) => problems.push(error.message));
+    await unavailable.goto(`${origin}/index.html?scenario=helper-unavailable`);
+    await unavailable.locator(".helper-notice").waitFor({ timeout: 15_000 });
+    await settle(unavailable);
+    await check(unavailable, `Helper unavailable notice (${scheme})`);
+    await unavailable.close();
+
     const unmocked = [...new Set([...(await page.evaluate(() => window.__a11yUnmocked ?? [])), ...unmockedFirst])];
     if (unmocked.length > 0) console.log(`note (${scheme}): operations without mock data: ${unmocked.join(", ")}`);
     if (problems.length > 0) {

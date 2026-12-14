@@ -632,6 +632,17 @@ fn check_clamav_health(ctx: &Context) -> AuditSection {
             AuditStatus::Pass,
             tr(ctx, "Scheduled scans are enabled"),
         )
+    } else if let Some(error) = schedule_status["error"]
+        .as_str()
+        .filter(|_| schedule_available)
+    {
+        check(
+            ctx,
+            "scheduled_scans",
+            "Scheduled Scans",
+            AuditStatus::Warning,
+            error.to_owned(),
+        )
     } else if schedule_available {
         let mut row = check(
             ctx,

@@ -143,7 +143,7 @@ fn notification_for(
                 }
                 ("success", "service_signal", _) => (
                     tr("Database Update Requested"),
-                    tr("Freshclam service was signalled to check for updates"),
+                    tr("Restart requested for the freshclam service"),
                 ),
                 ("success", _, updated) if updated > 0 => (
                     tr("Database Updated"),

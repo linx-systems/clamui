@@ -2031,24 +2031,13 @@ msgstr[1] ""
 msgid "Could not find the running freshclam service"
 msgstr ""
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr ""
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "Taotleti freshclam-teenuse ({unit}) taaskäivitamist"
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Katkestati pärast taaskäivituse taotlemist. Teenus freshclam võib olla juba taaskäivitatud."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -2248,10 +2237,6 @@ msgstr ""
 
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
-msgstr ""
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
 msgstr ""
 
 #: desktop/src-tauri/src/notifications.rs:150
@@ -2780,6 +2765,22 @@ msgstr ""
 #: desktop/src/HelperTrustErrorDialog.tsx:100
 #: desktop/src/pages/Preferences.tsx:197
 msgid "See Configuration"
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
 msgstr ""
 
 #: desktop/src/PowerOffDialog.tsx:8
@@ -4075,9 +4076,8 @@ msgstr ""
 msgid "Method: {method}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr ""
+msgid "freshclam service restart"
+msgstr "Freshclam-teenuse taaskäivitamine"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4113,11 +4113,8 @@ msgstr "kuni"
 msgid "Rate limited until {cooldown}"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr ""
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "Taaskäivitus lisati järjekorda. Uuenduse tulemust vaata freshclam’i logist."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4127,9 +4124,8 @@ msgstr ""
 msgid "Database update cancelled"
 msgstr ""
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr ""
+msgid "Restart requested for the freshclam service"
+msgstr "Taotleti freshclam-teenuse taaskäivitamist"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
@@ -6608,3 +6604,6 @@ msgstr "NixOS haldab faili {path}. Muutke selle asemel NixOS-i konfiguratsioonis
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "NixOS-is pärinevad privilegeeritud abiprogramm ja selle polkit-poliitika ClamUI NixOS-i moodulist (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Ajastatud kontrollide AppImage-fail puudub või seda ei saa käivitada."

@@ -24,7 +24,8 @@ import {
   ConfigurationRecoveryProvider,
   type ManualConfiguration,
 } from "./ConfigurationRecovery";
-import { helperStatusSentence, HelperTrustErrorDialog, openHelperRepairGuide } from "./HelperTrustErrorDialog";
+import { helperStatusSentence, HelperTrustErrorDialog } from "./HelperTrustErrorDialog";
+import { helperOnboardingView, HelperUnavailableNotice } from "./HelperUnavailableNotice";
 import { PowerOffDialog } from "./PowerOffDialog";
 import {
   helperStatusFrom,
@@ -1144,6 +1145,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         </aside>
       <ConfigurationRecoveryProvider actions={configurationRecoveryActions}>
         <main className="main-content">
+          {onboardingOpen && !helperTrustError && helperOnboardingView(helperStatus) === "notice" ? <HelperUnavailableNotice status={helperStatus} onDismiss={() => void dismissOnboarding()} /> : null}
           {activity ? <div className="activity-banner notice" role="status"><span>{activity}</span><button className="button" type="button" onClick={() => setActivity(null)}>{_("Dismiss")}</button></div> : null}
           <div className="page-scroll" ref={pageScrollRef} onScroll={(event) => setContentScrolled(event.currentTarget.scrollTop > 0)}>{renderedPages}</div>
         </main>
@@ -1212,18 +1214,16 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         {scanJobId ? <p>{_("A scan is still running. Cancelling it may leave partial results.")}</p> : null}
         <div className="dialog-actions"><button className="button" type="button" aria-disabled={closeConfirming} onClick={dismissClosePrompt}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId || closeIntent === "quit" ? "button danger" : "button"} type="button" aria-disabled={closeConfirming} onClick={() => void cancelScanAndClose()}>{closeIntent === "quit" ? (scanJobId ? _("Cancel Scan and Quit") : _("Quit")) : (scanJobId ? _("Cancel Scan and Close") : _("Close"))}</button></div>
       </Modal> : null}
-      {onboardingOpen && !helperTrustError ? <Modal title={_("Install Privileged Helper")} busy={helperInstalling} onClose={() => void dismissOnboarding()}>
+      {onboardingOpen && !helperTrustError && helperOnboardingView(helperStatus) === "dialog" ? <Modal title={_("Install Privileged Helper")} busy={helperInstalling} onClose={() => void dismissOnboarding()}>
         <p>{helperStatusSentence(helperStatus?.detail)}</p>
-        {helperStatus?.installable ? <>
-          <p>{_("Installing the helper requires administrator authorization.")}</p>
-          <p>{_(
-            // Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-            "On Fedora with DNF, installation also adds the ClamUI signing key to the system RPM keyring.",
-          )}</p>
-        </> : null}
+        <p>{_("Installing the helper requires administrator authorization.")}</p>
+        <p>{_(
+          // Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
+          "On Fedora with DNF, installation also adds the ClamUI signing key to the system RPM keyring.",
+        )}</p>
         {helperInstalling ? <p className="notice" role="status">{_("Installing privileged helper…")}</p> : null}
         {helperError ? <p className="error helper-install-error" role="alert">{helperError}</p> : null}
-        <div className="dialog-actions"><button className="button" type="button" disabled={helperInstalling} onClick={() => void dismissOnboarding()}>{_("Not now")}</button>{helperStatus?.installable ? <button className="button primary" type="button" disabled={helperInstalling} onClick={() => void installHelper()}>{helperInstalling ? _("Installing…") : helperError ? _("Try Again") : _("Install Helper")}</button> : <button className="button primary" type="button" onClick={openHelperRepairGuide}><Icon name="external-link" />{_("Open repair instructions")}</button>}</div>
+        <div className="dialog-actions"><button className="button" type="button" disabled={helperInstalling} onClick={() => void dismissOnboarding()}>{_("Not now")}</button><button className="button primary" type="button" disabled={helperInstalling} onClick={() => void installHelper()}>{helperInstalling ? _("Installing…") : helperError ? _("Try Again") : _("Install Helper")}</button></div>
       </Modal> : null}
     </div>
   );

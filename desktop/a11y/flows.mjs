@@ -549,12 +549,30 @@ describe("privileged helper", () => {
         }),
       };
     });
+    const notice = app.page.locator(".helper-notice");
+    await notice.waitFor();
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "a host without an installer gets the install dialog");
+    const text = await notice.innerText();
+    assert.doesNotMatch(text, /canonical/, "the notice shows the internal status text");
+    assert.match(text, /the helper is not installed/);
+    await notice.getByRole("button", { name: "How to get the helper" }).click();
+    const [opened] = await app.calls("open_external");
+    assert.equal(opened?.url, "https://clamui.com/docs/installation/#privileged-helper");
+    await notice.getByRole("button", { name: "Dismiss" }).click();
+    await notice.waitFor({ state: "detached" });
+    await app.close();
+  });
+
+  test("an untrusted helper leads to the repair steps", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "privileged.status": () => { throw "the canonical privileged helper is not a root-owned immutable executable"; },
+      };
+    });
     const dialog = app.page.getByRole("dialog");
     await dialog.waitFor();
-    const text = await dialog.innerText();
-    assert.doesNotMatch(text, /canonical/, "the dialog shows the internal status text");
-    assert.match(text, /the helper is not installed/);
-    await dialog.locator(".dialog-actions .button.primary").click();
+    assert.match(await dialog.innerText(), /Protected settings are blocked/);
+    await dialog.getByRole("button", { name: "Open repair instructions" }).click();
     const [opened] = await app.calls("open_external");
     assert.equal(opened?.url, "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted");
     await app.close();

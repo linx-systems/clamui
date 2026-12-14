@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 10:02+0100\n"
+"POT-Creation-Date: 2026-12-14 11:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,303 +94,303 @@ msgstr ""
 msgid "Scheduled scans are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:641
+#: crates/clamui-core/src/audit.rs:652
 msgid "Scheduled scans are not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:643
+#: crates/clamui-core/src/audit.rs:654
 msgid "Enable scheduled scans in Preferences → Schedule"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:651
+#: crates/clamui-core/src/audit.rs:662
 msgid "No scheduling backend is available on this system"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:653
+#: crates/clamui-core/src/audit.rs:664
 msgid "Scheduled scans require a systemd user session or cron"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:864
+#: crates/clamui-core/src/audit.rs:875
 msgid "Open Ports"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:870
+#: crates/clamui-core/src/audit.rs:881
 msgid "{count} port listening, risky ports: {ports}"
 msgid_plural "{count} ports listening, risky ports: {ports}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:881
+#: crates/clamui-core/src/audit.rs:892
 msgid "Review if these services need to be exposed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:888
+#: crates/clamui-core/src/audit.rs:899
 msgid "{count} port listening"
 msgid_plural "{count} ports listening"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:896
+#: crates/clamui-core/src/audit.rs:907
 msgid "Review open ports and close unnecessary services"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:906 crates/clamui-core/src/network.rs:354
+#: crates/clamui-core/src/audit.rs:917 crates/clamui-core/src/network.rs:354
 msgid "Some network socket rows could not be read."
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:913
+#: crates/clamui-core/src/audit.rs:924
 msgid "No open ports detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:963
+#: crates/clamui-core/src/audit.rs:974
 msgid "AppArmor is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:973
+#: crates/clamui-core/src/audit.rs:984
 msgid "AppArmor is not in use because SELinux is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:981
+#: crates/clamui-core/src/audit.rs:992
 msgid "AppArmor module is loaded but not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:983
+#: crates/clamui-core/src/audit.rs:994
 msgid "Enable AppArmor for application sandboxing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:995
+#: crates/clamui-core/src/audit.rs:1006
 msgid "SELinux is enforcing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1003
+#: crates/clamui-core/src/audit.rs:1014
 msgid "SELinux is in permissive mode"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1005
+#: crates/clamui-core/src/audit.rs:1016
 msgid "Consider switching to enforcing mode for stronger protection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1018
+#: crates/clamui-core/src/audit.rs:1029
 msgid "SELinux is not in use because AppArmor is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1026
+#: crates/clamui-core/src/audit.rs:1037
 msgid "SELinux is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1028
+#: crates/clamui-core/src/audit.rs:1039
 msgid "Enable SELinux for mandatory access control"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1043
+#: crates/clamui-core/src/audit.rs:1054
 msgid "No mandatory access control framework detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1045
+#: crates/clamui-core/src/audit.rs:1056
 msgid "Consider enabling AppArmor or SELinux"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1071
+#: crates/clamui-core/src/audit.rs:1082
 msgid "Automatic security updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1082
+#: crates/clamui-core/src/audit.rs:1093
 msgid "Unattended upgrades is installed but disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1084
+#: crates/clamui-core/src/audit.rs:1095
 msgid "Enable automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1098
+#: crates/clamui-core/src/audit.rs:1109
 msgid "DNF automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1109
+#: crates/clamui-core/src/audit.rs:1120
 msgid "DNF automatic is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1111 crates/clamui-core/src/audit.rs:1139
+#: crates/clamui-core/src/audit.rs:1122 crates/clamui-core/src/audit.rs:1150
 msgid "Enable automatic updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1126
+#: crates/clamui-core/src/audit.rs:1137
 msgid "os-update automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1137
+#: crates/clamui-core/src/audit.rs:1148
 msgid "os-update is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1152
+#: crates/clamui-core/src/audit.rs:1163
 msgid "Could not determine automatic update status"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1154
+#: crates/clamui-core/src/audit.rs:1165
 msgid "Configure automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1173
+#: crates/clamui-core/src/audit.rs:1184
 msgid "System reboot required to apply updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1175
+#: crates/clamui-core/src/audit.rs:1186
 msgid "Reboot the system to apply pending security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1221
+#: crates/clamui-core/src/audit.rs:1232
 msgid "{name} is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1240
+#: crates/clamui-core/src/audit.rs:1251
 msgid "No intrusion detection system found"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1242
+#: crates/clamui-core/src/audit.rs:1253
 msgid "Install fail2ban or CrowdSec to protect against attacks"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1269
+#: crates/clamui-core/src/audit.rs:1280
 msgid "SSH server is not running (no remote attack surface)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1280
+#: crates/clamui-core/src/audit.rs:1291
 msgid "SSH server is running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1290
+#: crates/clamui-core/src/audit.rs:1301
 msgid "Could not read SSH configuration"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1309
+#: crates/clamui-core/src/audit.rs:1320
 msgid "Root login: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1317
+#: crates/clamui-core/src/audit.rs:1328
 msgid "Root login is allowed ({value})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1323
+#: crates/clamui-core/src/audit.rs:1334
 msgid "Disable root SSH login for security"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1338
+#: crates/clamui-core/src/audit.rs:1349
 msgid "Password authentication is disabled (key-only)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1346
+#: crates/clamui-core/src/audit.rs:1357
 msgid "Password authentication is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1348
+#: crates/clamui-core/src/audit.rs:1359
 msgid "Consider disabling password auth in favor of SSH keys"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1366
+#: crates/clamui-core/src/audit.rs:1377
 msgid "X11 forwarding is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1374
+#: crates/clamui-core/src/audit.rs:1385
 msgid "X11 forwarding is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1376
+#: crates/clamui-core/src/audit.rs:1387
 msgid "Disable X11 forwarding to reduce attack surface"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1436
+#: crates/clamui-core/src/audit.rs:1447
 msgid "Application firewalls"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1459
+#: crates/clamui-core/src/audit.rs:1470
 msgid "Portmaster is running and protecting connections"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1485
+#: crates/clamui-core/src/audit.rs:1496
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1488
+#: crates/clamui-core/src/audit.rs:1499
 msgid "Authorize"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1499
+#: crates/clamui-core/src/audit.rs:1510
 msgid "Portmaster is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1501
+#: crates/clamui-core/src/audit.rs:1512
 msgid "Start the Portmaster service to enable network protection"
 msgstr ""
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1515
+#: crates/clamui-core/src/audit.rs:1526
 msgid "Not detected — optional network monitor and application firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1531
+#: crates/clamui-core/src/audit.rs:1542
 msgid "Could not probe Portmaster: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1581
+#: crates/clamui-core/src/audit.rs:1592
 msgid "{name} is not installed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1588
+#: crates/clamui-core/src/audit.rs:1599
 msgid "Install {name} for comprehensive security auditing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1594
+#: crates/clamui-core/src/audit.rs:1605
 msgid "Install chkrootkit for rootkit detection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1614
+#: crates/clamui-core/src/audit.rs:1625
 msgid "Authentication was cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1622
+#: crates/clamui-core/src/audit.rs:1633
 msgid "Lynis audit timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1624
+#: crates/clamui-core/src/audit.rs:1635
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1644 crates/clamui-core/src/audit.rs:1690
+#: crates/clamui-core/src/audit.rs:1655 crates/clamui-core/src/audit.rs:1701
 msgid "Failed to run Lynis: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1650
+#: crates/clamui-core/src/audit.rs:1661
 msgid "Failed to run chkrootkit: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1719
+#: crates/clamui-core/src/audit.rs:1730
 msgid "Score: {score}/100"
 msgstr ""
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1723
+#: crates/clamui-core/src/audit.rs:1734
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1740
+#: crates/clamui-core/src/audit.rs:1751
 msgid "Audit completed (exit code {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1779 crates/clamui-core/src/audit.rs:1793
+#: crates/clamui-core/src/audit.rs:1790 crates/clamui-core/src/audit.rs:1804
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1830
+#: crates/clamui-core/src/audit.rs:1841
 msgid "No rootkits detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1842
+#: crates/clamui-core/src/audit.rs:1853
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:1850
+#: crates/clamui-core/src/audit.rs:1861
 msgid "Investigate the detected threats immediately"
 msgstr ""
 
@@ -1060,8 +1060,8 @@ msgstr ""
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1220 crates/clamui-core/src/quarantine.rs:452
-#: crates/clamui-core/src/quarantine.rs:489
+#: crates/clamui-core/src/cli.rs:1220 crates/clamui-core/src/quarantine.rs:465
+#: crates/clamui-core/src/quarantine.rs:502
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
@@ -1740,42 +1740,42 @@ msgstr ""
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:404
+#: crates/clamui-core/src/quarantine.rs:417
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:426
+#: crates/clamui-core/src/quarantine.rs:439
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:429
+#: crates/clamui-core/src/quarantine.rs:442
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:477
+#: crates/clamui-core/src/quarantine.rs:490
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:504
+#: crates/clamui-core/src/quarantine.rs:527
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1588
+#: crates/clamui-core/src/quarantine.rs:1622
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1606
+#: crates/clamui-core/src/quarantine.rs:1640
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
@@ -1783,47 +1783,47 @@ msgstr ""
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2822
+#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2827
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2758
+#: crates/clamui-core/src/scanner.rs:2763
 msgid "Scan cancelled by user"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2765
+#: crates/clamui-core/src/scanner.rs:2770
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2778
+#: crates/clamui-core/src/scanner.rs:2783
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2784
+#: crates/clamui-core/src/scanner.rs:2789
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2791
+#: crates/clamui-core/src/scanner.rs:2796
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2810
+#: crates/clamui-core/src/scanner.rs:2815
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2835
+#: crates/clamui-core/src/scanner.rs:2840
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2854
+#: crates/clamui-core/src/scanner.rs:2859
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1833,164 +1833,168 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2872
+#: crates/clamui-core/src/scanner.rs:2877
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1054
+#: crates/clamui-core/src/scheduler.rs:525
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr ""
+
+#: crates/clamui-core/src/scheduler.rs:1190
 msgid "Scheduled scan cancelled"
 msgstr ""
 
 #. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/scheduler.rs:1074
+#: crates/clamui-core/src/scheduler.rs:1210
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
 "target PATH] [--dry-run] [--verbose|-v]"
 msgstr ""
 
 #. Translators: The ellipsis indicates that the scheduled scan is starting.
-#: crates/clamui-core/src/scheduler.rs:1115
+#: crates/clamui-core/src/scheduler.rs:1251
 msgid "ClamUI scheduled scan starting…"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1124
+#: crates/clamui-core/src/scheduler.rs:1260
 msgid "Scheduled scan skipped (on battery power)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1141
+#: crates/clamui-core/src/scheduler.rs:1277
 msgid "Warning: Target does not exist: {target}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1153
+#: crates/clamui-core/src/scheduler.rs:1289
 msgid "Error: No valid scan targets found"
 msgstr ""
 
 #. Translators: The em dash separates the dry-run state from its consequence.
-#: crates/clamui-core/src/scheduler.rs:1157
+#: crates/clamui-core/src/scheduler.rs:1293
 msgid "Dry run mode — scan not executed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1165
+#: crates/clamui-core/src/scheduler.rs:1301
 msgid "  Skip on battery: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1170
+#: crates/clamui-core/src/scheduler.rs:1306
 msgid "  Auto quarantine: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1178
+#: crates/clamui-core/src/scheduler.rs:1314
 msgid "  {count} target: {targets:?}"
 msgid_plural "  {count} targets: {targets:?}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1202
+#: crates/clamui-core/src/scheduler.rs:1338
 msgid "Scheduled scan failed: ClamAV not available"
 msgstr ""
 
 #. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
-#: crates/clamui-core/src/scheduler.rs:1212
+#: crates/clamui-core/src/scheduler.rs:1348
 msgid "Error: ClamAV not available — {error}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1221
-#: crates/clamui-core/src/scheduler.rs:1387
+#: crates/clamui-core/src/scheduler.rs:1357
+#: crates/clamui-core/src/scheduler.rs:1523
 msgid "Scheduled Scan Failed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1222
+#: crates/clamui-core/src/scheduler.rs:1358
 msgid "ClamAV is not available. Please install ClamAV."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1277
+#: crates/clamui-core/src/scheduler.rs:1413
 msgid "Scheduled scan found {infected} threat, {quarantined} quarantined"
 msgid_plural ""
 "Scheduled scan found {infected} threats, {quarantined} quarantined"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1288
+#: crates/clamui-core/src/scheduler.rs:1424
 msgid "Scheduled scan found {count} threat"
 msgid_plural "Scheduled scan found {count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1297
+#: crates/clamui-core/src/scheduler.rs:1433
 msgid "Scheduled scan completed with errors"
 msgstr ""
 
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#: crates/clamui-core/src/scheduler.rs:1300
+#: crates/clamui-core/src/scheduler.rs:1436
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1315
+#: crates/clamui-core/src/scheduler.rs:1451
 msgid "Scan Duration: {duration:.1f} seconds"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1317
+#: crates/clamui-core/src/scheduler.rs:1453
 msgid "Files Scanned: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1318
+#: crates/clamui-core/src/scheduler.rs:1454
 msgid "Threats Found: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1319
+#: crates/clamui-core/src/scheduler.rs:1455
 msgid "Targets: {targets}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1323
+#: crates/clamui-core/src/scheduler.rs:1459
 msgid "Quarantined: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1328
+#: crates/clamui-core/src/scheduler.rs:1464
 msgid "Quarantine Failed: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1381
+#: crates/clamui-core/src/scheduler.rs:1517
 msgid "Scheduled Scan: Threats Detected!"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1393
+#: crates/clamui-core/src/scheduler.rs:1529
 msgid "Scheduled Scan Completed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1394
+#: crates/clamui-core/src/scheduler.rs:1530
 msgid "Scan completed with some errors. Check logs for details."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1402
+#: crates/clamui-core/src/scheduler.rs:1538
 msgid "Scheduled Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1414
+#: crates/clamui-core/src/scheduler.rs:1550
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1441
+#: crates/clamui-core/src/scheduler.rs:1577
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1446
+#: crates/clamui-core/src/scheduler.rs:1582
 msgid "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1452
+#: crates/clamui-core/src/scheduler.rs:1588
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1457
+#: crates/clamui-core/src/scheduler.rs:1593
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
@@ -2011,21 +2015,21 @@ msgid ""
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{seconds}`.
-#: crates/clamui-core/src/updater.rs:1189
+#: crates/clamui-core/src/updater.rs:1188
 msgid ""
 "Waiting up to {seconds} seconds for the freshclam service to update the "
 "database…"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1223
+#: crates/clamui-core/src/updater.rs:1222
 #: desktop/src-tauri/src/notifications.rs:141
 msgid "The freshclam service updated the virus database."
 msgstr ""
 
 #. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
 #. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
-#: crates/clamui-core/src/updater.rs:1237
+#: crates/clamui-core/src/updater.rs:1236
 msgid ""
 "The freshclam service accepted the update request, but the virus database is "
 "still {days} day old after {seconds} seconds. The update may still be "
@@ -2040,87 +2044,80 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1289
+#: crates/clamui-core/src/updater.rs:1279
 msgid "Could not find the running freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1297
-msgid "Update signal sent to the freshclam service ({unit})"
+#: crates/clamui-core/src/updater.rs:1287
+msgid "Restart requested for the freshclam service ({unit})"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1336
+#: crates/clamui-core/src/updater.rs:1297
 msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1370
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
+"Cancelled after requesting a restart. The freshclam service may already have "
+"been restarted."
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1989
+#: crates/clamui-core/src/updater.rs:1878
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2023
+#: crates/clamui-core/src/updater.rs:1912
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2162
+#: crates/clamui-core/src/updater.rs:2051
 msgid "Database update requested from the freshclam service, but not confirmed"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2170
+#: crates/clamui-core/src/updater.rs:2059
 msgid "Database updated by the freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2176
+#: crates/clamui-core/src/updater.rs:2065
 msgid "Database update requested from the freshclam service"
 msgstr ""
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:2185
+#: crates/clamui-core/src/updater.rs:2074
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:2195
+#: crates/clamui-core/src/updater.rs:2084
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2201
+#: crates/clamui-core/src/updater.rs:2090
 #: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2293
+#: crates/clamui-core/src/updater.rs:2182
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:2393
+#: crates/clamui-core/src/updater.rs:2259
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2484
+#: crates/clamui-core/src/updater.rs:2350
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
@@ -2264,7 +2261,7 @@ msgid "Database Update Requested"
 msgstr ""
 
 #: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
+msgid "Restart requested for the freshclam service"
 msgstr ""
 
 #: desktop/src-tauri/src/notifications.rs:150
@@ -2347,237 +2344,238 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:1082
+#: desktop/src-tauri/src/runtime.rs:1090
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1084
+#: desktop/src-tauri/src/runtime.rs:1092
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1128
+#: desktop/src-tauri/src/runtime.rs:1136
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1467
+#: desktop/src-tauri/src/runtime.rs:1475
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1468
+#: desktop/src-tauri/src/runtime.rs:1476
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1469
+#: desktop/src-tauri/src/runtime.rs:1477
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1470
+#: desktop/src-tauri/src/runtime.rs:1478
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1483
+#: desktop/src-tauri/src/runtime.rs:1491
 msgid "Open"
 msgstr ""
 
-#: desktop/src/App.tsx:121 desktop/src/pages/Dashboard.tsx:35
+#: desktop/src/App.tsx:122 desktop/src/pages/Dashboard.tsx:35
 msgid "Dashboard"
 msgstr ""
 
-#: desktop/src/App.tsx:123 desktop/src/pages/Scan.tsx:682
+#: desktop/src/App.tsx:124 desktop/src/pages/Scan.tsx:682
 msgid "Scan"
 msgstr ""
 
-#: desktop/src/App.tsx:125 desktop/src/pages/Database.tsx:284
+#: desktop/src/App.tsx:126 desktop/src/pages/Database.tsx:284
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr ""
 
-#: desktop/src/App.tsx:127 desktop/src/pages/Logs.tsx:392
+#: desktop/src/App.tsx:128 desktop/src/pages/Logs.tsx:392
 #: desktop/src/pages/ScanOverview.tsx:77
 msgid "Logs"
 msgstr ""
 
-#: desktop/src/App.tsx:129
+#: desktop/src/App.tsx:130
 msgid "Components"
 msgstr ""
 
-#: desktop/src/App.tsx:133 desktop/src/pages/Statistics.tsx:230
+#: desktop/src/App.tsx:134 desktop/src/pages/Statistics.tsx:230
 msgid "Statistics"
 msgstr ""
 
-#: desktop/src/App.tsx:135
+#: desktop/src/App.tsx:136
 msgid "Audit"
 msgstr ""
 
-#: desktop/src/App.tsx:137
+#: desktop/src/App.tsx:138
 msgid "Network"
 msgstr ""
 
-#: desktop/src/App.tsx:139 desktop/src/App.tsx:1040
+#: desktop/src/App.tsx:140 desktop/src/App.tsx:1041
 #: desktop/src/pages/Preferences.tsx:175
 msgid "Preferences"
 msgstr ""
 
-#: desktop/src/App.tsx:141
+#: desktop/src/App.tsx:142
 msgid "Profiles"
 msgstr ""
 
-#: desktop/src/App.tsx:143 desktop/src/pages/Results.tsx:290
+#: desktop/src/App.tsx:144 desktop/src/pages/Results.tsx:290
 #: desktop/src/pages/Results.tsx:291
 msgid "Results"
 msgstr ""
 
-#: desktop/src/App.tsx:406 desktop/src/pages/ConfigPreferences.tsx:627
+#: desktop/src/App.tsx:407 desktop/src/pages/ConfigPreferences.tsx:627
 msgid "Could not open link"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/App.tsx:486 desktop/src/App.tsx:501 desktop/src/App.tsx:519
+#: desktop/src/App.tsx:487 desktop/src/App.tsx:502 desktop/src/App.tsx:520
 #: desktop/src/pages/Scan.tsx:466
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 
-#: desktop/src/App.tsx:565
+#: desktop/src/App.tsx:566
 msgid "The privileged-helper installation returned an invalid status."
 msgstr ""
 
-#: desktop/src/App.tsx:572
+#: desktop/src/App.tsx:573
 msgid "The privileged helper was installed successfully."
 msgstr ""
 
-#: desktop/src/App.tsx:574
+#: desktop/src/App.tsx:575
 msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr ""
 
-#: desktop/src/App.tsx:767
+#: desktop/src/App.tsx:768
 msgid ""
 "The scan is still stopping, so ClamUI stays open. Close it again once the "
 "scan has ended."
 msgstr ""
 
-#: desktop/src/App.tsx:914
+#: desktop/src/App.tsx:915
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 
-#: desktop/src/App.tsx:1038
+#: desktop/src/App.tsx:1039
 msgid "Back"
 msgstr ""
 
-#: desktop/src/App.tsx:1046 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:1047 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:289
 msgid "Saving…"
 msgstr ""
 
-#: desktop/src/App.tsx:1046
+#: desktop/src/App.tsx:1047
 msgid "Save"
 msgstr ""
 
-#: desktop/src/App.tsx:1050
+#: desktop/src/App.tsx:1051
 msgid "Overview"
 msgstr ""
 
-#: desktop/src/App.tsx:1059 desktop/src/App.tsx:1060 desktop/src/App.tsx:1074
+#: desktop/src/App.tsx:1060 desktop/src/App.tsx:1061 desktop/src/App.tsx:1075
 msgid "Scan File or Folder"
 msgstr ""
 
-#: desktop/src/App.tsx:1081
+#: desktop/src/App.tsx:1082
 msgid "Choose scan targets"
 msgstr ""
 
-#: desktop/src/App.tsx:1091
+#: desktop/src/App.tsx:1092
 msgid "Scan Files"
 msgstr ""
 
-#: desktop/src/App.tsx:1095
+#: desktop/src/App.tsx:1096
 msgid "Scan Folders"
 msgstr ""
 
-#: desktop/src/App.tsx:1100 desktop/src/App.tsx:1102
+#: desktop/src/App.tsx:1101 desktop/src/App.tsx:1103
 msgid "Scan System (Quick Scan)"
 msgstr ""
 
-#: desktop/src/App.tsx:1107 desktop/src/App.tsx:1108
+#: desktop/src/App.tsx:1108 desktop/src/App.tsx:1109
 msgid "About"
 msgstr ""
 
-#: desktop/src/App.tsx:1117
+#: desktop/src/App.tsx:1118
 msgid "Main navigation"
 msgstr ""
 
-#: desktop/src/App.tsx:1119
+#: desktop/src/App.tsx:1120
 msgid "Views"
 msgstr ""
 
-#: desktop/src/App.tsx:1136
+#: desktop/src/App.tsx:1137
 msgid "Menu"
 msgstr ""
 
-#: desktop/src/App.tsx:1147 desktop/src/App.tsx:1156
+#: desktop/src/App.tsx:1149 desktop/src/App.tsx:1158
+#: desktop/src/HelperUnavailableNotice.tsx:35
 #: desktop/src/pages/Quarantine.tsx:280
 msgid "Dismiss"
 msgstr ""
 
-#: desktop/src/App.tsx:1176
+#: desktop/src/App.tsx:1178
 msgid "About ClamUI"
 msgstr ""
 
-#: desktop/src/App.tsx:1177
+#: desktop/src/App.tsx:1179
 msgid "A native desktop interface for ClamAV."
 msgstr ""
 
-#: desktop/src/App.tsx:1179
+#: desktop/src/App.tsx:1181
 msgid "Version"
 msgstr ""
 
-#: desktop/src/App.tsx:1180 desktop/src/pages/SettingsPreferences.tsx:246
+#: desktop/src/App.tsx:1182 desktop/src/pages/SettingsPreferences.tsx:246
 #: desktop/src/pages/SettingsPreferences.tsx:247
 msgid "Language"
 msgstr ""
 
-#: desktop/src/App.tsx:1181
+#: desktop/src/App.tsx:1183
 msgid "License"
 msgstr ""
 
-#: desktop/src/App.tsx:1184
+#: desktop/src/App.tsx:1186
 msgid "Project website"
 msgstr ""
 
-#: desktop/src/App.tsx:1185
+#: desktop/src/App.tsx:1187
 msgid "Issue tracker"
 msgstr ""
 
-#: desktop/src/App.tsx:1187
+#: desktop/src/App.tsx:1189
 msgid "Could not load contributor credits: {error}"
 msgstr ""
 
-#: desktop/src/App.tsx:1192
+#: desktop/src/App.tsx:1194
 msgid "Contributors"
 msgstr ""
 
-#: desktop/src/App.tsx:1201
+#: desktop/src/App.tsx:1203
 msgid "Translator credits"
 msgstr ""
 
-#: desktop/src/App.tsx:1204
+#: desktop/src/App.tsx:1206
 msgid "Loading contributor credits…"
 msgstr ""
 
-#: desktop/src/App.tsx:1206
+#: desktop/src/App.tsx:1208
 msgid "Close ClamUI?"
 msgstr ""
 
-#: desktop/src/App.tsx:1207
+#: desktop/src/App.tsx:1209
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr ""
 
-#: desktop/src/App.tsx:1208 desktop/src/pages/Scan.tsx:290
+#: desktop/src/App.tsx:1210 desktop/src/pages/Scan.tsx:290
 msgid "Remember my choice"
 msgstr ""
 
-#: desktop/src/App.tsx:1209 desktop/src/App.tsx:1213
+#: desktop/src/App.tsx:1211 desktop/src/App.tsx:1215
 #: desktop/src/ScanProgressPanel.tsx:53 desktop/src/pages/Database.tsx:334
 #: desktop/src/pages/Database.tsx:366 desktop/src/pages/Logs.tsx:446
 #: desktop/src/pages/Network.tsx:460 desktop/src/pages/Profiles.tsx:245
@@ -2590,46 +2588,46 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: desktop/src/App.tsx:1209
+#: desktop/src/App.tsx:1211
 msgid "Minimize to tray"
 msgstr ""
 
-#: desktop/src/App.tsx:1211 desktop/src/pages/ScanOverview.tsx:63
+#: desktop/src/App.tsx:1213 desktop/src/pages/ScanOverview.tsx:63
 msgid "Scan in Progress"
 msgstr ""
 
-#: desktop/src/App.tsx:1212
+#: desktop/src/App.tsx:1214
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr ""
 
-#: desktop/src/App.tsx:1213
+#: desktop/src/App.tsx:1215
 msgid "Keep Scanning"
 msgstr ""
 
-#: desktop/src/App.tsx:1213
+#: desktop/src/App.tsx:1215
 msgid "Cancel Scan and Quit"
 msgstr ""
 
-#: desktop/src/App.tsx:1213
+#: desktop/src/App.tsx:1215
 msgid "Cancel Scan and Close"
 msgstr ""
 
-#: desktop/src/App.tsx:1215
+#: desktop/src/App.tsx:1217
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1218 desktop/src/HelperTrustErrorDialog.tsx:88
+#: desktop/src/App.tsx:1219 desktop/src/HelperTrustErrorDialog.tsx:100
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1219 desktop/src/HelperTrustErrorDialog.tsx:89
+#: desktop/src/App.tsx:1220 desktop/src/HelperTrustErrorDialog.tsx:101
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1224 desktop/src/HelperTrustErrorDialog.tsx:112
+#: desktop/src/App.tsx:1224 desktop/src/HelperTrustErrorDialog.tsx:124
 msgid "Installing privileged helper…"
 msgstr ""
 
@@ -2637,20 +2635,16 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:69
+#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:81
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:71
+#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:83
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:67
+#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:79
 msgid "Install Helper"
-msgstr ""
-
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:115
-msgid "Open repair instructions"
 msgstr ""
 
 #: desktop/src/ConfigurationRecovery.tsx:68
@@ -2699,101 +2693,121 @@ msgstr ""
 msgid "Configuration content"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:15 desktop/src/pages/Audit.tsx:719
+#: desktop/src/HelperTrustErrorDialog.tsx:17 desktop/src/pages/Audit.tsx:719
 msgid "Could not open documentation: {error}"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:26
+#: desktop/src/HelperTrustErrorDialog.tsx:38
 msgid ""
 "ClamUI needs its system helper to save protected ClamAV settings, but the "
 "helper is not installed."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:29
+#: desktop/src/HelperTrustErrorDialog.tsx:41
 msgid ""
 "ClamUI needs its system helper to save protected ClamAV settings, but the "
 "installed helper is not securely set up."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:31
+#: desktop/src/HelperTrustErrorDialog.tsx:43
 msgid ""
 "ClamUI needs its matching privileged helper to save system configuration."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:60
+#: desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "The installed privileged helper does not match this ClamUI release."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:62
+#: desktop/src/HelperTrustErrorDialog.tsx:74
 msgid ""
 "ClamUI could not save protected settings because its system helper is not "
 "installed."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:64
+#: desktop/src/HelperTrustErrorDialog.tsx:76
 msgid ""
 "ClamUI blocked this operation because its system helper is missing or is not "
 "securely installed."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:67
+#: desktop/src/HelperTrustErrorDialog.tsx:79
 msgid "Update Helper"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:74
+#: desktop/src/HelperTrustErrorDialog.tsx:86
 msgid "Protected settings are blocked"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:80
+#: desktop/src/HelperTrustErrorDialog.tsx:92
 msgid ""
 "The helper provides administrator-authorized access to protected ClamAV "
 "settings."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:83
+#: desktop/src/HelperTrustErrorDialog.tsx:95
 msgid "Installed helper version: {installed}. Expected version: {expected}."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:95
+#: desktop/src/HelperTrustErrorDialog.tsx:107
 msgid "Helper location"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:98
+#: desktop/src/HelperTrustErrorDialog.tsx:110
 msgid ""
 "The helper must be an executable file owned by root, not a symbolic link, "
 "and other users must not be able to change it."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:99
+#: desktop/src/HelperTrustErrorDialog.tsx:111
 msgid "How to fix it"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:102
+#: desktop/src/HelperTrustErrorDialog.tsx:114
 msgid "Install the matching helper from the same trusted ClamUI release."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:103
+#: desktop/src/HelperTrustErrorDialog.tsx:115
 msgid "Reinstall the matching helper from the same trusted ClamUI release."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:104
+#: desktop/src/HelperTrustErrorDialog.tsx:116
 msgid "Then return to Preferences and repeat the action."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:106
+#: desktop/src/HelperTrustErrorDialog.tsx:118
 msgid ""
 "Do not change the permissions of an unknown executable to bypass this check."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:108
+#: desktop/src/HelperTrustErrorDialog.tsx:120
 #: desktop/src/pages/Preferences.tsx:193
 msgid "Technical details"
 msgstr ""
 
+#: desktop/src/HelperTrustErrorDialog.tsx:127
+msgid "Open repair instructions"
+msgstr ""
+
 #. Translators: This button opens the failed native configuration snapshot.
-#: desktop/src/HelperTrustErrorDialog.tsx:116
+#: desktop/src/HelperTrustErrorDialog.tsx:128
 #: desktop/src/pages/Preferences.tsx:197
 msgid "See Configuration"
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:30
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:31
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:34
+msgid "How to get the helper"
 msgstr ""
 
 #: desktop/src/PowerOffDialog.tsx:8
@@ -4099,7 +4113,7 @@ msgid "Method: {method}"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:83
-msgid "freshclam service signal accepted"
+msgid "freshclam service restart"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:83
@@ -4137,9 +4151,7 @@ msgid "Rate limited until {cooldown}"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:98
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
+msgid "The restart was queued. Check the freshclam logs for the update result."
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:105
@@ -4148,10 +4160,6 @@ msgstr ""
 
 #: desktop/src/pages/Database.tsx:106
 msgid "Database update cancelled"
-msgstr ""
-
-#: desktop/src/pages/Database.tsx:109
-msgid "Update signal accepted by the freshclam service"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:110

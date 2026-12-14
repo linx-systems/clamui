@@ -2040,26 +2040,13 @@ msgstr[0] ""
 msgid "Could not find the running freshclam service"
 msgstr "找不到正在运行的 freshclam 服务"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr "已向 freshclam 服务发送更新信号（{unit}）"
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "已请求重启 freshclam 服务（{unit}）"
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr "已在请求管理员授权后取消。更新信号可能已发送给 freshclam 服务。"
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"未请求管理员授权：pkexec 和 systemctl 必须是位于 /usr/bin 或 /bin 中的受信任"
-"系统程序。"
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "已在请求重启后取消。freshclam 服务可能已经重启。"
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -2266,10 +2253,6 @@ msgstr "数据库已更新"
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "已请求更新数据库"
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
-msgstr "已向 Freshclam 服务发送检查更新的信号"
 
 #: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
@@ -4030,9 +4013,8 @@ msgstr "状态：{status}"
 msgid "Method: {method}"
 msgstr "方式：{method}"
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr "freshclam 服务已接受信号"
+msgid "freshclam service restart"
+msgstr "重启 freshclam 服务"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4067,11 +4049,8 @@ msgstr "直至"
 msgid "Rate limited until {cooldown}"
 msgstr "请求频率限制持续至 {cooldown}"
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr "服务已接受信号，将异步执行更新。请查看服务日志以确认更新是否完成。"
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "重启请求已加入队列。请查看 freshclam 日志以确认更新结果。"
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4081,9 +4060,8 @@ msgstr "数据库更新失败"
 msgid "Database update cancelled"
 msgstr "数据库更新已取消"
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr "freshclam 服务已接受更新信号"
+msgid "Restart requested for the freshclam service"
+msgstr "已请求重启 freshclam 服务"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
@@ -6448,6 +6426,24 @@ msgstr "UFW 防火墙（上次管理员检查）"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "在再次使用管理员权限检查 UFW 之前，此已保存的结果不计入当前状态。"
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"没有辅助程序时，首选项无法更改系统的数据库、扫描器和访问时扫描设置。ClamUI 的其他功能均可正常使用。"
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"请使用发行版提供的 ClamUI 软件包安装辅助程序。说明中列出了各个发行版。"
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "如何获取辅助程序"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "正在关机"
@@ -6638,3 +6634,6 @@ msgstr "NixOS 管理 {path}。请改为在 NixOS 配置中更改 services.clamav
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "在 NixOS 上，特权辅助程序及其 polkit 策略来自 ClamUI 的 NixOS 模块（programs.clamui.enable）。"
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "用于计划扫描的 AppImage 缺失或无法运行。"

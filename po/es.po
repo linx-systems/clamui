@@ -2213,28 +2213,13 @@ msgstr[1] ""
 msgid "Could not find the running freshclam service"
 msgstr "No se encontró el servicio freshclam en ejecución"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr "Señal de actualización enviada al servicio freshclam ({unit})"
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "Se solicitó reiniciar el servicio freshclam ({unit})"
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-"Cancelado después de solicitar la autorización de administrador. Es posible "
-"que la señal de actualización ya se haya enviado al servicio freshclam."
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"No se solicitó la autorización de administrador: pkexec y systemctl deben "
-"ser programas del sistema de confianza en /usr/bin o /bin."
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Se canceló después de solicitar un reinicio. Es posible que el servicio freshclam ya se haya reiniciado."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -2458,10 +2443,6 @@ msgstr "Base de datos actualizada"
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Actualización de la base de datos solicitada"
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
-msgstr "Se envió una señal al servicio Freshclam para buscar actualizaciones"
 
 #: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
@@ -4318,9 +4299,8 @@ msgstr "Estado: {status}"
 msgid "Method: {method}"
 msgstr "Método: {method}"
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr "Se aceptó la señal al servicio freshclam"
+msgid "freshclam service restart"
+msgstr "Reinicio del servicio freshclam"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4356,13 +4336,8 @@ msgstr "hasta"
 msgid "Rate limited until {cooldown}"
 msgstr "Límite de solicitudes activo hasta {cooldown}"
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr ""
-"El servicio aceptó la señal; realiza la actualización de forma asíncrona. "
-"Consulte sus registros para confirmar que haya terminado."
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "El reinicio se puso en cola. Consulta el registro de freshclam para ver el resultado de la actualización."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4372,9 +4347,8 @@ msgstr "La actualización de la base de datos falló"
 msgid "Database update cancelled"
 msgstr "Actualización de la base de datos cancelada"
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr "El servicio freshclam aceptó la señal de actualización"
+msgid "Restart requested for the freshclam service"
+msgstr "Se solicitó reiniciar el servicio freshclam"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
@@ -6853,6 +6827,26 @@ msgstr "Cortafuegos UFW (última comprobación de administrador)"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Este resultado guardado no cuenta para el estado actual hasta que UFW se compruebe de nuevo con acceso de administrador."
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"Sin el asistente, Preferencias no puede cambiar los ajustes de Base de "
+"datos, Escáner y En acceso del sistema. Todo lo demás en ClamUI funciona."
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"Instale el asistente con el paquete de ClamUI de su distribución. Las "
+"instrucciones explican cada distribución."
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "Cómo obtener el asistente"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "Apagando"
@@ -7046,3 +7040,6 @@ msgstr "NixOS gestiona {path}. Cambie services.clamav en la configuración de Ni
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "En NixOS, el asistente privilegiado y su política de polkit provienen del módulo de NixOS de ClamUI (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Falta la AppImage de los análisis programados o no se puede ejecutar."
