@@ -403,6 +403,77 @@ fn startup_preserves_pending_payload_when_an_original_replacement_exists() {
 }
 
 #[test]
+fn delete_removes_an_entry_whose_stored_file_is_missing() {
+    let test = TestContext::new();
+    let source = test.root.path().join("missing-payload.bin");
+    fs::write(&source, b"payload").unwrap();
+    let quarantined = quarantine(&test.context, &source);
+    let id = quarantined["entry"]["id"].as_i64().unwrap();
+    let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+    fs::remove_file(&payload).unwrap();
+
+    let deleted = dispatch(&test.context, "delete", json!({"id": id})).unwrap();
+    assert_eq!(deleted["status"], "success", "{deleted}");
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        0
+    );
+}
+
+#[test]
+fn delete_keeps_an_entry_when_the_quarantine_folder_is_unavailable() {
+    let test = TestContext::new();
+    let source = test.root.path().join("unmounted.bin");
+    fs::write(&source, b"payload").unwrap();
+    let quarantined = quarantine(&test.context, &source);
+    let id = quarantined["entry"]["id"].as_i64().unwrap();
+    let unavailable_root = test.root.path().join("detached-volume/quarantine");
+    let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+    connection
+        .execute(
+            "UPDATE quarantine SET quarantine_path = ?1 WHERE id = ?2",
+            params![unavailable_root.join("payload").as_os_str().as_bytes(), id],
+        )
+        .unwrap();
+    drop(connection);
+
+    let deleted = dispatch(&test.context, "delete", json!({"id": id})).unwrap();
+    assert_ne!(deleted["status"], "success");
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
+}
+
+#[test]
+fn cleanup_keeps_an_old_entry_whose_stored_file_is_missing() {
+    let test = TestContext::new();
+    let source = test.root.path().join("old-missing.bin");
+    fs::write(&source, b"payload").unwrap();
+    let quarantined = quarantine(&test.context, &source);
+    let id = quarantined["entry"]["id"].as_i64().unwrap();
+    let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+    fs::remove_file(&payload).unwrap();
+    let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+    connection
+        .execute(
+            "UPDATE quarantine SET detection_date = '2000-01-01T00:00:00' WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+    drop(connection);
+
+    assert_eq!(
+        dispatch(&test.context, "cleanup", json!({"days": 30})).unwrap()["removed"],
+        0
+    );
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
+}
+
+#[test]
 fn cleanup_preserves_metadata_when_the_payload_root_is_unavailable() {
     let test = TestContext::new();
     let source = test.root.path().join("unavailable-root.bin");

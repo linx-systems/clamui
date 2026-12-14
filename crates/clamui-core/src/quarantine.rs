@@ -493,8 +493,18 @@ impl QuarantineManager {
             }
             Err(error) => return OperationResult::failure(Status::DatabaseError, error),
         };
-        if let Err(error) = self.delete_payload(&entry.quarantine_path.as_path()) {
-            return OperationResult::with_entry(file_status(&error), entry, error.to_string());
+        let payload = entry.quarantine_path.as_path();
+        match self.delete_payload(&payload) {
+            Ok(()) => {}
+            // An explicit delete may drop an entry whose stored file is gone,
+            // but only when the quarantine folder itself is there: a missing
+            // folder may be an unmounted volume that still holds the file.
+            Err(error)
+                if error.kind() == io::ErrorKind::NotFound
+                    && self.payload_missing_from_present_root(&payload) => {}
+            Err(error) => {
+                return OperationResult::with_entry(file_status(&error), entry, error.to_string())
+            }
         }
         match self.remove_entry(id) {
             Ok(true) => OperationResult::success(entry),
@@ -973,6 +983,17 @@ impl QuarantineManager {
         ensure_name_identity(&parent, &metadata)?;
         unlink_name(parent.directory.as_raw_fd(), &parent.name)?;
         parent.directory.sync_all()
+    }
+
+    /// True when `payload` would sit directly in the existing quarantine
+    /// folder and nothing is there under its name.
+    fn payload_missing_from_present_root(&self, payload: &Path) -> bool {
+        let (Ok(root), Some(parent)) = (self.quarantine_dir.canonicalize(), payload.parent())
+        else {
+            return false;
+        };
+        parent.canonicalize().is_ok_and(|parent| parent == root)
+            && matches!(fs::symlink_metadata(payload), Err(error) if error.kind() == io::ErrorKind::NotFound)
     }
 
     fn validate_quarantine_path(&self, payload: &Path) -> Result<(), io::Error> {
