@@ -205,6 +205,10 @@ write_clean_apprun() {
 #!/bin/sh
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# AppRun.wrapped changes into the AppDir; ClamUI restores this directory at
+# startup so relative CLI paths resolve against where the user ran it.
+CLAMUI_LAUNCH_CWD=$PWD
+export CLAMUI_LAUNCH_CWD
 unset PYTHONHOME PYTHONPATH PYTHONSTARTUP PYTHONUSERBASE
 unset VIRTUAL_ENV CONDA_PREFIX CONDA_DEFAULT_ENV
 unset GTK_PATH GTK_DATA_PREFIX GTK_EXE_PREFIX GTK_THEME GI_TYPELIB_PATH

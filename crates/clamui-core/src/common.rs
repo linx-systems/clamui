@@ -440,6 +440,30 @@ pub fn without_snap_entries(search_path: &str, snap_root: &Path) -> String {
         .join(":")
 }
 
+/// Environment variable the AppImage launcher sets to the caller's working
+/// directory. The bundled GTK launcher changes into the AppDir before it starts
+/// ClamUI, so relative CLI paths would otherwise resolve against that directory.
+pub const LAUNCH_CWD_ENV: &str = "CLAMUI_LAUNCH_CWD";
+
+/// Validates the value of [`LAUNCH_CWD_ENV`]: only an absolute, existing
+/// directory is accepted.
+pub fn launch_cwd_from(value: Option<&OsStr>) -> Option<PathBuf> {
+    let dir = PathBuf::from(value?);
+    (dir.is_absolute() && dir.is_dir()).then_some(dir)
+}
+
+/// Restores the working directory saved by the AppImage launcher and removes
+/// the variable so child processes do not inherit it. Does nothing outside an
+/// AppImage. Returns whether the working directory was changed.
+///
+/// Call this once at startup, before arguments are interpreted and before
+/// other threads exist.
+pub fn restore_launch_cwd() -> bool {
+    let value = env::var_os(LAUNCH_CWD_ENV);
+    env::remove_var(LAUNCH_CWD_ENV);
+    launch_cwd_from(value.as_deref()).is_some_and(|dir| env::set_current_dir(dir).is_ok())
+}
+
 pub fn expand_path(path: impl AsRef<OsStr>) -> PathBuf {
     let path = path.as_ref();
     if path == "~" {
