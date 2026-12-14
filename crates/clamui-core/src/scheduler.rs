@@ -226,8 +226,8 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
         ));
     }
     let result = match backend {
-        SchedulerBackend::Systemd => enable_systemd(ctx, schedule),
-        SchedulerBackend::Cron => enable_cron(schedule),
+        SchedulerBackend::Systemd => enable_systemd_and_remove_cron(ctx, schedule),
+        SchedulerBackend::Cron => disable_systemd(ctx).and_then(|()| enable_cron(schedule)),
         SchedulerBackend::None => unreachable!(),
     };
     match result {
@@ -237,11 +237,9 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
 }
 
 fn disable(ctx: &Context, backend: SchedulerBackend) -> AppResult<Value> {
-    let result = match backend {
-        SchedulerBackend::Systemd => disable_systemd(ctx),
-        SchedulerBackend::Cron => disable_cron(),
-        SchedulerBackend::None => Ok(()),
-    };
+    let systemd = disable_systemd(ctx);
+    let cron = disable_cron();
+    let result = systemd.and(cron);
     match result {
         Ok(()) => Ok(provision_result(true, true, false, backend, None)),
         Err(error) => Ok(provision_result(false, false, false, backend, Some(&error))),
@@ -309,6 +307,118 @@ fn run_host(program: &str, args: &[&str]) -> AppResult<std::process::Output> {
         .map_err(|error| format!("Could not run {program}: {error}"))
 }
 
+fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
+    let timer = format!("{TIMER_NAME}.timer");
+    let previous = SystemdTimerSnapshot::read(ctx, &timer)?;
+    let result = match enable_systemd(ctx, schedule) {
+        Ok(()) => disable_cron(),
+        Err(error) => Err(error),
+    };
+    if let Err(error) = result {
+        let rollback = match previous {
+            Some(snapshot) => snapshot.restore(&timer),
+            None => disable_systemd(ctx),
+        };
+        if let Err(rollback) = rollback {
+            return Err(format!(
+                "{error}; failed to roll back systemd timer: {rollback}"
+            ));
+        }
+        return Err(error);
+    }
+    Ok(())
+}
+
+struct SystemdTimerSnapshot {
+    was_active: bool,
+    units: Vec<(PathBuf, Option<Vec<u8>>)>,
+    new_enablement_link: Option<PathBuf>,
+}
+
+impl SystemdTimerSnapshot {
+    fn read(ctx: &Context, timer: &str) -> AppResult<Option<Self>> {
+        let status = run_host("systemctl", &["--user", "is-active", timer])?;
+        let was_active = match status.status.code() {
+            Some(0) => true,
+            // systemctl reports inactive units as 3 and unknown units as 4.
+            Some(3 | 4) => false,
+            _ => {
+                return Err(format!(
+                    "Failed to check timer state: {}",
+                    output_message(&status)
+                ))
+            }
+        };
+        let dir = systemd_dir(ctx);
+        let mut units = Vec::new();
+        for path in [dir.join(format!("{SERVICE_NAME}.service")), dir.join(timer)] {
+            let contents = match fs::read(&path) {
+                Ok(contents) => Some(contents),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+                Err(error) => return Err(format!("Error reading previous systemd files: {error}")),
+            };
+            units.push((path, contents));
+        }
+        let link = dir.join("timers.target.wants").join(timer);
+        let new_enablement_link = match fs::symlink_metadata(&link) {
+            Ok(_) => None,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Some(link),
+            Err(error) => {
+                return Err(format!(
+                    "Error inspecting systemd timer enablement: {error}"
+                ))
+            }
+        };
+        if !was_active
+            && new_enablement_link.is_some()
+            && units.iter().all(|(_, bytes)| bytes.is_none())
+        {
+            return Ok(None);
+        }
+        Ok(Some(Self {
+            was_active,
+            units,
+            new_enablement_link,
+        }))
+    }
+
+    fn restore(self, timer: &str) -> AppResult<()> {
+        for (path, contents) in self.units {
+            match contents {
+                Some(contents) => fs::write(path, contents)
+                    .map_err(|error| format!("Error restoring previous systemd files: {error}"))?,
+                None => remove_systemd_file(&path)?,
+            }
+        }
+        if let Some(link) = self.new_enablement_link {
+            remove_systemd_file(&link)?;
+        }
+        let restore_state = if self.was_active { "restart" } else { "stop" };
+        for args in [
+            &["--user", "daemon-reload"][..],
+            &["--user", restore_state, timer],
+        ] {
+            let output = run_host("systemctl", args)?;
+            if !output.status.success() {
+                return Err(format!(
+                    "Failed to {}: {}",
+                    args[1],
+                    output_message(&output)
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn remove_systemd_file(path: &std::path::Path) -> AppResult<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("Error removing systemd files: {error}")),
+    }
+}
+
 fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
     let command = launcher_command()
         .ok_or_else(|| "Could not find clamui-scheduled-scan command".to_string())?;
@@ -347,27 +457,52 @@ fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
 
 fn disable_systemd(ctx: &Context) -> AppResult<()> {
     let timer = format!("{TIMER_NAME}.timer");
-    let _ = run_host("systemctl", &["--user", "disable", "--now", &timer]);
     let dir = systemd_dir(ctx);
-    for name in [
-        format!("{SERVICE_NAME}.service"),
-        format!("{TIMER_NAME}.timer"),
-    ] {
-        let path = dir.join(name);
-        if path.exists() {
-            fs::remove_file(&path)
-                .map_err(|error| format!("Error removing systemd files: {error}"))?;
+    let files = [
+        dir.join(format!("{SERVICE_NAME}.service")),
+        dir.join(&timer),
+    ];
+    let enabled_link = dir.join("timers.target.wants").join(&timer);
+    let mut owned_schedule = false;
+    for path in files.iter().chain([&enabled_link]) {
+        match fs::symlink_metadata(path) {
+            Ok(_) => owned_schedule = true,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(format!("Error inspecting systemd files: {error}")),
         }
     }
-    let _ = run_host("systemctl", &["--user", "daemon-reload"])?;
+    if !owned_schedule {
+        return Ok(());
+    }
+
+    let output = run_host("systemctl", &["--user", "disable", "--now", &timer])?;
+    if !output.status.success() {
+        return Err(format!(
+            "Failed to disable timer: {}",
+            output_message(&output)
+        ));
+    }
+    for path in files {
+        remove_systemd_file(&path)?;
+    }
+    let output = run_host("systemctl", &["--user", "daemon-reload"])?;
+    if !output.status.success() {
+        return Err(format!(
+            "Failed to reload systemd: {}",
+            output_message(&output)
+        ));
+    }
     Ok(())
+}
+
+fn systemd_timer_active(timer: &str) -> bool {
+    run_host("systemctl", &["--user", "is-active", timer])
+        .is_ok_and(|output| output.status.success())
 }
 
 fn systemd_status() -> AppResult<Value> {
     let timer = format!("{TIMER_NAME}.timer");
-    let active = run_host("systemctl", &["--user", "is-active", &timer])
-        .is_ok_and(|output| output.status.success());
-    if !active {
+    if !systemd_timer_active(&timer) {
         return Ok(
             json!({"backend":"systemd", "available":true, "active":false, "next_run":Value::Null}),
         );
@@ -458,9 +593,20 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
 }
 
 fn disable_cron() -> AppResult<()> {
+    let available = if is_flatpak() {
+        host::host_binary("crontab").is_some()
+    } else {
+        host_program_available("crontab")
+    };
+    if !available {
+        return Ok(());
+    }
     let Some(existing) = read_crontab()? else {
         return Ok(());
     };
+    if !existing.lines().any(|line| line.trim() == CRON_MARKER) {
+        return Ok(());
+    }
     let lines = remove_our_cron_lines(&existing);
     // Never invoke `crontab -r`: an unrelated/user-owned crontab must not be deleted.
     install_crontab(&format!("{}\n", lines.join("\n")), None)
