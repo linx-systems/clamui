@@ -57,9 +57,7 @@ fn route_main(executable: &Path, raw_args: &[OsString]) -> i32 {
             .unwrap_or_else(report_non_unicode_cli_argument);
     }
     if clamui_core::cli::is_cli(raw_args) {
-        return unicode_args(raw_args)
-            .map(|args| clamui_core::cli::run(&args))
-            .unwrap_or_else(report_non_unicode_cli_argument);
+        return clamui_core::cli::run_os(raw_args);
     }
     match unicode_args(raw_args) {
         Ok(args) => run_gui(args),
