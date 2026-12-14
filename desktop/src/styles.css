@@ -158,7 +158,7 @@ input[type="number"]::-webkit-outer-spin-button {
 .number-stepper {
   display: flex;
   flex: 1 1 auto;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   width: 100%;
 }
@@ -1124,7 +1124,7 @@ details.audit-row > .audit-details {
 .field-control {
   display: grid;
   align-content: start;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
   color: var(--fg);
   font-weight: 600;
@@ -1780,7 +1780,7 @@ button.log-row:hover:not(:disabled),
 .trend-column {
   display: grid;
   flex: 1 0 32px;
-  gap: 4px;
+  gap: 6px;
   min-width: 32px;
   text-align: center;
 }
@@ -1857,7 +1857,7 @@ button.log-row:hover:not(:disabled),
 .preferences-navigation {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-group);
@@ -2594,7 +2594,7 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
 .network-privileged-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   color: var(--fg);
 }
 
@@ -2676,7 +2676,7 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
 .network-sort {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-height: 24px;
   margin: -4px -6px;
   padding: 2px 6px;
@@ -3004,22 +3004,20 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
 .string-list-row.dragging > .drag-handle { cursor: grabbing; }
 .ui-icon.grip-icon { stroke-width: 3.5; }
 
-/* Startup notice when the host cannot get the helper from ClamUI. */
+/* Startup notice when the host cannot get the helper from ClamUI. Padding,
+   gap and radius come from the shared .notice rule; the side margin follows
+   .page so the notice lines up with the page below. */
 .helper-notice {
   flex: 0 0 auto;
   align-items: flex-start;
   margin: 12px 22px 0;
 }
 
-.helper-notice > .ui-icon {
-  flex: 0 0 auto;
-  margin-top: 2px;
-  color: var(--accent);
-}
+.helper-notice > .ui-icon { flex: 0 0 auto; color: var(--accent); }
 
 .helper-notice-copy {
   display: grid;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   gap: 6px;
   min-width: 0;
 }
@@ -3033,8 +3031,11 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   gap: 6px;
 }
 
+@media (max-width: 720px) {
+  .helper-notice { margin-inline: 12px; }
+}
+
 @media (max-width: 560px) {
-  .helper-notice { flex-wrap: wrap; margin-inline: 12px; }
-  .helper-notice-copy { flex-basis: calc(100% - 34px); }
-  .helper-notice-actions { margin-left: auto; }
+  .helper-notice { flex-wrap: wrap; }
+  .helper-notice-actions { flex-basis: 100%; justify-content: flex-end; }
 }

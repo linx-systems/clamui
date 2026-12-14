@@ -26,7 +26,11 @@ const installable = helperStatusFrom({
 describe("helper onboarding on a host without an installer", () => {
   test("shows a notice instead of the install dialog", () => {
     expect(helperOnboardingView(unsupported)).toBe("notice");
-    expect(helperOnboardingView(null)).toBe("notice");
+  });
+
+  test("shows nothing until the helper status has loaded", () => {
+    expect(helperOnboardingView(null)).toBeNull();
+    expect(helperOnboardingView(undefined)).toBeNull();
   });
 
   test("keeps the install dialog where ClamUI can install the helper", () => {

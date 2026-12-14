@@ -1,26 +1,20 @@
 import { type ReactNode } from "react";
 
-import { errorMessage, notify, openExternal } from "./api";
-import { helperStatusSentence } from "./HelperTrustErrorDialog";
+import { helperStatusSentence, openHelperRepairGuide } from "./HelperTrustErrorDialog";
 import type { HelperStatus } from "./helperTrustError";
 import { Icon } from "./Icon";
 import { _ } from "./i18n";
 
-const HELPER_GUIDE_URL = "https://clamui.com/docs/installation/#privileged-helper";
-
 /**
  * How the startup onboarding presents the helper. Only a host where ClamUI can
  * install the helper gets the install dialog; elsewhere neither of its buttons
- * leads anywhere, so a dismissible notice explains the gap instead.
+ * leads anywhere, so a dismissible notice explains the gap instead. Until the
+ * status has loaded nothing is shown, so an installable host never sees the
+ * notice first.
  */
-export function helperOnboardingView(status: HelperStatus | null | undefined): "dialog" | "notice" {
-  return status?.installable ? "dialog" : "notice";
-}
-
-function openHelperGuide(): void {
-  void openExternal(HELPER_GUIDE_URL).catch((error: unknown) => {
-    notify(_("Could not open documentation: {error}", { error: errorMessage(error) }), "error");
-  });
+export function helperOnboardingView(status: HelperStatus | null | undefined): "dialog" | "notice" | null {
+  if (!status) return null;
+  return status.installable ? "dialog" : "notice";
 }
 
 type HelperUnavailableNoticeProps = {
@@ -37,7 +31,7 @@ export function HelperUnavailableNotice({ status, onDismiss }: HelperUnavailable
       <p>{_("Install the helper with your distribution's ClamUI package. The instructions list each distribution.")}</p>
     </div>
     <div className="helper-notice-actions">
-      <button className="button" type="button" onClick={openHelperGuide}><Icon name="external-link" />{_("How to get the helper")}</button>
+      <button className="button" type="button" onClick={openHelperRepairGuide}><Icon name="external-link" />{_("How to get the helper")}</button>
       <button className="icon-button" type="button" aria-label={_("Dismiss")} title={_("Dismiss")} onClick={onDismiss}><Icon name="close" /></button>
     </div>
   </section>;

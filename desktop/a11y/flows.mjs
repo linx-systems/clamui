@@ -220,14 +220,17 @@ describe("privileged helper", () => {
         }),
       };
     });
-    const dialog = app.page.getByRole("dialog");
-    await dialog.waitFor();
-    const text = await dialog.innerText();
-    assert.doesNotMatch(text, /canonical/, "the dialog shows the internal status text");
+    const notice = app.page.locator(".helper-notice");
+    await notice.waitFor();
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "a host without an installer gets the install dialog");
+    const text = await notice.innerText();
+    assert.doesNotMatch(text, /canonical/, "the notice shows the internal status text");
     assert.match(text, /the helper is not installed/);
-    await dialog.locator(".dialog-actions .button.primary").click();
+    await notice.getByRole("button", { name: "How to get the helper" }).click();
     const [opened] = await app.calls("open_external");
-    assert.equal(opened?.url, "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted");
+    assert.equal(opened?.url, "https://clamui.com/docs/installation/#privileged-helper");
+    await notice.getByRole("button", { name: "Dismiss" }).click();
+    await notice.waitFor({ state: "detached" });
     await app.close();
   });
 });
