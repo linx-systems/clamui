@@ -256,7 +256,18 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   // once so two close events before a render see each other.
   const closePromptRef = useRef<number | null>(null);
   const closeConfirmingRef = useRef<number | null>(null);
+  // The prompt this window dropped while the runtime has not yet taken the
+  // dismissal. Reported again, it is dismissed again and never shown.
+  const closeDroppedRef = useRef<number | null>(null);
   const [closeConfirming, setCloseConfirming] = useState(false);
+  // What the prompt on screen asks for, as the runtime named it.
+  const [closeIntent, setCloseIntent] = useState<"close" | "quit">("close");
+  /** Tells the runtime the prompt `id` is dropped; rejects while it has not taken that. */
+  const sendDismissal = useCallback(async (id: number): Promise<void> => {
+    closeDroppedRef.current = id;
+    await closeApplication("dismiss", { prompt: id });
+    if (closeDroppedRef.current === id) closeDroppedRef.current = null;
+  }, []);
   const hideClosePrompt = useCallback((id: number): void => {
     if (closePromptRef.current !== id) return;
     closePromptRef.current = null;
@@ -269,10 +280,10 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
     // An answer is on its way; the dialog stays until the runtime has it.
     if (id === null || closeConfirmingRef.current !== null) return;
     hideClosePrompt(id);
-    // If this is lost, the runtime still holds the prompt and reports it
-    // again on the next close, and the dialog comes back.
-    void closeApplication("dismiss", { prompt: id }).catch(() => undefined);
-  }, [hideClosePrompt]);
+    // If this is lost, the runtime reports the prompt again on the next
+    // close, and the close-requested handler sends it again.
+    void sendDismissal(id).catch(() => undefined);
+  }, [hideClosePrompt, sendDismissal]);
   /**
    * Sends the answer to the prompt on screen. Until the runtime has answered,
    * the dialog stays and further close events for this prompt change nothing.
@@ -289,7 +300,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
     } catch (error) {
       // Whether the answer landed is unknown: drop the prompt, and a
       // confirmed close still ends on its scan or its deadline.
-      void closeApplication("dismiss", { prompt: id }).catch(() => undefined);
+      void sendDismissal(id).catch(() => undefined);
       notify(errorMessage(error), "error");
       return null;
     } finally {
@@ -297,7 +308,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       setCloseConfirming(false);
       hideClosePrompt(id);
     }
-  }, [flushPreferencesBeforeClose, hideClosePrompt]);
+  }, [flushPreferencesBeforeClose, hideClosePrompt, sendDismissal]);
   const [updateStartRequest, setUpdateStartRequest] = useState(0);
   const [helperStatus, setHelperStatus] = useState<HelperStatus | null>(null);
   const [helperInstalling, setHelperInstalling] = useState(false);
@@ -762,11 +773,25 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         setStartupInfo((current) => ({ ...current, trayAvailable }));
         if (typeof data.prompt !== "number") return;
         // The prompt whose answer is on its way: nothing changes until the
-        // runtime has it. Any other prompt is shown, also one this window had
-        // already dropped when its dismissal was lost.
+        // runtime has it.
         if (data.prompt === closeConfirmingRef.current) return;
-        closePromptRef.current = data.prompt;
-        if (data.scan_active === true || data.intent === "quit") {
+        const prompt = data.prompt;
+        if (prompt === closeDroppedRef.current) {
+          // The runtime never took the dismissal of this prompt. Send it
+          // again, and only then pass this close on as a new request.
+          const request = data.request === "quit" ? "quit-request" : undefined;
+          void sendDismissal(prompt)
+            .then(() => closeApplication(request))
+            .catch((error: unknown) => notify(errorMessage(error), "error"));
+          return;
+        }
+        if (closeDroppedRef.current !== null && prompt > closeDroppedRef.current) closeDroppedRef.current = null;
+        // A prompt already on screen stays as it is.
+        if (prompt === closePromptRef.current) return;
+        closePromptRef.current = prompt;
+        const intent = data.intent === "quit" ? "quit" : "close";
+        setCloseIntent(intent);
+        if (intent === "quit" || data.scan_active === true) {
           setCloseOpen(false);
           setScanCloseOpen(true);
         } else {
@@ -1185,7 +1210,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       </Modal> : null}
       {scanCloseOpen ? <Modal title={scanJobId ? _("Scan in Progress") : _("Scan Complete")} onClose={dismissClosePrompt}>
         {scanJobId ? <p>{_("A scan is still running. Cancelling it may leave partial results.")}</p> : null}
-        <div className="dialog-actions"><button className="button" type="button" aria-disabled={closeConfirming} onClick={dismissClosePrompt}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId ? "button danger" : "button"} type="button" aria-disabled={closeConfirming} onClick={() => void cancelScanAndClose()}>{scanJobId ? _("Cancel Scan and Close") : _("Close")}</button></div>
+        <div className="dialog-actions"><button className="button" type="button" aria-disabled={closeConfirming} onClick={dismissClosePrompt}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId || closeIntent === "quit" ? "button danger" : "button"} type="button" aria-disabled={closeConfirming} onClick={() => void cancelScanAndClose()}>{closeIntent === "quit" ? (scanJobId ? _("Cancel Scan and Quit") : _("Quit")) : (scanJobId ? _("Cancel Scan and Close") : _("Close"))}</button></div>
       </Modal> : null}
       {onboardingOpen && !helperTrustError ? <Modal title={_("Install Privileged Helper")} busy={helperInstalling} onClose={() => void dismissOnboarding()}>
         <p>{helperStatusSentence(helperStatus?.detail)}</p>

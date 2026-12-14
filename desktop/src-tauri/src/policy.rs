@@ -1,5 +1,6 @@
 use clamui_core::common::path_from_wire;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 use url::Url;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,9 +57,17 @@ pub enum CloseState {
     /// The window asks the user to confirm.
     Prompting { intent: CloseIntent, id: PromptId },
     /// Confirmed while a scan runs; carried out once the scan has ended,
-    /// unless the deadline for the prompt `id` expires first.
-    Confirmed { intent: CloseIntent, id: PromptId },
+    /// unless that happens at or after `until`.
+    Confirmed {
+        intent: CloseIntent,
+        id: PromptId,
+        until: Instant,
+    },
 }
+
+/// How long a confirmed close waits for its scan to end. A cancelled scan
+/// normally ends within moments; past this, ClamUI stays open and says so.
+pub const CLOSE_CONFIRM_DEADLINE: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CloseEvent<'a> {
@@ -92,9 +101,10 @@ pub enum CloseEffect {
     Hide,
     Quit,
     /// Newly confirmed: the close follows once the scan has ended. The
-    /// caller starts the deadline for `id`.
+    /// caller reports `Expire(id)` at `until`.
     Confirmed {
         id: PromptId,
+        until: Instant,
     },
     /// Already confirmed; still waiting for the scan.
     Wait,
@@ -125,13 +135,28 @@ impl CloseMachine {
         self.state
     }
 
-    /// The one place that decides a close. A confirmed close is final:
-    /// further close requests change nothing, except that a Quit raises it to
-    /// quitting. Only its deadline, or an abort for it, drops it.
+    /// Whether `id` names the prompt that is open right now, so an answer to
+    /// it would be taken.
+    pub fn is_open(&self, id: PromptId) -> bool {
+        matches!(self.state, CloseState::Prompting { id: open, .. } if open == id)
+    }
+
     pub fn step(
         &mut self,
         event: CloseEvent<'_>,
         context: CloseContext<'_>,
+    ) -> Result<CloseEffect, String> {
+        self.step_at(event, context, Instant::now())
+    }
+
+    /// The one place that decides a close. A confirmed close is final:
+    /// further close requests change nothing, except that a Quit raises it to
+    /// quitting. Only its deadline, or an abort for it, drops it.
+    pub fn step_at(
+        &mut self,
+        event: CloseEvent<'_>,
+        context: CloseContext<'_>,
+        now: Instant,
     ) -> Result<CloseEffect, String> {
         use CloseEffect as Effect;
         use CloseState::{Confirmed, Idle, Prompting};
@@ -157,10 +182,11 @@ impl CloseMachine {
         };
         let state = self.state;
         let (next, effect) = match (state, event) {
-            (Confirmed { id, .. }, CloseEvent::Quit) => (
+            (Confirmed { id, until, .. }, CloseEvent::Quit) => (
                 Confirmed {
                     intent: CloseIntent::Quit,
                     id,
+                    until,
                 },
                 Effect::Wait,
             ),
@@ -172,6 +198,11 @@ impl CloseMachine {
             }
             // A confirmed close that cannot be carried out must not stay
             // pending: ClamUI stays open and says so.
+            // A scan that ends past the deadline is too late, however late
+            // the deadline's own report arrives.
+            (Confirmed { until, .. }, CloseEvent::ScanEnded) if now >= until => {
+                (Idle, Effect::Expired)
+            }
             (Confirmed { intent, .. }, CloseEvent::ScanEnded) if !context.scan_active => {
                 carry_out(intent).unwrap_or((Idle, Effect::Expired))
             }
@@ -199,7 +230,11 @@ impl CloseMachine {
             }
             (Prompting { intent, id }, CloseEvent::Confirm(given)) if given == id => {
                 if context.scan_active {
-                    (Confirmed { intent, id }, Effect::Confirmed { id })
+                    let until = now + CLOSE_CONFIRM_DEADLINE;
+                    (
+                        Confirmed { intent, id, until },
+                        Effect::Confirmed { id, until },
+                    )
                 } else {
                     carry_out(intent)?
                 }
@@ -279,14 +314,27 @@ mod tests {
         ..MINIMIZE
     };
 
-    /// Runs events in order and returns the machine and every effect.
+    /// The moment every test run happens at, so deadlines can be compared.
+    fn t0() -> Instant {
+        static T0: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        *T0.get_or_init(Instant::now)
+    }
+
+    /// Runs events in order at `t0()` and returns the machine and every effect.
     fn run(steps: &[(CloseEvent<'_>, CloseContext<'_>)]) -> (CloseMachine, Vec<CloseEffect>) {
         let mut machine = CloseMachine::default();
         let effects = steps
             .iter()
-            .map(|(event, context)| machine.step(*event, *context).unwrap())
+            .map(|(event, context)| machine.step_at(*event, *context, t0()).unwrap())
             .collect();
         (machine, effects)
+    }
+
+    fn confirmed(id: PromptId) -> CloseEffect {
+        CloseEffect::Confirmed {
+            id,
+            until: t0() + CLOSE_CONFIRM_DEADLINE,
+        }
     }
 
     fn prompt(intent: CloseIntent, id: PromptId) -> CloseEffect {
@@ -330,7 +378,7 @@ mod tests {
             effects,
             [
                 prompt(CloseIntent::Close, 1),
-                CloseEffect::Confirmed { id: 1 },
+                confirmed(1),
                 CloseEffect::Wait,
                 CloseEffect::Quit,
             ]
@@ -351,7 +399,8 @@ mod tests {
             machine.state(),
             CloseState::Confirmed {
                 intent: CloseIntent::Quit,
-                id: 1
+                id: 1,
+                until: t0() + CLOSE_CONFIRM_DEADLINE,
             }
         );
         assert_eq!(
@@ -439,6 +488,62 @@ mod tests {
     }
 
     #[test]
+    fn a_scan_that_ends_after_the_deadline_never_closes_even_before_its_report() {
+        // The deadline's own report is late; the scan's end checks the time
+        // itself.
+        let (mut machine, _) = run(&[(Quit, MINIMIZE), (Confirm(1), MINIMIZE)]);
+        let late = t0() + CLOSE_CONFIRM_DEADLINE;
+        assert_eq!(
+            machine.step_at(ScanEnded, SCAN_OVER, late).unwrap(),
+            CloseEffect::Expired
+        );
+        assert_eq!(machine.state(), CloseState::Idle);
+        assert_eq!(
+            machine.step_at(Expire(1), SCAN_OVER, late).unwrap(),
+            CloseEffect::Nothing
+        );
+    }
+
+    #[test]
+    fn a_scan_that_ends_just_before_the_deadline_still_closes() {
+        let (mut machine, _) = run(&[(Quit, MINIMIZE), (Confirm(1), MINIMIZE)]);
+        let almost = t0() + CLOSE_CONFIRM_DEADLINE - Duration::from_millis(1);
+        assert_eq!(
+            machine.step_at(ScanEnded, SCAN_OVER, almost).unwrap(),
+            CloseEffect::Quit
+        );
+    }
+
+    #[test]
+    fn only_the_open_prompt_is_open_for_answers() {
+        // A remembered choice is saved only for the open prompt.
+        let (mut machine, _) = run(&[(Window, MINIMIZE)]);
+        assert!(machine.is_open(1));
+        assert!(!machine.is_open(2));
+        machine.step(Quit, MINIMIZE).unwrap();
+        assert!(!machine.is_open(1));
+        assert!(machine.is_open(2));
+        machine.step(Confirm(2), MINIMIZE).unwrap();
+        assert!(!machine.is_open(2));
+    }
+
+    #[test]
+    fn a_lost_dismissal_resent_on_the_next_close_ends_the_quit_prompt() {
+        // Keep Scanning was lost; the window resends it for the prompt the
+        // runtime reports again, then passes the window close on.
+        let (machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (ScanEnded, SCAN_OVER),
+            (Window, SCAN_OVER),
+            (Dismiss(1), SCAN_OVER),
+            (Window, SCAN_OVER),
+        ]);
+        assert_eq!(effects[2], prompt(CloseIntent::Quit, 1));
+        assert_eq!(effects[3..], [CloseEffect::Nothing, CloseEffect::Hide]);
+        assert_eq!(machine.state(), CloseState::Idle);
+    }
+
+    #[test]
     fn a_deadline_of_an_older_confirmation_leaves_a_newer_one() {
         let (mut machine, _) = run(&[
             (Quit, MINIMIZE),
@@ -474,7 +579,7 @@ mod tests {
             [
                 prompt(CloseIntent::Quit, 1),
                 prompt(CloseIntent::Quit, 1),
-                CloseEffect::Confirmed { id: 1 },
+                confirmed(1),
                 CloseEffect::Quit,
             ]
         );

@@ -2823,6 +2823,10 @@ msgstr "Continuer l'analyse"
 msgid "Cancel Scan and Close"
 msgstr "Annuler l'analyse et fermer"
 
+#: desktop/src/App.tsx:1214
+msgid "Cancel Scan and Quit"
+msgstr "Annuler l'analyse et quitter"
+
 #: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "Installer le helper privilégié"

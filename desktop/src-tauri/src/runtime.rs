@@ -1260,14 +1260,7 @@ fn request_close(
         Some(choice @ ("minimize" | "quit")) => CloseEvent::Choice(choice, answer()?),
         Some(_) => return Err("invalid close choice".into()),
     };
-    // Saved first: a quit ends the process, and a failed write stops the
-    // close instead of reporting a close that already happened as failed.
-    if remember && matches!(event, CloseEvent::Choice(..)) {
-        app.state::<AppState>()
-            .ctx
-            .update_settings(json!({ "close_behavior": requested }))?;
-    }
-    let effect = close_transition(app, event)?;
+    let effect = close_step(app, event, remember)?;
     Ok(CloseResult {
         action: match effect {
             CloseEffect::Prompt { .. } => "prompt",
@@ -1285,12 +1278,31 @@ fn request_close(
 /// The step runs under the state's lock, so two close requests, or a close
 /// request and a scan's end, cannot interleave.
 fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffect, String> {
+    close_step(app, event, false)
+}
+
+/// `close_transition`, and with `remember` a choice is saved as the close
+/// behaviour, but only if it answers the open prompt. The check, the save and
+/// the step share one lock, and the save comes before a quit ends the
+/// process; a failed save leaves the prompt open.
+fn close_step(
+    app: &AppHandle,
+    event: CloseEvent<'_>,
+    remember: bool,
+) -> Result<CloseEffect, String> {
     let state = app.state::<AppState>();
     // Unreadable settings fall back to the defaults, so a scan's end or a
     // deadline still moves the close state.
     let settings = state.ctx.settings().unwrap_or(Value::Null);
     let effect = {
         let mut machine = state.close_state.lock().expect("close state poisoned");
+        if let (true, CloseEvent::Choice(choice, id)) = (remember, event) {
+            if machine.is_open(id) {
+                state
+                    .ctx
+                    .update_settings(json!({ "close_behavior": choice }))?;
+            }
+        }
         machine.step(
             event,
             CloseContext {
@@ -1319,14 +1331,16 @@ fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffec
             };
             app.emit(
                 "clamui-event",
-                json!({ "event": "close-requested", "data": { "scan_active": state.scan_active(), "tray_available": state.tray.available(), "intent": intent, "prompt": id } }),
+                json!({ "event": "close-requested", "data": { "scan_active": state.scan_active(), "tray_available": state.tray.available(), "intent": intent, "prompt": id, "request": if event == CloseEvent::Quit { "quit" } else { "window" } } }),
             )
             .map_err(|error| error.to_string())?;
         }
-        CloseEffect::Confirmed { id } => {
+        CloseEffect::Confirmed { id, until } => {
             let app = app.clone();
             std::thread::spawn(move || {
-                std::thread::sleep(CLOSE_CONFIRM_DEADLINE);
+                // A late report changes nothing: a scan's end checks `until`
+                // itself.
+                std::thread::sleep(until.saturating_duration_since(std::time::Instant::now()));
                 let _ = close_transition(&app, CloseEvent::Expire(id));
             });
         }
@@ -1341,10 +1355,6 @@ fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffec
     }
     Ok(effect)
 }
-
-/// How long a confirmed close waits for its scan to end. A cancelled scan
-/// normally ends within moments; past this, ClamUI stays open and says so.
-const CLOSE_CONFIRM_DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// Quit from the tray: asks first while a scan runs, otherwise quits at once.
 fn request_tray_quit(app: &AppHandle) {
