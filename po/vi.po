@@ -2774,10 +2774,6 @@ msgstr "Thử lại"
 msgid "Install Helper"
 msgstr "Cài đặt trình trợ giúp"
 
-#: desktop/src/App.tsx:1137
-msgid "Open Preferences"
-msgstr "Mở Tùy chọn"
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "Cấu hình từ lần lưu không thành công"
@@ -2857,6 +2853,22 @@ msgstr "Cập nhật trình trợ giúp"
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
 msgid "Could not open documentation: {error}"
 msgstr "Không thể mở tài liệu: {error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+"ClamUI cần trình trợ giúp hệ thống của mình để lưu các thiết lập ClamAV được "
+"bảo vệ, nhưng trình trợ giúp chưa được cài đặt."
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+"ClamUI cần trình trợ giúp hệ thống của mình để lưu các thiết lập ClamAV được "
+"bảo vệ, nhưng trình trợ giúp đã cài đặt chưa được thiết lập an toàn."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"
