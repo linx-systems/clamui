@@ -34,3 +34,11 @@ clamui status --json
 | `install-privileged-helper` | [Install the helper](/docs/contributing/development/#work-on-the-app) on a supported native or source installation |
 
 To scan a filename that starts with a dash **headlessly**, put the delimiter after the subcommand, as in `clamui scan -- --example.txt`.
+
+## Run the Flatpak CLI from scripts
+
+With the Flatpak, a signal sent to the outer `flatpak run` process, for example by `timeout`, can stop only the launcher. The sandbox and the ClamAV scan on the host keep running until the scan ends. Add `--die-with-parent` so the sandbox and the scan stop together with the launcher:
+
+```bash
+timeout 1h flatpak run --die-with-parent io.github.linx_systems.ClamUI scan "$HOME/Downloads"
+```
