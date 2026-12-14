@@ -283,3 +283,68 @@ fn default_profiles_are_editable_but_cannot_be_renamed_or_deleted() {
     .is_err());
     assert!(dispatch(&test.context, "delete", json!({"id": id})).is_err());
 }
+
+#[test]
+fn profile_write_keeps_unreadable_entries() {
+    let test = TestContext::new();
+    let unreadable = json!({"id": "future", "name": 17, "description": {"raw": true}});
+    fs::write(
+        test.profiles_path(),
+        serde_json::to_vec(&json!({"version": 1, "profiles": [&unreadable]})).unwrap(),
+    )
+    .unwrap();
+
+    dispatch(&test.context, "create", json!({"name": "Custom"})).unwrap();
+    let saved: Value = serde_json::from_slice(&fs::read(test.profiles_path()).unwrap()).unwrap();
+    assert!(saved["profiles"].as_array().unwrap().contains(&unreadable));
+    assert!(profiles(&test.context)
+        .iter()
+        .all(|profile| profile["id"] != "future"));
+}
+
+#[test]
+fn concurrent_profile_writers_keep_every_profile() {
+    const ROOT: &str = "CLAMUI_PROFILE_CONCURRENCY_ROOT";
+    const INDEX: &str = "CLAMUI_PROFILE_CONCURRENCY_INDEX";
+    if let Some(root) = std::env::var_os(ROOT).map(PathBuf::from) {
+        let context = Context::with_paths(Paths {
+            home: root.join("home"),
+            config_dir: root.join("config"),
+            data_dir: root.join("data"),
+        })
+        .unwrap();
+        let name = format!("Writer {}", std::env::var(INDEX).unwrap());
+        dispatch(&context, "create", json!({"name": name})).unwrap();
+        return;
+    }
+
+    let test = TestContext::new();
+    let executable = std::env::current_exe().unwrap();
+    let children: Vec<_> = (0..20)
+        .map(|index| {
+            std::process::Command::new(&executable)
+                .args(["--exact", "concurrent_profile_writers_keep_every_profile"])
+                .env(ROOT, &test.root)
+                .env(INDEX, index.to_string())
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap()
+        })
+        .collect();
+    for child in children {
+        let output = child.wait_with_output().unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stdout)
+        );
+    }
+    let saved = profiles(&test.context);
+    for index in 0..20 {
+        let name = format!("Writer {index}");
+        assert!(
+            saved.iter().any(|profile| profile["name"] == name),
+            "{name}"
+        );
+    }
+}

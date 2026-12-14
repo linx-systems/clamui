@@ -2,17 +2,15 @@ use crate::common::{atomic_write, expand_path, host_command, now_iso, Context};
 use crate::AppResult;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Map, Value};
-use std::fs;
+use std::fs::{self, OpenOptions};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::{LazyLock, Mutex};
 use uuid::Uuid;
 
 const STORAGE_VERSION: u64 = 1;
 const EXPORT_VERSION: u64 = 1;
 const XDG_MIGRATION_VERSION: u64 = 1;
 const MAX_PROFILE_NAME_LENGTH: usize = 50;
-
-static PROFILES_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Profile {
@@ -55,9 +53,24 @@ impl Profile {
 }
 
 pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
-    let _guard = PROFILES_LOCK
-        .lock()
-        .map_err(|_| "Profile storage lock is unavailable".to_string())?;
+    let directory = &ctx.paths.config_dir;
+    fs::create_dir_all(directory)
+        .map_err(|error| format!("Could not create profile storage directory: {error}"))?;
+    // Keep a stable inode across atomic replacements of profiles.json. Loading
+    // can save defaults or run migrations, so readers take the same lock.
+    let lock = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .mode(0o600)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(directory.join("profiles.json.lock"))
+        .map_err(|error| format!("Could not open profile storage lock: {error}"))?;
+    if !lock.metadata().is_ok_and(|metadata| metadata.is_file()) {
+        return Err("Profile storage lock is not a regular file".to_owned());
+    }
+    fs2::FileExt::lock_exclusive(&lock)
+        .map_err(|error| format!("Could not lock profile storage: {error}"))?;
     let mut manager = ProfileManager::load(ctx)?;
 
     match action {
@@ -107,15 +120,17 @@ struct ProfileManager<'a> {
     ctx: &'a Context,
     path: PathBuf,
     profiles: Vec<Profile>,
+    unreadable: Vec<Value>,
 }
 
 impl<'a> ProfileManager<'a> {
     fn load(ctx: &'a Context) -> AppResult<Self> {
         let path = ctx.paths.config_dir.join("profiles.json");
-        let (profiles, normalized_descriptions) = load_profiles(&path)?;
+        let (profiles, unreadable, normalized_descriptions) = load_profiles(&path)?;
         let mut manager = Self {
             ctx,
             profiles,
+            unreadable,
             path,
         };
         let defaults_added = manager.ensure_defaults()?;
@@ -127,8 +142,13 @@ impl<'a> ProfileManager<'a> {
     }
 
     fn save(&self) -> AppResult<()> {
-        let stored: AppResult<Vec<_>> = self.profiles.iter().map(Profile::stored_value).collect();
-        let data = json!({"version": STORAGE_VERSION, "profiles": stored?});
+        let mut stored = self
+            .profiles
+            .iter()
+            .map(Profile::stored_value)
+            .collect::<AppResult<Vec<_>>>()?;
+        stored.extend(self.unreadable.iter().cloned());
+        let data = json!({"version": STORAGE_VERSION, "profiles": stored});
         let bytes = serde_json::to_vec_pretty(&data)
             .map_err(|error| format!("Could not serialize profile storage: {error}"))?;
         atomic_write(&self.path, &bytes, 0o600)
@@ -423,9 +443,9 @@ fn values(profiles: &[Profile]) -> AppResult<Vec<Value>> {
     ordered.into_iter().map(Profile::value).collect()
 }
 
-fn load_profiles(path: &Path) -> AppResult<(Vec<Profile>, bool)> {
+fn load_profiles(path: &Path) -> AppResult<(Vec<Profile>, Vec<Value>, bool)> {
     if !path.exists() {
-        return Ok((Vec::new(), false));
+        return Ok((Vec::new(), Vec::new(), false));
     }
     let bytes = match fs::read(path) {
         Ok(bytes) => bytes,
@@ -440,38 +460,43 @@ fn load_profiles(path: &Path) -> AppResult<(Vec<Profile>, bool)> {
         Ok(value) => value,
         Err(_) => {
             backup_corrupt_file(path);
-            return Ok((Vec::new(), false));
+            return Ok((Vec::new(), Vec::new(), false));
         }
     };
     let entries = match value {
         Value::Array(entries) => entries,
         Value::Object(mut object) => match object.remove("profiles") {
             Some(Value::Array(entries)) => entries,
-            _ => return Ok((Vec::new(), false)),
+            _ => return Ok((Vec::new(), Vec::new(), false)),
         },
-        _ => return Ok((Vec::new(), false)),
+        _ => return Ok((Vec::new(), Vec::new(), false)),
     };
 
     let mut normalized_descriptions = false;
-    let profiles = entries
-        .into_iter()
-        .filter_map(|mut entry| {
-            if let Some(profile) = entry.as_object_mut() {
-                let description = profile
-                    .get("description")
-                    .filter(|value| !value.is_string())
-                    .map(legacy_description);
-                if let Some(description) = description {
-                    // Legacy storage accepted arbitrary JSON here. Normalize it
-                    // rather than discarding an otherwise valid user profile.
-                    profile.insert("description".to_string(), Value::String(description));
-                    normalized_descriptions = true;
-                }
+    let mut profiles = Vec::new();
+    let mut unreadable = Vec::new();
+    for entry in entries {
+        let mut normalized = entry.clone();
+        let mut changed = false;
+        if let Some(profile) = normalized.as_object_mut() {
+            if let Some(description) = profile
+                .get("description")
+                .filter(|value| !value.is_string())
+                .map(legacy_description)
+            {
+                profile.insert("description".to_owned(), Value::String(description));
+                changed = true;
             }
-            serde_json::from_value::<Profile>(entry).ok()
-        })
-        .collect();
-    Ok((profiles, normalized_descriptions))
+        }
+        match serde_json::from_value::<Profile>(normalized) {
+            Ok(profile) => {
+                profiles.push(profile);
+                normalized_descriptions |= changed;
+            }
+            Err(_) => unreadable.push(entry),
+        }
+    }
+    Ok((profiles, unreadable, normalized_descriptions))
 }
 
 fn tr(ctx: &Context, message: &str) -> String {
