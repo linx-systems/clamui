@@ -2632,8 +2632,8 @@ msgid ""
 "The scan is still stopping, so ClamUI stays open. Close it again once the "
 "scan has ended."
 msgstr ""
-"El análisis aún se está deteniendo, por lo que ClamUI sigue abierto. Vuelva "
-"a cerrarlo cuando el análisis haya terminado."
+"El escaneo aún se está deteniendo, por lo que ClamUI sigue abierto. Vuelva a "
+"cerrarlo cuando el escaneo haya terminado."
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
