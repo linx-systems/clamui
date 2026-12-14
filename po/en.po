@@ -2709,6 +2709,10 @@ msgstr "Keep Scanning"
 msgid "Cancel Scan and Close"
 msgstr "Cancel Scan and Close"
 
+#: desktop/src/App.tsx:1214
+msgid "Cancel Scan and Quit"
+msgstr "Cancel Scan and Quit"
+
 #: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "Install Privileged Helper"

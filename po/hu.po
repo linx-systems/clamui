@@ -2786,6 +2786,10 @@ msgstr "Vizsgálat folytatása"
 msgid "Cancel Scan and Close"
 msgstr "Vizsgálat megszakítása és bezárás"
 
+#: desktop/src/App.tsx:1214
+msgid "Cancel Scan and Quit"
+msgstr "Vizsgálat megszakítása és kilépés"
+
 #: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "Jogosultsággal rendelkező segédprogram telepítése"

@@ -113,10 +113,11 @@ button {
   line-height: 1.3;
 }
 
-button:hover:not(:disabled) { background: var(--hover-bg); }
-button:active:not(:disabled) { background: var(--selected-bg); }
-.button:not(.primary):not(.danger):not(.destructive):active:not(:disabled) { box-shadow: var(--pressed-shadow); }
+button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--hover-bg); }
+button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--selected-bg); }
+.button:not(.primary):not(.danger):not(.destructive):active:not(:disabled):not([aria-disabled="true"]) { box-shadow: var(--pressed-shadow); }
 button:disabled,
+button[aria-disabled="true"],
 input:disabled,
 select:disabled,
 textarea:disabled {
@@ -268,6 +269,8 @@ summary:focus:not(:focus-visible) {
 /* Accent-filled buttons get an inner contrast ring so the outline stays visible. */
 .primary:focus-visible,
 .navigation-item[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-fg); }
+button.danger:focus-visible,
+button.destructive:focus-visible { box-shadow: inset 0 0 0 2px var(--danger-fg); }
 
 /* Small toggles keep their outset ring. */
 input[type="checkbox"]:focus-visible,
@@ -2414,6 +2417,8 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   .preferences-page { padding: 14px 12px 20px; }
   .page-header,
   .section-header { flex-direction: column; gap: 8px; }
+  /* In a column the 16rem basis would become the title's height. */
+  .page-header > div:first-child { flex: 0 0 auto; }
   .page-header > .actions,
   .section-header > .actions { width: 100%; }
 
