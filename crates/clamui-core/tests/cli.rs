@@ -779,6 +779,20 @@ exit 1
 
 #[test]
 fn sigint_cancels_a_live_headless_scan_with_cancelled_json() {
+    assert_live_scan_cancelled("INT", 130);
+}
+
+#[test]
+fn sigterm_cancels_a_live_headless_scan_with_cancelled_json() {
+    assert_live_scan_cancelled("TERM", 143);
+}
+
+#[test]
+fn sighup_cancels_a_live_headless_scan_with_cancelled_json() {
+    assert_live_scan_cancelled("HUP", 129);
+}
+
+fn assert_live_scan_cancelled(signal: &str, expected_exit_code: i32) {
     let mut command = cli();
     let root = isolated_xdg(&mut command);
     let bin = root.join("bin");
@@ -794,29 +808,56 @@ if [ "$1" = "--version" ]; then
   printf 'ClamAV 1.0\n'
   exit 0
 fi
-exec /bin/sleep 30
+printf '%s\n' "$$" > "$CLAMUI_TEST_SCANNER_PID"
+exec /bin/sleep 15
 "#,
     )
     .expect("write blocking fake scanner");
     std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755))
         .expect("make blocking fake scanner executable");
 
-    let child = command
+    let scanner_pid_file = root.join("scanner.pid");
+    let mut child = command
+        .env("CLAMUI_TEST_SCANNER_PID", &scanner_pid_file)
         .env("PATH", &bin)
         .args(["scan", "--json", target.to_str().expect("UTF-8 target")])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("start cancellable CLI scan");
-    thread::sleep(Duration::from_millis(250));
+    let scanner_pid = (0..500).find_map(|_| {
+        let pid = std::fs::read_to_string(&scanner_pid_file)
+            .ok()
+            .and_then(|contents| contents.trim().parse::<i32>().ok());
+        if pid.is_none() {
+            thread::sleep(Duration::from_millis(10));
+        }
+        pid
+    });
+    let Some(scanner_pid) = scanner_pid else {
+        let _ = child.kill();
+        let output = child.wait_with_output().expect("reap CLI scan");
+        panic!("fake scanner did not start: {}", stderr(&output));
+    };
     let signal_status = Command::new("/bin/kill")
-        .args(["-INT", &child.id().to_string()])
+        .args([&format!("-{signal}"), &child.id().to_string()])
         .status()
-        .expect("send SIGINT to CLI scan");
-    assert!(signal_status.success(), "send SIGINT");
+        .expect("send signal to CLI scan");
     let output = child.wait_with_output().expect("reap CLI scan");
 
-    assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
+    // If cancellation regresses, clean up the orphan before asserting.
+    let scanner_alive = unsafe { libc::kill(scanner_pid, 0) } == 0;
+    if scanner_alive {
+        unsafe { libc::kill(scanner_pid, libc::SIGKILL) };
+    }
+    assert!(signal_status.success(), "send SIG{signal}");
+    assert!(!scanner_alive, "scanner survived SIG{signal}");
+    assert_eq!(
+        output.status.code(),
+        Some(expected_exit_code),
+        "{}",
+        stderr(&output)
+    );
     let result: serde_json::Value =
         serde_json::from_slice(&output.stdout).expect("cancelled scan JSON");
     assert_eq!(result["status"], "cancelled");
@@ -1023,4 +1064,65 @@ fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
     let output = command.stderr(full).output().expect("run scheduled scan");
     std::fs::remove_dir_all(root).unwrap();
     assert_eq!(output.status.code(), Some(130), "{:?}", output.status);
+}
+
+#[test]
+fn cli_preserves_non_utf8_scan_paths_and_rejects_non_utf8_text() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let invalid = std::ffi::OsStr::from_bytes(b"raw-\xff");
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let target = root.join(invalid);
+    std::fs::write(&target, b"clean").unwrap();
+    let scanner = root.join("clamscan");
+    std::fs::write(
+        &scanner,
+        r#"#!/bin/sh
+if [ "$1" = "--version" ]; then
+  printf 'ClamAV 1.0\n'
+  exit 0
+fi
+for argument do target="$argument"; done
+[ "$target" = "$EXPECTED_TARGET" ] || exit 2
+printf '%s: OK\n' "$target"
+printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let output = command
+        .env("PATH", &root)
+        .env("EXPECTED_TARGET", target.canonicalize().unwrap())
+        .args(["scan", "--json"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", stderr(&output));
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        result["targets"][0],
+        clamui_core::common::path_to_wire(&target.canonicalize().unwrap())
+    );
+
+    for (mut command, args) in [
+        (cli_with_xdg(&root), &["scan", "--profile"][..]),
+        (cli_with_xdg(&root), &["history"][..]),
+        (scheduled(), &[][..]),
+        (preferences_helper(), &[][..]),
+    ] {
+        let output = command.args(args).arg(invalid).output().unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+        assert!(
+            stderr(&output).contains("valid Unicode"),
+            "{}",
+            stderr(&output)
+        );
+    }
+    std::fs::remove_dir_all(root).unwrap();
 }
