@@ -2615,6 +2615,14 @@ msgstr "Eredmények"
 msgid "Could not open link"
 msgstr "Nem sikerült megnyitni a hivatkozást"
 
+#: desktop/src/App.tsx:418
+msgid ""
+"The scan is still stopping, so ClamUI stays open. Close it again once the "
+"scan has ended."
+msgstr ""
+"A vizsgálat leállítása még folyamatban van, ezért a ClamUI nyitva marad. "
+"Zárja be újra, amikor a vizsgálat befejeződött."
+
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
@@ -2841,10 +2849,6 @@ msgstr "Próbálja újra"
 msgid "Install Helper"
 msgstr "Segédprogram telepítése"
 
-#: desktop/src/App.tsx:1137
-msgid "Open Preferences"
-msgstr "Beállítások megnyitása"
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "Konfiguráció sikertelen mentési kísérletből"
@@ -2925,6 +2929,22 @@ msgstr "Segédprogram frissítése"
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
 msgid "Could not open documentation: {error}"
 msgstr "A dokumentáció nem nyitható meg: {error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+"A ClamUI-nak szüksége van a rendszersegédre a védett ClamAV-beállítások "
+"mentéséhez, de a rendszersegéd nincs telepítve."
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+"A ClamUI-nak szüksége van a rendszersegédre a védett ClamAV-beállítások "
+"mentéséhez, de a telepített rendszersegéd nincs biztonságosan beállítva."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"
