@@ -803,3 +803,17 @@ describe("VirusTotal key", () => {
     await app.close();
   });
 });
+
+describe("quarantine page", () => {
+  test("names the page, the entry state and the search field once each", async () => {
+    const app = await openApp();
+    await nav(app.page, "Quarantine");
+    await app.page.getByRole("heading", { name: "Win.Test.EICAR_HDB-1" }).waitFor();
+    const page = app.page.getByRole("region", { name: "Quarantine" });
+    assert.equal(await app.page.getByRole("heading", { name: "Quarantine", exact: true }).count(), 1, "one Quarantine title");
+    assert.equal(await page.locator(".quarantine-entry").getByText("Quarantined", { exact: true }).count(), 1, "only the date label says Quarantined");
+    const search = page.getByRole("searchbox", { name: "Search by threat name or path" });
+    assert.equal(await search.getAttribute("placeholder"), null, "the visible label is not repeated as placeholder");
+    await app.close();
+  });
+});

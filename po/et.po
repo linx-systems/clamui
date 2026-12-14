@@ -5040,10 +5040,6 @@ msgstr ""
 msgid "Search by threat name or path"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:300
-msgid "Search by threat name or path…"
-msgstr ""
-
 #: desktop/src/pages/Quarantine.tsx:301
 msgid "Loading quarantine entries…"
 msgstr ""

@@ -272,8 +272,8 @@ export default function Quarantine({ active }: { active: boolean }) {
 
   return <main className="page quarantine-page">
     <header className="page-header">
+      {/* The window header already shows the page title. */}
       <div>
-        <h1>{_("Quarantine")}</h1>
         <p>{_("Secure storage for isolated threats.")}</p>
       </div>
     </header>
@@ -295,10 +295,10 @@ export default function Quarantine({ active }: { active: boolean }) {
           <button className="button" type="button" onClick={() => void cleanupOld()} disabled={!data?.entryCount}>{_("Clear Old Items")}</button>
         </div>
       </header>
-      <label className="search-field">{_("Search by threat name or path")}<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder={_("Search by threat name or path…")} /></label>
+      <label className="search-field">{_("Search by threat name or path")}<input type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
       {loading ? <p className="muted">{_("Loading quarantine entries…")}</p> : !data || data.entryCount === 0 ? <p className="empty-state">{_("No Quarantined Files. Detected threats will be isolated here for review.")}</p> : appliedSearch && data.matchedCount === 0 ? <p className="empty-state">{_("No matching entries. Try a different search term.")}</p> : data.entries.length === 0 ? <p className="empty-state">{_("No entries on this page.")}</p> : <div className="grouped-list quarantine-list" role="list">{data.entries.map((entry) => <article className="group-row quarantine-entry" role="listitem" key={entry.id}>
         <div className="quarantine-entry-content row-copy">
-          <header><h3 className="row-title">{entry.threatName || _("Unknown Threat")}</h3><span className="status-badge warning">{_("Quarantined")}</span></header>
+          <header><h3 className="row-title">{entry.threatName || _("Unknown Threat")}</h3></header>
           <p className="path-value">{_("Path")}: {entry.originalPath}</p>
           <dl className="metadata"><div><dt>{_("Quarantined")}</dt><dd>{formatDate(entry.detectionDate)}</dd></div><div><dt>{_("Size")}</dt><dd>{formatFileSize(entry.fileSize)}</dd></div></dl>
         </div>
