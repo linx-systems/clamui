@@ -1203,3 +1203,107 @@ printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+fn fake_xdg_user_dir(root: &std::path::Path, script: &str) -> std::ffi::OsString {
+    let bin = root.join("bin");
+    std::fs::create_dir_all(&bin).expect("create fake bin directory");
+    let tool = bin.join("xdg-user-dir");
+    std::fs::write(&tool, format!("#!/bin/sh\n{script}\n")).expect("write fake xdg-user-dir");
+    std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755))
+        .expect("make fake xdg-user-dir executable");
+    let mut path = bin.into_os_string();
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    path
+}
+
+fn quick_scan_targets(
+    root: &std::path::Path,
+    home: &std::path::Path,
+    path: &std::ffi::OsStr,
+) -> serde_json::Value {
+    let output = cli_with_xdg(root)
+        .env("HOME", home)
+        .env("PATH", path)
+        .args(["profile", "show", "Quick Scan", "--json"])
+        .output()
+        .expect("show Quick Scan profile");
+    assert!(output.status.success(), "{}", stderr(&output));
+    serde_json::from_slice::<serde_json::Value>(&output.stdout).expect("profile JSON")["targets"]
+        .clone()
+}
+
+#[test]
+fn quick_scan_ignores_the_home_directory_from_unconfigured_xdg_downloads() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let home = root.join("home");
+    std::fs::create_dir_all(home.join("Downloads")).expect("create downloads");
+    // xdg-user-dir prints $HOME when user-dirs.dirs has no download entry.
+    let path = fake_xdg_user_dir(&root, "echo \"$HOME/\"");
+
+    assert_eq!(
+        quick_scan_targets(&root, &home, &path),
+        serde_json::json!(["~/Downloads"])
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn quick_scan_keeps_a_configured_xdg_downloads_directory() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).expect("create home");
+    let path = fake_xdg_user_dir(&root, "echo \"$HOME/Herunterladen\"");
+
+    let expected = format!("{}/Herunterladen", home.display());
+    assert_eq!(
+        quick_scan_targets(&root, &home, &path),
+        serde_json::json!([expected])
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn quick_scan_migration_keeps_downloads_when_xdg_reports_the_home_directory() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).expect("create home");
+    let configured = fake_xdg_user_dir(&root, "echo \"$HOME/Downloads\"");
+    quick_scan_targets(&root, &home, &configured);
+
+    // Recreate a profile store from before the XDG migration.
+    let settings_path = root.join("config/clamui/settings.json");
+    let mut settings: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&settings_path).expect("read settings"))
+            .expect("settings JSON");
+    settings["_migrations"]["xdg_migration_version"] = serde_json::json!(0);
+    std::fs::write(
+        &settings_path,
+        serde_json::to_vec(&settings).expect("serialize"),
+    )
+    .expect("write settings");
+    let profiles_path = root.join("config/clamui/profiles.json");
+    let mut stored: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&profiles_path).expect("read profiles"))
+            .expect("profiles JSON");
+    for profile in stored["profiles"].as_array_mut().expect("profile list") {
+        if profile["name"] == "Quick Scan" {
+            profile["targets"] = serde_json::json!(["~/Downloads"]);
+        }
+    }
+    std::fs::write(
+        &profiles_path,
+        serde_json::to_vec(&stored).expect("serialize"),
+    )
+    .expect("write profiles");
+
+    let unconfigured = fake_xdg_user_dir(&root, "echo \"$HOME\"");
+    assert_eq!(
+        quick_scan_targets(&root, &home, &unconfigured),
+        serde_json::json!(["~/Downloads"])
+    );
+    let _ = std::fs::remove_dir_all(root);
+}

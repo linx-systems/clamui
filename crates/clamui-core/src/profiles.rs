@@ -10,6 +10,7 @@ use uuid::Uuid;
 const STORAGE_VERSION: u64 = 1;
 const EXPORT_VERSION: u64 = 1;
 const XDG_MIGRATION_VERSION: u64 = 1;
+const DEFAULT_DOWNLOADS: &str = "~/Downloads";
 const MAX_PROFILE_NAME_LENGTH: usize = 50;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -202,8 +203,8 @@ impl<'a> ProfileManager<'a> {
         for profile in &mut self.profiles {
             if profile.is_default
                 && profile.name == "Quick Scan"
-                && profile.targets == ["~/Downloads"]
-                && downloads != "~/Downloads"
+                && profile.targets == [DEFAULT_DOWNLOADS]
+                && downloads != DEFAULT_DOWNLOADS
             {
                 profile.targets = vec![downloads.clone()];
                 profile.updated_at = now_iso();
@@ -868,14 +869,34 @@ fn xdg_downloads_dir() -> String {
     let args = vec!["DOWNLOAD".to_string()];
     let output = host_command("xdg-user-dir", &args).output();
     match output {
-        Ok(output) if output.status.success() => {
-            let value = String::from_utf8_lossy(&output.stdout).trim().to_string();
-            if value.is_empty() || value.contains('\0') {
-                "~/Downloads".to_string()
-            } else {
-                value
-            }
-        }
-        _ => "~/Downloads".to_string(),
+        Ok(output) if output.status.success() => downloads_from_xdg_output(
+            &String::from_utf8_lossy(&output.stdout),
+            std::env::var_os("HOME").as_deref(),
+        ),
+        _ => DEFAULT_DOWNLOADS.to_string(),
     }
+}
+
+/// xdg-user-dir prints the home directory when no download directory is
+/// configured, so that answer falls back to ~/Downloads instead of making
+/// Quick Scan cover the whole home directory.
+fn downloads_from_xdg_output(output: &str, home: Option<&std::ffi::OsStr>) -> String {
+    let value = output.trim();
+    if value.is_empty() || value.contains('\0') || is_home_dir(value, home) {
+        DEFAULT_DOWNLOADS.to_string()
+    } else {
+        value.to_string()
+    }
+}
+
+fn is_home_dir(value: &str, home: Option<&std::ffi::OsStr>) -> bool {
+    let Some(home) = home.filter(|home| !home.is_empty()) else {
+        return false;
+    };
+    let (value, home) = (Path::new(value), Path::new(home));
+    value == home
+        || matches!(
+            (fs::canonicalize(value), fs::canonicalize(home)),
+            (Ok(value), Ok(home)) if value == home
+        )
 }
