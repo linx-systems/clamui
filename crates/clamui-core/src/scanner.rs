@@ -1883,7 +1883,7 @@ fn clamscan_arguments(
         }
     }
     for directory in &exclusions.directories {
-        args.extend(["--exclude-dir".into(), directory_regex(directory).into()]);
+        args.extend(["--exclude-dir".into(), directory_regex(directory, path)]);
     }
     for pattern in &exclusions.patterns {
         args.extend(["--exclude".into(), file_exclusion_regex(pattern)]);
@@ -2104,10 +2104,15 @@ fn count_targets(
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default();
+    // Folder name rules apply below the target, not to the target itself.
+    let path_rules = exclusions
+        .directories
+        .iter()
+        .filter(|pattern| !is_name_rule(pattern))
+        .cloned()
+        .collect::<Vec<_>>();
     if path.is_file() {
-        if is_excluded(path, name, &exclusions.directories)
-            || is_excluded(path, name, &exclusions.patterns)
-        {
+        if is_excluded(path, name, &path_rules) || is_excluded(path, name, &exclusions.patterns) {
             return Ok(TargetCount::default());
         }
         let mut count = TargetCount {
@@ -2126,7 +2131,7 @@ fn count_targets(
     if !path.is_dir() {
         return Err("Scan target is not a regular file or directory".into());
     }
-    if is_excluded(path, name, &exclusions.directories) {
+    if is_excluded(path, name, &path_rules) {
         return Ok(TargetCount::default());
     }
     let mut count = TargetCount::default();
@@ -3008,12 +3013,7 @@ fn file_exclusion_regex(pattern: &str) -> OsString {
     };
 
     let mut regex = vec![b'^'];
-    for byte in path.as_os_str().as_bytes().iter().copied() {
-        if br"\.^$*+?()[]{}|".contains(&byte) {
-            regex.push(b'\\');
-        }
-        regex.push(byte);
-    }
+    push_escaped(&mut regex, path.as_os_str().as_bytes());
     if regex.ends_with(b"/") {
         regex.push(b'.');
         regex.push(b'*');
@@ -3023,16 +3023,42 @@ fn file_exclusion_regex(pattern: &str) -> OsString {
     OsString::from_vec(regex)
 }
 
-fn directory_regex(pattern: &str) -> String {
-    if pattern.contains('/') || pattern.contains('\\') {
+/// A folder name rule such as `build` only skips folders below the scan
+/// target, never the target or its parents, the way `clamscan -r` users
+/// expect. Rules with a path keep matching the full path.
+fn directory_regex(pattern: &str, target: &Path) -> OsString {
+    if !is_name_rule(pattern) {
+        return glob_regex(pattern).into();
+    }
+    let mut regex = vec![b'^'];
+    let target = target.as_os_str().as_bytes();
+    let end = target
+        .iter()
+        .rposition(|byte| *byte != b'/')
+        .map_or(0, |index| index + 1);
+    push_escaped(&mut regex, &target[..end]);
+    regex.extend_from_slice(b"/(.*/)?");
+    regex.extend_from_slice(
         glob_regex(pattern)
-    } else {
-        format!(
-            "(^|.*/){}(/|$)",
-            glob_regex(pattern)
-                .trim_start_matches('^')
-                .trim_end_matches('$')
-        )
+            .trim_start_matches('^')
+            .trim_end_matches('$')
+            .as_bytes(),
+    );
+    regex.extend_from_slice(b"(/|$)");
+    OsString::from_vec(regex)
+}
+
+/// A rule that names a folder or file rather than a path.
+fn is_name_rule(pattern: &str) -> bool {
+    !pattern.contains('/') && !pattern.contains('\\')
+}
+
+fn push_escaped(regex: &mut Vec<u8>, bytes: &[u8]) {
+    for byte in bytes.iter().copied() {
+        if br"\.^$*+?()[]{}|".contains(&byte) {
+            regex.push(b'\\');
+        }
+        regex.push(byte);
     }
 }
 
@@ -4299,5 +4325,108 @@ mod clamscan_exclusion_tests {
                 br"^.*\.log$",
             ]
         );
+    }
+
+    /// Folders `find` would skip for the `--exclude-dir` rules clamscan gets.
+    fn clamscan_skipped_dirs(target: &Path, exclusions: &Exclusions) -> Vec<PathBuf> {
+        let home = tempfile::tempdir().expect("home");
+        let context = Context::with_paths(crate::common::Paths {
+            home: home.path().to_path_buf(),
+            config_dir: home.path().join("config"),
+            data_dir: home.path().join("data"),
+        })
+        .expect("context");
+        let args = clamscan_arguments(&context, target, true, false, exclusions);
+        let mut skipped = Vec::new();
+        for pair in args.windows(2).filter(|pair| pair[0] == "--exclude-dir") {
+            // clamscan searches the path for the rule, find matches it whole.
+            let mut search = OsString::from(".*(");
+            search.push(&pair[1]);
+            search.push(").*");
+            let output = std::process::Command::new("find")
+                .arg(target)
+                .args(["-regextype", "posix-extended", "-type", "d", "-regex"])
+                .arg(search)
+                .output()
+                .expect("find");
+            skipped.extend(
+                String::from_utf8_lossy(&output.stdout)
+                    .lines()
+                    .map(PathBuf::from),
+            );
+        }
+        skipped.sort();
+        skipped
+    }
+
+    #[test]
+    fn folder_name_rules_skip_only_folders_below_the_scan_target() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let target = temp.path().join("proj/build/release");
+        fs::create_dir_all(target.join("src/build/out")).expect("folders");
+        fs::write(target.join("eicar.com"), b"test").expect("file");
+        fs::write(target.join("src/build/out/skipped"), b"test").expect("file");
+        let exclusions = Exclusions {
+            directories: vec!["build".to_owned()],
+            patterns: Vec::new(),
+        };
+
+        assert_eq!(
+            clamscan_skipped_dirs(&target, &exclusions),
+            [target.join("src/build"), target.join("src/build/out")]
+        );
+        let count = count_targets(
+            &target,
+            &exclusions,
+            &AtomicBool::new(false),
+            TraversalMode::CountOnly,
+            true,
+        )
+        .expect("count");
+        assert_eq!(count.files, 1);
+    }
+
+    #[test]
+    fn a_scan_target_named_like_a_folder_rule_is_still_scanned() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let target = temp.path().join("build");
+        fs::create_dir_all(&target).expect("folder");
+        fs::write(target.join("eicar.com"), b"test").expect("file");
+        let exclusions = Exclusions {
+            directories: vec!["build".to_owned()],
+            patterns: Vec::new(),
+        };
+
+        assert!(clamscan_skipped_dirs(&target, &exclusions).is_empty());
+        let count = count_targets(
+            &target,
+            &exclusions,
+            &AtomicBool::new(false),
+            TraversalMode::CountOnly,
+            true,
+        )
+        .expect("count");
+        assert_eq!(count.files, 1);
+    }
+
+    #[test]
+    fn folder_path_rules_still_match_the_full_path() {
+        let temp = tempfile::tempdir().expect("temporary directory");
+        let target = temp.path().join("proj/build");
+        fs::create_dir_all(&target).expect("folder");
+        fs::write(target.join("file"), b"test").expect("file");
+        let exclusions = Exclusions {
+            directories: vec![temp.path().join("proj").to_string_lossy().into_owned()],
+            patterns: Vec::new(),
+        };
+        let count = count_targets(
+            &target,
+            &exclusions,
+            &AtomicBool::new(false),
+            TraversalMode::CountOnly,
+            true,
+        )
+        .expect("count");
+        assert_eq!(count.files, 0);
     }
 }
