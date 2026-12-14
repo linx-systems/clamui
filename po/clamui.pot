@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 09:02+0100\n"
+"POT-Creation-Date: 2026-12-14 10:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1060,8 +1060,8 @@ msgstr ""
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1220 crates/clamui-core/src/quarantine.rs:452
-#: crates/clamui-core/src/quarantine.rs:489
+#: crates/clamui-core/src/cli.rs:1220 crates/clamui-core/src/quarantine.rs:465
+#: crates/clamui-core/src/quarantine.rs:502
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
@@ -1740,42 +1740,42 @@ msgstr ""
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:404
+#: crates/clamui-core/src/quarantine.rs:417
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:426
+#: crates/clamui-core/src/quarantine.rs:439
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:429
+#: crates/clamui-core/src/quarantine.rs:442
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:477
+#: crates/clamui-core/src/quarantine.rs:490
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:504
+#: crates/clamui-core/src/quarantine.rs:527
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1588
+#: crates/clamui-core/src/quarantine.rs:1622
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1606
+#: crates/clamui-core/src/quarantine.rs:1640
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
@@ -1783,47 +1783,47 @@ msgstr ""
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2822
+#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2827
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2758
+#: crates/clamui-core/src/scanner.rs:2763
 msgid "Scan cancelled by user"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2765
+#: crates/clamui-core/src/scanner.rs:2770
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2778
+#: crates/clamui-core/src/scanner.rs:2783
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2784
+#: crates/clamui-core/src/scanner.rs:2789
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2791
+#: crates/clamui-core/src/scanner.rs:2796
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2810
+#: crates/clamui-core/src/scanner.rs:2815
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2835
+#: crates/clamui-core/src/scanner.rs:2840
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2854
+#: crates/clamui-core/src/scanner.rs:2859
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1833,7 +1833,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2872
+#: crates/clamui-core/src/scanner.rs:2877
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
