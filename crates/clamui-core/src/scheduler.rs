@@ -309,19 +309,94 @@ fn run_host(program: &str, args: &[&str]) -> AppResult<std::process::Output> {
 
 fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
     let timer = format!("{TIMER_NAME}.timer");
-    let was_active = systemd_timer_active(&timer);
+    let previous = if systemd_timer_active(&timer) {
+        Some(ActiveTimerSnapshot::read(ctx, &timer)?)
+    } else {
+        None
+    };
     enable_systemd(ctx, schedule)?;
     if let Err(error) = disable_cron() {
-        if !was_active {
-            if let Err(rollback) = disable_systemd(ctx) {
-                return Err(format!(
-                    "{error}; failed to roll back systemd timer: {rollback}"
-                ));
-            }
+        let rollback = match previous {
+            Some(snapshot) => snapshot.restore(&timer),
+            None => disable_systemd(ctx),
+        };
+        if let Err(rollback) = rollback {
+            return Err(format!(
+                "{error}; failed to roll back systemd timer: {rollback}"
+            ));
         }
         return Err(error);
     }
     Ok(())
+}
+
+struct ActiveTimerSnapshot {
+    units: Vec<(PathBuf, Option<Vec<u8>>)>,
+    new_enablement_link: Option<PathBuf>,
+}
+
+impl ActiveTimerSnapshot {
+    fn read(ctx: &Context, timer: &str) -> AppResult<Self> {
+        let dir = systemd_dir(ctx);
+        let mut units = Vec::new();
+        for path in [dir.join(format!("{SERVICE_NAME}.service")), dir.join(timer)] {
+            let contents = match fs::read(&path) {
+                Ok(contents) => Some(contents),
+                Err(error) if error.kind() == io::ErrorKind::NotFound => None,
+                Err(error) => return Err(format!("Error reading previous systemd files: {error}")),
+            };
+            units.push((path, contents));
+        }
+        let link = dir.join("timers.target.wants").join(timer);
+        let new_enablement_link = match fs::symlink_metadata(&link) {
+            Ok(_) => None,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Some(link),
+            Err(error) => {
+                return Err(format!(
+                    "Error inspecting systemd timer enablement: {error}"
+                ))
+            }
+        };
+        Ok(Self {
+            units,
+            new_enablement_link,
+        })
+    }
+
+    fn restore(self, timer: &str) -> AppResult<()> {
+        for (path, contents) in self.units {
+            match contents {
+                Some(contents) => fs::write(path, contents)
+                    .map_err(|error| format!("Error restoring previous systemd files: {error}"))?,
+                None => remove_systemd_file(&path)?,
+            }
+        }
+        if let Some(link) = self.new_enablement_link {
+            remove_systemd_file(&link)?;
+        }
+        for args in [
+            &["--user", "daemon-reload"][..],
+            &["--user", "restart", timer],
+        ] {
+            let output = run_host("systemctl", args)?;
+            if !output.status.success() {
+                return Err(format!(
+                    "Failed to {}: {}",
+                    args[1],
+                    output_message(&output)
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+fn remove_systemd_file(path: &std::path::Path) -> AppResult<()> {
+    match fs::remove_file(path) {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(error) => Err(format!("Error removing systemd files: {error}")),
+    }
 }
 
 fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
@@ -385,11 +460,7 @@ fn disable_systemd(ctx: &Context) -> AppResult<()> {
         ));
     }
     for path in files {
-        match fs::remove_file(path) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(format!("Error removing systemd files: {error}")),
-        }
+        remove_systemd_file(&path)?;
     }
     let output = run_host("systemctl", &["--user", "daemon-reload"])?;
     if !output.status.success() {
