@@ -1492,13 +1492,13 @@ fn read_directory_id(directory: &File) -> io::Result<String> {
     }
     let mut id = String::new();
     file.take(37).read_to_string(&mut id)?;
-    uuid::Uuid::try_parse(&id).map_err(io::Error::other)?;
+    uuid::Uuid::try_parse(&id)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
     Ok(id)
 }
 
 fn ensure_directory_id(directory: &File) -> io::Result<Option<String>> {
-    let id = match read_directory_id(directory) {
-        Ok(id) => id,
+    let marker_id = match read_directory_id(directory) {
         Err(error) if error.kind() == io::ErrorKind::NotFound => {
             let pinned = PathBuf::from(format!("/proc/self/fd/{}", directory.as_raw_fd()));
             let mut marker = tempfile::NamedTempFile::new_in(&pinned)?;
@@ -1521,12 +1521,20 @@ fn ensure_directory_id(directory: &File) -> io::Result<Option<String>> {
                 }
                 Err(error) => return Err(error.error),
             }
-            read_directory_id(directory)?
+            read_directory_id(directory)
         }
-        Err(error) => return Err(error),
+        result => result,
     };
-    directory.sync_all()?;
-    Ok(Some(id))
+    match marker_id {
+        Ok(id) => {
+            directory.sync_all()?;
+            Ok(Some(id))
+        }
+        // A corrupt marker cannot identify new entries. Preserve it and
+        // continue storing payloads with an unknown directory identity.
+        Err(error) if error.kind() == io::ErrorKind::InvalidData => Ok(None),
+        Err(error) => Err(error),
+    }
 }
 
 fn quarantine_name() -> String {

@@ -496,6 +496,42 @@ fn delete_keeps_a_legacy_entry_whose_payload_is_missing() {
 }
 
 #[test]
+fn invalid_directory_markers_allow_storage_but_cannot_verify_missing_payloads() {
+    for marker in [b"".as_slice(), b"broken-uuid"] {
+        let test = TestContext::new();
+        fs::create_dir_all(test.quarantine_dir()).unwrap();
+        let marker_path = test.quarantine_dir().join(".clamui-directory-id");
+        fs::write(&marker_path, marker).unwrap();
+        let source = test.root.path().join("infected.bin");
+        fs::write(&source, b"payload").unwrap();
+
+        let quarantined = quarantine(&test.context, &source);
+        assert_eq!(quarantined["status"], "success", "{quarantined}");
+        let id = quarantined["entry"]["id"].as_i64().unwrap();
+        let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+        assert_eq!(fs::read(&payload).unwrap(), b"payload");
+        assert_eq!(fs::read(&marker_path).unwrap(), marker);
+        let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+        let directory_id: Option<String> = connection
+            .query_row(
+                "SELECT directory_id FROM quarantine WHERE id = ?1",
+                [id],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(directory_id, None);
+
+        fs::remove_file(payload).unwrap();
+        let deleted = dispatch(&test.context, "delete", json!({"id": id})).unwrap();
+        assert_ne!(deleted["status"], "success");
+        assert_eq!(
+            dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+            1
+        );
+    }
+}
+
+#[test]
 fn cleanup_keeps_an_old_entry_whose_stored_file_is_missing() {
     let test = TestContext::new();
     let source = test.root.path().join("old-missing.bin");
