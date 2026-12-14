@@ -445,6 +445,57 @@ fn delete_keeps_an_entry_when_the_quarantine_folder_is_unavailable() {
 }
 
 #[test]
+fn delete_keeps_an_entry_when_an_unmounted_root_leaves_an_empty_directory() {
+    let test = TestContext::new();
+    let source = test.root.path().join("unmounted.bin");
+    fs::write(&source, b"payload").unwrap();
+    let quarantined = quarantine(&test.context, &source);
+    let id = quarantined["entry"]["id"].as_i64().unwrap();
+    let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+    let detached = test.root.path().join("detached-volume");
+    fs::rename(test.quarantine_dir(), &detached).unwrap();
+
+    fs::create_dir(test.quarantine_dir()).unwrap();
+
+    let deleted = dispatch(&test.context, "delete", json!({"id": id})).unwrap();
+    assert_ne!(deleted["status"], "success");
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
+    assert!(test.quarantine_dir().is_dir());
+    assert_eq!(
+        fs::read(detached.join(payload.file_name().unwrap())).unwrap(),
+        b"payload"
+    );
+}
+
+#[test]
+fn delete_keeps_a_legacy_entry_whose_payload_is_missing() {
+    let test = TestContext::new();
+    let source = test.root.path().join("legacy-missing.bin");
+    fs::write(&source, b"payload").unwrap();
+    let quarantined = quarantine(&test.context, &source);
+    let id = quarantined["entry"]["id"].as_i64().unwrap();
+    let payload = PathBuf::from(quarantined["entry"]["quarantine_path"].as_str().unwrap());
+    fs::remove_file(payload).unwrap();
+    let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+    connection
+        .execute(
+            "UPDATE quarantine SET directory_id = NULL WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+
+    let deleted = dispatch(&test.context, "delete", json!({"id": id})).unwrap();
+    assert_ne!(deleted["status"], "success");
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
+}
+
+#[test]
 fn cleanup_keeps_an_old_entry_whose_stored_file_is_missing() {
     let test = TestContext::new();
     let source = test.root.path().join("old-missing.bin");
@@ -855,7 +906,11 @@ fn failed_source_unlink_does_not_leave_recoverable_duplicates() {
 
     let listed = dispatch(&test.context, "list", json!({})).unwrap();
     assert_eq!(listed["entry_count"], 0);
-    assert_eq!(fs::read_dir(test.quarantine_dir()).unwrap().count(), 0);
+    let contents = fs::read_dir(test.quarantine_dir())
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name())
+        .collect::<Vec<_>>();
+    assert_eq!(contents, [".clamui-directory-id"]);
     let db = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
     let pending: i64 = db
         .query_row("SELECT COUNT(*) FROM quarantine_pending", [], |row| {
