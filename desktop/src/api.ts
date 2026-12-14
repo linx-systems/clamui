@@ -239,11 +239,21 @@ export async function openPath(path: string): Promise<void> {
   await invoke<void>("open_path", { path });
 }
 
+/**
+ * What the runtime did with a close: "wait" holds a confirmed close until the
+ * scan ends, "stale" refused an answer to a prompt that is no longer open.
+ */
+export type CloseAction = "hide" | "quit" | "prompt" | "wait" | "stale" | "none";
+
+/**
+ * Passes a close to the runtime. Answers to a close prompt ("minimize",
+ * "quit", "confirm", "dismiss", "abort") name the prompt they answer.
+ */
 export async function closeApplication(
-  choice?: "minimize" | "quit" | "cancel",
-  remember?: boolean,
-): Promise<{ action: "hide" | "quit" | "prompt" }> {
-  return invoke<{ action: "hide" | "quit" | "prompt" }>("app_close", { choice, remember });
+  choice?: "minimize" | "quit" | "quit-request" | "confirm" | "dismiss" | "abort",
+  options: { prompt?: number; remember?: boolean } = {},
+): Promise<{ action: CloseAction }> {
+  return invoke<{ action: CloseAction }>("app_close", { choice, prompt: options.prompt, remember: options.remember });
 }
 
 export type StartupState = {

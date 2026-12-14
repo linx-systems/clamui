@@ -113,10 +113,11 @@ button {
   line-height: 1.3;
 }
 
-button:hover:not(:disabled) { background: var(--hover-bg); }
-button:active:not(:disabled) { background: var(--selected-bg); }
-.button:not(.primary):not(.danger):not(.destructive):active:not(:disabled) { box-shadow: var(--pressed-shadow); }
+button:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--hover-bg); }
+button:active:not(:disabled):not([aria-disabled="true"]) { background: var(--selected-bg); }
+.button:not(.primary):not(.danger):not(.destructive):active:not(:disabled):not([aria-disabled="true"]) { box-shadow: var(--pressed-shadow); }
 button:disabled,
+button[aria-disabled="true"],
 input:disabled,
 select:disabled,
 textarea:disabled {
