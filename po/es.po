@@ -2853,10 +2853,6 @@ msgstr "Intentar de nuevo"
 msgid "Install Helper"
 msgstr "Instalar asistente"
 
-#: desktop/src/App.tsx:1137
-msgid "Open Preferences"
-msgstr "Abrir preferencias"
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "Configuración del intento de guardado fallido"
@@ -2937,6 +2933,24 @@ msgstr "Actualizar asistente"
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
 msgid "Could not open documentation: {error}"
 msgstr "No se pudo abrir la documentación: {error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+"ClamUI necesita su herramienta auxiliar del sistema para guardar la "
+"configuración protegida de ClamAV, pero la herramienta auxiliar no está "
+"instalada."
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+"ClamUI necesita su herramienta auxiliar del sistema para guardar la "
+"configuración protegida de ClamAV, pero la herramienta auxiliar instalada no "
+"está configurada de forma segura."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"

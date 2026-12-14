@@ -228,6 +228,12 @@ export async function mockInvoke(command: string, payload?: Payload): Promise<un
       (window.__a11yUnmocked ??= []).push(action);
       return {};
     }
+    case "open_external": {
+      // Recorded like a request, so a flow can check which page was opened.
+      const args = payload && !Array.isArray(payload) && !(payload instanceof ArrayBuffer) && !(payload instanceof Uint8Array) ? payload : {};
+      (window.__ipcCalls ??= []).push({ action: "open_external", args });
+      return null;
+    }
     case "choose_paths":
       return { paths: ["/home/user/Downloads"] };
     case "plugin:window|is_maximized":
