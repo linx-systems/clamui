@@ -420,13 +420,14 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
 
   const requestQuit = useCallback(async (): Promise<void> => {
     try {
-      // With a scan the runtime asks first; preferences are flushed on confirm.
-      if (!scanJobId) await flushPreferencesBeforeClose();
+      // The runtime may quit at once: whether a scan still runs is its call,
+      // not this window's, so save the preferences first in any case.
+      await flushPreferencesBeforeClose();
       await closeApplication("quit-request");
     } catch (error) {
       notify(errorMessage(error), "error");
     }
-  }, [flushPreferencesBeforeClose, scanJobId]);
+  }, [flushPreferencesBeforeClose]);
 
   const completeClose = useCallback(async (choice: "minimize" | "quit", remember: boolean): Promise<void> => {
     await answerClosePrompt(choice, remember);

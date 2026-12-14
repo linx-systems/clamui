@@ -170,8 +170,10 @@ impl CloseMachine {
             (Confirmed { id, .. }, CloseEvent::Expire(given)) if given == id => {
                 (Idle, Effect::Expired)
             }
+            // A confirmed close that cannot be carried out must not stay
+            // pending: ClamUI stays open and says so.
             (Confirmed { intent, .. }, CloseEvent::ScanEnded) if !context.scan_active => {
-                carry_out(intent)?
+                carry_out(intent).unwrap_or((Idle, Effect::Expired))
             }
             (Confirmed { id, .. }, CloseEvent::Confirm(given)) if given == id => {
                 (state, Effect::Wait)
@@ -416,6 +418,24 @@ mod tests {
         );
         assert_eq!(machine.state(), CloseState::Idle);
         assert_eq!(machine.step(Window, SCAN_OVER).unwrap(), CloseEffect::Hide);
+    }
+
+    #[test]
+    fn a_confirmed_close_that_cannot_be_carried_out_does_not_stay_pending() {
+        let broken = CloseContext {
+            configured: Some("later"),
+            ..MINIMIZE
+        };
+        let (mut machine, _) = run(&[(Window, MINIMIZE), (Confirm(1), MINIMIZE)]);
+        let scan_over = CloseContext {
+            scan_active: false,
+            ..broken
+        };
+        assert_eq!(
+            machine.step(ScanEnded, scan_over).unwrap(),
+            CloseEffect::Expired
+        );
+        assert_eq!(machine.state(), CloseState::Idle);
     }
 
     #[test]

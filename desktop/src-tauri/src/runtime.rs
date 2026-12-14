@@ -1284,7 +1284,9 @@ fn request_close(
 /// request and a scan's end, cannot interleave.
 fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffect, String> {
     let state = app.state::<AppState>();
-    let settings = state.ctx.settings()?;
+    // Unreadable settings fall back to the defaults, so a scan's end or a
+    // deadline still moves the close state.
+    let settings = state.ctx.settings().unwrap_or(Value::Null);
     let effect = {
         let mut machine = state.close_state.lock().expect("close state poisoned");
         machine.step(

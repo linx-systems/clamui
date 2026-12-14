@@ -484,6 +484,24 @@ describe("closing and quitting during a scan", () => {
     await app.close();
   });
 
+  test("Ctrl+Q saves the preferences first, also when the window still shows a scan that has ended", async () => {
+    const app = await openApp(closeRuntime, { tray: true });
+    await nav(app.page, "Preferences");
+    const categories = app.page.getByRole("navigation", { name: "Preference categories" });
+    await categories.getByRole("button", { name: "Database", exact: true }).click();
+    await app.page.getByLabel("Database Mirror").fill("mirror.example");
+    // The runtime has no scan any more; the window has not heard yet.
+    await app.page.evaluate(() => window.__nativeEvent("scan-progress", { id: "scan-late" }));
+    // Let the window render with that scan before the shortcut.
+    await app.page.waitForTimeout(200);
+    await app.page.keyboard.press("Control+q");
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    assert.deepEqual(await closed(app), ["quit"]);
+    const configs = (await app.calls("config.apply")).map((call) => call.configs.map((config) => config.values.DatabaseMirror?.[0]));
+    assert.deepEqual(configs, [["mirror.example"]], "quit without saving the preferences");
+    await app.close();
+  });
+
   test("a lost dismissal brings the same prompt back on the next window close", async () => {
     const app = await openApp(closeRuntime, { tray: true, cancel: "slow", dismissFailsOnce: true });
     await startScan(app.page);
