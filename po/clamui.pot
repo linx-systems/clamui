@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 08:56+0100\n"
+"POT-Creation-Date: 2026-12-14 10:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -94,303 +94,303 @@ msgstr ""
 msgid "Scheduled scans are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:641
+#: crates/clamui-core/src/audit.rs:652
 msgid "Scheduled scans are not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:643
+#: crates/clamui-core/src/audit.rs:654
 msgid "Enable scheduled scans in Preferences → Schedule"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:651
+#: crates/clamui-core/src/audit.rs:662
 msgid "No scheduling backend is available on this system"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:653
+#: crates/clamui-core/src/audit.rs:664
 msgid "Scheduled scans require a systemd user session or cron"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:864
+#: crates/clamui-core/src/audit.rs:875
 msgid "Open Ports"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:870
+#: crates/clamui-core/src/audit.rs:881
 msgid "{count} port listening, risky ports: {ports}"
 msgid_plural "{count} ports listening, risky ports: {ports}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:881
+#: crates/clamui-core/src/audit.rs:892
 msgid "Review if these services need to be exposed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:888
+#: crates/clamui-core/src/audit.rs:899
 msgid "{count} port listening"
 msgid_plural "{count} ports listening"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:896
+#: crates/clamui-core/src/audit.rs:907
 msgid "Review open ports and close unnecessary services"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:906 crates/clamui-core/src/network.rs:354
+#: crates/clamui-core/src/audit.rs:917 crates/clamui-core/src/network.rs:354
 msgid "Some network socket rows could not be read."
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:913
+#: crates/clamui-core/src/audit.rs:924
 msgid "No open ports detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:963
+#: crates/clamui-core/src/audit.rs:974
 msgid "AppArmor is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:973
+#: crates/clamui-core/src/audit.rs:984
 msgid "AppArmor is not in use because SELinux is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:981
+#: crates/clamui-core/src/audit.rs:992
 msgid "AppArmor module is loaded but not enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:983
+#: crates/clamui-core/src/audit.rs:994
 msgid "Enable AppArmor for application sandboxing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:995
+#: crates/clamui-core/src/audit.rs:1006
 msgid "SELinux is enforcing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1003
+#: crates/clamui-core/src/audit.rs:1014
 msgid "SELinux is in permissive mode"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1005
+#: crates/clamui-core/src/audit.rs:1016
 msgid "Consider switching to enforcing mode for stronger protection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1018
+#: crates/clamui-core/src/audit.rs:1029
 msgid "SELinux is not in use because AppArmor is active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1026
+#: crates/clamui-core/src/audit.rs:1037
 msgid "SELinux is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1028
+#: crates/clamui-core/src/audit.rs:1039
 msgid "Enable SELinux for mandatory access control"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1043
+#: crates/clamui-core/src/audit.rs:1054
 msgid "No mandatory access control framework detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1045
+#: crates/clamui-core/src/audit.rs:1056
 msgid "Consider enabling AppArmor or SELinux"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1071
+#: crates/clamui-core/src/audit.rs:1082
 msgid "Automatic security updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1082
+#: crates/clamui-core/src/audit.rs:1093
 msgid "Unattended upgrades is installed but disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1084
+#: crates/clamui-core/src/audit.rs:1095
 msgid "Enable automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1098
+#: crates/clamui-core/src/audit.rs:1109
 msgid "DNF automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1109
+#: crates/clamui-core/src/audit.rs:1120
 msgid "DNF automatic is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1111 crates/clamui-core/src/audit.rs:1139
+#: crates/clamui-core/src/audit.rs:1122 crates/clamui-core/src/audit.rs:1150
 msgid "Enable automatic updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1126
+#: crates/clamui-core/src/audit.rs:1137
 msgid "os-update automatic updates are enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1137
+#: crates/clamui-core/src/audit.rs:1148
 msgid "os-update is installed but timer is not active"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1152
+#: crates/clamui-core/src/audit.rs:1163
 msgid "Could not determine automatic update status"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1154
+#: crates/clamui-core/src/audit.rs:1165
 msgid "Configure automatic security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1173
+#: crates/clamui-core/src/audit.rs:1184
 msgid "System reboot required to apply updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1175
+#: crates/clamui-core/src/audit.rs:1186
 msgid "Reboot the system to apply pending security updates"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1221
+#: crates/clamui-core/src/audit.rs:1232
 msgid "{name} is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1240
+#: crates/clamui-core/src/audit.rs:1251
 msgid "No intrusion detection system found"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1242
+#: crates/clamui-core/src/audit.rs:1253
 msgid "Install fail2ban or CrowdSec to protect against attacks"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1269
+#: crates/clamui-core/src/audit.rs:1280
 msgid "SSH server is not running (no remote attack surface)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1280
+#: crates/clamui-core/src/audit.rs:1291
 msgid "SSH server is running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1290
+#: crates/clamui-core/src/audit.rs:1301
 msgid "Could not read SSH configuration"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1309
+#: crates/clamui-core/src/audit.rs:1320
 msgid "Root login: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1317
+#: crates/clamui-core/src/audit.rs:1328
 msgid "Root login is allowed ({value})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1323
+#: crates/clamui-core/src/audit.rs:1334
 msgid "Disable root SSH login for security"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1338
+#: crates/clamui-core/src/audit.rs:1349
 msgid "Password authentication is disabled (key-only)"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1346
+#: crates/clamui-core/src/audit.rs:1357
 msgid "Password authentication is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1348
+#: crates/clamui-core/src/audit.rs:1359
 msgid "Consider disabling password auth in favor of SSH keys"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1366
+#: crates/clamui-core/src/audit.rs:1377
 msgid "X11 forwarding is disabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1374
+#: crates/clamui-core/src/audit.rs:1385
 msgid "X11 forwarding is enabled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1376
+#: crates/clamui-core/src/audit.rs:1387
 msgid "Disable X11 forwarding to reduce attack surface"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1436
+#: crates/clamui-core/src/audit.rs:1447
 msgid "Application firewalls"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1459
+#: crates/clamui-core/src/audit.rs:1470
 msgid "Portmaster is running and protecting connections"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1485
+#: crates/clamui-core/src/audit.rs:1496
 msgid "Authorize ClamUI in Portmaster for per-module health"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1488
+#: crates/clamui-core/src/audit.rs:1499
 msgid "Authorize"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1499
+#: crates/clamui-core/src/audit.rs:1510
 msgid "Portmaster is installed but not running"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1501
+#: crates/clamui-core/src/audit.rs:1512
 msgid "Start the Portmaster service to enable network protection"
 msgstr ""
 
 #. Translators: The em dash separates the detection result from the component description.
-#: crates/clamui-core/src/audit.rs:1515
+#: crates/clamui-core/src/audit.rs:1526
 msgid "Not detected — optional network monitor and application firewall"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1531
+#: crates/clamui-core/src/audit.rs:1542
 msgid "Could not probe Portmaster: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1581
+#: crates/clamui-core/src/audit.rs:1592
 msgid "{name} is not installed"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1588
+#: crates/clamui-core/src/audit.rs:1599
 msgid "Install {name} for comprehensive security auditing"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1594
+#: crates/clamui-core/src/audit.rs:1605
 msgid "Install chkrootkit for rootkit detection"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1614
+#: crates/clamui-core/src/audit.rs:1625
 msgid "Authentication was cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1622
+#: crates/clamui-core/src/audit.rs:1633
 msgid "Lynis audit timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1624
+#: crates/clamui-core/src/audit.rs:1635
 msgid "Rootkit scan timed out after 5 minutes"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1644 crates/clamui-core/src/audit.rs:1690
+#: crates/clamui-core/src/audit.rs:1655 crates/clamui-core/src/audit.rs:1701
 msgid "Failed to run Lynis: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1650
+#: crates/clamui-core/src/audit.rs:1661
 msgid "Failed to run chkrootkit: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1719
+#: crates/clamui-core/src/audit.rs:1730
 msgid "Score: {score}/100"
 msgstr ""
 
 #. Translators: Keep the quoted shell command unchanged.
-#: crates/clamui-core/src/audit.rs:1723
+#: crates/clamui-core/src/audit.rs:1734
 msgid "Run 'sudo lynis audit system' for detailed recommendations"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1740
+#: crates/clamui-core/src/audit.rs:1751
 msgid "Audit completed (exit code {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1779 crates/clamui-core/src/audit.rs:1793
+#: crates/clamui-core/src/audit.rs:1790 crates/clamui-core/src/audit.rs:1804
 msgid "Rootkit scan could not be completed (exit {code})"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1830
+#: crates/clamui-core/src/audit.rs:1841
 msgid "No rootkits detected"
 msgstr ""
 
-#: crates/clamui-core/src/audit.rs:1842
+#: crates/clamui-core/src/audit.rs:1853
 msgid "{count} potential rootkit detected"
 msgid_plural "{count} potential rootkits detected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/audit.rs:1850
+#: crates/clamui-core/src/audit.rs:1861
 msgid "Investigate the detected threats immediately"
 msgstr ""
 
@@ -1840,157 +1840,161 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1054
+#: crates/clamui-core/src/scheduler.rs:525
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr ""
+
+#: crates/clamui-core/src/scheduler.rs:1190
 msgid "Scheduled scan cancelled"
 msgstr ""
 
 #. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/scheduler.rs:1074
+#: crates/clamui-core/src/scheduler.rs:1210
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
 "target PATH] [--dry-run] [--verbose|-v]"
 msgstr ""
 
 #. Translators: The ellipsis indicates that the scheduled scan is starting.
-#: crates/clamui-core/src/scheduler.rs:1115
+#: crates/clamui-core/src/scheduler.rs:1251
 msgid "ClamUI scheduled scan starting…"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1124
+#: crates/clamui-core/src/scheduler.rs:1260
 msgid "Scheduled scan skipped (on battery power)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1141
+#: crates/clamui-core/src/scheduler.rs:1277
 msgid "Warning: Target does not exist: {target}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1153
+#: crates/clamui-core/src/scheduler.rs:1289
 msgid "Error: No valid scan targets found"
 msgstr ""
 
 #. Translators: The em dash separates the dry-run state from its consequence.
-#: crates/clamui-core/src/scheduler.rs:1157
+#: crates/clamui-core/src/scheduler.rs:1293
 msgid "Dry run mode — scan not executed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1165
+#: crates/clamui-core/src/scheduler.rs:1301
 msgid "  Skip on battery: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1170
+#: crates/clamui-core/src/scheduler.rs:1306
 msgid "  Auto quarantine: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1178
+#: crates/clamui-core/src/scheduler.rs:1314
 msgid "  {count} target: {targets:?}"
 msgid_plural "  {count} targets: {targets:?}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1202
+#: crates/clamui-core/src/scheduler.rs:1338
 msgid "Scheduled scan failed: ClamAV not available"
 msgstr ""
 
 #. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
-#: crates/clamui-core/src/scheduler.rs:1212
+#: crates/clamui-core/src/scheduler.rs:1348
 msgid "Error: ClamAV not available — {error}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1221
-#: crates/clamui-core/src/scheduler.rs:1387
+#: crates/clamui-core/src/scheduler.rs:1357
+#: crates/clamui-core/src/scheduler.rs:1523
 msgid "Scheduled Scan Failed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1222
+#: crates/clamui-core/src/scheduler.rs:1358
 msgid "ClamAV is not available. Please install ClamAV."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1277
+#: crates/clamui-core/src/scheduler.rs:1413
 msgid "Scheduled scan found {infected} threat, {quarantined} quarantined"
 msgid_plural ""
 "Scheduled scan found {infected} threats, {quarantined} quarantined"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1288
+#: crates/clamui-core/src/scheduler.rs:1424
 msgid "Scheduled scan found {count} threat"
 msgid_plural "Scheduled scan found {count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1297
+#: crates/clamui-core/src/scheduler.rs:1433
 msgid "Scheduled scan completed with errors"
 msgstr ""
 
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#: crates/clamui-core/src/scheduler.rs:1300
+#: crates/clamui-core/src/scheduler.rs:1436
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1315
+#: crates/clamui-core/src/scheduler.rs:1451
 msgid "Scan Duration: {duration:.1f} seconds"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1317
+#: crates/clamui-core/src/scheduler.rs:1453
 msgid "Files Scanned: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1318
+#: crates/clamui-core/src/scheduler.rs:1454
 msgid "Threats Found: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1319
+#: crates/clamui-core/src/scheduler.rs:1455
 msgid "Targets: {targets}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1323
+#: crates/clamui-core/src/scheduler.rs:1459
 msgid "Quarantined: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1328
+#: crates/clamui-core/src/scheduler.rs:1464
 msgid "Quarantine Failed: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1381
+#: crates/clamui-core/src/scheduler.rs:1517
 msgid "Scheduled Scan: Threats Detected!"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1393
+#: crates/clamui-core/src/scheduler.rs:1529
 msgid "Scheduled Scan Completed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1394
+#: crates/clamui-core/src/scheduler.rs:1530
 msgid "Scan completed with some errors. Check logs for details."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1402
+#: crates/clamui-core/src/scheduler.rs:1538
 msgid "Scheduled Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1414
+#: crates/clamui-core/src/scheduler.rs:1550
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1441
+#: crates/clamui-core/src/scheduler.rs:1577
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1446
+#: crates/clamui-core/src/scheduler.rs:1582
 msgid "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1452
+#: crates/clamui-core/src/scheduler.rs:1588
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1457
+#: crates/clamui-core/src/scheduler.rs:1593
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
@@ -2347,35 +2351,35 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:1073
+#: desktop/src-tauri/src/runtime.rs:1081
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1075
+#: desktop/src-tauri/src/runtime.rs:1083
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1119
+#: desktop/src-tauri/src/runtime.rs:1127
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1377
+#: desktop/src-tauri/src/runtime.rs:1385
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1378
+#: desktop/src-tauri/src/runtime.rs:1386
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1379
+#: desktop/src-tauri/src/runtime.rs:1387
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1380
+#: desktop/src-tauri/src/runtime.rs:1388
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1393
+#: desktop/src-tauri/src/runtime.rs:1401
 msgid "Open"
 msgstr ""
 
