@@ -445,6 +445,11 @@ enable)
     wants="$CLAMUI_BACKEND_SWITCH_FIXTURE/systemd/user/timers.target.wants"
     /bin/mkdir -p "$wants"
     /bin/ln -sf ../clamui-scheduled-scan.timer "$wants/clamui-scheduled-scan.timer"
+    if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-active-enable"; then
+        /bin/rm -f "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active"
+        echo "timer activation failed after enabling" >&2
+        exit 1
+    fi
     : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
 disable)
     /bin/rm -f "$CLAMUI_BACKEND_SWITCH_FIXTURE/systemd/user/timers.target.wants/clamui-scheduled-scan.timer"
@@ -550,6 +555,25 @@ esac"#,
     let mut changed = schedule.clone();
     changed.time = "15:31".into();
     changed.targets.push("/tmp/a-different-target".into());
+    let fail_active_enable = path.join("fail-active-enable");
+    fs::write(&fail_active_enable, "").unwrap();
+    let failed = apply(&changed);
+    assert_eq!(failed["success"], false, "{failed}");
+    assert_eq!(failed["durable"], false);
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("timer activation failed after enabling"));
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_clamui);
+    assert_eq!(fs::read(&timer).unwrap(), old_timer, "restore old timer");
+    assert_eq!(fs::read(&service).unwrap(), old_service);
+    assert!(path.join("timer-active").exists());
+    let restarted_timer = path.join("restarted-timer");
+    assert_eq!(fs::read(&restarted_timer).unwrap(), old_timer);
+    assert!(!enablement.is_symlink());
+    fs::remove_file(fail_active_enable).unwrap();
+    fs::remove_file(restarted_timer).unwrap();
+
     fs::write(&fail_crontab, "").unwrap();
     let failed = apply(&changed);
     assert_eq!(failed["success"], false, "{failed}");

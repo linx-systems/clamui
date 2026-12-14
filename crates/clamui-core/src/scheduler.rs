@@ -314,8 +314,12 @@ fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> A
     } else {
         None
     };
-    enable_systemd(ctx, schedule)?;
-    if let Err(error) = disable_cron() {
+    let result = match enable_systemd(ctx, schedule) {
+        Ok(()) => disable_cron(),
+        Err(error) if previous.is_none() => return Err(error),
+        Err(error) => Err(error),
+    };
+    if let Err(error) = result {
         let rollback = match previous {
             Some(snapshot) => snapshot.restore(&timer),
             None => disable_systemd(ctx),
