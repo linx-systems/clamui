@@ -885,6 +885,10 @@ fn print_scan_text(
             &[("{count}", &count_display), ("{duration:.1f}", &duration)]
         )
     );
+    let cancelled = scan_is_cancelled(result);
+    if cancelled {
+        println!("{}", tr(Some(ctx), "Scan cancelled by user"));
+    }
     if !threats.is_empty() {
         let count = threats.len() as u64;
         let count_display = count.to_string();
@@ -947,7 +951,7 @@ fn print_scan_text(
             for error in errors {
                 println!("  {}", sanitize_line(error));
             }
-        } else if !infected {
+        } else if !infected && !cancelled {
             println!("{}", tr(Some(ctx), "No threats found."));
         }
     }
