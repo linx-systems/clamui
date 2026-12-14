@@ -207,6 +207,63 @@ describe("closing during a scan", () => {
   });
 });
 
+describe("tray quit", () => {
+  // Like the runtime with "Minimize to tray" on: a plain window close hides,
+  // only an explicit quit ends the app. A cancel ends the scan request.
+  const trayRuntime = () => {
+    let finish;
+    const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
+    window.__nativeEvent = nativeEvent;
+    window.__releaseScan = (result) => finish?.(result);
+    window.__mockOverrides = {
+      "scanner.scan": () => new Promise((resolve) => { finish = resolve; }),
+      "scanner.cancel": (args) => {
+        finish?.({ status: "cancelled", scanned_files: 0, infected_count: 0, threat_details: [] });
+        return { id: args.id, cancelled: true };
+      },
+      app_close: (args) => ({ action: args?.choice === "quit" ? "quit" : "hide" }),
+    };
+  };
+
+  test("closing the window while the Quit confirmation is open still quits", async () => {
+    const app = await openApp(trayRuntime);
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.waitFor();
+    // Alt+F4 while the dialog is open.
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    await app.close();
+  });
+
+  test("a scan that ends while the Quit confirmation is open still quits on confirm", async () => {
+    const app = await openApp(trayRuntime);
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.waitFor();
+    const [scan] = await app.calls("scanner.scan");
+    const result = { status: "clean", scanned_files: 12, infected_count: 0, threat_details: [] };
+    await app.page.evaluate(({ id, result }) => window.__nativeEvent("scan-complete", { id, result }), { id: scan.id, result });
+    await app.page.evaluate((result) => window.__releaseScan(result), result);
+    const confirm = dialog.locator(".dialog-actions").getByRole("button", { name: "Close", exact: true });
+    await confirm.waitFor();
+    // The window is closed after the scan ended, with the confirmation still open.
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: false, tray_available: true }));
+    await app.page.waitForTimeout(200);
+    assert.equal(await app.page.getByRole("dialog").count(), 1, "a second close dialog opened over the Quit confirmation");
+    await confirm.click();
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    await app.close();
+  });
+});
+
 describe("privileged helper", () => {
   test("a missing helper without installer is explained and leads to the repair instructions", async () => {
     const app = await openApp(() => {

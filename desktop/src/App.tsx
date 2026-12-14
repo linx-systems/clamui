@@ -253,6 +253,12 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   const pageScrollRef = useRef<HTMLDivElement>(null);
   const [rememberCloseChoice, setRememberCloseChoice] = useState(false);
   const [closeIntent, setCloseIntent] = useState<"window" | "quit">("window");
+  // True while the scan dialog asks to confirm a Quit. A later window close
+  // must not turn that Quit into "Minimize to tray".
+  const quitPendingRef = useRef(false);
+  useEffect(() => {
+    quitPendingRef.current = scanCloseOpen && closeIntent === "quit";
+  }, [closeIntent, scanCloseOpen]);
   const [updateStartRequest, setUpdateStartRequest] = useState(0);
   const [helperStatus, setHelperStatus] = useState<HelperStatus | null>(null);
   const [helperInstalling, setHelperInstalling] = useState(false);
@@ -726,6 +732,9 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       }
       if (event.event === "close-requested") {
         const data = event.data;
+        // The open Quit confirmation already covers a later window close,
+        // also when its scan has ended meanwhile; Quit wins.
+        if (quitPendingRef.current) return;
         // Quit from the tray must not end in "Minimize to tray" after the scan is cancelled.
         setCloseIntent(typeof data === "object" && data !== null && "intent" in data && data.intent === "quit" ? "quit" : "window");
         const trayAvailable = (
