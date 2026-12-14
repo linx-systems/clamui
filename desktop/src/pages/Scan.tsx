@@ -10,6 +10,7 @@ import { resultStore } from "../resultStore";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import { refusalText, setPowerOffAfterScan, type PowerOffChoice, type PowerOffRefusal } from "../powerOff";
 import type { ScanProgress, Threat } from "../ScanProgressPanel";
+import { localPath } from "../pathList";
 import { profileDescription, profileLabel } from "../profilePresentation";
 import { deliverScanResult, discardAfterCancel, enqueueVirusTotalPath, noKeyAction, removeVirusTotalRequest, saveKeyThenScan, startOnce, virusTotalPhase, virusTotalPhaseLabel, type NoKeyAction, type VirusTotalPhase, type VirusTotalRequest } from "../virusTotal";
 
@@ -101,17 +102,6 @@ function uniquePaths(paths: string[]): string[] {
     seen.add(normalized);
     return true;
   });
-}
-
-function localPath(value: string): string | null {
-  if (!value) return null;
-  if (!value.startsWith("file:")) return value.startsWith("/") ? value : null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "file:" && (!url.hostname || url.hostname === "localhost") ? decodeURIComponent(url.pathname) : null;
-  } catch {
-    return null;
-  }
 }
 
 function resultNotice(result: ScanResult): StatusNotice {

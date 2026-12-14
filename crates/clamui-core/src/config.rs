@@ -96,7 +96,10 @@ impl ConfigDocument {
                 "latin-1",
             ),
         };
-        let raw_lines = content.lines().map(str::to_owned).collect::<Vec<_>>();
+        let raw_lines = content
+            .split_inclusive('\n')
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
         let mut values = BTreeMap::<String, Vec<String>>::new();
         let mut line_numbers = BTreeMap::<String, Vec<usize>>::new();
         let mut key_order = Vec::new();
@@ -143,7 +146,7 @@ impl ConfigDocument {
         for key in existing {
             if !proposed.contains_key(&key) {
                 for line in updated.line_numbers.get(&key).into_iter().flatten() {
-                    updated.raw_lines[*line].clear();
+                    retain_line_ending(&mut updated.raw_lines[*line], "");
                 }
                 updated.values.remove(&key);
                 updated.line_numbers.remove(&key);
@@ -153,7 +156,7 @@ impl ConfigDocument {
             let old_lines = updated.line_numbers.remove(&key).unwrap_or_default();
             if entries.is_empty() {
                 for line in old_lines {
-                    updated.raw_lines[line].clear();
+                    retain_line_ending(&mut updated.raw_lines[line], "");
                 }
                 updated.values.remove(&key);
                 continue;
@@ -165,7 +168,10 @@ impl ConfigDocument {
             for (index, value) in entries.iter().enumerate() {
                 if let Some(line) = old_lines.get(index) {
                     if self.values.get(&key).and_then(|values| values.get(index)) != Some(value) {
-                        updated.raw_lines[*line] = render_directive(&key, value);
+                        retain_line_ending(
+                            &mut updated.raw_lines[*line],
+                            &render_directive(&key, value),
+                        );
                     }
                     new_lines.push(*line);
                 } else {
@@ -173,7 +179,7 @@ impl ConfigDocument {
                 }
             }
             for stale in old_lines.iter().skip(entries.len()) {
-                updated.raw_lines[*stale].clear();
+                retain_line_ending(&mut updated.raw_lines[*stale], "");
             }
             updated.values.insert(key.clone(), entries);
             updated.line_numbers.insert(key, new_lines);
@@ -209,14 +215,16 @@ impl ConfigDocument {
         for (index, value) in entries.iter().enumerate() {
             let rendered = render_directive(key, value);
             if let Some(line) = old_lines.get(index) {
-                self.raw_lines[*line] = rendered;
+                if self.values.get(key).and_then(|values| values.get(index)) != Some(value) {
+                    retain_line_ending(&mut self.raw_lines[*line], &rendered);
+                }
                 new_lines.push(*line);
             } else {
                 new_lines.push(usize::MAX);
             }
         }
         for stale in old_lines.iter().skip(entries.len()) {
-            self.raw_lines[*stale].clear();
+            retain_line_ending(&mut self.raw_lines[*stale], "");
         }
         if entries.is_empty() {
             self.values.remove(key);
@@ -230,7 +238,7 @@ impl ConfigDocument {
     }
 
     fn serialize(&self) -> String {
-        let mut lines = self.raw_lines.clone();
+        let mut content = self.raw_lines.concat();
         let mut additions = Vec::new();
         for key in &self.key_order {
             let Some(values) = self.values.get(key) else {
@@ -244,24 +252,71 @@ impl ConfigDocument {
             }
         }
         if !additions.is_empty() {
-            if lines.last().is_some_and(|last| !last.trim().is_empty()) {
-                lines.push(String::new());
+            let ending = self
+                .raw_lines
+                .iter()
+                .map(|line| line_ending(line))
+                .find(|ending| !ending.is_empty())
+                .unwrap_or("\n");
+            if !content.is_empty() && !content.ends_with('\n') {
+                content.push_str(ending);
             }
-            lines.extend(additions);
+            if self
+                .raw_lines
+                .last()
+                .is_some_and(|last| !last.trim().is_empty())
+            {
+                content.push_str(ending);
+            }
+            for addition in additions {
+                content.push_str(&addition);
+                content.push_str(ending);
+            }
         }
-        if lines.is_empty() {
-            String::new()
-        } else {
-            format!("{}\n", lines.join("\n"))
-        }
+        content
     }
+
+    fn encode(&self, content: &str) -> AppResult<Vec<u8>> {
+        if self.encoding == "utf-8" {
+            return Ok(content.as_bytes().to_vec());
+        }
+        content
+            .chars()
+            .map(|character| {
+                u8::try_from(character as u32).map_err(|_| {
+                    "Configuration contains characters that cannot be encoded as Latin-1".to_owned()
+                })
+            })
+            .collect()
+    }
+}
+
+fn line_ending(line: &str) -> &'static str {
+    if line.ends_with("\r\n") {
+        "\r\n"
+    } else if line.ends_with('\n') {
+        "\n"
+    } else {
+        ""
+    }
+}
+
+fn retain_line_ending(line: &mut String, updated: &str) {
+    let ending = line_ending(line);
+    line.clear();
+    line.push_str(updated);
+    line.push_str(ending);
 }
 
 #[cfg(feature = "fuzzing")]
 #[doc(hidden)]
 pub fn fuzz_config_round_trip(bytes: &[u8]) {
     let document = ConfigDocument::parse(bytes);
-    let reparsed = ConfigDocument::parse(document.serialize().as_bytes());
+    let encoded = document
+        .encode(&document.serialize())
+        .expect("original encoding");
+    assert_eq!(encoded, bytes);
+    let reparsed = ConfigDocument::parse(&encoded);
     assert_eq!(document.values, reparsed.values);
     assert_eq!(document.key_order, reparsed.key_order);
 }
@@ -272,6 +327,7 @@ struct Proposal {
     path: PathBuf,
     document: Option<ConfigDocument>,
     content: String,
+    encoded: Vec<u8>,
     changed: bool,
 }
 
@@ -481,7 +537,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
         for position in 0..direct.len() {
             let index = direct[position];
             let proposal = &proposals[index];
-            match write_direct(ctx, &proposal.path, proposal.content.as_bytes()) {
+            match write_direct(ctx, &proposal.path, &proposal.encoded) {
                 Ok(()) => outcomes[index].written = true,
                 Err(error) => {
                     outcomes[index].error = Some(error.clone());
@@ -511,7 +567,7 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
             .iter()
             .map(|index| {
                 let proposal = &proposals[*index];
-                crate::privileged::stage_config(proposal.content.as_bytes(), &proposal.path)
+                crate::privileged::stage_config(&proposal.encoded, &proposal.path)
             })
             .collect::<AppResult<Vec<_>>>();
         match staged.and_then(|writes| crate::privileged::write_staged_configs(ctx, &writes)) {
@@ -764,6 +820,7 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
         proposals.push(Proposal {
             kind,
             path,
+            encoded: proposal.encode(&content)?,
             document: Some(proposal),
             content,
             changed,
@@ -1324,6 +1381,7 @@ mod tests {
                     kind: ConfigKind::Freshclam,
                     path: failed_path.clone(),
                     document: Some(failed_document),
+                    encoded: failed_content.as_bytes().to_vec(),
                     content: failed_content,
                     changed: true,
                 },
@@ -1331,6 +1389,7 @@ mod tests {
                     kind: ConfigKind::Clamd,
                     path: PathBuf::from("/etc/clamav/clamd-unconfirmed.conf"),
                     document: Some(unconfirmed_document),
+                    encoded: unconfirmed_content.as_bytes().to_vec(),
                     content: unconfirmed_content,
                     changed: true,
                 },
@@ -1338,6 +1397,7 @@ mod tests {
                     kind: ConfigKind::Clamd,
                     path: PathBuf::from("/etc/clamav/clamd.conf"),
                     document: Some(written_document),
+                    encoded: written_content.as_bytes().to_vec(),
                     content: written_content,
                     changed: true,
                 },
@@ -1345,6 +1405,7 @@ mod tests {
                     kind: ConfigKind::Onaccess,
                     path: PathBuf::from("/etc/clamav/onaccess.conf"),
                     document: Some(unchanged_document),
+                    encoded: unchanged_content.as_bytes().to_vec(),
                     content: unchanged_content,
                     changed: false,
                 },
