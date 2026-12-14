@@ -404,3 +404,30 @@ fn regression_config_rejects_control_characters_and_preserves_existing_lines() {
         original.replace("old.example", "new.example")
     );
 }
+
+#[test]
+fn save_preserves_latin1_and_each_existing_line_ending() {
+    let fixture = TestContext::new();
+    let path = fixture.config("clamd.conf");
+    fs::create_dir_all(&fixture.root).unwrap();
+    fs::write(
+        &path,
+        b"# Keep \xff\r\n\r\nLocalSocket /run/caf\xe9\r\nLogTime no\n# last",
+    )
+    .unwrap();
+    let saved = dispatch(
+        &fixture.context,
+        "save",
+        json!({"configs": [{
+            "kind": "clamd",
+            "path": path,
+            "values": {"LocalSocket": ["/run/café"], "LogTime": ["yes"], "LogFile": ["/tmp/café.log"]}
+        }]}),
+    )
+    .unwrap();
+    assert_eq!(saved["status"], "applied");
+    assert_eq!(
+        fs::read(&path).unwrap(),
+        b"# Keep \xff\r\n\r\nLocalSocket /run/caf\xe9\r\nLogTime yes\n# last\r\n\r\nLogFile /tmp/caf\xe9.log\r\n"
+    );
+}
