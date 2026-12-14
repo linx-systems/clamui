@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 10:57+0100\n"
+"POT-Creation-Date: 2026-12-14 11:19+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5071,10 +5071,6 @@ msgstr ""
 msgid "Search by threat name or path"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:298
-msgid "Search by threat name or path…"
-msgstr ""
-
 #: desktop/src/pages/Quarantine.tsx:299
 msgid "Loading quarantine entries…"
 msgstr ""
@@ -5097,8 +5093,7 @@ msgstr ""
 msgid "Unknown Threat"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:301 desktop/src/pages/Quarantine.tsx:303
-#: desktop/src/pages/Results.tsx:191
+#: desktop/src/pages/Quarantine.tsx:303 desktop/src/pages/Results.tsx:191
 msgid "Quarantined"
 msgstr ""
 

@@ -5163,10 +5163,6 @@ msgstr "Xóa các mục cũ"
 msgid "Search by threat name or path"
 msgstr "Tìm theo tên mối đe dọa hoặc đường dẫn"
 
-#: desktop/src/pages/Quarantine.tsx:300
-msgid "Search by threat name or path…"
-msgstr "Tìm theo tên mối đe dọa hoặc đường dẫn…"
-
 #: desktop/src/pages/Quarantine.tsx:301
 msgid "Loading quarantine entries…"
 msgstr "Đang tải các mục trong khu cách ly…"

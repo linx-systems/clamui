@@ -5284,10 +5284,6 @@ msgstr "Elimina vecchi elementi"
 msgid "Search by threat name or path"
 msgstr "Cerca per nome della minaccia o percorso"
 
-#: desktop/src/pages/Quarantine.tsx:300
-msgid "Search by threat name or path…"
-msgstr "Cerca per nome della minaccia o percorso…"
-
 #: desktop/src/pages/Quarantine.tsx:301
 msgid "Loading quarantine entries…"
 msgstr "Caricamento delle voci di quarantena…"
