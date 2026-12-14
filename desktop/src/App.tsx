@@ -23,7 +23,7 @@ import {
   ConfigurationRecoveryProvider,
   type ManualConfiguration,
 } from "./ConfigurationRecovery";
-import { HelperTrustErrorDialog } from "./HelperTrustErrorDialog";
+import { helperStatusSentence, HelperTrustErrorDialog, openHelperRepairGuide } from "./HelperTrustErrorDialog";
 import { PowerOffDialog } from "./PowerOffDialog";
 import {
   helperStatusFrom,
@@ -37,6 +37,7 @@ import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
 import { Modal } from "./Modal";
 import { isRestartRefusal, restartFailureMessage } from "./restart";
+import { cancelScanThenClose, ScanEndWaiters } from "./scanClose";
 import { runToastAction, toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
 import type { PageId } from "./pageId";
 import Audit from "./pages/Audit";
@@ -239,6 +240,8 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   const [activity, setActivity] = useState<string | null>(null);
   const [scanJobId, setScanJobId] = useState<string | null>(null);
   const scanJobIdRef = useRef<string | null>(null);
+  const scanEndWaitersRef = useRef(new ScanEndWaiters());
+  const pageScanIdsRef = useRef(new Set<string>());
   const helperInstallInFlightRef = useRef(false);
   const [openMenu, setOpenMenu] = useState<"targets" | null>(null);
   const targetMenuRef = useRef<HTMLDivElement>(null);
@@ -396,16 +399,28 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
 
   const cancelScanAndClose = useCallback(async (): Promise<void> => {
     try {
-      if (scanJobId) {
-        await request("scanner.cancel", { id: scanJobId });
+      const outcome = await cancelScanThenClose({
+        id: scanJobIdRef.current,
+        cancel: async (id) => {
+          const response = await request("scanner.cancel", { id });
+          setScanCloseOpen(false);
+          return response;
+        },
+        waitForEnd: (id) => scanEndWaitersRef.current.wait(id),
+        requestRunning: (id) => pageScanIdsRef.current.has(id),
+        close: async () => {
+          setScanCloseOpen(false);
+          await flushPreferencesBeforeClose();
+          await closeApplication(closeIntent === "quit" ? "quit" : undefined);
+        },
+      });
+      if (outcome === "still-running") {
+        notify(_("The scan is still stopping, so ClamUI stays open. Close it again once the scan has ended."), "warning");
       }
-      setScanCloseOpen(false);
-      await flushPreferencesBeforeClose();
-      await closeApplication(closeIntent === "quit" ? "quit" : undefined);
     } catch (error) {
       notify(errorMessage(error), "error");
     }
-  }, [closeIntent, flushPreferencesBeforeClose, scanJobId]);
+  }, [closeIntent, flushPreferencesBeforeClose]);
   const startUpdate = useCallback((): void => {
     selectPage("database");
     setUpdateStartRequest((current) => current + 1);
@@ -629,6 +644,16 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         return;
       }
       const nextScanJobId = "active" in event.detail && event.detail.active === true ? event.detail.id : null;
+      if (nextScanJobId) {
+        pageScanIdsRef.current.add(nextScanJobId);
+      } else {
+        // The Scan page reports the end after its request returned, when the
+        // native runtime no longer counts the scan as active.
+        pageScanIdsRef.current.delete(event.detail.id);
+        scanEndWaitersRef.current.settle(event.detail.id);
+        // A new scan may already have started while this request was returning.
+        if (scanJobIdRef.current !== event.detail.id) return;
+      }
       scanJobIdRef.current = nextScanJobId;
       setScanJobId(nextScanJobId);
     };
@@ -745,6 +770,10 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         typeof event.data.id === "string"
       ) {
         const completedId = event.data.id;
+        // A scan the Scan page started stays active until its request has
+        // returned; the page reports that end itself.
+        if (pageScanIdsRef.current.has(completedId)) return;
+        scanEndWaitersRef.current.settle(completedId);
         setScanJobId((current) => {
           const nextScanJobId = current === completedId ? null : current;
           scanJobIdRef.current = nextScanJobId;
@@ -1136,7 +1165,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         <div className="dialog-actions"><button className="button" type="button" onClick={() => setScanCloseOpen(false)}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId ? "button danger" : "button"} type="button" onClick={() => void cancelScanAndClose()}>{scanJobId ? _("Cancel Scan and Close") : _("Close")}</button></div>
       </Modal> : null}
       {onboardingOpen && !helperTrustError ? <Modal title={_("Install Privileged Helper")} busy={helperInstalling} onClose={() => void dismissOnboarding()}>
-        <p>{helperStatus?.detail ?? _("ClamUI needs its matching privileged helper to save system configuration.")}</p>
+        <p>{helperStatusSentence(helperStatus?.detail)}</p>
         {helperStatus?.installable ? <>
           <p>{_("Installing the helper requires administrator authorization.")}</p>
           <p>{_(
@@ -1146,7 +1175,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         </> : null}
         {helperInstalling ? <p className="notice" role="status">{_("Installing privileged helper…")}</p> : null}
         {helperError ? <p className="error helper-install-error" role="alert">{helperError}</p> : null}
-        <div className="dialog-actions"><button className="button" type="button" disabled={helperInstalling} onClick={() => void dismissOnboarding()}>{_("Not now")}</button>{helperStatus?.installable ? <button className="button primary" type="button" disabled={helperInstalling} onClick={() => void installHelper()}>{helperInstalling ? _("Installing…") : helperError ? _("Try Again") : _("Install Helper")}</button> : <button className="button primary" type="button" onClick={() => { setOnboardingOpen(false); selectPage("preferences"); }}>{_("Open Preferences")}</button>}</div>
+        <div className="dialog-actions"><button className="button" type="button" disabled={helperInstalling} onClick={() => void dismissOnboarding()}>{_("Not now")}</button>{helperStatus?.installable ? <button className="button primary" type="button" disabled={helperInstalling} onClick={() => void installHelper()}>{helperInstalling ? _("Installing…") : helperError ? _("Try Again") : _("Install Helper")}</button> : <button className="button primary" type="button" onClick={openHelperRepairGuide}><Icon name="external-link" />{_("Open repair instructions")}</button>}</div>
       </Modal> : null}
     </div>
   );

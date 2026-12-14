@@ -28,8 +28,31 @@ pub fn is_cli(args: &[impl AsRef<OsStr>]) -> bool {
     is_cli_in(args, Path::new("."))
 }
 
+#[derive(Clone, Copy)]
+enum GlobalOption {
+    Json,
+    Verbose,
+}
+
+fn global_option(argument: &OsStr) -> Option<GlobalOption> {
+    match argument.to_str()? {
+        "--json" => Some(GlobalOption::Json),
+        "--verbose" | "-v" => Some(GlobalOption::Verbose),
+        _ => None,
+    }
+}
+
+fn command_index(args: &[impl AsRef<OsStr>]) -> usize {
+    args.iter()
+        .take_while(|argument| global_option(argument.as_ref()).is_some())
+        .count()
+}
+
 fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
-    match args.first().and_then(|argument| argument.as_ref().to_str()) {
+    match args
+        .get(command_index(args))
+        .and_then(|argument| argument.as_ref().to_str())
+    {
         Some("--help" | "-h" | "--version" | "-V") => true,
         Some(
             command @ ("scan"
@@ -46,11 +69,17 @@ fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
 
 /// Runs the headless CLI from native arguments, preserving scan paths.
 pub fn run_os(args: &[impl AsRef<OsStr>]) -> i32 {
+    let index = command_index(args);
     if args
-        .first()
+        .get(index)
         .is_some_and(|argument| argument.as_ref() == "scan")
     {
-        return with_interrupt_context(|ctx| run_scan(ctx, &args[1..]));
+        let scan_args = args[..index]
+            .iter()
+            .chain(&args[index + 1..])
+            .map(AsRef::as_ref)
+            .collect::<Vec<&OsStr>>();
+        return with_interrupt_context(|ctx| run_scan(ctx, &scan_args));
     }
     run_text_args(args, run)
 }
@@ -77,22 +106,26 @@ fn non_unicode_argument() -> i32 {
 
 /// Runs the ClamUI headless CLI. `args` excludes argv0.
 pub fn run(args: &[String]) -> i32 {
-    match args.first().map(String::as_str) {
-        None | Some("--help") | Some("-h") => root_help(),
-        Some("--version") | Some("-V") => {
+    let index = command_index(args);
+    let Some(command) = args.get(index).map(String::as_str) else {
+        return root_help();
+    };
+    let command_args = normalize_global_options(command, &args[..index], &args[index + 1..]);
+    let args = command_args.as_slice();
+    match command {
+        "--help" | "-h" => root_help(),
+        "--version" | "-V" => {
             println!("clamui {}", env!("CARGO_PKG_VERSION"));
             0
         }
-        Some("help") => run_help(&args[1..]),
-        Some("scan") => with_interrupt_context(|ctx| run_scan(ctx, &args[1..])),
-        Some("quarantine") => with_context(|ctx| run_quarantine(ctx, &args[1..])),
-        Some("profile") => with_context(|ctx| run_profile(ctx, &args[1..])),
-        Some("status") => with_context(|ctx| run_status(ctx, &args[1..])),
-        Some("history") => with_context(|ctx| run_history(ctx, &args[1..])),
-        Some("install-privileged-helper") => {
-            with_context(|ctx| run_install_privileged_helper(ctx, &args[1..]))
-        }
-        Some(command) => with_context(|ctx| {
+        "help" => run_help(args),
+        "scan" => with_interrupt_context(|ctx| run_scan(ctx, args)),
+        "quarantine" => with_context(|ctx| run_quarantine(ctx, args)),
+        "profile" => with_context(|ctx| run_profile(ctx, args)),
+        "status" => with_context(|ctx| run_status(ctx, args)),
+        "history" => with_context(|ctx| run_history(ctx, args)),
+        "install-privileged-helper" => with_context(|ctx| run_install_privileged_helper(ctx, args)),
+        command => with_context(|ctx| {
             eprintln!(
                 "{}: {}",
                 tr(Some(ctx), "error"),
@@ -106,6 +139,51 @@ pub fn run(args: &[String]) -> i32 {
             2
         }),
     }
+}
+
+fn normalize_global_options(command: &str, prefix: &[String], args: &[String]) -> Vec<String> {
+    if matches!(command, "scan" | "history") {
+        // These commands parse options with values and must consume those values in place.
+        return [prefix, args].concat();
+    }
+
+    let mut json = prefix.iter().any(|arg| arg == "--json");
+    let mut normalized = Vec::new();
+    let mut options = true;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        if options {
+            match global_option(OsStr::new(arg)) {
+                Some(GlobalOption::Json) => {
+                    json = true;
+                    continue;
+                }
+                Some(GlobalOption::Verbose) => continue,
+                None => {}
+            }
+            if arg == "--" {
+                options = false;
+            } else if command == "install-privileged-helper" && arg == "--prefix" {
+                normalized.push(arg.clone());
+                normalized.extend(iter.next().cloned());
+                continue;
+            }
+        }
+        normalized.push(arg.clone());
+    }
+
+    // Only commands with an existing JSON representation receive the normalized flag.
+    let action = normalized.first().map(String::as_str);
+    if json {
+        match (command, action) {
+            ("status", _) => normalized.insert(0, "--json".to_owned()),
+            ("profile", Some("list" | "show")) | ("quarantine", Some("list")) => {
+                normalized.insert(1, "--json".to_owned());
+            }
+            _ => {}
+        }
+    }
+    normalized
 }
 
 /// Prints root CLI help without initializing a GUI runtime.
@@ -483,13 +561,45 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
         return argument_error(ctx, "the following arguments are required: PATH");
     }
 
-    let valid_paths = validate_scan_paths(ctx, &paths);
+    let mut valid_paths = Vec::new();
+    let mut output_targets = Vec::new();
+    let mut path_errors = Vec::new();
+    for path in paths {
+        match fs::canonicalize(expand_path(path)) {
+            Ok(resolved) => {
+                let resolved = path_to_wire(&resolved);
+                output_targets.push(resolved.clone());
+                valid_paths.push(resolved);
+            }
+            Err(_) => {
+                let error = trf(
+                    Some(ctx),
+                    "Path not found: {path}",
+                    &[("{path}", &path.to_string_lossy())],
+                );
+                eprintln!("{}: {}", tr(Some(ctx), "error"), sanitize_line(&error));
+                path_errors.push(error);
+                output_targets.push(path_to_wire(Path::new(path)));
+            }
+        }
+    }
     if valid_paths.is_empty() {
         eprintln!(
             "{}: {}",
             tr(Some(ctx), "error"),
             tr(Some(ctx), "No valid paths to scan")
         );
+        if json_output {
+            print_json(&json!({
+                "status": "error",
+                "scanned_files": 0,
+                "infected_count": 0,
+                "duration_seconds": 0.0,
+                "targets": output_targets,
+                "threats": [],
+                "errors": path_errors,
+            }));
+        }
         return 2;
     }
 
@@ -563,7 +673,6 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
         }
     }
 
-    let output_targets = request["paths"].clone();
     let started = Instant::now();
     let result = match dispatch(ctx, "scanner.scan", request) {
         Ok(result) => result,
@@ -577,7 +686,9 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
     let infected_count = result["infected_count"]
         .as_u64()
         .unwrap_or(threats.len() as u64);
-    let has_errors = scan_has_errors(&result);
+    let missing_targets = !path_errors.is_empty();
+    let has_errors = missing_targets || scan_has_errors(&result);
+    path_errors.extend(scan_errors(&result));
     let cancelled = scan_is_cancelled(&result);
     let infected = infected_count > 0 || scan_is_infected(&result);
 
@@ -601,8 +712,8 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
                 "severity": threat["severity"].clone(),
             })).collect::<Vec<_>>(),
         });
-        if output["targets"].is_null() {
-            output["targets"] = output_targets;
+        if output["targets"].is_null() || missing_targets {
+            output["targets"] = json!(output_targets);
         }
         if let Some((quarantined, failures)) = &quarantine_info {
             output["quarantined"] = json!(quarantined);
@@ -610,9 +721,8 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
                 output["quarantine_failures"] = Value::Array(failures.clone());
             }
         }
-        let errors = scan_errors(&result);
-        if !errors.is_empty() {
-            output["errors"] = json!(errors);
+        if !path_errors.is_empty() {
+            output["errors"] = json!(path_errors);
         }
         print_json(&output);
     } else {
@@ -622,7 +732,7 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
             duration,
             &threats,
             quarantine_info.as_ref(),
-            has_errors,
+            has_errors.then_some(&path_errors),
             infected,
         );
     }
@@ -656,29 +766,6 @@ fn print_scan_help(ctx: &Context) -> i32 {
         )
     );
     0
-}
-
-fn validate_scan_paths(ctx: &Context, paths: &[&OsStr]) -> Vec<String> {
-    paths
-        .iter()
-        .filter_map(|path| {
-            let expanded = expand_path(path);
-            match fs::canonicalize(&expanded) {
-                Ok(resolved) => Some(path_to_wire(&resolved)),
-                Err(_) => {
-                    eprintln!(
-                        "error: {}",
-                        trf(
-                            Some(ctx),
-                            "Path not found: {path}",
-                            &[("{path}", &path.to_string_lossy())]
-                        )
-                    );
-                    None
-                }
-            }
-        })
-        .collect()
 }
 
 fn find_profile(ctx: &Context, name: &str) -> Result<Value, String> {
@@ -782,7 +869,7 @@ fn print_scan_text(
     duration: f64,
     threats: &[Value],
     quarantine_info: Option<&(u64, Vec<Value>)>,
-    has_errors: bool,
+    errors: Option<&[String]>,
     infected: bool,
 ) {
     let count = result["scanned_files"].as_u64().unwrap_or(0);
@@ -855,10 +942,10 @@ fn print_scan_text(
                 println!("{}", sanitize_line(warning));
             }
         }
-        if has_errors {
+        if let Some(errors) = errors {
             println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
-            for error in scan_errors(result) {
-                println!("  {}", sanitize_line(&error));
+            for error in errors {
+                println!("  {}", sanitize_line(error));
             }
         } else if !infected {
             println!("{}", tr(Some(ctx), "No threats found."));
@@ -1629,6 +1716,7 @@ fn run_history(ctx: &Context, args: &[String]) -> i32 {
     while index < args.len() {
         match args[index].as_str() {
             "--json" => json_output = true,
+            "--verbose" | "-v" => {}
             "--limit" | "-n" => {
                 index += 1;
                 let Some(value) = args.get(index) else {
@@ -1912,6 +2000,9 @@ mod routing_tests {
         fs::write(cwd.path().join("status"), "").unwrap();
         assert!(!is_cli_in(&["status"], cwd.path()));
         assert!(is_cli_in(&["status", "--json"], cwd.path()));
+        assert!(is_cli_in(&["--json", "status"], cwd.path()));
+        assert!(is_cli_in(&["--verbose", "status"], cwd.path()));
+        assert!(!is_cli_in(&["--json", "--", "status"], cwd.path()));
     }
 
     #[test]
