@@ -2965,13 +2965,22 @@ fn class_match(pattern: &[char], open: usize, value: Option<char>) -> Option<(us
 }
 
 fn glob_regex(pattern: &str) -> String {
+    glob_regex_with(pattern, ".*", ".")
+}
+
+/// Wildcards that stay inside one path segment, for folder name rules.
+fn segment_glob_regex(pattern: &str) -> String {
+    glob_regex_with(pattern, "[^/]*", "[^/]")
+}
+
+fn glob_regex_with(pattern: &str, any: &str, one: &str) -> String {
     let characters = pattern.chars().collect::<Vec<_>>();
     let mut output = String::from("^");
     let mut index = 0;
     while index < characters.len() {
         match characters[index] {
-            '*' => output.push_str(".*"),
-            '?' => output.push('.'),
+            '*' => output.push_str(any),
+            '?' => output.push_str(one),
             '[' if class_end(&characters, index).is_some() => {
                 let end = class_end(&characters, index).expect("checked class end");
                 output.push('[');
@@ -3038,12 +3047,19 @@ fn directory_regex(pattern: &str, target: &Path) -> OsString {
         .map_or(0, |index| index + 1);
     push_escaped(&mut regex, &target[..end]);
     regex.extend_from_slice(b"/(.*/)?");
-    regex.extend_from_slice(
-        glob_regex(pattern)
-            .trim_start_matches('^')
-            .trim_end_matches('$')
-            .as_bytes(),
-    );
+    // The name must cover a whole, non-empty folder name, so a rule such as
+    // `*` never matches the target itself (`/` or a target with a trailing
+    // slash).
+    if pattern.chars().all(|character| character == '*') {
+        regex.extend_from_slice(b"[^/]+");
+    } else {
+        regex.extend_from_slice(
+            segment_glob_regex(pattern)
+                .trim_start_matches('^')
+                .trim_end_matches('$')
+                .as_bytes(),
+        );
+    }
     regex.extend_from_slice(b"(/|$)");
     OsString::from_vec(regex)
 }
@@ -4407,6 +4423,24 @@ mod clamscan_exclusion_tests {
         )
         .expect("count");
         assert_eq!(count.files, 1);
+    }
+
+    #[test]
+    fn a_wildcard_folder_rule_never_matches_the_scan_target_itself() {
+        let matches = |pattern: &str, target: &str, path: &str| {
+            let regex = directory_regex(pattern, Path::new(target));
+            regex::Regex::new(regex.to_str().expect("utf-8 regex"))
+                .expect("regex")
+                .is_match(path)
+        };
+
+        assert!(!matches("*", "/", "/"));
+        assert!(matches("*", "/", "/etc"));
+        assert!(!matches("*", "/tmp/proj/", "/tmp/proj/"));
+        assert!(!matches("*", "/tmp/proj/", "/tmp/proj"));
+        assert!(matches("*", "/tmp/proj/", "/tmp/proj/sub"));
+        assert!(!matches("b?ild*", "/tmp/proj", "/tmp/proj/b/ild"));
+        assert!(matches("b?ild*", "/tmp/proj", "/tmp/proj/src/build-x/out"));
     }
 
     #[test]
