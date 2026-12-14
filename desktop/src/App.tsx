@@ -399,7 +399,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
 
   const cancelScanAndClose = useCallback(async (): Promise<void> => {
     try {
-      await cancelScanThenClose({
+      const outcome = await cancelScanThenClose({
         id: scanJobIdRef.current,
         cancel: async (id) => {
           const response = await request("scanner.cancel", { id });
@@ -414,6 +414,9 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           await closeApplication(closeIntent === "quit" ? "quit" : undefined);
         },
       });
+      if (outcome === "still-running") {
+        notify(_("The scan is still stopping, so ClamUI stays open. Close it again once the scan has ended."), "warning");
+      }
     } catch (error) {
       notify(errorMessage(error), "error");
     }

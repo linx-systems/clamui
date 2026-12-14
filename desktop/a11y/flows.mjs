@@ -28,7 +28,7 @@ after(async () => {
  * Open the app. `overrides` runs in the page before the app starts and may set
  * window.__mockOverrides; native failures are thrown as strings, like Tauri does.
  */
-async function openApp(overrides, arg) {
+async function openApp(overrides, arg, { clock = false } = {}) {
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1100, height: 760 } });
   const page = await context.newPage();
   const consoleText = [];
@@ -36,6 +36,7 @@ async function openApp(overrides, arg) {
   page.on("console", (message) => consoleText.push(message.text()));
   page.on("pageerror", (error) => pageErrors.push(error.message));
   if (overrides) await page.addInitScript(overrides, arg);
+  if (clock) await page.clock.install();
   await page.goto(`${server.origin}/index.html`);
   await page.getByRole("button", { name: "Dashboard", exact: true }).waitFor({ timeout: 15_000 });
   const calls = (action) => page.evaluate((name) => (window.__ipcCalls ?? []).filter((call) => call.action === name).map((call) => call.args), action);
@@ -171,6 +172,37 @@ describe("closing during a scan", () => {
     await app.page.waitForTimeout(200);
     assert.equal((await app.calls("app_close")).length, 1);
     assert.equal(await dialog.count(), 0, "the close dialog appeared again");
+    await app.close();
+  });
+
+  test("a scan that does not stop in time keeps the window open and says so", async () => {
+    const app = await openApp(() => {
+      // Like the runtime: the scan stays registered because its request never
+      // returns, and a close while it is registered asks again.
+      const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
+      window.__nativeEvent = nativeEvent;
+      window.__mockOverrides = {
+        "scanner.scan": () => new Promise(() => undefined),
+        "scanner.cancel": (args) => ({ id: args.id, cancelled: true }),
+        app_close: (args) => {
+          if (args?.choice === "quit") return { action: "quit" };
+          nativeEvent("close-requested", { scan_active: true, tray_available: false });
+          return { action: "prompt" };
+        },
+      };
+    }, undefined, { clock: true });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: false }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.waitFor();
+    await dialog.locator(".dialog-actions button").last().click();
+    await dialog.waitFor({ state: "detached" });
+    await app.page.clock.runFor(11_000);
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await app.calls("app_close"), [], "asked the runtime to close while it still holds the scan");
+    assert.equal(await dialog.count(), 0, "the close dialog appeared again");
+    await app.page.getByText("ClamUI stays open", { exact: false }).waitFor();
     await app.close();
   });
 });

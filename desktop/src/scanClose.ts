@@ -43,13 +43,20 @@ type CancelThenClose = {
   waitForEnd: (id: string) => Promise<void>;
   /** True while the scan's own request has not returned yet. */
   requestRunning?: (id: string) => boolean;
-  /** How long to wait for the scan to end before closing anyway. */
+  /** How long to wait for the scan to end before giving up on the close. */
   endTimeoutMs?: number;
   close: () => Promise<unknown>;
 };
 
 /** A cancelled scan normally ends within moments; a request that never returns must not keep the window open. */
 export const SCAN_END_TIMEOUT_MS = 10_000;
+
+/**
+ * "closed" when close() ran, "still-running" when the scan did not end within
+ * the timeout. The window is not closed then: the runtime still holds the
+ * scan and would only ask again, so the caller has to tell the user.
+ */
+export type CancelThenCloseOutcome = "closed" | "still-running";
 
 /**
  * Cancels the running scan and closes only after it has ended, so the close
@@ -62,24 +69,21 @@ export async function cancelScanThenClose({
   requestRunning,
   endTimeoutMs = SCAN_END_TIMEOUT_MS,
   close,
-}: CancelThenClose): Promise<void> {
+}: CancelThenClose): Promise<CancelThenCloseOutcome> {
   if (id) {
-    const ended = waitForEnd(id);
+    const ended = waitForEnd(id).then(() => true);
     const response = await cancel(id);
-    const cancelled = typeof response === "object" && response !== null && "cancelled" in response
-      ? response.cancelled === true
-      : false;
-    // A cancel that finds nothing left to stop can come from a job that is
-    // still finishing; it has ended only once its request has returned.
-    // The wait is bounded, so the close still happens if the request never returns.
+    const cancelled = typeof response === "object" && response !== null && "cancelled" in response ? response.cancelled === true : false;
     if (cancelled || requestRunning?.(id)) {
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const timedOut = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, endTimeoutMs);
+      const timedOut = new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(false), endTimeoutMs);
       });
-      await Promise.race([ended, timedOut]);
+      const didEnd = await Promise.race([ended, timedOut]);
       clearTimeout(timer);
+      if (!didEnd) return "still-running";
     }
   }
   await close();
+  return "closed";
 }
