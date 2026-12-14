@@ -120,4 +120,22 @@ describe("cancel scan and close", () => {
     await done;
     expect(closed).toBe(true);
   });
+
+  test("closes anyway when the scan request never returns", async () => {
+    let closed = false;
+    void cancelScanThenClose({
+      id: "scan-1",
+      cancel: async (id) => ({ id, cancelled: true }),
+      waitForEnd: () => new Promise(() => undefined),
+      requestRunning: () => true,
+      endTimeoutMs: 20,
+      close: async () => {
+        closed = true;
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(closed).toBe(false);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(closed).toBe(true);
+  });
 });

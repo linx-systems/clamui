@@ -43,14 +43,26 @@ type CancelThenClose = {
   waitForEnd: (id: string) => Promise<void>;
   /** True while the scan's own request has not returned yet. */
   requestRunning?: (id: string) => boolean;
+  /** How long to wait for the scan to end before closing anyway. */
+  endTimeoutMs?: number;
   close: () => Promise<unknown>;
 };
+
+/** A cancelled scan normally ends within moments; a request that never returns must not keep the window open. */
+export const SCAN_END_TIMEOUT_MS = 10_000;
 
 /**
  * Cancels the running scan and closes only after it has ended, so the close
  * is no longer blocked by the scan the user just chose to cancel.
  */
-export async function cancelScanThenClose({ id, cancel, waitForEnd, requestRunning, close }: CancelThenClose): Promise<void> {
+export async function cancelScanThenClose({
+  id,
+  cancel,
+  waitForEnd,
+  requestRunning,
+  endTimeoutMs = SCAN_END_TIMEOUT_MS,
+  close,
+}: CancelThenClose): Promise<void> {
   if (id) {
     const ended = waitForEnd(id);
     const response = await cancel(id);
@@ -59,7 +71,15 @@ export async function cancelScanThenClose({ id, cancel, waitForEnd, requestRunni
       : false;
     // A cancel that finds nothing left to stop can come from a job that is
     // still finishing; it has ended only once its request has returned.
-    if (cancelled || requestRunning?.(id)) await ended;
+    // The wait is bounded, so the close still happens if the request never returns.
+    if (cancelled || requestRunning?.(id)) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, endTimeoutMs);
+      });
+      await Promise.race([ended, timedOut]);
+      clearTimeout(timer);
+    }
   }
   await close();
 }
