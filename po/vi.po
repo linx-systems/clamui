@@ -2155,28 +2155,13 @@ msgstr[0] ""
 msgid "Could not find the running freshclam service"
 msgstr "Không tìm thấy dịch vụ freshclam đang chạy"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr "Đã gửi tín hiệu cập nhật đến dịch vụ freshclam ({unit})"
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "Đã yêu cầu khởi động lại dịch vụ freshclam ({unit})"
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-"Đã hủy sau khi yêu cầu quyền quản trị. Tín hiệu cập nhật có thể đã được gửi "
-"đến dịch vụ freshclam."
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"Chưa yêu cầu quyền quản trị: pkexec và systemctl phải là chương trình hệ "
-"thống đáng tin cậy trong /usr/bin hoặc /bin."
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Đã hủy sau khi yêu cầu khởi động lại. Dịch vụ freshclam có thể đã được khởi động lại."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -2388,10 +2373,6 @@ msgstr "Đã cập nhật cơ sở dữ liệu"
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Đã yêu cầu cập nhật cơ sở dữ liệu"
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
-msgstr "Đã gửi tín hiệu để dịch vụ freshclam kiểm tra bản cập nhật"
 
 #: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
@@ -4207,9 +4188,8 @@ msgstr "Trạng thái: {status}"
 msgid "Method: {method}"
 msgstr "Phương thức: {method}"
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr "dịch vụ freshclam đã nhận tín hiệu"
+msgid "freshclam service restart"
+msgstr "Khởi động lại dịch vụ freshclam"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4244,13 +4224,8 @@ msgstr "đến"
 msgid "Rate limited until {cooldown}"
 msgstr "Bị giới hạn yêu cầu đến {cooldown}"
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr ""
-"Dịch vụ đã nhận tín hiệu và sẽ cập nhật ở chế độ nền. Hãy xem nhật ký của "
-"dịch vụ để biết khi nào hoàn tất."
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "Yêu cầu khởi động lại đã được đưa vào hàng đợi. Hãy xem nhật ký freshclam để biết kết quả cập nhật."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4260,9 +4235,8 @@ msgstr "Cập nhật cơ sở dữ liệu thất bại"
 msgid "Database update cancelled"
 msgstr "Đã hủy cập nhật cơ sở dữ liệu"
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr "Dịch vụ freshclam đã nhận tín hiệu cập nhật"
+msgid "Restart requested for the freshclam service"
+msgstr "Đã yêu cầu khởi động lại dịch vụ freshclam"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"

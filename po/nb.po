@@ -2222,28 +2222,13 @@ msgstr[1] ""
 msgid "Could not find the running freshclam service"
 msgstr "Fant ikke den kjørende freshclam-tjenesten"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr "Oppdateringssignal sendt til freshclam-tjenesten ({unit})"
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "Omstart av freshclam-tjenesten ({unit}) forespurt"
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-"Avbrutt etter at administratortilgang ble forespurt. Oppdateringssignalet "
-"kan allerede være sendt til freshclam-tjenesten."
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"Administratortilgang ble ikke forespurt: pkexec og systemctl må være "
-"klarerte systemprogrammer i /usr/bin eller /bin."
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Avbrutt etter at omstart ble forespurt. Tjenesten freshclam kan allerede ha blitt startet på nytt."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -2455,10 +2440,6 @@ msgstr "Databasen er oppdatert"
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Databaseoppdatering forespurt"
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
-msgstr "Freshclam-tjenesten ble signalisert om å se etter oppdateringer"
 
 #: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
@@ -4287,9 +4268,8 @@ msgstr "Status: {status}"
 msgid "Method: {method}"
 msgstr "Metode: {method}"
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr "Servicesignal for freshclam er godtatt"
+msgid "freshclam service restart"
+msgstr "Omstart av freshclam-tjenesten"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4325,13 +4305,8 @@ msgstr "til"
 msgid "Rate limited until {cooldown}"
 msgstr "Forespørsler begrenset frem til {cooldown}"
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr ""
-"Tjenesten aksepterte signalet; den utfører oppdateringen asynkront. Sjekk "
-"loggene for fullføring."
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "Omstarten ble lagt i kø. Se freshclam-loggene for resultatet av oppdateringen."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4341,9 +4316,8 @@ msgstr "Databaseoppdatering mislyktes"
 msgid "Database update cancelled"
 msgstr "Oppdatering av databasen avbrutt"
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr "Oppdateringssignal akseptert av freshclam-tjenesten"
+msgid "Restart requested for the freshclam service"
+msgstr "Omstart av freshclam-tjenesten forespurt"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"

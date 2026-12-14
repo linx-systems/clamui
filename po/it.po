@@ -2211,28 +2211,13 @@ msgstr[1] ""
 msgid "Could not find the running freshclam service"
 msgstr "Impossibile trovare il servizio freshclam in esecuzione"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr "Segnale di aggiornamento inviato al servizio freshclam ({unit})"
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "Richiesto il riavvio del servizio freshclam ({unit})"
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-"Annullato dopo la richiesta di autorizzazione da amministratore. Il segnale "
-"di aggiornamento potrebbe essere già stato inviato al servizio freshclam."
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"L'autorizzazione da amministratore non è stata richiesta: pkexec e systemctl "
-"devono essere programmi di sistema attendibili in /usr/bin o /bin."
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Operazione annullata dopo la richiesta di riavvio. Il servizio freshclam potrebbe essere già stato riavviato."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -2450,12 +2435,6 @@ msgstr "Database aggiornato"
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Aggiornamento del database richiesto"
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
-msgstr ""
-"Al servizio Freshclam è stato inviato il segnale per verificare la presenza "
-"di aggiornamenti"
 
 #: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
@@ -4304,9 +4283,8 @@ msgstr "Stato: {status}"
 msgid "Method: {method}"
 msgstr "Metodo: {method}"
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr "Segnale accettato dal servizio freshclam"
+msgid "freshclam service restart"
+msgstr "Riavvio del servizio freshclam"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4342,13 +4320,8 @@ msgstr "fino a"
 msgid "Rate limited until {cooldown}"
 msgstr "Limite di richieste attivo fino a {cooldown}"
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr ""
-"Il servizio ha accettato il segnale; esegue l'aggiornamento in modo "
-"asincrono. Verifica i registri per il completamento."
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "Il riavvio è stato messo in coda. Controlla i log di freshclam per conoscere il risultato dell’aggiornamento."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4358,9 +4331,8 @@ msgstr "Aggiornamento del database non riuscito"
 msgid "Database update cancelled"
 msgstr "Aggiornamento database annullato"
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr "Segnale di aggiornamento accettato dal servizio freshclam"
+msgid "Restart requested for the freshclam service"
+msgstr "Richiesto il riavvio del servizio freshclam"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
