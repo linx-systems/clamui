@@ -1886,7 +1886,7 @@ fn clamscan_arguments(
         args.extend(["--exclude-dir".into(), directory_regex(directory).into()]);
     }
     for pattern in &exclusions.patterns {
-        args.extend(["--exclude".into(), glob_regex(pattern).into()]);
+        args.extend(["--exclude".into(), file_exclusion_regex(pattern)]);
     }
     args.push("--".into());
     args.push(path.as_os_str().to_os_string());
@@ -1927,24 +1927,44 @@ fn requires_daemon_stdin(path: &Path) -> bool {
         || bytes.contains(&b'\r')
 }
 
-/// Creates a 0600 file for clamdscan in the data directory, which the host
-/// sees at the same path when ClamUI runs as a Flatpak.
+/// Creates a new 0600 file for clamdscan in the data directory, which the
+/// host sees at the same path when ClamUI runs as a Flatpak. Every ClamUI
+/// process in a sandbox has the same PID, so the name also carries the time,
+/// and a name another scan already holds is skipped, never reused or removed.
+fn create_private_scan_file(ctx: &Context, extension: &str) -> std::io::Result<(PathBuf, File)> {
+    fs::create_dir_all(&ctx.paths.data_dir)?;
+    let mut attempts = 0;
+    loop {
+        let sequence = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let path = ctx.paths.data_dir.join(format!(
+            ".clamui-clamdscan-{}-{nanos:x}-{sequence}.{extension}",
+            std::process::id()
+        ));
+        match OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .mode(0o600)
+            .open(&path)
+        {
+            Ok(file) => return Ok((path, file)),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists && attempts < 16 => {
+                attempts += 1;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+}
+
 fn write_private_scan_file(
     ctx: &Context,
     extension: &str,
     write: impl FnOnce(&mut File) -> std::io::Result<()>,
 ) -> std::io::Result<PathBuf> {
-    fs::create_dir_all(&ctx.paths.data_dir)?;
-    let sequence = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let path = ctx.paths.data_dir.join(format!(
-        ".clamui-clamdscan-{}-{sequence}.{extension}",
-        std::process::id()
-    ));
-    let mut file = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .mode(0o600)
-        .open(&path)?;
+    let (path, mut file) = create_private_scan_file(ctx, extension)?;
     let result = write(&mut file).and_then(|()| file.sync_all());
     if let Err(error) = result {
         let _ = fs::remove_file(&path);
@@ -1959,18 +1979,9 @@ fn write_private_file_list<'a>(
 ) -> AppResult<PathBuf> {
     fs::create_dir_all(&ctx.paths.data_dir)
         .map_err(|error| format!("Unable to create private scan-list directory: {error}"))?;
-    let sequence = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let path = ctx.paths.data_dir.join(format!(
-        ".clamui-clamdscan-{}-{sequence}.list",
-        std::process::id()
-    ));
+    let (path, mut file) = create_private_scan_file(ctx, "list")
+        .map_err(|error| format!("Unable to create private clamd file list: {error}"))?;
     let result = (|| -> AppResult<()> {
-        let mut file = OpenOptions::new()
-            .create_new(true)
-            .write(true)
-            .mode(0o600)
-            .open(&path)
-            .map_err(|error| format!("Unable to create private clamd file list: {error}"))?;
         for target in paths {
             let bytes = target.as_os_str().as_bytes();
             if bytes.contains(&b'\n') || bytes.contains(&b'\r') || bytes.contains(&0) {
@@ -2983,6 +2994,35 @@ fn glob_regex(pattern: &str) -> String {
     output.push('$');
     output
 }
+fn file_exclusion_regex(pattern: &str) -> OsString {
+    let path = if pattern.starts_with('/') {
+        PathBuf::from(pattern)
+    } else if let Some(path) = pattern
+        .starts_with("file://")
+        .then(|| crate::common::path_from_wire(pattern).ok())
+        .flatten()
+    {
+        path
+    } else {
+        return glob_regex(pattern).into();
+    };
+
+    let mut regex = vec![b'^'];
+    for byte in path.as_os_str().as_bytes().iter().copied() {
+        if br"\.^$*+?()[]{}|".contains(&byte) {
+            regex.push(b'\\');
+        }
+        regex.push(byte);
+    }
+    if regex.ends_with(b"/") {
+        regex.push(b'.');
+        regex.push(b'*');
+    } else {
+        regex.extend_from_slice(b"(/|$)");
+    }
+    OsString::from_vec(regex)
+}
+
 fn directory_regex(pattern: &str) -> String {
     if pattern.contains('/') || pattern.contains('\\') {
         glob_regex(pattern)
@@ -4182,6 +4222,82 @@ mod tests {
                 "files were too large to stream to clamd and were not scanned"
             ),
             None
+        );
+    }
+
+    #[test]
+    fn private_scan_files_leave_names_held_by_another_scan_alone() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let ctx = Context::with_paths(crate::common::Paths {
+            home: directory.path().to_path_buf(),
+            config_dir: directory.path().join("config"),
+            data_dir: directory.path().join("data"),
+        })
+        .expect("context");
+        fs::create_dir_all(&ctx.paths.data_dir).expect("data dir");
+        // In a Flatpak every ClamUI process has the same PID and counts from
+        // the same start, so another scan can hold the next names.
+        let next = REQUEST_SEQUENCE.load(Ordering::Relaxed);
+        let mut held = Vec::new();
+        for sequence in next..next + 256 {
+            for extension in ["list", "conf"] {
+                let path = ctx.paths.data_dir.join(format!(
+                    ".clamui-clamdscan-{}-{sequence}.{extension}",
+                    std::process::id()
+                ));
+                fs::write(&path, b"other scan\n").expect("held file");
+                held.push(path);
+            }
+        }
+
+        let target = PathBuf::from("/srv/scan");
+        let list = write_private_file_list(&ctx, [&target]).expect("file list");
+        let conf = write_private_scan_file(&ctx, "conf", |file| file.write_all(b"LogVerbose no\n"))
+            .expect("scan file");
+
+        assert_eq!(fs::read(&list).expect("list"), b"/srv/scan\n");
+        assert_eq!(fs::read(&conf).expect("conf"), b"LogVerbose no\n");
+        for path in &held {
+            assert_eq!(fs::read(path).expect("held file kept"), b"other scan\n");
+        }
+    }
+}
+
+#[cfg(test)]
+mod clamscan_exclusion_tests {
+    use super::*;
+
+    #[test]
+    fn clamscan_uses_literal_regexes_for_exact_exclusion_paths() {
+        let temp = tempfile::tempdir().unwrap();
+        let context = Context::with_paths(crate::common::Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        let mut exclusions = Exclusions::default();
+        append_exclusions(
+            &mut exclusions,
+            &json!([
+                {"type": "file", "pattern": "/tmp/literal[1]*.com"},
+                {"type": "file", "pattern": "file:///tmp/raw%FF.com"},
+                {"type": "file", "pattern": "*.log"}
+            ]),
+        );
+        let args = clamscan_arguments(&context, Path::new("/tmp"), true, false, &exclusions);
+        let regexes = args
+            .windows(2)
+            .filter(|pair| pair[0] == "--exclude")
+            .map(|pair| pair[1].as_bytes())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            regexes,
+            [
+                br"^/tmp/literal\[1\]\*\.com(/|$)".as_slice(),
+                b"^/tmp/raw\xff\\.com(/|$)",
+                br"^.*\.log$",
+            ]
         );
     }
 }

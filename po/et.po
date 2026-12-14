@@ -2630,10 +2630,6 @@ msgstr ""
 msgid "Install Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1143
-msgid "Open Preferences"
-msgstr ""
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr ""
@@ -2702,6 +2698,18 @@ msgstr ""
 
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:703
 msgid "Could not open documentation: {error}"
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
 msgstr ""
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58

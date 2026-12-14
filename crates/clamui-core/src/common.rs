@@ -11,6 +11,7 @@ use std::{
     any::{Any, TypeId},
     collections::HashMap,
     env,
+    ffi::OsStr,
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     ops::RangeInclusive,
@@ -439,16 +440,17 @@ pub fn without_snap_entries(search_path: &str, snap_root: &Path) -> String {
         .join(":")
 }
 
-pub fn expand_path(path: &str) -> PathBuf {
+pub fn expand_path(path: impl AsRef<OsStr>) -> PathBuf {
+    let path = path.as_ref();
     if path == "~" {
         return env::var_os("HOME")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from(path));
     }
-    if let Some(rest) = path.strip_prefix("~/") {
+    if let Some(rest) = path.as_bytes().strip_prefix(b"~/") {
         return env::var_os("HOME")
             .map(PathBuf::from)
-            .map(|home| home.join(rest))
+            .map(|home| home.join(OsStr::from_bytes(rest)))
             .unwrap_or_else(|| PathBuf::from(path));
     }
     PathBuf::from(path)
