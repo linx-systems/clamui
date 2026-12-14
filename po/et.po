@@ -2418,6 +2418,12 @@ msgstr ""
 msgid "Could not open link"
 msgstr ""
 
+#: desktop/src/App.tsx:418
+msgid ""
+"The scan is still stopping, so ClamUI stays open. Close it again once the "
+"scan has ended."
+msgstr ""
+
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:429 desktop/src/App.tsx:444 desktop/src/App.tsx:462
 #: desktop/src/pages/Scan.tsx:470
@@ -2630,10 +2636,6 @@ msgstr ""
 msgid "Install Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1143
-msgid "Open Preferences"
-msgstr ""
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr ""
@@ -2702,6 +2704,18 @@ msgstr ""
 
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:703
 msgid "Could not open documentation: {error}"
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
 msgstr ""
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
