@@ -2721,6 +2721,10 @@ msgstr "Tiếp tục quét"
 msgid "Cancel Scan and Close"
 msgstr "Hủy quét và đóng"
 
+#: desktop/src/App.tsx:1214
+msgid "Cancel Scan and Quit"
+msgstr "Hủy quét và thoát"
+
 #: desktop/src/App.tsx:1126
 msgid "Install Privileged Helper"
 msgstr "Cài đặt trình trợ giúp đặc quyền"
