@@ -1054,6 +1054,37 @@ fn scheduled_scan_keeps_threat_warning_when_stderr_write_fails() {
 }
 
 #[test]
+fn global_options_work_before_commands_and_around_quarantine_ids() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let status = command
+        .args(["--json", "status", "--verbose"])
+        .output()
+        .unwrap();
+    assert!(status.status.success(), "{}", stderr(&status));
+    let value: serde_json::Value = serde_json::from_slice(&status.stdout).unwrap();
+    assert!(value["clamav"].is_object());
+    let history = cli_with_xdg(&root)
+        .args(["--verbose", "history", "--json"])
+        .output()
+        .unwrap();
+    assert!(history.status.success(), "{}", stderr(&history));
+    assert!(serde_json::from_slice::<serde_json::Value>(&history.stdout).is_ok());
+
+    for args in [
+        ["quarantine", "restore", "9999", "--json", "-v"],
+        ["quarantine", "delete", "--json", "--verbose", "9999"],
+        ["--json", "quarantine", "--verbose", "delete", "9999"],
+    ] {
+        let output = cli_with_xdg(&root).args(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+        assert!(stderr(&output).contains("9999"));
+    }
+
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
     let (mut command, root) = scheduled_scan_fixture(CANCEL_SCHEDULED_SCAN);
     block_scheduled_scan_history(&root);
@@ -1064,6 +1095,50 @@ fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
     let output = command.stderr(full).output().expect("run scheduled scan");
     std::fs::remove_dir_all(root).unwrap();
     assert_eq!(output.status.code(), Some(130), "{:?}", output.status);
+}
+
+#[test]
+fn scan_reports_unavailable_targets_in_json_and_exit_status() {
+    let (_, root) = scheduled_scan_fixture(CLEAN_SCHEDULED_SCAN);
+    let valid = root.join("scan.txt");
+    let missing = root.join("not-visible");
+    for (targets, scanned) in [(vec![&valid, &missing], 1), (vec![&missing], 0)] {
+        let output = cli_with_xdg(&root)
+            .env("PATH", root.join("bin"))
+            .args(["scan", "--json"])
+            .args(&targets)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(result["status"], "error");
+        assert_eq!(result["scanned_files"], scanned);
+        assert_eq!(result["targets"], serde_json::json!(targets));
+        assert!(result["errors"][0]
+            .as_str()
+            .unwrap()
+            .contains(missing.to_str().unwrap()));
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn scan_text_reports_unavailable_target_with_clean_results() {
+    let (_, root) = scheduled_scan_fixture(CLEAN_SCHEDULED_SCAN);
+    let valid = root.join("scan.txt");
+    let missing = root.join("not-visible");
+    let output = cli_with_xdg(&root)
+        .env("PATH", root.join("bin"))
+        .arg("scan")
+        .args([&valid, &missing])
+        .output()
+        .unwrap();
+    let text = stdout(&output);
+    std::fs::remove_dir_all(root).unwrap();
+
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let (_, errors) = text.split_once("Scan completed with errors:").unwrap();
+    assert!(errors.contains(missing.to_str().unwrap()), "{text}");
 }
 
 #[test]
@@ -1091,19 +1166,21 @@ printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
     )
     .unwrap();
     std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let output = command
-        .env("PATH", &root)
-        .env("EXPECTED_TARGET", target.canonicalize().unwrap())
-        .args(["scan", "--json"])
-        .arg(&target)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{}", stderr(&output));
-    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(
-        result["targets"][0],
-        clamui_core::common::path_to_wire(&target.canonicalize().unwrap())
-    );
+    for args in [["scan", "--json"], ["--json", "scan"]] {
+        let output = cli_with_xdg(&root)
+            .env("PATH", &root)
+            .env("EXPECTED_TARGET", target.canonicalize().unwrap())
+            .args(args)
+            .arg(&target)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", stderr(&output));
+        let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            result["targets"][0],
+            clamui_core::common::path_to_wire(&target.canonicalize().unwrap())
+        );
+    }
 
     for (mut command, args) in [
         (cli_with_xdg(&root), &["scan", "--profile"][..]),
@@ -1125,4 +1202,108 @@ printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
         );
     }
     std::fs::remove_dir_all(root).unwrap();
+}
+
+fn fake_xdg_user_dir(root: &std::path::Path, script: &str) -> std::ffi::OsString {
+    let bin = root.join("bin");
+    std::fs::create_dir_all(&bin).expect("create fake bin directory");
+    let tool = bin.join("xdg-user-dir");
+    std::fs::write(&tool, format!("#!/bin/sh\n{script}\n")).expect("write fake xdg-user-dir");
+    std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755))
+        .expect("make fake xdg-user-dir executable");
+    let mut path = bin.into_os_string();
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    path
+}
+
+fn quick_scan_targets(
+    root: &std::path::Path,
+    home: &std::path::Path,
+    path: &std::ffi::OsStr,
+) -> serde_json::Value {
+    let output = cli_with_xdg(root)
+        .env("HOME", home)
+        .env("PATH", path)
+        .args(["profile", "show", "Quick Scan", "--json"])
+        .output()
+        .expect("show Quick Scan profile");
+    assert!(output.status.success(), "{}", stderr(&output));
+    serde_json::from_slice::<serde_json::Value>(&output.stdout).expect("profile JSON")["targets"]
+        .clone()
+}
+
+#[test]
+fn quick_scan_ignores_the_home_directory_from_unconfigured_xdg_downloads() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let home = root.join("home");
+    std::fs::create_dir_all(home.join("Downloads")).expect("create downloads");
+    // xdg-user-dir prints $HOME when user-dirs.dirs has no download entry.
+    let path = fake_xdg_user_dir(&root, "echo \"$HOME/\"");
+
+    assert_eq!(
+        quick_scan_targets(&root, &home, &path),
+        serde_json::json!(["~/Downloads"])
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn quick_scan_keeps_a_configured_xdg_downloads_directory() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).expect("create home");
+    let path = fake_xdg_user_dir(&root, "echo \"$HOME/Herunterladen\"");
+
+    let expected = format!("{}/Herunterladen", home.display());
+    assert_eq!(
+        quick_scan_targets(&root, &home, &path),
+        serde_json::json!([expected])
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[test]
+fn quick_scan_migration_keeps_downloads_when_xdg_reports_the_home_directory() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let home = root.join("home");
+    std::fs::create_dir_all(&home).expect("create home");
+    let configured = fake_xdg_user_dir(&root, "echo \"$HOME/Downloads\"");
+    quick_scan_targets(&root, &home, &configured);
+
+    // Recreate a profile store from before the XDG migration.
+    let settings_path = root.join("config/clamui/settings.json");
+    let mut settings: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&settings_path).expect("read settings"))
+            .expect("settings JSON");
+    settings["_migrations"]["xdg_migration_version"] = serde_json::json!(0);
+    std::fs::write(
+        &settings_path,
+        serde_json::to_vec(&settings).expect("serialize"),
+    )
+    .expect("write settings");
+    let profiles_path = root.join("config/clamui/profiles.json");
+    let mut stored: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&profiles_path).expect("read profiles"))
+            .expect("profiles JSON");
+    for profile in stored["profiles"].as_array_mut().expect("profile list") {
+        if profile["name"] == "Quick Scan" {
+            profile["targets"] = serde_json::json!(["~/Downloads"]);
+        }
+    }
+    std::fs::write(
+        &profiles_path,
+        serde_json::to_vec(&stored).expect("serialize"),
+    )
+    .expect("write profiles");
+
+    let unconfigured = fake_xdg_user_dir(&root, "echo \"$HOME\"");
+    assert_eq!(
+        quick_scan_targets(&root, &home, &unconfigured),
+        serde_json::json!(["~/Downloads"])
+    );
+    let _ = std::fs::remove_dir_all(root);
 }
