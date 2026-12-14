@@ -440,6 +440,45 @@ pub fn without_snap_entries(search_path: &str, snap_root: &Path) -> String {
         .join(":")
 }
 
+/// Environment variable the AppImage launcher sets to the caller's working
+/// directory. The bundled GTK launcher changes into the AppDir before it starts
+/// ClamUI, so relative CLI paths would otherwise resolve against that directory.
+pub const LAUNCH_CWD_ENV: &str = "CLAMUI_LAUNCH_CWD";
+
+/// Validates the value of [`LAUNCH_CWD_ENV`]: only an absolute, existing
+/// directory is accepted, and only when the running binary lives below `appdir`
+/// (the AppImage mount). Native and Flatpak starts therefore keep their
+/// working directory even if the variable leaks into their environment.
+pub fn launch_cwd_from(
+    value: Option<&OsStr>,
+    appdir: Option<&OsStr>,
+    executable: &Path,
+) -> Option<PathBuf> {
+    let appdir = fs::canonicalize(appdir?).ok()?;
+    if !fs::canonicalize(executable).ok()?.starts_with(&appdir) {
+        return None;
+    }
+    let dir = PathBuf::from(value?);
+    (dir.is_absolute() && dir.is_dir()).then_some(dir)
+}
+
+/// Restores the working directory saved by the AppImage launcher and removes
+/// the variable so child processes do not inherit it. Does nothing outside an
+/// AppImage. Returns whether the working directory was changed.
+///
+/// Call this once at startup, before arguments are interpreted and before
+/// other threads exist.
+pub fn restore_launch_cwd() -> bool {
+    let value = env::var_os(LAUNCH_CWD_ENV);
+    env::remove_var(LAUNCH_CWD_ENV);
+    let Ok(executable) = env::current_exe() else {
+        return false;
+    };
+    let appdir = env::var_os("APPDIR");
+    launch_cwd_from(value.as_deref(), appdir.as_deref(), &executable)
+        .is_some_and(|dir| env::set_current_dir(dir).is_ok())
+}
+
 pub fn expand_path(path: impl AsRef<OsStr>) -> PathBuf {
     let path = path.as_ref();
     if path == "~" {

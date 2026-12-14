@@ -25,6 +25,7 @@ use std::{
 const NORMALIZED_GUI_ARGS: &str = "CLAMUI_NORMALIZED_GUI_ARGS";
 
 fn main() {
+    clamui_core::common::restore_launch_cwd();
     let mut raw = env::args_os();
     let executable = PathBuf::from(raw.next().unwrap_or_else(|| OsString::from("clamui")));
     let raw_args: Vec<OsString> = raw.collect();

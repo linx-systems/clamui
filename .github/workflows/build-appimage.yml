@@ -144,6 +144,7 @@ jobs:
           squashfs-root/usr/bin/clamui --help
           squashfs-root/usr/bin/clamui-scheduled-scan --help
           rm -rf squashfs-root
+          ./appimage/test-launch-cwd.sh "./${appimage[0]}"
 
       # Runs the AppImage's own runtime, so it happens before the key is loaded.
       - name: Extract AppImage for signing
