@@ -1886,7 +1886,7 @@ fn clamscan_arguments(
         args.extend(["--exclude-dir".into(), directory_regex(directory).into()]);
     }
     for pattern in &exclusions.patterns {
-        args.extend(["--exclude".into(), glob_regex(pattern).into()]);
+        args.extend(["--exclude".into(), file_exclusion_regex(pattern)]);
     }
     args.push("--".into());
     args.push(path.as_os_str().to_os_string());
@@ -2983,6 +2983,35 @@ fn glob_regex(pattern: &str) -> String {
     output.push('$');
     output
 }
+fn file_exclusion_regex(pattern: &str) -> OsString {
+    let path = if pattern.starts_with('/') {
+        PathBuf::from(pattern)
+    } else if let Some(path) = pattern
+        .starts_with("file://")
+        .then(|| crate::common::path_from_wire(pattern).ok())
+        .flatten()
+    {
+        path
+    } else {
+        return glob_regex(pattern).into();
+    };
+
+    let mut regex = vec![b'^'];
+    for byte in path.as_os_str().as_bytes().iter().copied() {
+        if br"\.^$*+?()[]{}|".contains(&byte) {
+            regex.push(b'\\');
+        }
+        regex.push(byte);
+    }
+    if regex.ends_with(b"/") {
+        regex.push(b'.');
+        regex.push(b'*');
+    } else {
+        regex.extend_from_slice(b"(/|$)");
+    }
+    OsString::from_vec(regex)
+}
+
 fn directory_regex(pattern: &str) -> String {
     if pattern.contains('/') || pattern.contains('\\') {
         glob_regex(pattern)
@@ -4182,6 +4211,45 @@ mod tests {
                 "files were too large to stream to clamd and were not scanned"
             ),
             None
+        );
+    }
+}
+
+#[cfg(test)]
+mod clamscan_exclusion_tests {
+    use super::*;
+
+    #[test]
+    fn clamscan_uses_literal_regexes_for_exact_exclusion_paths() {
+        let temp = tempfile::tempdir().unwrap();
+        let context = Context::with_paths(crate::common::Paths {
+            home: temp.path().join("home"),
+            config_dir: temp.path().join("config"),
+            data_dir: temp.path().join("data"),
+        })
+        .unwrap();
+        let mut exclusions = Exclusions::default();
+        append_exclusions(
+            &mut exclusions,
+            &json!([
+                {"type": "file", "pattern": "/tmp/literal[1]*.com"},
+                {"type": "file", "pattern": "file:///tmp/raw%FF.com"},
+                {"type": "file", "pattern": "*.log"}
+            ]),
+        );
+        let args = clamscan_arguments(&context, Path::new("/tmp"), true, false, &exclusions);
+        let regexes = args
+            .windows(2)
+            .filter(|pair| pair[0] == "--exclude")
+            .map(|pair| pair[1].as_bytes())
+            .collect::<Vec<_>>();
+        assert_eq!(
+            regexes,
+            [
+                br"^/tmp/literal\[1\]\*\.com(/|$)".as_slice(),
+                b"^/tmp/raw\xff\\.com(/|$)",
+                br"^.*\.log$",
+            ]
         );
     }
 }
