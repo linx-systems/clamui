@@ -795,6 +795,22 @@ fn failed_source_unlink_does_not_leave_recoverable_duplicates() {
     assert_eq!(pending, 0);
 }
 
+#[test]
+fn quarantines_and_restores_a_maximum_length_filename() {
+    let test = TestContext::new();
+    let source = test.root.path().join("a".repeat(255));
+    fs::write(&source, b"quarantine test payload").unwrap();
+
+    let quarantined = quarantine(&test.context, &source);
+    assert_eq!(quarantined["status"], "success", "{quarantined}");
+    assert!(!source.exists());
+
+    let id = &quarantined["entry"]["id"];
+    let restored = dispatch(&test.context, "restore", json!({"id": id})).unwrap();
+    assert_eq!(restored["status"], "success");
+    assert_eq!(fs::read(&source).unwrap(), b"quarantine test payload");
+}
+
 fn context_with_home(root: &Path) -> Context {
     let home = root.join("home/user");
     fs::create_dir_all(&home).unwrap();
