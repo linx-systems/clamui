@@ -23,7 +23,7 @@ import {
   ConfigurationRecoveryProvider,
   type ManualConfiguration,
 } from "./ConfigurationRecovery";
-import { HelperTrustErrorDialog } from "./HelperTrustErrorDialog";
+import { helperStatusSentence, HelperTrustErrorDialog, openHelperRepairGuide } from "./HelperTrustErrorDialog";
 import { PowerOffDialog } from "./PowerOffDialog";
 import {
   helperStatusFrom,
@@ -1165,7 +1165,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         <div className="dialog-actions"><button className="button" type="button" onClick={() => setScanCloseOpen(false)}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId ? "button danger" : "button"} type="button" onClick={() => void cancelScanAndClose()}>{scanJobId ? _("Cancel Scan and Close") : _("Close")}</button></div>
       </Modal> : null}
       {onboardingOpen && !helperTrustError ? <Modal title={_("Install Privileged Helper")} busy={helperInstalling} onClose={() => void dismissOnboarding()}>
-        <p>{helperStatus?.detail ?? _("ClamUI needs its matching privileged helper to save system configuration.")}</p>
+        <p>{helperStatusSentence(helperStatus?.detail)}</p>
         {helperStatus?.installable ? <>
           <p>{_("Installing the helper requires administrator authorization.")}</p>
           <p>{_(
@@ -1175,7 +1175,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         </> : null}
         {helperInstalling ? <p className="notice" role="status">{_("Installing privileged helper…")}</p> : null}
         {helperError ? <p className="error helper-install-error" role="alert">{helperError}</p> : null}
-        <div className="dialog-actions"><button className="button" type="button" disabled={helperInstalling} onClick={() => void dismissOnboarding()}>{_("Not now")}</button>{helperStatus?.installable ? <button className="button primary" type="button" disabled={helperInstalling} onClick={() => void installHelper()}>{helperInstalling ? _("Installing…") : helperError ? _("Try Again") : _("Install Helper")}</button> : <button className="button primary" type="button" onClick={() => { setOnboardingOpen(false); selectPage("preferences"); }}>{_("Open Preferences")}</button>}</div>
+        <div className="dialog-actions"><button className="button" type="button" disabled={helperInstalling} onClick={() => void dismissOnboarding()}>{_("Not now")}</button>{helperStatus?.installable ? <button className="button primary" type="button" disabled={helperInstalling} onClick={() => void installHelper()}>{helperInstalling ? _("Installing…") : helperError ? _("Try Again") : _("Install Helper")}</button> : <button className="button primary" type="button" onClick={openHelperRepairGuide}><Icon name="external-link" />{_("Open repair instructions")}</button>}</div>
       </Modal> : null}
     </div>
   );

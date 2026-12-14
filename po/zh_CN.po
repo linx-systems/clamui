@@ -2651,10 +2651,6 @@ msgstr "重试"
 msgid "Install Helper"
 msgstr "安装辅助程序"
 
-#: desktop/src/App.tsx:1137
-msgid "Open Preferences"
-msgstr "打开首选项"
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "来自失败保存尝试的配置"
@@ -2726,6 +2722,21 @@ msgstr "更新辅助程序"
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
 msgid "Could not open documentation: {error}"
 msgstr "无法打开文档：{error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+"ClamUI 需要其系统辅助程序来保存受保护的 ClamAV 设置，但该辅助程序尚未安装。"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+"ClamUI 需要其系统辅助程序来保存受保护的 ClamAV 设置，但已安装的辅助程序未经安"
+"全配置。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"
