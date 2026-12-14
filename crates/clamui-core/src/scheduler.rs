@@ -903,12 +903,12 @@ pub fn run_scheduled(args: &[String]) -> i32 {
         }
     };
     let result = run_scheduled_inner(args, headless.context().clone());
-    if headless.context().interrupted() {
+    if let Some(code) = headless.signal_exit_code() {
         scheduled_log(
             &i18n::translate(headless.context(), "Scheduled scan cancelled"),
             false,
         );
-        return 130;
+        return code;
     }
     match result {
         Ok(code) => code,

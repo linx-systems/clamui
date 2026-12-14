@@ -779,6 +779,20 @@ exit 1
 
 #[test]
 fn sigint_cancels_a_live_headless_scan_with_cancelled_json() {
+    assert_live_scan_cancelled("INT", 130);
+}
+
+#[test]
+fn sigterm_cancels_a_live_headless_scan_with_cancelled_json() {
+    assert_live_scan_cancelled("TERM", 143);
+}
+
+#[test]
+fn sighup_cancels_a_live_headless_scan_with_cancelled_json() {
+    assert_live_scan_cancelled("HUP", 129);
+}
+
+fn assert_live_scan_cancelled(signal: &str, expected_exit_code: i32) {
     let mut command = cli();
     let root = isolated_xdg(&mut command);
     let bin = root.join("bin");
@@ -794,29 +808,56 @@ if [ "$1" = "--version" ]; then
   printf 'ClamAV 1.0\n'
   exit 0
 fi
-exec /bin/sleep 30
+printf '%s\n' "$$" > "$CLAMUI_TEST_SCANNER_PID"
+exec /bin/sleep 15
 "#,
     )
     .expect("write blocking fake scanner");
     std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755))
         .expect("make blocking fake scanner executable");
 
-    let child = command
+    let scanner_pid_file = root.join("scanner.pid");
+    let mut child = command
+        .env("CLAMUI_TEST_SCANNER_PID", &scanner_pid_file)
         .env("PATH", &bin)
         .args(["scan", "--json", target.to_str().expect("UTF-8 target")])
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
         .expect("start cancellable CLI scan");
-    thread::sleep(Duration::from_millis(250));
+    let scanner_pid = (0..500).find_map(|_| {
+        let pid = std::fs::read_to_string(&scanner_pid_file)
+            .ok()
+            .and_then(|contents| contents.trim().parse::<i32>().ok());
+        if pid.is_none() {
+            thread::sleep(Duration::from_millis(10));
+        }
+        pid
+    });
+    let Some(scanner_pid) = scanner_pid else {
+        let _ = child.kill();
+        let output = child.wait_with_output().expect("reap CLI scan");
+        panic!("fake scanner did not start: {}", stderr(&output));
+    };
     let signal_status = Command::new("/bin/kill")
-        .args(["-INT", &child.id().to_string()])
+        .args([&format!("-{signal}"), &child.id().to_string()])
         .status()
-        .expect("send SIGINT to CLI scan");
-    assert!(signal_status.success(), "send SIGINT");
+        .expect("send signal to CLI scan");
     let output = child.wait_with_output().expect("reap CLI scan");
 
-    assert_eq!(output.status.code(), Some(130), "{}", stderr(&output));
+    // If cancellation regresses, clean up the orphan before asserting.
+    let scanner_alive = unsafe { libc::kill(scanner_pid, 0) } == 0;
+    if scanner_alive {
+        unsafe { libc::kill(scanner_pid, libc::SIGKILL) };
+    }
+    assert!(signal_status.success(), "send SIG{signal}");
+    assert!(!scanner_alive, "scanner survived SIG{signal}");
+    assert_eq!(
+        output.status.code(),
+        Some(expected_exit_code),
+        "{}",
+        stderr(&output)
+    );
     let result: serde_json::Value =
         serde_json::from_slice(&output.stdout).expect("cancelled scan JSON");
     assert_eq!(result["status"], "cancelled");
