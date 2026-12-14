@@ -2641,6 +2641,14 @@ msgstr "Ergebnisse"
 msgid "Could not open link"
 msgstr "Link konnte nicht geöffnet werden"
 
+#: desktop/src/App.tsx:418
+msgid ""
+"The scan is still stopping, so ClamUI stays open. Close it again once the "
+"scan has ended."
+msgstr ""
+"Der Scan wird noch beendet, daher bleibt ClamUI geöffnet. Schließen Sie es "
+"erneut, sobald der Scan beendet ist."
+
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
