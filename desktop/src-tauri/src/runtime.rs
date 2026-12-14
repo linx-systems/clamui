@@ -1260,12 +1260,14 @@ fn request_close(
         Some(choice @ ("minimize" | "quit")) => CloseEvent::Choice(choice, answer()?),
         Some(_) => return Err("invalid close choice".into()),
     };
-    let effect = close_transition(app, event)?;
-    if remember && matches!(event, CloseEvent::Choice(..)) && effect != CloseEffect::Stale {
+    // Saved first: a quit ends the process, and a failed write stops the
+    // close instead of reporting a close that already happened as failed.
+    if remember && matches!(event, CloseEvent::Choice(..)) {
         app.state::<AppState>()
             .ctx
             .update_settings(json!({ "close_behavior": requested }))?;
     }
+    let effect = close_transition(app, event)?;
     Ok(CloseResult {
         action: match effect {
             CloseEffect::Prompt { .. } => "prompt",
