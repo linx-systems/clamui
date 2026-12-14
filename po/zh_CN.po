@@ -2043,17 +2043,10 @@ msgstr "找不到正在运行的 freshclam 服务"
 msgid "Restart requested for the freshclam service ({unit})"
 msgstr "已请求重启 freshclam 服务（{unit}）"
 
-msgid "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted."
-msgstr "请求管理员授权后已取消。freshclam 服务可能已经重启。"
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"未请求管理员授权：pkexec 和 systemctl 必须是位于 /usr/bin 或 /bin 中的受信任"
-"系统程序。"
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "已在请求重启后取消。freshclam 服务可能已经重启。"
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714

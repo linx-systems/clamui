@@ -2211,17 +2211,10 @@ msgstr "A futó freshclam szolgáltatás nem található"
 msgid "Restart requested for the freshclam service ({unit})"
 msgstr "A freshclam szolgáltatás ({unit}) újraindítása kérve"
 
-msgid "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted."
-msgstr "Megszakítva a rendszergazdai jóváhagyás kérése után. Lehet, hogy a freshclam szolgáltatás már újraindult."
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"A rendszergazdai jogosultság nem lett kérve: a pkexec és a systemctl csak "
-"megbízható rendszerprogram lehet a /usr/bin vagy a /bin könyvtárban."
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Megszakítva az újraindítás kérése után. Lehetséges, hogy a freshclam szolgáltatás már újraindult."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714

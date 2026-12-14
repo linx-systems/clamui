@@ -2216,17 +2216,10 @@ msgstr "No se encontró el servicio freshclam en ejecución"
 msgid "Restart requested for the freshclam service ({unit})"
 msgstr "Se solicitó reiniciar el servicio freshclam ({unit})"
 
-msgid "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted."
-msgstr "Se canceló después de solicitar la autorización de administrador. Es posible que el servicio freshclam ya se haya reiniciado."
-
-#. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1363
-msgid ""
-"Administrator authorization was not requested: pkexec and systemctl must be "
-"trusted system programs in /usr/bin or /bin."
-msgstr ""
-"No se solicitó la autorización de administrador: pkexec y systemctl deben "
-"ser programas del sistema de confianza en /usr/bin o /bin."
+#. Translators: Keep `freshclam` unchanged.
+#: crates/clamui-core/src/updater.rs:1297
+msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
+msgstr "Se canceló después de solicitar un reinicio. Es posible que el servicio freshclam ya se haya reiniciado."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
