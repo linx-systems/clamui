@@ -697,3 +697,150 @@ fn rejects_systemd_launcher_paths_that_cannot_be_parsed() {
         );
     }
 }
+
+#[test]
+fn active_timer_with_missing_appimage_reports_a_broken_schedule() {
+    use std::os::unix::fs::PermissionsExt;
+
+    const FIXTURE: &str = "CLAMUI_MISSING_APPIMAGE_FIXTURE";
+    if let Some(root) = std::env::var_os(FIXTURE) {
+        let root = std::path::PathBuf::from(root);
+        let (ctx, schedule) = busybox_schedule(&root);
+        let dir = root.join("systemd/user");
+        fs::create_dir_all(&dir).unwrap();
+        let launcher = root.join("ClamUI old 100%.AppImage").display().to_string();
+        fs::write(
+            dir.join("clamui-scheduled-scan.service"),
+            service_file(&[launcher, "--scheduled-scan".to_owned()], &schedule),
+        )
+        .unwrap();
+        let status = clamui_core::scheduler::status(&ctx).unwrap();
+        assert_eq!(status["active"], false, "{status}");
+        assert!(status["error"].is_string(), "{status}");
+        return;
+    }
+
+    let root = tempdir().unwrap();
+    let systemctl = root.path().join("systemctl");
+    fs::write(
+        &systemctl,
+        "#!/bin/sh\ncase \"$2\" in status|is-active|show) exit 0;; *) exit 1;; esac\n",
+    )
+    .unwrap();
+    fs::set_permissions(systemctl, fs::Permissions::from_mode(0o700)).unwrap();
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "active_timer_with_missing_appimage_reports_a_broken_schedule",
+        ])
+        .env("PATH", root.path())
+        .env_remove("APPIMAGE")
+        .env(FIXTURE, root.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
+
+#[test]
+fn appimage_rebind_preserves_the_timer_and_scan_arguments() {
+    use std::os::unix::fs::PermissionsExt;
+
+    const FIXTURE: &str = "CLAMUI_APPIMAGE_REBIND_FIXTURE";
+    if let Some(root) = std::env::var_os(FIXTURE) {
+        let root = std::path::PathBuf::from(root);
+        let (ctx, schedule) = busybox_schedule(&root);
+        let dir = root.join("systemd/user");
+        fs::create_dir_all(&dir).unwrap();
+        let service = dir.join("clamui-scheduled-scan.service");
+        let timer = dir.join("clamui-scheduled-scan.timer");
+        let timer_contents = timer_file("Tue *-*-* 14:30:00");
+        fs::write(&timer, &timer_contents).unwrap();
+
+        let make_unit = |name| {
+            service_file(
+                &[
+                    root.join(name).display().to_string(),
+                    "--scheduled-scan".to_owned(),
+                ],
+                &schedule,
+            )
+        };
+        let old = make_unit("ClamUI old 100%.AppImage");
+        let updated = make_unit("ClamUI new 100%.AppImage");
+        fs::write(&service, &old).unwrap();
+        fs::write(root.join("deny-reload"), "").unwrap();
+        assert!(clamui_core::scheduler::rebind_appimage_schedule(&ctx).is_err());
+        assert_eq!(fs::read_to_string(&service).unwrap(), old);
+        fs::remove_file(root.join("deny-reload")).unwrap();
+
+        clamui_core::scheduler::rebind_appimage_schedule(&ctx).unwrap();
+        clamui_core::scheduler::rebind_appimage_schedule(&ctx).unwrap();
+        assert_eq!(fs::read_to_string(&service).unwrap(), updated);
+        assert_eq!(fs::read_to_string(&timer).unwrap(), timer_contents);
+        assert_eq!(
+            fs::read_to_string(root.join("reloads")).unwrap(),
+            "reload\n"
+        );
+        assert_eq!(
+            clamui_core::scheduler::status(&ctx).unwrap()["active"],
+            true
+        );
+
+        let foreign = old.replace(
+            "Description=ClamUI Scheduled Antivirus Scan",
+            "Description=Foreign",
+        );
+        fs::write(&service, &foreign).unwrap();
+        clamui_core::scheduler::rebind_appimage_schedule(&ctx).unwrap();
+        assert_eq!(fs::read_to_string(&service).unwrap(), foreign);
+
+        let external = root.join("external.service");
+        fs::write(&external, &old).unwrap();
+        fs::remove_file(&service).unwrap();
+        std::os::unix::fs::symlink(&external, &service).unwrap();
+        clamui_core::scheduler::rebind_appimage_schedule(&ctx).unwrap();
+        assert!(fs::symlink_metadata(&service).unwrap().is_symlink());
+        assert_eq!(fs::read_to_string(&external).unwrap(), old);
+        return;
+    }
+
+    let root = tempdir().unwrap();
+    let systemctl = root.path().join("systemctl");
+    fs::write(
+        &systemctl,
+        r#"#!/bin/sh
+case "$2" in
+  daemon-reload)
+    [ ! -e "$CLAMUI_APPIMAGE_REBIND_FIXTURE/deny-reload" ] || exit 1
+    echo reload >> "$CLAMUI_APPIMAGE_REBIND_FIXTURE/reloads";;
+  status|is-active|show) exit 0;;
+  *) exit 1;;
+esac
+"#,
+    )
+    .unwrap();
+    let appimage = root.path().join("ClamUI new 100%.AppImage");
+    fs::write(&appimage, "").unwrap();
+    for executable in [&systemctl, &appimage] {
+        fs::set_permissions(executable, fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let output = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "appimage_rebind_preserves_the_timer_and_scan_arguments",
+        ])
+        .env("PATH", root.path())
+        .env("APPIMAGE", appimage)
+        .env(FIXTURE, root.path())
+        .output()
+        .unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stdout)
+    );
+}
