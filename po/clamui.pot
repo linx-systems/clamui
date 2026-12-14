@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 01:16+0100\n"
+"POT-Creation-Date: 2026-12-14 01:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1346,7 +1346,7 @@ msgid ""
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1108 crates/clamui-core/src/profiles.rs:663
+#: crates/clamui-core/src/config.rs:1108 crates/clamui-core/src/profiles.rs:658
 msgid "Invalid {kind}: contains invalid characters"
 msgstr ""
 
@@ -1660,82 +1660,82 @@ msgid ""
 "system ClamAV configuration from ClamUI should now work."
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:266
-#: crates/clamui-core/src/profiles.rs:337
+#: crates/clamui-core/src/profiles.rs:261
+#: crates/clamui-core/src/profiles.rs:332
 msgid "Profile name must be a string"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:270
+#: crates/clamui-core/src/profiles.rs:265
 msgid "Cannot rename a default profile"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:274
+#: crates/clamui-core/src/profiles.rs:269
 msgid "Cannot change whether a profile is default"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:322
+#: crates/clamui-core/src/profiles.rs:317
 msgid "Cannot delete default profile"
 msgstr ""
 
 #. Translators: Preserve `{path}` exactly as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/profiles.rs:362
+#: crates/clamui-core/src/profiles.rs:357
 msgid "Could not read import file '{path}': {error}"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:416
+#: crates/clamui-core/src/profiles.rs:411
 msgid "Could not serialize profile export: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:429
+#: crates/clamui-core/src/profiles.rs:424
 msgid "Export path must be a non-empty string"
 msgstr ""
 
 #. Translators: Preserve `{id}` exactly; it is the profile's technical identifier.
-#: crates/clamui-core/src/profiles.rs:521
+#: crates/clamui-core/src/profiles.rs:516
 msgid "Profile with ID '{id}' not found"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:600
+#: crates/clamui-core/src/profiles.rs:595
 msgid "Profile name cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:603
+#: crates/clamui-core/src/profiles.rs:598
 msgid "Profile name cannot exceed {max} characters"
 msgstr ""
 
 #. Translators: Preserve `{name}` exactly; it is a user-provided profile name.
-#: crates/clamui-core/src/profiles.rs:613
+#: crates/clamui-core/src/profiles.rs:608
 msgid "Profile name '{name}' already exists"
 msgstr ""
 
 #. Translators: Keep `paths` unchanged; it is the configuration key.
-#: crates/clamui-core/src/profiles.rs:625
+#: crates/clamui-core/src/profiles.rs:620
 msgid "Exclusions 'paths' must be a list"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:634
+#: crates/clamui-core/src/profiles.rs:629
 msgid "Exclusion path must be a string"
 msgstr ""
 
 #. Translators: Keep `patterns` unchanged; it is the configuration key.
-#: crates/clamui-core/src/profiles.rs:640
+#: crates/clamui-core/src/profiles.rs:635
 msgid "Exclusions 'patterns' must be a list"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:651
+#: crates/clamui-core/src/profiles.rs:646
 msgid "Exclusion pattern cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:660
+#: crates/clamui-core/src/profiles.rs:655
 msgid "{kind} cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/profiles.rs:672
+#: crates/clamui-core/src/profiles.rs:667
 msgid "Invalid {kind} path format: {path}"
 msgstr ""
 
 #. Translators: Preserve `{name}` exactly; it is a user-provided profile name.
-#: crates/clamui-core/src/profiles.rs:694
+#: crates/clamui-core/src/profiles.rs:689
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 

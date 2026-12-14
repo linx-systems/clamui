@@ -1087,23 +1087,32 @@ fn quick_scan_keeps_a_configured_xdg_downloads_directory() {
 }
 
 #[test]
-fn quick_scan_repairs_a_home_target_stored_by_the_first_xdg_migration() {
+fn quick_scan_migration_keeps_downloads_when_xdg_reports_the_home_directory() {
     let mut command = cli();
     let root = isolated_xdg(&mut command);
     let home = root.join("home");
     std::fs::create_dir_all(&home).expect("create home");
-    let unconfigured = fake_xdg_user_dir(&root, "echo \"$HOME\"");
-    quick_scan_targets(&root, &home, &unconfigured);
+    let configured = fake_xdg_user_dir(&root, "echo \"$HOME/Downloads\"");
+    quick_scan_targets(&root, &home, &configured);
 
-    // Recreate the state the first migration left behind: the default Quick
-    // Scan profile pointing at the whole home directory.
+    // Recreate a profile store from before the XDG migration.
+    let settings_path = root.join("config/clamui/settings.json");
+    let mut settings: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&settings_path).expect("read settings"))
+            .expect("settings JSON");
+    settings["_migrations"]["xdg_migration_version"] = serde_json::json!(0);
+    std::fs::write(
+        &settings_path,
+        serde_json::to_vec(&settings).expect("serialize"),
+    )
+    .expect("write settings");
     let profiles_path = root.join("config/clamui/profiles.json");
     let mut stored: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&profiles_path).expect("read profiles"))
             .expect("profiles JSON");
     for profile in stored["profiles"].as_array_mut().expect("profile list") {
         if profile["name"] == "Quick Scan" {
-            profile["targets"] = serde_json::json!([home.display().to_string()]);
+            profile["targets"] = serde_json::json!(["~/Downloads"]);
         }
     }
     std::fs::write(
@@ -1111,17 +1120,8 @@ fn quick_scan_repairs_a_home_target_stored_by_the_first_xdg_migration() {
         serde_json::to_vec(&stored).expect("serialize"),
     )
     .expect("write profiles");
-    let settings_path = root.join("config/clamui/settings.json");
-    let mut settings: serde_json::Value =
-        serde_json::from_slice(&std::fs::read(&settings_path).expect("read settings"))
-            .expect("settings JSON");
-    settings["_migrations"]["xdg_migration_version"] = serde_json::json!(1);
-    std::fs::write(
-        &settings_path,
-        serde_json::to_vec(&settings).expect("serialize"),
-    )
-    .expect("write settings");
 
+    let unconfigured = fake_xdg_user_dir(&root, "echo \"$HOME\"");
     assert_eq!(
         quick_scan_targets(&root, &home, &unconfigured),
         serde_json::json!(["~/Downloads"])

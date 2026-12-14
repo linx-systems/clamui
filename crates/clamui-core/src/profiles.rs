@@ -9,7 +9,7 @@ use uuid::Uuid;
 
 const STORAGE_VERSION: u64 = 1;
 const EXPORT_VERSION: u64 = 1;
-const XDG_MIGRATION_VERSION: u64 = 2;
+const XDG_MIGRATION_VERSION: u64 = 1;
 const DEFAULT_DOWNLOADS: &str = "~/Downloads";
 const MAX_PROFILE_NAME_LENGTH: usize = 50;
 
@@ -199,17 +199,12 @@ impl<'a> ProfileManager<'a> {
         }
 
         let downloads = xdg_downloads_dir();
-        let home = std::env::var_os("HOME");
         let mut changed = false;
         for profile in &mut self.profiles {
-            // Version 1 stored the home directory that xdg-user-dir prints
-            // when no download directory is configured.
-            let unconfigured =
-                profile.targets.len() == 1 && is_home_dir(&profile.targets[0], home.as_deref());
             if profile.is_default
                 && profile.name == "Quick Scan"
-                && (profile.targets == [DEFAULT_DOWNLOADS] || unconfigured)
-                && profile.targets != [downloads.as_str()]
+                && profile.targets == [DEFAULT_DOWNLOADS]
+                && downloads != DEFAULT_DOWNLOADS
             {
                 profile.targets = vec![downloads.clone()];
                 profile.updated_at = now_iso();
