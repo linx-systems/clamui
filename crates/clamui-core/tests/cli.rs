@@ -779,20 +779,27 @@ exit 1
 
 #[test]
 fn sigint_cancels_a_live_headless_scan_with_cancelled_json() {
-    assert_live_scan_cancelled("INT", 130);
+    assert_live_scan_cancelled("INT", 130, true, false);
 }
 
 #[test]
 fn sigterm_cancels_a_live_headless_scan_with_cancelled_json() {
-    assert_live_scan_cancelled("TERM", 143);
+    assert_live_scan_cancelled("TERM", 143, true, false);
 }
 
 #[test]
 fn sighup_cancels_a_live_headless_scan_with_cancelled_json() {
-    assert_live_scan_cancelled("HUP", 129);
+    assert_live_scan_cancelled("HUP", 129, true, false);
 }
 
-fn assert_live_scan_cancelled(signal: &str, expected_exit_code: i32) {
+#[test]
+fn cancelled_scan_text_reports_cancellation_and_retains_threats() {
+    for infected in [false, true] {
+        assert_live_scan_cancelled("INT", 130, false, infected);
+    }
+}
+
+fn assert_live_scan_cancelled(signal: &str, expected_exit_code: i32, json: bool, infected: bool) {
     let mut command = cli();
     let root = isolated_xdg(&mut command);
     let bin = root.join("bin");
@@ -808,6 +815,10 @@ if [ "$1" = "--version" ]; then
   printf 'ClamAV 1.0\n'
   exit 0
 fi
+if [ "$CLAMUI_TEST_INFECTED" = "1" ]; then
+  for argument do target="$argument"; done
+  printf '%s: Eicar-Test-Signature FOUND\n' "$target"
+fi
 printf '%s\n' "$$" > "$CLAMUI_TEST_SCANNER_PID"
 exec /bin/sleep 15
 "#,
@@ -817,10 +828,15 @@ exec /bin/sleep 15
         .expect("make blocking fake scanner executable");
 
     let scanner_pid_file = root.join("scanner.pid");
+    command.arg("scan");
+    if json {
+        command.arg("--json");
+    }
     let mut child = command
         .env("CLAMUI_TEST_SCANNER_PID", &scanner_pid_file)
         .env("PATH", &bin)
-        .args(["scan", "--json", target.to_str().expect("UTF-8 target")])
+        .env("CLAMUI_TEST_INFECTED", if infected { "1" } else { "0" })
+        .arg(&target)
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
@@ -858,13 +874,20 @@ exec /bin/sleep 15
         "{}",
         stderr(&output)
     );
-    let result: serde_json::Value =
-        serde_json::from_slice(&output.stdout).expect("cancelled scan JSON");
-    assert_eq!(result["status"], "cancelled");
-    assert_eq!(
-        result["targets"],
-        serde_json::json!([target.canonicalize().expect("canonical target")])
-    );
+    if json {
+        let result: serde_json::Value =
+            serde_json::from_slice(&output.stdout).expect("cancelled scan JSON");
+        assert_eq!(result["status"], "cancelled");
+        assert_eq!(
+            result["targets"],
+            serde_json::json!([target.canonicalize().expect("canonical target")])
+        );
+    } else {
+        let text = stdout(&output);
+        assert!(text.contains("Scan cancelled by user"), "{text}");
+        assert!(!text.contains("No threats found."), "{text}");
+        assert_eq!(text.contains("Eicar-Test-Signature"), infected, "{text}");
+    }
     let _ = std::fs::remove_dir_all(root);
 }
 
