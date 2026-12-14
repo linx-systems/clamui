@@ -457,7 +457,9 @@ fn rejects_systemd_launcher_paths_that_cannot_be_parsed() {
             .as_str()
             .unwrap()
             .contains("Systemd launcher path"));
-        assert!(!root.join("config/systemd").exists());
+        // systemd_dir: <config parent>/systemd/user, or ~/.config/systemd/user in a Flatpak.
+        assert!(!root.join("systemd/user").exists());
+        assert!(!root.join(".config/systemd/user").exists());
         return;
     }
 
