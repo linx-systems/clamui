@@ -1,5 +1,6 @@
 //! Host-side, bounded estimates for Flatpak clamscan targets.
 
+use std::ffi::OsString;
 use std::io::{self, Read};
 use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
@@ -38,12 +39,12 @@ pub(super) fn count(
     let mut command = watched_host_command_in_user_locale("find", &["-H".into()]);
     command
         .arg(path)
-        .args(find_expression(recursive, exclusions));
+        .args(find_expression(path, recursive, exclusions));
     run_count(&mut command, cancelled, COUNT_TIMEOUT)
 }
 
-fn find_expression(recursive: bool, exclusions: &Exclusions) -> Vec<String> {
-    let mut args = vec![
+fn find_expression(path: &Path, recursive: bool, exclusions: &Exclusions) -> Vec<OsString> {
+    let mut args: Vec<OsString> = vec![
         "-regextype".into(),
         "posix-extended".into(),
         "-maxdepth".into(),
@@ -55,10 +56,10 @@ fn find_expression(recursive: bool, exclusions: &Exclusions) -> Vec<String> {
             if index != 0 {
                 args.push("-o".into());
             }
-            args.extend([
-                "-regex".into(),
-                format!(".*({}).*", directory_regex(directory)),
-            ]);
+            let mut regex = OsString::from(".*(");
+            regex.push(directory_regex(directory, path));
+            regex.push(").*");
+            args.extend(["-regex".into(), regex]);
         }
         args.extend([")".into(), "-prune".into(), ")".into(), "-o".into()]);
     }
@@ -67,7 +68,7 @@ fn find_expression(recursive: bool, exclusions: &Exclusions) -> Vec<String> {
         args.extend([
             "!".into(),
             "-regex".into(),
-            format!(".*({}).*", glob_regex(pattern)),
+            format!(".*({}).*", glob_regex(pattern)).into(),
         ]);
     }
     args.extend(["-printf".into(), "1".into(), ")".into()]);
@@ -259,7 +260,7 @@ mod tests {
         command
             .arg("-H")
             .arg(&root)
-            .args(find_expression(true, &Exclusions::default()));
+            .args(find_expression(&root, true, &Exclusions::default()));
         if root_user {
             command.gid(65534).uid(65534);
         }

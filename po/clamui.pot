@@ -1783,47 +1783,47 @@ msgstr ""
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2822
+#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2827
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2758
+#: crates/clamui-core/src/scanner.rs:2763
 msgid "Scan cancelled by user"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2765
+#: crates/clamui-core/src/scanner.rs:2770
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2778
+#: crates/clamui-core/src/scanner.rs:2783
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2784
+#: crates/clamui-core/src/scanner.rs:2789
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2791
+#: crates/clamui-core/src/scanner.rs:2796
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2810
+#: crates/clamui-core/src/scanner.rs:2815
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2835
+#: crates/clamui-core/src/scanner.rs:2840
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2854
+#: crates/clamui-core/src/scanner.rs:2859
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1833,7 +1833,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2872
+#: crates/clamui-core/src/scanner.rs:2877
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
