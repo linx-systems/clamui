@@ -18,13 +18,17 @@ pub fn decode_open_target(raw: &str, cwd: &Path) -> Result<PathBuf, String> {
     })
 }
 
+/// `quit_pending` is true while the window asks to confirm a Quit from the
+/// tray or the app menu. A plain window close then keeps that dialog instead
+/// of hiding the window to the tray.
 pub fn select_close_action(
     scan_active: bool,
+    quit_pending: bool,
     tray_available: bool,
     configured: Option<&str>,
     requested: Option<&str>,
 ) -> Result<CloseAction, String> {
-    if scan_active && requested.is_none() {
+    if (scan_active || quit_pending) && requested.is_none() {
         return Ok(CloseAction::Prompt);
     }
     let choice = requested.or(configured);
@@ -86,15 +90,30 @@ mod tests {
     #[test]
     fn close_policy_prioritizes_an_active_scan_prompt() {
         assert_eq!(
-            select_close_action(true, true, Some("quit"), None).unwrap(),
+            select_close_action(true, false, true, Some("quit"), None).unwrap(),
             CloseAction::Prompt
+        );
+    }
+
+    #[test]
+    fn a_pending_quit_keeps_its_prompt_when_the_window_is_closed() {
+        // The scan has ended, "Minimize to tray" is on, and Alt+F4 arrives
+        // while the Quit confirmation is open.
+        assert_eq!(
+            select_close_action(false, true, true, Some("minimize"), None).unwrap(),
+            CloseAction::Prompt
+        );
+        // Confirming the Quit still quits.
+        assert_eq!(
+            select_close_action(false, true, true, Some("minimize"), Some("quit")).unwrap(),
+            CloseAction::Quit
         );
     }
 
     #[test]
     fn minimize_requires_a_registered_tray_host() {
         assert_eq!(
-            select_close_action(false, false, Some("minimize"), None).unwrap(),
+            select_close_action(false, false, false, Some("minimize"), None).unwrap(),
             CloseAction::Quit
         );
     }
@@ -102,7 +121,7 @@ mod tests {
     #[test]
     fn default_close_quits_when_no_tray_host_exists() {
         assert_eq!(
-            select_close_action(false, false, None, None).unwrap(),
+            select_close_action(false, false, false, None, None).unwrap(),
             CloseAction::Quit
         );
     }

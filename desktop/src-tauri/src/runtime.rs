@@ -60,6 +60,8 @@ pub struct AppState {
     active_jobs: RunningJobs,
     scan_progress: Mutex<ScanProgressCoalescer>,
     start_minimized_pending: AtomicBool,
+    /// The window asks to confirm a Quit; a window close must not hide it.
+    quit_pending: AtomicBool,
     /// The hidden main window still waits for its first show (see
     /// [`reveal_startup_window`]). A restart shows its window after handover.
     startup_reveal_pending: AtomicBool,
@@ -376,6 +378,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         },
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
+        quit_pending: AtomicBool::new(false),
         startup_reveal_pending: AtomicBool::new(!restarted),
         reveal_deadline: OnceLock::new(),
         tray,
@@ -1242,15 +1245,28 @@ fn request_close(
     requested: Option<&str>,
     remember: bool,
 ) -> Result<CloseResult, String> {
-    if requested == Some("cancel") {
-        return Ok(CloseResult {
-            action: "prompt".into(),
-        });
-    }
     let state = app.state::<AppState>();
+    match requested {
+        // The window dropped its Quit confirmation.
+        Some("cancel") => {
+            state.quit_pending.store(false, Ordering::SeqCst);
+            return Ok(CloseResult {
+                action: "prompt".into(),
+            });
+        }
+        // The window asks to confirm a Quit from its own menu.
+        Some("quit-pending") => {
+            state.quit_pending.store(true, Ordering::SeqCst);
+            return Ok(CloseResult {
+                action: "prompt".into(),
+            });
+        }
+        _ => {}
+    }
     let settings = state.ctx.settings()?;
     let action = select_close_action(
         state.scan_active(),
+        state.quit_pending.load(Ordering::SeqCst),
         state.tray.available(),
         settings.get("close_behavior").and_then(Value::as_str),
         requested,
@@ -1262,6 +1278,7 @@ fn request_close(
     }
     match action {
         CloseAction::Hide => {
+            state.quit_pending.store(false, Ordering::SeqCst);
             if let Some(window) = app.get_webview_window("main") {
                 window.hide().map_err(|error| error.to_string())?;
             }
@@ -1293,6 +1310,7 @@ fn request_tray_quit(app: &AppHandle) {
         app.exit(0);
         return;
     }
+    state.quit_pending.store(true, Ordering::SeqCst);
     let _ = reveal_window(app);
     let _ = app.emit(
         "clamui-event",

@@ -240,6 +240,39 @@ describe("tray quit", () => {
     await app.close();
   });
 
+  test("a window close right after the tray Quit, before a render, still quits", async () => {
+    const app = await openApp(trayRuntime);
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    // Both events in one task, so React has no render in between.
+    await app.page.evaluate(() => {
+      window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" });
+      window.__nativeEvent("close-requested", { scan_active: true, tray_available: true });
+    });
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    await app.close();
+  });
+
+  test("keeping the scan drops the pending Quit, also for the runtime", async () => {
+    const app = await openApp(trayRuntime);
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Keep Scanning" }).click();
+    await dialog.waitFor({ state: "detached" });
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel"]);
+    // A later window close is a plain window close again.
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).filter((call) => call.action === "app_close").length === 2);
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel", undefined]);
+    await app.close();
+  });
+
   test("a scan that ends while the Quit confirmation is open still quits on confirm", async () => {
     const app = await openApp(trayRuntime);
     await startScan(app.page);

@@ -240,7 +240,7 @@ export async function openPath(path: string): Promise<void> {
 }
 
 export async function closeApplication(
-  choice?: "minimize" | "quit" | "cancel",
+  choice?: "minimize" | "quit" | "cancel" | "quit-pending",
   remember?: boolean,
 ): Promise<{ action: "hide" | "quit" | "prompt" }> {
   return invoke<{ action: "hide" | "quit" | "prompt" }>("app_close", { choice, remember });

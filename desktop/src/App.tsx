@@ -252,13 +252,23 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   const [contentScrolled, setContentScrolled] = useState(false);
   const pageScrollRef = useRef<HTMLDivElement>(null);
   const [rememberCloseChoice, setRememberCloseChoice] = useState(false);
-  const [closeIntent, setCloseIntent] = useState<"window" | "quit">("window");
+  // Refs, not state: two close requests can arrive before the next render,
+  // and the second must see the first.
+  const closeIntentRef = useRef<"window" | "quit">("window");
   // True while the scan dialog asks to confirm a Quit. A later window close
   // must not turn that Quit into "Minimize to tray".
   const quitPendingRef = useRef(false);
-  useEffect(() => {
-    quitPendingRef.current = scanCloseOpen && closeIntent === "quit";
-  }, [closeIntent, scanCloseOpen]);
+  /** Drops a pending Quit here and in the runtime, which also guards it. */
+  const dropPendingQuit = useCallback((): void => {
+    closeIntentRef.current = "window";
+    if (!quitPendingRef.current) return;
+    quitPendingRef.current = false;
+    void closeApplication("cancel").catch(() => undefined);
+  }, []);
+  const dismissScanClose = useCallback((): void => {
+    setScanCloseOpen(false);
+    dropPendingQuit();
+  }, [dropPendingQuit]);
   const [updateStartRequest, setUpdateStartRequest] = useState(0);
   const [helperStatus, setHelperStatus] = useState<HelperStatus | null>(null);
   const [helperInstalling, setHelperInstalling] = useState(false);
@@ -380,8 +390,10 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
 
 
   const requestQuit = useCallback(async (): Promise<void> => {
-    setCloseIntent("quit");
+    closeIntentRef.current = "quit";
     if (scanJobId) {
+      quitPendingRef.current = true;
+      void closeApplication("quit-pending").catch(() => undefined);
       setScanCloseOpen(true);
       return;
     }
@@ -417,16 +429,18 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         close: async () => {
           setScanCloseOpen(false);
           await flushPreferencesBeforeClose();
-          await closeApplication(closeIntent === "quit" ? "quit" : undefined);
+          await closeApplication(closeIntentRef.current === "quit" ? "quit" : undefined);
         },
       });
       if (outcome === "still-running") {
+        dropPendingQuit();
         notify(_("The scan is still stopping, so ClamUI stays open. Close it again once the scan has ended."), "warning");
       }
     } catch (error) {
+      dropPendingQuit();
       notify(errorMessage(error), "error");
     }
-  }, [closeIntent, flushPreferencesBeforeClose]);
+  }, [dropPendingQuit, flushPreferencesBeforeClose]);
   const startUpdate = useCallback((): void => {
     selectPage("database");
     setUpdateStartRequest((current) => current + 1);
@@ -734,9 +748,13 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         const data = event.data;
         // The open Quit confirmation already covers a later window close,
         // also when its scan has ended meanwhile; Quit wins.
-        if (quitPendingRef.current) return;
+        if (quitPendingRef.current) {
+          setScanCloseOpen(true);
+          return;
+        }
         // Quit from the tray must not end in "Minimize to tray" after the scan is cancelled.
-        setCloseIntent(typeof data === "object" && data !== null && "intent" in data && data.intent === "quit" ? "quit" : "window");
+        const quit = typeof data === "object" && data !== null && "intent" in data && data.intent === "quit";
+        closeIntentRef.current = quit ? "quit" : "window";
         const trayAvailable = (
           typeof data === "object" &&
           data !== null &&
@@ -750,6 +768,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           "scan_active" in data &&
           data.scan_active === true
         ) {
+          quitPendingRef.current = quit;
           setScanCloseOpen(true);
         } else if (trayAvailable) {
           setRememberCloseChoice(false);
@@ -907,7 +926,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
           }
           setAboutOpen(false);
           setCloseOpen(false);
-          setScanCloseOpen(false);
+          dismissScanClose();
           if (!helperInstalling) {
             setOnboardingOpen(false);
           }
@@ -945,7 +964,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [helperInstalling, openMenu, requestQuit, selectPage, startUpdate]);
+  }, [dismissScanClose, helperInstalling, openMenu, requestQuit, selectPage, startUpdate]);
 
   const renderedPages = useMemo(() => {
     return Array.from(mountedPages).map((page) => {
@@ -1170,9 +1189,9 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         <label className="check-row"><input type="checkbox" checked={rememberCloseChoice} onChange={(event) => setRememberCloseChoice(event.currentTarget.checked)} />{_("Remember my choice")}</label>
         <div className="dialog-actions"><button className="button" type="button" onClick={() => setCloseOpen(false)}>{_("Cancel")}</button>{startupInfo.trayAvailable ? <button className="button" type="button" onClick={() => void completeClose("minimize", rememberCloseChoice)}>{_("Minimize to tray")}</button> : null}<button className="button danger" type="button" onClick={() => void completeClose("quit", rememberCloseChoice)}>{_("Quit")}</button></div>
       </Modal> : null}
-      {scanCloseOpen ? <Modal title={scanJobId ? _("Scan in Progress") : _("Scan Complete")} onClose={() => setScanCloseOpen(false)}>
+      {scanCloseOpen ? <Modal title={scanJobId ? _("Scan in Progress") : _("Scan Complete")} onClose={dismissScanClose}>
         {scanJobId ? <p>{_("A scan is still running. Cancelling it may leave partial results.")}</p> : null}
-        <div className="dialog-actions"><button className="button" type="button" onClick={() => setScanCloseOpen(false)}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId ? "button danger" : "button"} type="button" onClick={() => void cancelScanAndClose()}>{scanJobId ? _("Cancel Scan and Close") : _("Close")}</button></div>
+        <div className="dialog-actions"><button className="button" type="button" onClick={dismissScanClose}>{scanJobId ? _("Keep Scanning") : _("Cancel")}</button><button className={scanJobId ? "button danger" : "button"} type="button" onClick={() => void cancelScanAndClose()}>{scanJobId ? _("Cancel Scan and Close") : _("Close")}</button></div>
       </Modal> : null}
       {onboardingOpen && !helperTrustError ? <Modal title={_("Install Privileged Helper")} busy={helperInstalling} onClose={() => void dismissOnboarding()}>
         <p>{helperStatusSentence(helperStatus?.detail)}</p>
