@@ -2965,15 +2965,15 @@ fn class_match(pattern: &[char], open: usize, value: Option<char>) -> Option<(us
 }
 
 fn glob_regex(pattern: &str) -> String {
-    glob_regex_with(pattern, ".*", ".")
+    glob_regex_with(pattern, ".*", ".", false)
 }
 
 /// Wildcards that stay inside one path segment, for folder name rules.
 fn segment_glob_regex(pattern: &str) -> String {
-    glob_regex_with(pattern, "[^/]*", "[^/]")
+    glob_regex_with(pattern, "[^/]*", "[^/]", true)
 }
 
-fn glob_regex_with(pattern: &str, any: &str, one: &str) -> String {
+fn glob_regex_with(pattern: &str, any: &str, one: &str, segment: bool) -> String {
     let characters = pattern.chars().collect::<Vec<_>>();
     let mut output = String::from("^");
     let mut index = 0;
@@ -2988,6 +2988,14 @@ fn glob_regex_with(pattern: &str, any: &str, one: &str) -> String {
                 if characters.get(class_index) == Some(&'!') {
                     output.push('^');
                     class_index += 1;
+                    if segment {
+                        // A leading `]` stays first so it remains a literal.
+                        if characters.get(class_index) == Some(&']') {
+                            output.push(']');
+                            class_index += 1;
+                        }
+                        output.push('/');
+                    }
                 }
                 for (offset, character) in characters[class_index..=end].iter().enumerate() {
                     if *character == '\\' || (*character == '^' && offset == 0) {
@@ -4441,6 +4449,10 @@ mod clamscan_exclusion_tests {
         assert!(matches("*", "/tmp/proj/", "/tmp/proj/sub"));
         assert!(!matches("b?ild*", "/tmp/proj", "/tmp/proj/b/ild"));
         assert!(matches("b?ild*", "/tmp/proj", "/tmp/proj/src/build-x/out"));
+        assert!(!matches("a[!z]b", "/project", "/project/a/b"));
+        assert!(matches("a[!z]b", "/project", "/project/src/axb"));
+        assert!(!matches("a[!]]b", "/project", "/project/a/b"));
+        assert!(matches("a[!]]b", "/project", "/project/axb"));
     }
 
     #[test]
