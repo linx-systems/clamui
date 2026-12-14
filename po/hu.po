@@ -2615,6 +2615,14 @@ msgstr "Eredmények"
 msgid "Could not open link"
 msgstr "Nem sikerült megnyitni a hivatkozást"
 
+#: desktop/src/App.tsx:418
+msgid ""
+"The scan is still stopping, so ClamUI stays open. Close it again once the "
+"scan has ended."
+msgstr ""
+"A vizsgálat leállítása még folyamatban van, ezért a ClamUI nyitva marad. "
+"Zárja be újra, amikor a vizsgálat befejeződött."
+
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
