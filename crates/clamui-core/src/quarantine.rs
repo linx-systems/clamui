@@ -8,7 +8,7 @@ use rusqlite::{params, Connection, OpenFlags, Row, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::ffi::{CStr, CString, OsStr, OsString};
+use std::ffi::{CStr, CString, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd};
@@ -741,7 +741,7 @@ impl QuarantineManager {
                 .unchecked_transaction()
                 .map_err(|error| error.to_string())?;
             transaction.execute(
-                "INSERT OR IGNORE INTO quarantine (original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                "INSERT OR IGNORE INTO quarantine (original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE EXISTS (SELECT 1 FROM quarantine_pending WHERE quarantine_path = ?2)",
                 params![&original.0, &payload.0, threat, now_iso(), size, hash, permissions],
             ).map_err(|error| error.to_string())?;
             transaction
@@ -764,6 +764,50 @@ impl QuarantineManager {
         Ok(())
     }
 
+    fn rollback_failed_unlink(
+        &self,
+        source: &Path,
+        expected: &fs::Metadata,
+        moved: &FileMove,
+        destination_parent: &PinnedParent,
+    ) -> io::Result<()> {
+        let mut connection = self.connection().map_err(io::Error::other)?;
+        let transaction = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(io::Error::other)?;
+        // Keep the recovery copy if the original name or file changed.
+        let Ok(current) = fs::symlink_metadata(source) else {
+            return Ok(());
+        };
+        if (
+            current.dev(),
+            current.ino(),
+            current.ctime(),
+            current.ctime_nsec(),
+        ) != (
+            expected.dev(),
+            expected.ino(),
+            expected.ctime(),
+            expected.ctime_nsec(),
+        ) {
+            return Ok(());
+        }
+        let removed = transaction
+            .execute(
+                "DELETE FROM quarantine_pending WHERE quarantine_path = ?1",
+                params![&moved.destination.0],
+            )
+            .map_err(io::Error::other)?;
+        if removed != 0 {
+            unlink_name(
+                destination_parent.directory.as_raw_fd(),
+                &destination_parent.name,
+            )?;
+            destination_parent.directory.sync_all()?;
+        }
+        transaction.commit().map_err(io::Error::other)
+    }
+
     fn move_to_quarantine(&self, source: &Path, threat_name: &str) -> Result<FileMove, io::Error> {
         self.ensure_quarantine_dir()?;
         let source_parent = pin_parent(source)?;
@@ -781,9 +825,7 @@ impl QuarantineManager {
         if available_space(&self.quarantine_dir)? < file_size.saturating_add(SPACE_RESERVE) {
             return Err(io::Error::from_raw_os_error(libc::ENOSPC));
         }
-        let destination = self
-            .quarantine_dir
-            .join(OsString::from_vec(quarantine_name(source)));
+        let destination = self.quarantine_dir.join(quarantine_name());
         let destination_parent = pin_parent(&destination)?;
         let mut destination_file = open_at(
             destination_parent.directory.as_raw_fd(),
@@ -821,7 +863,18 @@ impl QuarantineManager {
             return Err(io::Error::other(error));
         }
         ensure_name_identity(&source_parent, &source_metadata)?;
-        unlink_name(source_parent.directory.as_raw_fd(), &source_parent.name)?;
+        if let Err(error) = unlink_name(source_parent.directory.as_raw_fd(), &source_parent.name) {
+            if matches!(
+                error.raw_os_error(),
+                Some(libc::EACCES | libc::EPERM | libc::EROFS)
+            ) {
+                self.rollback_failed_unlink(source, &source_metadata, &moved, &destination_parent)
+                    .map_err(|rollback| {
+                        io::Error::other(format!("{error}; rollback: {rollback}"))
+                    })?;
+            }
+            return Err(error);
+        }
         source_parent.directory.sync_all()?;
         Ok(moved)
     }
@@ -1355,7 +1408,7 @@ fn copy_hash(file: &mut File) -> io::Result<String> {
     Ok(hex::encode(hash.finalize()))
 }
 
-fn quarantine_name(source: &Path) -> Vec<u8> {
+fn quarantine_name() -> String {
     let mut random = [0_u8; 8];
     if File::open("/dev/urandom")
         .and_then(|mut file| file.read_exact(&mut random))
@@ -1363,15 +1416,7 @@ fn quarantine_name(source: &Path) -> Vec<u8> {
     {
         random = unix_timestamp().to_le_bytes();
     }
-    let mut result = hex::encode(random).into_bytes();
-    result.push(b'_');
-    result.extend_from_slice(
-        source
-            .file_name()
-            .unwrap_or_else(|| OsStr::new("payload"))
-            .as_bytes(),
-    );
-    result
+    format!("{}.payload", hex::encode(random))
 }
 
 fn available_space(path: &Path) -> io::Result<u64> {

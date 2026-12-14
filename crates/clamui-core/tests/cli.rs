@@ -1065,3 +1065,64 @@ fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
     std::fs::remove_dir_all(root).unwrap();
     assert_eq!(output.status.code(), Some(130), "{:?}", output.status);
 }
+
+#[test]
+fn cli_preserves_non_utf8_scan_paths_and_rejects_non_utf8_text() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let invalid = std::ffi::OsStr::from_bytes(b"raw-\xff");
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let target = root.join(invalid);
+    std::fs::write(&target, b"clean").unwrap();
+    let scanner = root.join("clamscan");
+    std::fs::write(
+        &scanner,
+        r#"#!/bin/sh
+if [ "$1" = "--version" ]; then
+  printf 'ClamAV 1.0\n'
+  exit 0
+fi
+for argument do target="$argument"; done
+[ "$target" = "$EXPECTED_TARGET" ] || exit 2
+printf '%s: OK\n' "$target"
+printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let output = command
+        .env("PATH", &root)
+        .env("EXPECTED_TARGET", target.canonicalize().unwrap())
+        .args(["scan", "--json"])
+        .arg(&target)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{}", stderr(&output));
+    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        result["targets"][0],
+        clamui_core::common::path_to_wire(&target.canonicalize().unwrap())
+    );
+
+    for (mut command, args) in [
+        (cli_with_xdg(&root), &["scan", "--profile"][..]),
+        (cli_with_xdg(&root), &["history"][..]),
+        (scheduled(), &[][..]),
+        (preferences_helper(), &[][..]),
+    ] {
+        let output = command.args(args).arg(invalid).output().unwrap();
+        assert_eq!(
+            output.status.code(),
+            Some(2),
+            "{args:?}: {}",
+            stderr(&output)
+        );
+        assert!(
+            stderr(&output).contains("valid Unicode"),
+            "{}",
+            stderr(&output)
+        );
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
