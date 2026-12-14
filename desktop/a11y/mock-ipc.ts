@@ -13,7 +13,7 @@ declare global {
     __a11yUnmocked?: string[];
     /** Every native request in order, for the UI flow checks (flows.mjs). */
     __ipcCalls?: Array<{ action: string; args: Record<string, unknown> }>;
-    /** Per-operation answers a flow check installs before the app starts; they win over the defaults below; an override that returns undefined falls back to them. */
+    /** Per-operation answers a flow check installs before the app starts; they win over the defaults below; an override that returns undefined falls back to them. `app_close` answers the close command. */
     __mockOverrides?: Record<string, (args: Record<string, unknown>) => unknown>;
   }
 }
@@ -227,6 +227,19 @@ export async function mockInvoke(command: string, payload?: Payload): Promise<un
       if (handler) return handler(args);
       (window.__a11yUnmocked ??= []).push(action);
       return {};
+    }
+    case "app_close": {
+      // Recorded like a request, so a flow can check when the window closed.
+      const args = payload && !Array.isArray(payload) && !(payload instanceof ArrayBuffer) && !(payload instanceof Uint8Array) ? payload : {};
+      (window.__ipcCalls ??= []).push({ action: "app_close", args });
+      const answer = await window.__mockOverrides?.app_close?.(args);
+      return answer ?? { action: "quit" };
+    }
+    case "open_external": {
+      // Recorded like a request, so a flow can check which page was opened.
+      const args = payload && !Array.isArray(payload) && !(payload instanceof ArrayBuffer) && !(payload instanceof Uint8Array) ? payload : {};
+      (window.__ipcCalls ??= []).push({ action: "open_external", args });
+      return null;
     }
     case "choose_paths":
       return { paths: ["/home/user/Downloads"] };

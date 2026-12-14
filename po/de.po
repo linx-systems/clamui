@@ -2641,6 +2641,14 @@ msgstr "Ergebnisse"
 msgid "Could not open link"
 msgstr "Link konnte nicht geöffnet werden"
 
+#: desktop/src/App.tsx:418
+msgid ""
+"The scan is still stopping, so ClamUI stays open. Close it again once the "
+"scan has ended."
+msgstr ""
+"Der Scan wird noch beendet, daher bleibt ClamUI geöffnet. Schließen Sie es "
+"erneut, sobald der Scan beendet ist."
+
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:424 desktop/src/App.tsx:439 desktop/src/App.tsx:457
 #: desktop/src/pages/Scan.tsx:446
@@ -2868,10 +2876,6 @@ msgstr "Erneut versuchen"
 msgid "Install Helper"
 msgstr "Helfer installieren"
 
-#: desktop/src/App.tsx:1137
-msgid "Open Preferences"
-msgstr "Einstellungen öffnen"
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "Konfiguration aus fehlgeschlagenem Speicherversuch"
@@ -2951,6 +2955,23 @@ msgstr "Helper aktualisieren"
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
 msgid "Could not open documentation: {error}"
 msgstr "Dokumentation konnte nicht geöffnet werden: {error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+"ClamUI benötigt sein System-Hilfsprogramm, um geschützte ClamAV-"
+"Einstellungen zu speichern, aber das Hilfsprogramm ist nicht installiert."
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+"ClamUI benötigt sein System-Hilfsprogramm, um geschützte ClamAV-"
+"Einstellungen zu speichern, aber das installierte Hilfsprogramm ist nicht "
+"sicher eingerichtet."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"

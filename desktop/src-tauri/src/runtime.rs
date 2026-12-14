@@ -1576,6 +1576,8 @@ fn show_window(app: &AppHandle) -> Result<(), String> {
         .get_webview_window("main")
         .ok_or_else(|| "main window is unavailable".to_owned())?;
     window.show().map_err(|error| error.to_string())?;
+    // A second launch or the tray must also bring back a minimized window.
+    window.unminimize().map_err(|error| error.to_string())?;
     window.set_focus().map_err(|error| error.to_string())
 }
 

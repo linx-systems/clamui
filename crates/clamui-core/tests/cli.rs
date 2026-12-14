@@ -1098,6 +1098,50 @@ fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
 }
 
 #[test]
+fn scan_reports_unavailable_targets_in_json_and_exit_status() {
+    let (_, root) = scheduled_scan_fixture(CLEAN_SCHEDULED_SCAN);
+    let valid = root.join("scan.txt");
+    let missing = root.join("not-visible");
+    for (targets, scanned) in [(vec![&valid, &missing], 1), (vec![&missing], 0)] {
+        let output = cli_with_xdg(&root)
+            .env("PATH", root.join("bin"))
+            .args(["scan", "--json"])
+            .args(&targets)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(2), "{output:?}");
+        let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(result["status"], "error");
+        assert_eq!(result["scanned_files"], scanned);
+        assert_eq!(result["targets"], serde_json::json!(targets));
+        assert!(result["errors"][0]
+            .as_str()
+            .unwrap()
+            .contains(missing.to_str().unwrap()));
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn scan_text_reports_unavailable_target_with_clean_results() {
+    let (_, root) = scheduled_scan_fixture(CLEAN_SCHEDULED_SCAN);
+    let valid = root.join("scan.txt");
+    let missing = root.join("not-visible");
+    let output = cli_with_xdg(&root)
+        .env("PATH", root.join("bin"))
+        .arg("scan")
+        .args([&valid, &missing])
+        .output()
+        .unwrap();
+    let text = stdout(&output);
+    std::fs::remove_dir_all(root).unwrap();
+
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let (_, errors) = text.split_once("Scan completed with errors:").unwrap();
+    assert!(errors.contains(missing.to_str().unwrap()), "{text}");
+}
+
+#[test]
 fn cli_preserves_non_utf8_scan_paths_and_rejects_non_utf8_text() {
     use std::os::unix::ffi::OsStrExt;
 
