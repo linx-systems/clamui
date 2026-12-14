@@ -20,3 +20,28 @@ export function moveEntry<T>(values: T[], from: number, to: number): T[] {
   next.splice(to, 0, item);
   return next;
 }
+
+/**
+ * Turns a dropped or forwarded scan target into the path the scan request
+ * takes, or null when it is not local. A file URI whose name is UTF-8 is
+ * decoded; any other name stays a byte-preserving file URI, the form the
+ * native side uses for such paths. Malformed percent escapes are refused.
+ */
+export function localPath(value: string): string | null {
+  if (!value) return null;
+  if (!value.startsWith("file:")) return value.startsWith("/") ? value : null;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "file:" || (url.hostname && url.hostname !== "localhost")) return null;
+  // Only well-formed escapes may reach the byte-preserving fallback.
+  if (/%(?![0-9A-Fa-f]{2})/.test(url.pathname)) return null;
+  try {
+    return decodeURIComponent(url.pathname);
+  } catch {
+    return `file://${url.pathname}`;
+  }
+}

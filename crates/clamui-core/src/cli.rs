@@ -1,8 +1,18 @@
 use serde_json::{json, Value};
-use std::{ffi::OsStr, fs, path::Path, time::Instant};
+use std::{
+    ffi::OsStr,
+    fs,
+    io::{self, Write},
+    os::unix::ffi::OsStrExt,
+    path::Path,
+    time::Instant,
+};
 
 use crate::{
-    common::{atomic_write, expand_path, parse_naive_timestamp, parse_rfc3339, sanitize_line},
+    common::{
+        atomic_write, expand_path, parse_naive_timestamp, parse_rfc3339, path_to_wire,
+        sanitize_line,
+    },
     dispatch,
     headless::HeadlessContext,
     i18n, Context,
@@ -55,6 +65,43 @@ fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
         ) => args.len() > 1 || !cwd.join(command).exists(),
         _ => false,
     }
+}
+
+/// Runs the headless CLI from native arguments, preserving scan paths.
+pub fn run_os(args: &[impl AsRef<OsStr>]) -> i32 {
+    let index = command_index(args);
+    if args
+        .get(index)
+        .is_some_and(|argument| argument.as_ref() == "scan")
+    {
+        let scan_args = args[..index]
+            .iter()
+            .chain(&args[index + 1..])
+            .map(AsRef::as_ref)
+            .collect::<Vec<&OsStr>>();
+        return with_interrupt_context(|ctx| run_scan(ctx, &scan_args));
+    }
+    run_text_args(args, run)
+}
+
+/// Validates arguments for CLI entry points that accept only text.
+pub fn run_text_args(args: &[impl AsRef<OsStr>], run: impl FnOnce(&[String]) -> i32) -> i32 {
+    let args = args
+        .iter()
+        .map(|arg| arg.as_ref().to_str().map(str::to_owned))
+        .collect::<Option<Vec<_>>>();
+    match args {
+        Some(args) => run(&args),
+        None => non_unicode_argument(),
+    }
+}
+
+fn non_unicode_argument() -> i32 {
+    let _ = writeln!(
+        io::stderr(),
+        "ClamUI CLI text arguments must be valid Unicode."
+    );
+    2
 }
 
 /// Runs the ClamUI headless CLI. `args` excludes argv0.
@@ -160,7 +207,10 @@ fn with_context(run_command: impl FnOnce(&Context) -> i32) -> i32 {
 
 fn with_interrupt_context(run_command: impl FnOnce(&Context) -> i32) -> i32 {
     match HeadlessContext::new() {
-        Ok(headless) => run_command(headless.context()),
+        Ok(headless) => {
+            let code = run_command(headless.context());
+            headless.signal_exit_code().unwrap_or(code)
+        }
         Err(error) => {
             eprintln!("error: {error}");
             1
@@ -424,7 +474,7 @@ fn command_examples(topic: &str) -> &'static [&'static str] {
     }
 }
 
-fn run_scan(ctx: &Context, args: &[String]) -> i32 {
+fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
     if has_help(args) {
         return print_scan_help(ctx);
     }
@@ -438,7 +488,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
     let mut options = true;
     let mut index = 0;
     while index < args.len() {
-        let arg = &args[index];
+        let arg = args[index].as_ref();
         if options && arg == "--" {
             options = false;
         } else if options && arg == "--no-recursive" {
@@ -454,10 +504,19 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
             let Some(value) = args.get(index) else {
                 return argument_error(ctx, "--profile requires NAME");
             };
-            profile_name = Some(value.clone());
-        } else if options && arg.starts_with("--profile=") {
-            profile_name = Some(arg["--profile=".len()..].to_owned());
-        } else if options && arg.starts_with('-') && arg != "-" {
+            let Some(value) = value.as_ref().to_str() else {
+                return non_unicode_argument();
+            };
+            profile_name = Some(value.to_owned());
+        } else if options && arg.as_bytes().starts_with(b"-") && arg != "-" {
+            let Some(arg) = arg.to_str() else {
+                return non_unicode_argument();
+            };
+            if let Some(value) = arg.strip_prefix("--profile=") {
+                profile_name = Some(value.to_owned());
+                index += 1;
+                continue;
+            }
             let short = &arg.as_bytes()[1..];
             let mut short_index = 0;
             while short_index < short.len() {
@@ -473,7 +532,10 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
                             let Some(value) = args.get(index) else {
                                 return argument_error(ctx, "--profile requires NAME");
                             };
-                            profile_name = Some(value.clone());
+                            let Some(value) = value.as_ref().to_str() else {
+                                return non_unicode_argument();
+                            };
+                            profile_name = Some(value.to_owned());
                         }
                         break;
                     }
@@ -491,7 +553,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
                 short_index += 1;
             }
         } else {
-            paths.push(arg.clone());
+            paths.push(arg);
         }
         index += 1;
     }
@@ -674,17 +736,21 @@ fn print_scan_help(ctx: &Context) -> i32 {
     0
 }
 
-fn validate_scan_paths(ctx: &Context, paths: &[String]) -> Vec<String> {
+fn validate_scan_paths(ctx: &Context, paths: &[&OsStr]) -> Vec<String> {
     paths
         .iter()
         .filter_map(|path| {
             let expanded = expand_path(path);
             match fs::canonicalize(&expanded) {
-                Ok(resolved) => Some(resolved.display().to_string()),
+                Ok(resolved) => Some(path_to_wire(&resolved)),
                 Err(_) => {
                     eprintln!(
                         "error: {}",
-                        trf(Some(ctx), "Path not found: {path}", &[("{path}", path)])
+                        trf(
+                            Some(ctx),
+                            "Path not found: {path}",
+                            &[("{path}", &path.to_string_lossy())]
+                        )
                     );
                     None
                 }
@@ -1824,9 +1890,10 @@ fn run_install_privileged_helper(ctx: &Context, args: &[String]) -> i32 {
     }
 }
 
-fn has_help(args: &[String]) -> bool {
+fn has_help(args: &[impl AsRef<OsStr>]) -> bool {
     args.iter()
-        .take_while(|arg| arg.as_str() != "--")
+        .map(AsRef::as_ref)
+        .take_while(|arg| *arg != "--")
         .any(|arg| arg == "--help" || arg == "-h")
 }
 
