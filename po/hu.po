@@ -7025,3 +7025,6 @@ msgstr "A(z) {path} fájlt a NixOS kezeli. Helyette a NixOS-konfigurációban m�
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "NixOS alatt a jogosultsággal futó segédprogram és a polkit-szabályzata a ClamUI NixOS-moduljából származik (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Az ütemezett vizsgálatokhoz szükséges AppImage hiányzik vagy nem futtatható."

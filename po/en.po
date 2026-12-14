@@ -6990,3 +6990,6 @@ msgstr "Managed by NixOS"
 #. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
 msgid "Generated from {option}. Change it there and rebuild."
 msgstr "Generated from {option}. Change it there and rebuild."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "The AppImage for scheduled scans is missing or cannot be executed."

@@ -7062,3 +7062,6 @@ msgstr "NixOS gestiona {path}. Cambie services.clamav en la configuración de Ni
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "En NixOS, el asistente privilegiado y su política de polkit provienen del módulo de NixOS de ClamUI (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Falta la AppImage de los análisis programados o no se puede ejecutar."
