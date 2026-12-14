@@ -258,8 +258,13 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   // True while the scan dialog asks to confirm a Quit. A later window close
   // must not turn that Quit into "Minimize to tray".
   const quitPendingRef = useRef(false);
+  // True from "Cancel Scan and Close" until the app closes or the cancel
+  // fails. The close is decided then: Escape, X, Alt+F4 or another
+  // close-requested must not change it while the scan stops.
+  const closeConfirmedRef = useRef(false);
   /** Drops a pending Quit here and in the runtime, which also guards it. */
   const dropPendingQuit = useCallback((): void => {
+    if (closeConfirmedRef.current) return;
     closeIntentRef.current = "window";
     if (!quitPendingRef.current) return;
     quitPendingRef.current = false;
@@ -390,6 +395,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
 
 
   const requestQuit = useCallback(async (): Promise<void> => {
+    if (closeConfirmedRef.current) return;
     closeIntentRef.current = "quit";
     if (scanJobId) {
       quitPendingRef.current = true;
@@ -416,6 +422,13 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   }, [flushPreferencesBeforeClose]);
 
   const cancelScanAndClose = useCallback(async (): Promise<void> => {
+    if (closeConfirmedRef.current) return;
+    closeConfirmedRef.current = true;
+    const quit = closeIntentRef.current === "quit";
+    const abandon = (): void => {
+      closeConfirmedRef.current = false;
+      dropPendingQuit();
+    };
     try {
       const outcome = await cancelScanThenClose({
         id: scanJobIdRef.current,
@@ -429,15 +442,20 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         close: async () => {
           setScanCloseOpen(false);
           await flushPreferencesBeforeClose();
-          await closeApplication(closeIntentRef.current === "quit" ? "quit" : undefined);
+          await closeApplication(quit ? "quit" : undefined);
         },
       });
-      if (outcome === "still-running") {
-        dropPendingQuit();
+      if (outcome === "closed") {
+        // A window close may only have hidden the window; the next close starts fresh.
+        closeConfirmedRef.current = false;
+        quitPendingRef.current = false;
+        closeIntentRef.current = "window";
+      } else {
+        abandon();
         notify(_("The scan is still stopping, so ClamUI stays open. Close it again once the scan has ended."), "warning");
       }
     } catch (error) {
-      dropPendingQuit();
+      abandon();
       notify(errorMessage(error), "error");
     }
   }, [dropPendingQuit, flushPreferencesBeforeClose]);
@@ -746,6 +764,8 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       }
       if (event.event === "close-requested") {
         const data = event.data;
+        // A confirmed close is waiting for its scan to end; it stays as confirmed.
+        if (closeConfirmedRef.current) return;
         // The open Quit confirmation already covers a later window close,
         // also when its scan has ended meanwhile; Quit wins.
         if (quitPendingRef.current) {

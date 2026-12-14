@@ -273,6 +273,66 @@ describe("tray quit", () => {
     await app.close();
   });
 
+  // Like trayRuntime, but the scan only ends when the test releases it, so the
+  // app waits for the scan end after the cancel was confirmed.
+  const slowStopTrayRuntime = () => {
+    let finish;
+    const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
+    window.__nativeEvent = nativeEvent;
+    window.__releaseScan = () => finish?.({ status: "cancelled", scanned_files: 0, infected_count: 0, threat_details: [] });
+    window.__mockOverrides = {
+      "scanner.scan": () => new Promise((resolve) => { finish = resolve; }),
+      "scanner.cancel": (args) => ({ id: args.id, cancelled: true }),
+      app_close: (args) => ({ action: args?.choice === "quit" ? "quit" : "hide" }),
+    };
+  };
+
+  test("a confirmed Quit holds while the scan stops, also against Escape and window closes", async () => {
+    const app = await openApp(slowStopTrayRuntime);
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await dialog.waitFor({ state: "detached" });
+    // The scan is still stopping: Escape, then X or Alt+F4.
+    await app.page.keyboard.press("Escape");
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
+    await app.page.evaluate(() => window.__releaseScan());
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close" && call.args?.choice !== "cancel"));
+    await app.page.waitForTimeout(200);
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "a close dialog opened while the confirmed Quit waited");
+    await app.close();
+  });
+
+  test("a confirmed Quit whose scan cancel fails leaves nothing pending", async () => {
+    const app = await openApp(() => {
+      const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
+      window.__nativeEvent = nativeEvent;
+      window.__mockOverrides = {
+        "scanner.scan": () => new Promise(() => undefined),
+        "scanner.cancel": () => { throw "the scanner did not answer"; },
+        app_close: (args) => ({ action: args?.choice === "quit" ? "quit" : "hide" }),
+      };
+    });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.getByText("the scanner did not answer", { exact: false }).first().waitFor();
+    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
+    // The runtime is told the Quit is off, and a later window close asks as a plain close again.
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel"]);
+    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
+    await dialog.getByRole("button", { name: "Keep Scanning" }).click();
+    await dialog.waitFor({ state: "detached" });
+    await app.page.waitForTimeout(200);
+    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel"]);
+    await app.close();
+  });
+
   test("a scan that ends while the Quit confirmation is open still quits on confirm", async () => {
     const app = await openApp(trayRuntime);
     await startScan(app.page);
