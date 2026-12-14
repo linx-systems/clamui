@@ -1977,6 +1977,8 @@ fn write_private_file_list<'a>(
     ctx: &Context,
     paths: impl IntoIterator<Item = &'a PathBuf>,
 ) -> AppResult<PathBuf> {
+    fs::create_dir_all(&ctx.paths.data_dir)
+        .map_err(|error| format!("Unable to create private scan-list directory: {error}"))?;
     let (path, mut file) = create_private_scan_file(ctx, "list")
         .map_err(|error| format!("Unable to create private clamd file list: {error}"))?;
     let result = (|| -> AppResult<()> {
