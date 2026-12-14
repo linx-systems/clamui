@@ -1204,6 +1204,79 @@ printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
     std::fs::remove_dir_all(root).unwrap();
 }
 
+#[test]
+fn history_and_quarantine_text_use_local_time() {
+    let root = isolated_xdg(&mut cli());
+    let logs = root.join("data/clamui/logs");
+    std::fs::create_dir_all(&logs).unwrap();
+    let timestamp = "2026-01-01T21:34:00Z";
+    let entry = serde_json::json!({
+        "id": "scan-entry", "timestamp": timestamp, "type": "scan",
+        "status": "clean", "summary": "Scan complete", "details": "",
+        "duration": 0.0, "scheduled": false,
+    });
+    std::fs::write(logs.join("scan-entry.json"), entry.to_string()).unwrap();
+    let database = root.join("data/clamui/quarantine.db");
+    std::fs::create_dir_all(database.parent().expect("quarantine data directory"))
+        .expect("create quarantine data directory");
+    let connection = Connection::open(&database).expect("open quarantine database");
+    connection
+        .execute_batch(
+            "CREATE TABLE quarantine (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                original_path TEXT NOT NULL,
+                quarantine_path TEXT NOT NULL UNIQUE,
+                threat_name TEXT NOT NULL,
+                detection_date TEXT NOT NULL,
+                file_size INTEGER NOT NULL,
+                file_hash TEXT NOT NULL,
+                original_permissions INTEGER NOT NULL DEFAULT 420,
+                state TEXT NOT NULL DEFAULT 'active'
+            );",
+        )
+        .expect("create quarantine table");
+    connection
+        .execute(
+            "INSERT INTO quarantine (
+                original_path, quarantine_path, threat_name, detection_date,
+                file_size, file_hash, original_permissions, state
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                "/original/seeded-file",
+                "/quarantine/seeded-file",
+                "Test.Signature",
+                timestamp,
+                1,
+                "seeded",
+                0o644,
+                "active",
+            ],
+        )
+        .expect("seed quarantine entry");
+    drop(connection);
+
+    for (args, field) in [
+        (&["history"][..], "timestamp"),
+        (&["quarantine", "list"][..], "detection_date"),
+    ] {
+        let run = |json: bool| {
+            let mut command = cli_with_xdg(&root);
+            command.env("TZ", "Asia/Tokyo").args(args);
+            if json {
+                command.arg("--json");
+            }
+            let output = command.output().unwrap();
+            assert!(output.status.success(), "{args:?}: {}", stderr(&output));
+            stdout(&output)
+        };
+        let details: serde_json::Value = serde_json::from_str(&run(true)).unwrap();
+        assert_eq!(details[0][field], timestamp);
+        let text = run(false);
+        assert!(text.contains("2026-01-02 06:34"), "{args:?}: {text}");
+    }
+    std::fs::remove_dir_all(root).unwrap();
+}
+
 fn fake_xdg_user_dir(root: &std::path::Path, script: &str) -> std::ffi::OsString {
     let bin = root.join("bin");
     std::fs::create_dir_all(&bin).expect("create fake bin directory");
