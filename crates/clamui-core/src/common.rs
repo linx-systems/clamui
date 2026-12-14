@@ -446,8 +446,18 @@ pub fn without_snap_entries(search_path: &str, snap_root: &Path) -> String {
 pub const LAUNCH_CWD_ENV: &str = "CLAMUI_LAUNCH_CWD";
 
 /// Validates the value of [`LAUNCH_CWD_ENV`]: only an absolute, existing
-/// directory is accepted.
-pub fn launch_cwd_from(value: Option<&OsStr>) -> Option<PathBuf> {
+/// directory is accepted, and only when the running binary lives below `appdir`
+/// (the AppImage mount). Native and Flatpak starts therefore keep their
+/// working directory even if the variable leaks into their environment.
+pub fn launch_cwd_from(
+    value: Option<&OsStr>,
+    appdir: Option<&OsStr>,
+    executable: &Path,
+) -> Option<PathBuf> {
+    let appdir = fs::canonicalize(appdir?).ok()?;
+    if !fs::canonicalize(executable).ok()?.starts_with(&appdir) {
+        return None;
+    }
     let dir = PathBuf::from(value?);
     (dir.is_absolute() && dir.is_dir()).then_some(dir)
 }
@@ -461,7 +471,12 @@ pub fn launch_cwd_from(value: Option<&OsStr>) -> Option<PathBuf> {
 pub fn restore_launch_cwd() -> bool {
     let value = env::var_os(LAUNCH_CWD_ENV);
     env::remove_var(LAUNCH_CWD_ENV);
-    launch_cwd_from(value.as_deref()).is_some_and(|dir| env::set_current_dir(dir).is_ok())
+    let Ok(executable) = env::current_exe() else {
+        return false;
+    };
+    let appdir = env::var_os("APPDIR");
+    launch_cwd_from(value.as_deref(), appdir.as_deref(), &executable)
+        .is_some_and(|dir| env::set_current_dir(dir).is_ok())
 }
 
 pub fn expand_path(path: impl AsRef<OsStr>) -> PathBuf {

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts a built AppImage from a directory other than the AppDir and checks that
-# a relative `scan` path is resolved against the caller's working directory.
+# a relative `scan` path is resolved against the caller's working directory:
+# exit 0 and the absolute path in the JSON targets, in both start modes.
 # Usage: appimage/test-launch-cwd.sh ClamUI-<version>-<arch>.AppImage
 set -uo pipefail
 
@@ -10,8 +11,20 @@ appimage="$(readlink -f "$appimage")"
 
 workdir="$(mktemp -d)"
 trap 'rm -rf "$workdir"' EXIT
-mkdir -p "$workdir/caller" "$workdir/home"
+mkdir -p "$workdir/caller" "$workdir/home" "$workdir/bin"
 : >"$workdir/caller/probe.txt"
+# A scanner stub that reports every target as clean, so the run needs no ClamAV
+# and a successful exit proves the relative path was accepted.
+cat >"$workdir/bin/clamscan" <<'STUB'
+#!/bin/sh
+case "${1:-}" in
+    --version) echo "ClamAV 1.4.0/27000/Mon Dec  1 00:00:00 2025"; exit 0 ;;
+esac
+for last; do :; done
+echo "$last: OK"
+printf '\n----------- SCAN SUMMARY -----------\nScanned directories: 0\nScanned files: 1\nInfected files: 0\n'
+STUB
+chmod +x "$workdir/bin/clamscan"
 expected="$(readlink -f "$workdir/caller/probe.txt")"
 failed=0
 
@@ -22,22 +35,21 @@ run_mode() {
     (
         cd "$workdir/caller" &&
             env HOME="$workdir/home" XDG_CONFIG_HOME="$workdir/home/.config" \
-                XDG_DATA_HOME="$workdir/home/.local/share" "$@" \
+                XDG_DATA_HOME="$workdir/home/.local/share" \
+                PATH="$workdir/bin:$PATH" "$@" \
                 "$appimage" scan --json probe.txt >"$out" 2>"$err"
     )
     rc=$?
-    if grep -q "Path not found" "$err"; then
-        echo "FAIL [$label]: relative path not resolved against the caller's directory (rc=$rc)"
+    if [ "$rc" -ne 0 ]; then
+        echo "FAIL [$label]: expected exit 0, got $rc"
         sed 's/^/  /' "$err"
         failed=1
-    elif [ "$rc" -eq 0 ] && ! grep -qF "\"$expected\"" "$out"; then
-        echo "FAIL [$label]: rc=0 but JSON does not contain target $expected"
+    elif ! grep -qF "\"$expected\"" "$out"; then
+        echo "FAIL [$label]: exit 0 but the JSON targets do not contain $expected"
         sed 's/^/  /' "$out"
         failed=1
     else
-        # rc 0: scanned. Other rc without "Path not found" (for example no ClamAV
-        # on the machine): the path was accepted, which is what this checks.
-        echo "ok   [$label]: rc=$rc, path resolved against $workdir/caller"
+        echo "ok   [$label]: exit 0, target $expected"
     fi
 }
 
