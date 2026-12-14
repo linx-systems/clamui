@@ -601,12 +601,33 @@ fn is_executable(path: &Path) -> bool {
         .is_ok_and(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
 }
 
-/// Rebind a previously installed systemd schedule to the running AppImage.
+fn is_persistent_appimage(path: &Path) -> bool {
+    if !path.is_absolute() || !is_executable(path) {
+        return false;
+    }
+    let Ok(resolved) = path.canonicalize() else {
+        return false;
+    };
+    let runtime_dir = env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|dir| dir.is_absolute());
+    let resolved_runtime_dir = runtime_dir.as_ref().and_then(|dir| dir.canonicalize().ok());
+
+    // Check both the stored path and its target so a symlink cannot hide a temporary launcher.
+    let persistent = [Path::new("/tmp"), Path::new("/var/tmp")]
+        .into_iter()
+        .chain(runtime_dir.as_deref())
+        .chain(resolved_runtime_dir.as_deref())
+        .all(|dir| !path.starts_with(dir) && !resolved.starts_with(dir));
+    persistent
+}
+
+/// Rebind a systemd schedule whose installed AppImage launcher no longer works.
 pub fn rebind_appimage_schedule(ctx: &Context) -> AppResult<()> {
-    let Some(appimage) = env::var("APPIMAGE").ok().filter(|path| {
-        let path = Path::new(path);
-        path.is_absolute() && is_executable(path)
-    }) else {
+    let Some(appimage) = env::var("APPIMAGE")
+        .ok()
+        .filter(|path| is_persistent_appimage(Path::new(path)))
+    else {
         return Ok(());
     };
     if is_flatpak() || crate::common::snap_root().is_some() || appimage.contains(['\\', '"']) {
@@ -622,7 +643,7 @@ pub fn rebind_appimage_schedule(ctx: &Context) -> AppResult<()> {
     let Some((word, old_path)) = appimage_exec_start(&unit) else {
         return Ok(());
     };
-    if old_path == appimage {
+    if old_path == appimage || is_executable(Path::new(&old_path)) {
         return Ok(());
     }
     let mut updated = unit.clone();

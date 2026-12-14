@@ -790,6 +790,29 @@ fn appimage_rebind_preserves_the_timer_and_scan_arguments() {
         let old = make_unit("ClamUI old 100%.AppImage");
         let updated = make_unit("ClamUI new 100%.AppImage");
         fs::write(&service, &old).unwrap();
+        let old_launcher = root.join("ClamUI old 100%.AppImage");
+        fs::write(&old_launcher, "").unwrap();
+        fs::set_permissions(&old_launcher, fs::Permissions::from_mode(0o700)).unwrap();
+        clamui_core::scheduler::rebind_appimage_schedule(&ctx).unwrap();
+        assert_eq!(fs::read_to_string(&service).unwrap(), old);
+        assert!(!root.join("reloads").exists());
+        fs::set_permissions(&old_launcher, fs::Permissions::from_mode(0o600)).unwrap();
+
+        // A persistent-looking path can also point into a temporary directory.
+        let temporary = tempfile::tempdir_in("/tmp").unwrap();
+        let temporary_launcher = temporary.path().join("ClamUI.AppImage");
+        fs::write(&temporary_launcher, "").unwrap();
+        fs::set_permissions(&temporary_launcher, fs::Permissions::from_mode(0o700)).unwrap();
+        let launcher = root.join("ClamUI new 100%.AppImage");
+        let saved = root.join("saved.AppImage");
+        fs::rename(&launcher, &saved).unwrap();
+        std::os::unix::fs::symlink(&temporary_launcher, &launcher).unwrap();
+        clamui_core::scheduler::rebind_appimage_schedule(&ctx).unwrap();
+        assert_eq!(fs::read_to_string(&service).unwrap(), old);
+        assert!(!root.join("reloads").exists());
+        fs::remove_file(&launcher).unwrap();
+        fs::rename(&saved, &launcher).unwrap();
+
         fs::write(root.join("deny-reload"), "").unwrap();
         assert!(clamui_core::scheduler::rebind_appimage_schedule(&ctx).is_err());
         assert_eq!(fs::read_to_string(&service).unwrap(), old);
@@ -826,7 +849,7 @@ fn appimage_rebind_preserves_the_timer_and_scan_arguments() {
         return;
     }
 
-    let root = tempdir().unwrap();
+    let root = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
     let systemctl = root.path().join("systemctl");
     fs::write(
         &systemctl,
