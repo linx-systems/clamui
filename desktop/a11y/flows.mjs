@@ -579,6 +579,24 @@ describe("privileged helper", () => {
   });
 });
 
+describe("narrow window", () => {
+  test("a page header is only as tall as its title in a narrow window", async () => {
+    const app = await openApp();
+    await app.page.setViewportSize({ width: 640, height: 700 });
+    for (const name of ["Quarantine", "Logs", "Statistics"]) {
+      await nav(app.page, name);
+      const title = app.page.locator(".page-header:visible > div:first-child").first();
+      await title.waitFor();
+      const { box, content } = await title.evaluate((element) => {
+        const children = [...element.children].map((child) => child.getBoundingClientRect());
+        return { box: element.getBoundingClientRect().height, content: Math.max(...children.map((rect) => rect.bottom)) - element.getBoundingClientRect().top };
+      });
+      assert.ok(box - content < 8, `${name}: title block is ${Math.round(box)} px for ${Math.round(content)} px of text`);
+    }
+    await app.close();
+  });
+});
+
 describe("quarantine", () => {
   test("restoring a file asks first, then restores that entry and refreshes the list", async () => {
     const app = await openApp(() => {
@@ -599,6 +617,26 @@ describe("quarantine", () => {
     await app.page.getByText("File restored successfully.").waitFor();
     assert.deepEqual(await app.calls("quarantine.restore"), [{ id: 1 }]);
     await app.page.getByText("No Quarantined Files.", { exact: false }).waitFor();
+    await app.close();
+  });
+
+  test("a focused Delete button shows an inner ring in the danger foreground colour", async () => {
+    const app = await openApp();
+    await nav(app.page, "Quarantine");
+    const remove = app.page.getByRole("button", { name: "Delete", exact: true });
+    await remove.waitFor();
+    await app.page.keyboard.press("Shift");
+    await remove.focus();
+    // Let any box-shadow transition settle before reading the ring.
+    await remove.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+    const ring = await remove.evaluate((element) => ({
+      visible: element.matches(":focus-visible"),
+      shadow: getComputedStyle(element).boxShadow,
+      foreground: getComputedStyle(element).color,
+    }));
+    assert.ok(ring.visible, "keyboard focus is visible");
+    assert.match(ring.shadow, /inset/, "the filled button has an inner ring");
+    assert.ok(ring.shadow.includes(ring.foreground), `ring ${ring.shadow} uses ${ring.foreground}`);
     await app.close();
   });
 
@@ -762,6 +800,20 @@ describe("VirusTotal key", () => {
     await app.page.locator(".toast.error").getByText("Unable to save the API key").waitFor();
     const html = await app.page.evaluate(() => document.body.innerText);
     assert.equal(html.includes(KEY), false);
+    await app.close();
+  });
+});
+
+describe("quarantine page", () => {
+  test("names the page, the entry state and the search field once each", async () => {
+    const app = await openApp();
+    await nav(app.page, "Quarantine");
+    await app.page.getByRole("heading", { name: "Win.Test.EICAR_HDB-1" }).waitFor();
+    const page = app.page.getByRole("region", { name: "Quarantine" });
+    assert.equal(await app.page.getByRole("heading", { name: "Quarantine", exact: true }).count(), 1, "one Quarantine title");
+    assert.equal(await page.locator(".quarantine-entry").getByText("Quarantined", { exact: true }).count(), 1, "only the date label says Quarantined");
+    const search = page.getByRole("searchbox", { name: "Search by threat name or path" });
+    assert.equal(await search.getAttribute("placeholder"), null, "the visible label is not repeated as placeholder");
     await app.close();
   });
 });

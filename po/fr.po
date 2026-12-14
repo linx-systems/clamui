@@ -5322,10 +5322,6 @@ msgstr "Supprimer les anciens éléments"
 msgid "Search by threat name or path"
 msgstr "Rechercher par nom de menace ou par chemin"
 
-#: desktop/src/pages/Quarantine.tsx:300
-msgid "Search by threat name or path…"
-msgstr "Rechercher par nom de menace ou par chemin…"
-
 #: desktop/src/pages/Quarantine.tsx:301
 msgid "Loading quarantine entries…"
 msgstr "Chargement des entrées de la quarantaine…"
