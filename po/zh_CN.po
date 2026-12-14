@@ -6422,6 +6422,24 @@ msgstr "UFW 防火墙（上次管理员检查）"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "在再次使用管理员权限检查 UFW 之前，此已保存的结果不计入当前状态。"
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"没有辅助程序时，首选项无法更改系统的数据库、扫描器和访问时扫描设置。ClamUI 的其他功能均可正常使用。"
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"请使用发行版提供的 ClamUI 软件包安装辅助程序。说明中列出了各个发行版。"
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "如何获取辅助程序"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "正在关机"
@@ -6612,3 +6630,6 @@ msgstr "NixOS 管理 {path}。请改为在 NixOS 配置中更改 services.clamav
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "在 NixOS 上，特权辅助程序及其 polkit 策略来自 ClamUI 的 NixOS 模块（programs.clamui.enable）。"
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "用于计划扫描的 AppImage 缺失或无法运行。"

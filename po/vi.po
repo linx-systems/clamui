@@ -6655,6 +6655,27 @@ msgstr "Tường lửa UFW (lần kiểm tra quản trị gần nhất)"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Kết quả đã lưu này không được tính vào trạng thái hiện tại cho đến khi UFW được kiểm tra lại bằng quyền quản trị."
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"Không có trình trợ giúp, Tùy chọn không thể thay đổi các cài đặt Cơ sở dữ "
+"liệu, Trình quét và Quét thời gian thực của hệ thống. Mọi thứ khác trong "
+"ClamUI vẫn hoạt động."
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"Hãy cài đặt trình trợ giúp bằng gói ClamUI của bản phân phối bạn dùng. Hướng "
+"dẫn liệt kê từng bản phân phối."
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "Cách lấy trình trợ giúp"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "Đang tắt máy"
@@ -6845,3 +6866,6 @@ msgstr "NixOS quản lý {path}. Hãy thay đổi services.clamav trong cấu h�
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "Trên NixOS, trình trợ giúp đặc quyền và chính sách polkit của nó đến từ mô-đun NixOS của ClamUI (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Tệp AppImage dùng để quét theo lịch bị thiếu hoặc không thể chạy."

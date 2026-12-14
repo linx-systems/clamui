@@ -6832,6 +6832,27 @@ msgstr "UFW-Firewall (letzte Prüfung mit Administratorrechten)"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Dieses gespeicherte Ergebnis zählt erst wieder zum aktuellen Status, wenn UFW erneut mit Administratorrechten geprüft wurde."
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"Ohne den Helfer können die Einstellungen die Bereiche Datenbank, Scanner und "
+"Zugriffsüberwachung des Systems nicht ändern. Alles andere in ClamUI "
+"funktioniert."
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"Installieren Sie den Helfer mit dem ClamUI-Paket Ihrer Distribution. Die "
+"Anleitung nennt jede Distribution."
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "So erhalten Sie den Helfer"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "Herunterfahren"
@@ -7025,3 +7046,6 @@ msgstr "NixOS verwaltet {path}. Ändern Sie stattdessen services.clamav in der N
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "Unter NixOS stammen der privilegierte Helfer und seine polkit-Richtlinie aus dem ClamUI-NixOS-Modul (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Das AppImage für geplante Scans fehlt oder kann nicht ausgeführt werden."

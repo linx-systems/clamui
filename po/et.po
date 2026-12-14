@@ -2763,6 +2763,22 @@ msgstr ""
 msgid "See Configuration"
 msgstr ""
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr ""
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr ""
@@ -6584,3 +6600,6 @@ msgstr "NixOS haldab faili {path}. Muutke selle asemel NixOS-i konfiguratsioonis
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
 msgstr "NixOS-is pärinevad privilegeeritud abiprogramm ja selle polkit-poliitika ClamUI NixOS-i moodulist (programs.clamui.enable)."
+
+msgid "The AppImage for scheduled scans is missing or cannot be executed."
+msgstr "Ajastatud kontrollide AppImage-fail puudub või seda ei saa käivitada."
