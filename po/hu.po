@@ -6811,6 +6811,27 @@ msgstr "UFW tűzfal (utolsó rendszergazdai ellenőrzés)"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Ez a mentett eredmény nem számít bele a jelenlegi állapotba, amíg az UFW-t újra nem ellenőrzik rendszergazdai hozzáféréssel."
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"A segédprogram nélkül a Beállítások nem módosíthatják a rendszer Adatbázis, "
+"Vizsgáló és Valós idejű védelem beállításait. A ClamUI minden más része "
+"működik."
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"Telepítse a segédprogramot a disztribúció ClamUI csomagjával. Az útmutató "
+"minden disztribúciót felsorol."
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "A segédprogram beszerzése"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "Leállítás"

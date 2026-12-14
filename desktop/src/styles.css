@@ -3003,3 +3003,38 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
 .string-list-row.dragging { background: var(--control-bg); }
 .string-list-row.dragging > .drag-handle { cursor: grabbing; }
 .ui-icon.grip-icon { stroke-width: 3.5; }
+
+/* Startup notice when the host cannot get the helper from ClamUI. */
+.helper-notice {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  margin: 12px 22px 0;
+}
+
+.helper-notice > .ui-icon {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--accent);
+}
+
+.helper-notice-copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+
+.helper-notice-copy p { margin: 0; }
+
+.helper-notice-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (max-width: 560px) {
+  .helper-notice { flex-wrap: wrap; margin-inline: 12px; }
+  .helper-notice-copy { flex-basis: calc(100% - 34px); }
+  .helper-notice-actions { margin-left: auto; }
+}

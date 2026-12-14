@@ -6777,6 +6777,26 @@ msgstr "UFW Firewall (last administrator check)"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "This saved result does not count toward the current status until UFW is checked again with administrator access."
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "How to get the helper"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "Shutting Down"
