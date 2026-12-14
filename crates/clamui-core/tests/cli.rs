@@ -1054,6 +1054,37 @@ fn scheduled_scan_keeps_threat_warning_when_stderr_write_fails() {
 }
 
 #[test]
+fn global_options_work_before_commands_and_around_quarantine_ids() {
+    let mut command = cli();
+    let root = isolated_xdg(&mut command);
+    let status = command
+        .args(["--json", "status", "--verbose"])
+        .output()
+        .unwrap();
+    assert!(status.status.success(), "{}", stderr(&status));
+    let value: serde_json::Value = serde_json::from_slice(&status.stdout).unwrap();
+    assert!(value["clamav"].is_object());
+    let history = cli_with_xdg(&root)
+        .args(["--verbose", "history", "--json"])
+        .output()
+        .unwrap();
+    assert!(history.status.success(), "{}", stderr(&history));
+    assert!(serde_json::from_slice::<serde_json::Value>(&history.stdout).is_ok());
+
+    for args in [
+        ["quarantine", "restore", "9999", "--json", "-v"],
+        ["quarantine", "delete", "--json", "--verbose", "9999"],
+        ["--json", "quarantine", "--verbose", "delete", "9999"],
+    ] {
+        let output = cli_with_xdg(&root).args(args).output().unwrap();
+        assert_eq!(output.status.code(), Some(1), "{}", stderr(&output));
+        assert!(stderr(&output).contains("9999"));
+    }
+
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn cancelled_scheduled_scan_keeps_exit_130_when_stderr_write_fails() {
     let (mut command, root) = scheduled_scan_fixture(CANCEL_SCHEDULED_SCAN);
     block_scheduled_scan_history(&root);
@@ -1135,19 +1166,21 @@ printf 'Scanned files: 1\nInfected files: 0\nTotal errors: 0\n'
     )
     .unwrap();
     std::fs::set_permissions(&scanner, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let output = command
-        .env("PATH", &root)
-        .env("EXPECTED_TARGET", target.canonicalize().unwrap())
-        .args(["scan", "--json"])
-        .arg(&target)
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{}", stderr(&output));
-    let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(
-        result["targets"][0],
-        clamui_core::common::path_to_wire(&target.canonicalize().unwrap())
-    );
+    for args in [["scan", "--json"], ["--json", "scan"]] {
+        let output = cli_with_xdg(&root)
+            .env("PATH", &root)
+            .env("EXPECTED_TARGET", target.canonicalize().unwrap())
+            .args(args)
+            .arg(&target)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", stderr(&output));
+        let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            result["targets"][0],
+            clamui_core::common::path_to_wire(&target.canonicalize().unwrap())
+        );
+    }
 
     for (mut command, args) in [
         (cli_with_xdg(&root), &["scan", "--profile"][..]),

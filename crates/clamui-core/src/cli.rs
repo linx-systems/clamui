@@ -28,8 +28,31 @@ pub fn is_cli(args: &[impl AsRef<OsStr>]) -> bool {
     is_cli_in(args, Path::new("."))
 }
 
+#[derive(Clone, Copy)]
+enum GlobalOption {
+    Json,
+    Verbose,
+}
+
+fn global_option(argument: &OsStr) -> Option<GlobalOption> {
+    match argument.to_str()? {
+        "--json" => Some(GlobalOption::Json),
+        "--verbose" | "-v" => Some(GlobalOption::Verbose),
+        _ => None,
+    }
+}
+
+fn command_index(args: &[impl AsRef<OsStr>]) -> usize {
+    args.iter()
+        .take_while(|argument| global_option(argument.as_ref()).is_some())
+        .count()
+}
+
 fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
-    match args.first().and_then(|argument| argument.as_ref().to_str()) {
+    match args
+        .get(command_index(args))
+        .and_then(|argument| argument.as_ref().to_str())
+    {
         Some("--help" | "-h" | "--version" | "-V") => true,
         Some(
             command @ ("scan"
@@ -46,11 +69,17 @@ fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
 
 /// Runs the headless CLI from native arguments, preserving scan paths.
 pub fn run_os(args: &[impl AsRef<OsStr>]) -> i32 {
+    let index = command_index(args);
     if args
-        .first()
+        .get(index)
         .is_some_and(|argument| argument.as_ref() == "scan")
     {
-        return with_interrupt_context(|ctx| run_scan(ctx, &args[1..]));
+        let scan_args = args[..index]
+            .iter()
+            .chain(&args[index + 1..])
+            .map(AsRef::as_ref)
+            .collect::<Vec<&OsStr>>();
+        return with_interrupt_context(|ctx| run_scan(ctx, &scan_args));
     }
     run_text_args(args, run)
 }
@@ -77,22 +106,26 @@ fn non_unicode_argument() -> i32 {
 
 /// Runs the ClamUI headless CLI. `args` excludes argv0.
 pub fn run(args: &[String]) -> i32 {
-    match args.first().map(String::as_str) {
-        None | Some("--help") | Some("-h") => root_help(),
-        Some("--version") | Some("-V") => {
+    let index = command_index(args);
+    let Some(command) = args.get(index).map(String::as_str) else {
+        return root_help();
+    };
+    let command_args = normalize_global_options(command, &args[..index], &args[index + 1..]);
+    let args = command_args.as_slice();
+    match command {
+        "--help" | "-h" => root_help(),
+        "--version" | "-V" => {
             println!("clamui {}", env!("CARGO_PKG_VERSION"));
             0
         }
-        Some("help") => run_help(&args[1..]),
-        Some("scan") => with_interrupt_context(|ctx| run_scan(ctx, &args[1..])),
-        Some("quarantine") => with_context(|ctx| run_quarantine(ctx, &args[1..])),
-        Some("profile") => with_context(|ctx| run_profile(ctx, &args[1..])),
-        Some("status") => with_context(|ctx| run_status(ctx, &args[1..])),
-        Some("history") => with_context(|ctx| run_history(ctx, &args[1..])),
-        Some("install-privileged-helper") => {
-            with_context(|ctx| run_install_privileged_helper(ctx, &args[1..]))
-        }
-        Some(command) => with_context(|ctx| {
+        "help" => run_help(args),
+        "scan" => with_interrupt_context(|ctx| run_scan(ctx, args)),
+        "quarantine" => with_context(|ctx| run_quarantine(ctx, args)),
+        "profile" => with_context(|ctx| run_profile(ctx, args)),
+        "status" => with_context(|ctx| run_status(ctx, args)),
+        "history" => with_context(|ctx| run_history(ctx, args)),
+        "install-privileged-helper" => with_context(|ctx| run_install_privileged_helper(ctx, args)),
+        command => with_context(|ctx| {
             eprintln!(
                 "{}: {}",
                 tr(Some(ctx), "error"),
@@ -106,6 +139,51 @@ pub fn run(args: &[String]) -> i32 {
             2
         }),
     }
+}
+
+fn normalize_global_options(command: &str, prefix: &[String], args: &[String]) -> Vec<String> {
+    if matches!(command, "scan" | "history") {
+        // These commands parse options with values and must consume those values in place.
+        return [prefix, args].concat();
+    }
+
+    let mut json = prefix.iter().any(|arg| arg == "--json");
+    let mut normalized = Vec::new();
+    let mut options = true;
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        if options {
+            match global_option(OsStr::new(arg)) {
+                Some(GlobalOption::Json) => {
+                    json = true;
+                    continue;
+                }
+                Some(GlobalOption::Verbose) => continue,
+                None => {}
+            }
+            if arg == "--" {
+                options = false;
+            } else if command == "install-privileged-helper" && arg == "--prefix" {
+                normalized.push(arg.clone());
+                normalized.extend(iter.next().cloned());
+                continue;
+            }
+        }
+        normalized.push(arg.clone());
+    }
+
+    // Only commands with an existing JSON representation receive the normalized flag.
+    let action = normalized.first().map(String::as_str);
+    if json {
+        match (command, action) {
+            ("status", _) => normalized.insert(0, "--json".to_owned()),
+            ("profile", Some("list" | "show")) | ("quarantine", Some("list")) => {
+                normalized.insert(1, "--json".to_owned());
+            }
+            _ => {}
+        }
+    }
+    normalized
 }
 
 /// Prints root CLI help without initializing a GUI runtime.
@@ -1638,6 +1716,7 @@ fn run_history(ctx: &Context, args: &[String]) -> i32 {
     while index < args.len() {
         match args[index].as_str() {
             "--json" => json_output = true,
+            "--verbose" | "-v" => {}
             "--limit" | "-n" => {
                 index += 1;
                 let Some(value) = args.get(index) else {
@@ -1921,6 +2000,9 @@ mod routing_tests {
         fs::write(cwd.path().join("status"), "").unwrap();
         assert!(!is_cli_in(&["status"], cwd.path()));
         assert!(is_cli_in(&["status", "--json"], cwd.path()));
+        assert!(is_cli_in(&["--json", "status"], cwd.path()));
+        assert!(is_cli_in(&["--verbose", "status"], cwd.path()));
+        assert!(!is_cli_in(&["--json", "--", "status"], cwd.path()));
     }
 
     #[test]
