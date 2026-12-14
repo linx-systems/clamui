@@ -2927,17 +2927,16 @@ msgid ""
 "ClamUI needs its system helper to save protected ClamAV settings, but the "
 "helper is not installed."
 msgstr ""
-"A ClamUI-nak szüksége van a rendszer-segédprogramjára a védett ClamAV-"
-"beállítások mentéséhez, de a segédprogram nincs telepítve."
+"A ClamUI-nak szüksége van a rendszersegédre a védett ClamAV-beállítások "
+"mentéséhez, de a rendszersegéd nincs telepítve."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:29
 msgid ""
 "ClamUI needs its system helper to save protected ClamAV settings, but the "
 "installed helper is not securely set up."
 msgstr ""
-"A ClamUI-nak szüksége van a rendszer-segédprogramjára a védett ClamAV-"
-"beállítások mentéséhez, de a telepített segédprogram nincs biztonságosan "
-"beállítva."
+"A ClamUI-nak szüksége van a rendszersegédre a védett ClamAV-beállítások "
+"mentéséhez, de a telepített rendszersegéd nincs biztonságosan beállítva."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"
