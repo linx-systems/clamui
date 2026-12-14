@@ -44,15 +44,20 @@ pub enum CloseIntent {
     Quit,
 }
 
+/// Names one confirmation the runtime asked for. Answers carry it, so an
+/// answer to a prompt that has since been replaced or ended is refused.
+pub type PromptId = u64;
+
 /// The close state. The runtime alone holds it; the window only shows it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum CloseState {
     #[default]
     Idle,
     /// The window asks the user to confirm.
-    Prompting(CloseIntent),
-    /// Confirmed while a scan runs; carried out once the scan has ended.
-    Confirmed(CloseIntent),
+    Prompting { intent: CloseIntent, id: PromptId },
+    /// Confirmed while a scan runs; carried out once the scan has ended,
+    /// unless the deadline for the prompt `id` expires first.
+    Confirmed { intent: CloseIntent, id: PromptId },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,30 +67,41 @@ pub enum CloseEvent<'a> {
     /// Quit from the tray or from the app's own menu.
     Quit,
     /// An explicit "minimize" or "quit" from the close dialog.
-    Choice(&'a str),
+    Choice(&'a str, PromptId),
     /// "Cancel Scan and Close", or "Close" once the scan has ended.
-    Confirm,
+    Confirm(PromptId),
     /// The user dismissed the confirmation.
-    Dismiss,
-    /// The window gave up on a confirmed close: the scan did not stop in time
-    /// or cancelling it failed.
-    Abort,
+    Dismiss(PromptId),
+    /// The window gave up on a confirmed close because cancelling the scan
+    /// failed.
+    Abort(PromptId),
+    /// The deadline of a confirmed close has passed.
+    Expire(PromptId),
     /// A scan request has returned.
     ScanEnded,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CloseEffect {
-    /// Show the confirmation. `repeat` is set when the window should already
-    /// show it; a window that does not has missed a dismissal.
+    /// Show the confirmation `id`. A prompt still open is reported again
+    /// with the same `id`, so a window that lost it shows it again.
     Prompt {
         intent: CloseIntent,
-        repeat: bool,
+        id: PromptId,
     },
     Hide,
     Quit,
-    /// Confirmed; the close follows once the scan has ended.
+    /// Newly confirmed: the close follows once the scan has ended. The
+    /// caller starts the deadline for `id`.
+    Confirmed {
+        id: PromptId,
+    },
+    /// Already confirmed; still waiting for the scan.
     Wait,
+    /// The confirmed close ran out of time and was dropped; ClamUI stays open.
+    Expired,
+    /// The answer named a prompt that is no longer open and was ignored.
+    Stale,
     Nothing,
 }
 
@@ -96,70 +112,129 @@ pub struct CloseContext<'a> {
     pub configured: Option<&'a str>,
 }
 
-/// The one place that decides a close. A confirmed close is final: further
-/// close requests change nothing, except that a Quit raises it to quitting.
-pub fn close_step(
+/// The close state and the counter that names its prompts.
+#[derive(Debug, Default)]
+pub struct CloseMachine {
     state: CloseState,
-    event: CloseEvent<'_>,
-    context: CloseContext<'_>,
-) -> Result<(CloseState, CloseEffect), String> {
-    use CloseEffect as Effect;
-    use CloseState::{Confirmed, Idle, Prompting};
-    let resolve = |requested: Option<&str>| -> Result<(CloseState, CloseEffect), String> {
-        Ok(
-            match select_close_action(context.tray_available, context.configured, requested)? {
-                CloseAction::Hide => (Idle, Effect::Hide),
-                CloseAction::Quit => (Idle, Effect::Quit),
-                CloseAction::Prompt => (
-                    Prompting(CloseIntent::Close),
-                    Effect::Prompt {
-                        intent: CloseIntent::Close,
-                        repeat: false,
-                    },
-                ),
-            },
-        )
-    };
-    let carry_out = |intent: CloseIntent| match intent {
-        CloseIntent::Quit => Ok((Idle, Effect::Quit)),
-        CloseIntent::Close => resolve(None),
-    };
-    match (state, event) {
-        (Confirmed(_), CloseEvent::Quit) => Ok((Confirmed(CloseIntent::Quit), Effect::Wait)),
-        (Confirmed(_), CloseEvent::Abort) => Ok((Idle, Effect::Nothing)),
-        (Confirmed(intent), CloseEvent::ScanEnded) if !context.scan_active => carry_out(intent),
-        (Confirmed(_), _) => Ok((state, Effect::Nothing)),
-        (_, CloseEvent::Abort | CloseEvent::ScanEnded) => Ok((state, Effect::Nothing)),
-        (_, CloseEvent::Dismiss) => Ok((Idle, Effect::Nothing)),
-        (_, CloseEvent::Choice(choice)) => resolve(Some(choice)),
-        (_, CloseEvent::Quit) if context.scan_active => Ok((
-            Prompting(CloseIntent::Quit),
-            Effect::Prompt {
-                intent: CloseIntent::Quit,
-                repeat: false,
-            },
-        )),
-        (_, CloseEvent::Quit) => Ok((Idle, Effect::Quit)),
-        (Prompting(intent), CloseEvent::Window) => Ok((
-            state,
-            Effect::Prompt {
-                intent,
-                repeat: true,
-            },
-        )),
-        (Prompting(intent), CloseEvent::Confirm) if context.scan_active => {
-            Ok((Confirmed(intent), Effect::Wait))
+    last_id: PromptId,
+}
+
+impl CloseMachine {
+    #[cfg(test)]
+    pub fn state(&self) -> CloseState {
+        self.state
+    }
+
+    /// The one place that decides a close. A confirmed close is final:
+    /// further close requests change nothing, except that a Quit raises it to
+    /// quitting. Only its deadline, or an abort for it, drops it.
+    pub fn step(
+        &mut self,
+        event: CloseEvent<'_>,
+        context: CloseContext<'_>,
+    ) -> Result<CloseEffect, String> {
+        use CloseEffect as Effect;
+        use CloseState::{Confirmed, Idle, Prompting};
+        let fresh = self.last_id + 1;
+        let ask = |intent| {
+            (
+                Prompting { intent, id: fresh },
+                Effect::Prompt { intent, id: fresh },
+            )
+        };
+        let resolve = |requested: Option<&str>| -> Result<(CloseState, CloseEffect), String> {
+            Ok(
+                match select_close_action(context.tray_available, context.configured, requested)? {
+                    CloseAction::Hide => (Idle, Effect::Hide),
+                    CloseAction::Quit => (Idle, Effect::Quit),
+                    CloseAction::Prompt => ask(CloseIntent::Close),
+                },
+            )
+        };
+        let carry_out = |intent: CloseIntent| match intent {
+            CloseIntent::Quit => Ok((Idle, Effect::Quit)),
+            CloseIntent::Close => resolve(None),
+        };
+        let state = self.state;
+        let (next, effect) = match (state, event) {
+            (Confirmed { id, .. }, CloseEvent::Quit) => (
+                Confirmed {
+                    intent: CloseIntent::Quit,
+                    id,
+                },
+                Effect::Wait,
+            ),
+            (Confirmed { id, .. }, CloseEvent::Abort(given)) if given == id => {
+                (Idle, Effect::Nothing)
+            }
+            (Confirmed { id, .. }, CloseEvent::Expire(given)) if given == id => {
+                (Idle, Effect::Expired)
+            }
+            (Confirmed { intent, .. }, CloseEvent::ScanEnded) if !context.scan_active => {
+                carry_out(intent)?
+            }
+            (Confirmed { id, .. }, CloseEvent::Confirm(given)) if given == id => {
+                (state, Effect::Wait)
+            }
+            (
+                Idle | Confirmed { .. },
+                CloseEvent::Confirm(_) | CloseEvent::Dismiss(_) | CloseEvent::Choice(..),
+            ) => {
+                if let CloseEvent::Choice(choice, _) = event {
+                    select_close_action(context.tray_available, None, Some(choice))?;
+                }
+                (state, Effect::Stale)
+            }
+            (Confirmed { .. }, _) => (state, Effect::Nothing),
+            (_, CloseEvent::Abort(_) | CloseEvent::Expire(_) | CloseEvent::ScanEnded) => {
+                (state, Effect::Nothing)
+            }
+            (Prompting { id, .. }, CloseEvent::Dismiss(given)) if given == id => {
+                (Idle, Effect::Nothing)
+            }
+            (Prompting { id, .. }, CloseEvent::Choice(choice, given)) if given == id => {
+                resolve(Some(choice))?
+            }
+            (Prompting { intent, id }, CloseEvent::Confirm(given)) if given == id => {
+                if context.scan_active {
+                    (Confirmed { intent, id }, Effect::Confirmed { id })
+                } else {
+                    carry_out(intent)?
+                }
+            }
+            (Prompting { .. }, CloseEvent::Confirm(_) | CloseEvent::Dismiss(_)) => {
+                (state, Effect::Stale)
+            }
+            (Prompting { .. }, CloseEvent::Choice(choice, _)) => {
+                select_close_action(context.tray_available, None, Some(choice))?;
+                (state, Effect::Stale)
+            }
+            (
+                Prompting {
+                    intent: CloseIntent::Quit,
+                    id,
+                },
+                CloseEvent::Quit,
+            ) => (
+                state,
+                Effect::Prompt {
+                    intent: CloseIntent::Quit,
+                    id,
+                },
+            ),
+            (_, CloseEvent::Quit) if context.scan_active => ask(CloseIntent::Quit),
+            (_, CloseEvent::Quit) => (Idle, Effect::Quit),
+            (Prompting { intent, id }, CloseEvent::Window) => {
+                (state, Effect::Prompt { intent, id })
+            }
+            (Idle, CloseEvent::Window) if context.scan_active => ask(CloseIntent::Close),
+            (Idle, CloseEvent::Window) => resolve(None)?,
+        };
+        if let Prompting { id, .. } = next {
+            self.last_id = self.last_id.max(id);
         }
-        (Prompting(intent), CloseEvent::Confirm) => carry_out(intent),
-        (Idle, CloseEvent::Confirm) => Ok((Idle, Effect::Nothing)),
-        (Idle, CloseEvent::Window) if context.scan_active => Ok((
-            Prompting(CloseIntent::Close),
-            Effect::Prompt {
-                intent: CloseIntent::Close,
-                repeat: false,
-            },
-        )),
-        (Idle, CloseEvent::Window) => resolve(None),
+        self.state = next;
+        Ok(effect)
     }
 }
 
@@ -202,53 +277,58 @@ mod tests {
         ..MINIMIZE
     };
 
-    /// Runs events in order and returns the final state and every effect.
-    fn run(steps: &[(CloseEvent<'_>, CloseContext<'_>)]) -> (CloseState, Vec<CloseEffect>) {
-        let mut state = CloseState::Idle;
-        let mut effects = Vec::new();
-        for (event, context) in steps {
-            let (next, effect) = close_step(state, *event, *context).unwrap();
-            state = next;
-            effects.push(effect);
-        }
-        (state, effects)
+    /// Runs events in order and returns the machine and every effect.
+    fn run(steps: &[(CloseEvent<'_>, CloseContext<'_>)]) -> (CloseMachine, Vec<CloseEffect>) {
+        let mut machine = CloseMachine::default();
+        let effects = steps
+            .iter()
+            .map(|(event, context)| machine.step(*event, *context).unwrap())
+            .collect();
+        (machine, effects)
     }
 
-    fn prompt(intent: CloseIntent, repeat: bool) -> CloseEffect {
-        CloseEffect::Prompt { intent, repeat }
+    fn prompt(intent: CloseIntent, id: PromptId) -> CloseEffect {
+        CloseEffect::Prompt { intent, id }
     }
+
+    use CloseEvent::{Abort, Choice, Confirm, Dismiss, Expire, Quit, ScanEnded, Window};
 
     #[test]
     fn a_running_scan_asks_before_a_window_close_or_a_quit() {
-        let (state, effects) = run(&[(CloseEvent::Window, MINIMIZE)]);
-        assert_eq!(state, CloseState::Prompting(CloseIntent::Close));
-        assert_eq!(effects, [prompt(CloseIntent::Close, false)]);
-        let (state, effects) = run(&[(CloseEvent::Quit, MINIMIZE)]);
-        assert_eq!(state, CloseState::Prompting(CloseIntent::Quit));
-        assert_eq!(effects, [prompt(CloseIntent::Quit, false)]);
+        let (machine, effects) = run(&[(Window, MINIMIZE)]);
+        assert_eq!(
+            machine.state(),
+            CloseState::Prompting {
+                intent: CloseIntent::Close,
+                id: 1
+            }
+        );
+        assert_eq!(effects, [prompt(CloseIntent::Close, 1)]);
+        let (_, effects) = run(&[(Quit, MINIMIZE)]);
+        assert_eq!(effects, [prompt(CloseIntent::Quit, 1)]);
     }
 
     #[test]
     fn quit_without_a_scan_quits_at_once() {
-        assert_eq!(run(&[(CloseEvent::Quit, SCAN_OVER)]).1, [CloseEffect::Quit]);
+        assert_eq!(run(&[(Quit, SCAN_OVER)]).1, [CloseEffect::Quit]);
     }
 
     #[test]
     fn a_quit_during_a_confirmed_close_raises_it_to_quitting_without_a_prompt() {
         // "Minimize to tray": the window is closed during a scan, the close is
         // confirmed, and the tray Quit arrives while the scan still stops.
-        let (state, effects) = run(&[
-            (CloseEvent::Window, MINIMIZE),
-            (CloseEvent::Confirm, MINIMIZE),
-            (CloseEvent::Quit, MINIMIZE),
-            (CloseEvent::ScanEnded, SCAN_OVER),
+        let (machine, effects) = run(&[
+            (Window, MINIMIZE),
+            (Confirm(1), MINIMIZE),
+            (Quit, MINIMIZE),
+            (ScanEnded, SCAN_OVER),
         ]);
-        assert_eq!(state, CloseState::Idle);
+        assert_eq!(machine.state(), CloseState::Idle);
         assert_eq!(
             effects,
             [
-                prompt(CloseIntent::Close, false),
-                CloseEffect::Wait,
+                prompt(CloseIntent::Close, 1),
+                CloseEffect::Confirmed { id: 1 },
                 CloseEffect::Wait,
                 CloseEffect::Quit,
             ]
@@ -256,109 +336,207 @@ mod tests {
     }
 
     #[test]
-    fn a_confirmed_close_ignores_later_window_closes_and_dismissals() {
-        let (state, effects) = run(&[
-            (CloseEvent::Quit, MINIMIZE),
-            (CloseEvent::Confirm, MINIMIZE),
-            (CloseEvent::Dismiss, MINIMIZE),
-            (CloseEvent::Window, MINIMIZE),
-            (CloseEvent::Choice("minimize"), MINIMIZE),
-            (CloseEvent::Confirm, MINIMIZE),
+    fn a_confirmed_close_ignores_later_window_closes_and_answers() {
+        let (mut machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (Confirm(1), MINIMIZE),
+            (Dismiss(1), MINIMIZE),
+            (Window, MINIMIZE),
+            (Choice("minimize", 1), MINIMIZE),
+            (Confirm(1), MINIMIZE),
         ]);
-        assert_eq!(state, CloseState::Confirmed(CloseIntent::Quit));
-        assert!(effects[2..]
-            .iter()
-            .all(|effect| *effect == CloseEffect::Nothing));
         assert_eq!(
-            close_step(state, CloseEvent::ScanEnded, SCAN_OVER).unwrap(),
-            (CloseState::Idle, CloseEffect::Quit)
+            machine.state(),
+            CloseState::Confirmed {
+                intent: CloseIntent::Quit,
+                id: 1
+            }
+        );
+        assert_eq!(
+            effects[2..],
+            [
+                CloseEffect::Stale,
+                CloseEffect::Nothing,
+                CloseEffect::Stale,
+                CloseEffect::Wait
+            ]
+        );
+        assert_eq!(
+            machine.step(ScanEnded, SCAN_OVER).unwrap(),
+            CloseEffect::Quit
         );
     }
 
     #[test]
     fn a_confirmed_close_waits_for_the_last_scan() {
-        let state = CloseState::Confirmed(CloseIntent::Close);
+        let (mut machine, _) = run(&[(Window, MINIMIZE), (Confirm(1), MINIMIZE)]);
         assert_eq!(
-            close_step(state, CloseEvent::ScanEnded, MINIMIZE).unwrap(),
-            (state, CloseEffect::Nothing)
+            machine.step(ScanEnded, MINIMIZE).unwrap(),
+            CloseEffect::Nothing
         );
         assert_eq!(
-            close_step(state, CloseEvent::ScanEnded, SCAN_OVER).unwrap(),
-            (CloseState::Idle, CloseEffect::Hide)
+            machine.step(ScanEnded, SCAN_OVER).unwrap(),
+            CloseEffect::Hide
         );
+        assert_eq!(machine.state(), CloseState::Idle);
     }
 
     #[test]
     fn an_aborted_close_leaves_nothing_pending() {
-        let (state, _) = run(&[
-            (CloseEvent::Quit, MINIMIZE),
-            (CloseEvent::Confirm, MINIMIZE),
-            (CloseEvent::Abort, MINIMIZE),
+        let (mut machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (Confirm(1), MINIMIZE),
+            (Abort(1), MINIMIZE),
+            (Expire(1), MINIMIZE),
         ]);
-        assert_eq!(state, CloseState::Idle);
+        assert_eq!(effects[2..], [CloseEffect::Nothing, CloseEffect::Nothing]);
+        assert_eq!(machine.state(), CloseState::Idle);
+        assert_eq!(machine.step(Window, SCAN_OVER).unwrap(), CloseEffect::Hide);
+    }
+
+    #[test]
+    fn a_confirmed_close_whose_deadline_passes_returns_to_idle_and_never_closes() {
+        // The window lost its abort, or the scan does not stop: the runtime
+        // drops the close itself and tells the window, and the scan's late
+        // end must not close what the window said stays open.
+        let (mut machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (Confirm(1), MINIMIZE),
+            (Abort(7), MINIMIZE),
+            (Expire(1), MINIMIZE),
+            (ScanEnded, SCAN_OVER),
+        ]);
         assert_eq!(
-            close_step(state, CloseEvent::Window, SCAN_OVER).unwrap(),
-            (CloseState::Idle, CloseEffect::Hide)
+            effects[2..],
+            [
+                CloseEffect::Nothing,
+                CloseEffect::Expired,
+                CloseEffect::Nothing
+            ]
+        );
+        assert_eq!(machine.state(), CloseState::Idle);
+        assert_eq!(machine.step(Window, SCAN_OVER).unwrap(), CloseEffect::Hide);
+    }
+
+    #[test]
+    fn a_deadline_of_an_older_confirmation_leaves_a_newer_one() {
+        let (mut machine, _) = run(&[
+            (Quit, MINIMIZE),
+            (Confirm(1), MINIMIZE),
+            (Abort(1), MINIMIZE),
+            (Quit, MINIMIZE),
+            (Confirm(2), MINIMIZE),
+        ]);
+        assert_eq!(
+            machine.step(Expire(1), MINIMIZE).unwrap(),
+            CloseEffect::Nothing
+        );
+        assert_eq!(
+            machine.step(ScanEnded, SCAN_OVER).unwrap(),
+            CloseEffect::Quit
         );
     }
 
     #[test]
-    fn a_window_close_during_a_quit_prompt_keeps_the_quit() {
-        // Alt+F4 while the Quit confirmation is open, also after the scan ended.
-        let (state, effects) = run(&[
-            (CloseEvent::Quit, MINIMIZE),
-            (CloseEvent::Window, MINIMIZE),
-            (CloseEvent::ScanEnded, SCAN_OVER),
-            (CloseEvent::Window, SCAN_OVER),
-            (CloseEvent::Confirm, SCAN_OVER),
+    fn a_window_close_during_a_confirmation_reports_the_same_prompt() {
+        // Alt+F4 while "Cancel Scan and Close" is on its way: the window sees
+        // the prompt it is confirming and ignores it, and the confirmation
+        // still lands.
+        let (machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (Window, MINIMIZE),
+            (Confirm(1), MINIMIZE),
+            (ScanEnded, SCAN_OVER),
         ]);
-        assert_eq!(state, CloseState::Idle);
+        assert_eq!(machine.state(), CloseState::Idle);
         assert_eq!(
             effects,
             [
-                prompt(CloseIntent::Quit, false),
-                prompt(CloseIntent::Quit, true),
-                CloseEffect::Nothing,
-                prompt(CloseIntent::Quit, true),
+                prompt(CloseIntent::Quit, 1),
+                prompt(CloseIntent::Quit, 1),
+                CloseEffect::Confirmed { id: 1 },
                 CloseEffect::Quit,
             ]
         );
     }
 
     #[test]
-    fn a_quit_raises_an_open_window_close_prompt() {
-        let (state, effects) = run(&[(CloseEvent::Window, MINIMIZE), (CloseEvent::Quit, MINIMIZE)]);
-        assert_eq!(state, CloseState::Prompting(CloseIntent::Quit));
-        assert_eq!(effects[1], prompt(CloseIntent::Quit, false));
+    fn a_window_close_during_a_quit_prompt_keeps_the_quit() {
+        let (machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (Window, MINIMIZE),
+            (ScanEnded, SCAN_OVER),
+            (Quit, SCAN_OVER),
+            (Confirm(1), SCAN_OVER),
+        ]);
+        assert_eq!(machine.state(), CloseState::Idle);
+        assert_eq!(
+            effects,
+            [
+                prompt(CloseIntent::Quit, 1),
+                prompt(CloseIntent::Quit, 1),
+                CloseEffect::Nothing,
+                prompt(CloseIntent::Quit, 1),
+                CloseEffect::Quit,
+            ]
+        );
+    }
+
+    #[test]
+    fn a_quit_replaces_an_open_window_close_prompt() {
+        let (mut machine, effects) = run(&[(Window, MINIMIZE), (Quit, MINIMIZE)]);
+        assert_eq!(effects[1], prompt(CloseIntent::Quit, 2));
+        // Answers to the replaced prompt are refused.
+        assert_eq!(
+            machine.step(Dismiss(1), MINIMIZE).unwrap(),
+            CloseEffect::Stale
+        );
+        assert_eq!(
+            machine.step(Confirm(1), MINIMIZE).unwrap(),
+            CloseEffect::Stale
+        );
+        assert_eq!(
+            machine.state(),
+            CloseState::Prompting {
+                intent: CloseIntent::Quit,
+                id: 2
+            }
+        );
     }
 
     #[test]
     fn a_dismissed_prompt_returns_to_plain_window_closes() {
-        let (state, effects) = run(&[
-            (CloseEvent::Quit, MINIMIZE),
-            (CloseEvent::Dismiss, MINIMIZE),
-            (CloseEvent::ScanEnded, SCAN_OVER),
-            (CloseEvent::Window, SCAN_OVER),
+        let (machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (Dismiss(1), MINIMIZE),
+            (ScanEnded, SCAN_OVER),
+            (Window, SCAN_OVER),
         ]);
-        assert_eq!(state, CloseState::Idle);
+        assert_eq!(machine.state(), CloseState::Idle);
         assert_eq!(effects[3], CloseEffect::Hide);
     }
 
     #[test]
-    fn a_missed_dismissal_is_reported_as_a_repeat_prompt() {
-        // The window dropped the Quit, but its dismissal never arrived. The next
-        // window close says the prompt should already be open, so the window can
-        // send the dismissal again instead of asking the user.
-        let (state, effects) = run(&[
-            (CloseEvent::Quit, MINIMIZE),
-            (CloseEvent::ScanEnded, SCAN_OVER),
-            (CloseEvent::Window, SCAN_OVER),
-            (CloseEvent::Dismiss, SCAN_OVER),
-            (CloseEvent::Window, SCAN_OVER),
+    fn a_lost_dismissal_reports_the_same_prompt_again() {
+        let (machine, effects) = run(&[
+            (Quit, MINIMIZE),
+            (ScanEnded, SCAN_OVER),
+            (Window, SCAN_OVER),
         ]);
-        assert_eq!(state, CloseState::Idle);
-        assert_eq!(effects[2], prompt(CloseIntent::Quit, true));
-        assert_eq!(effects[4], CloseEffect::Hide);
+        assert_eq!(effects[2], prompt(CloseIntent::Quit, 1));
+        assert_eq!(
+            machine.state(),
+            CloseState::Prompting {
+                intent: CloseIntent::Quit,
+                id: 1
+            }
+        );
+    }
+
+    #[test]
+    fn every_new_prompt_gets_a_new_id() {
+        let (_, effects) = run(&[(Quit, MINIMIZE), (Dismiss(1), MINIMIZE), (Window, MINIMIZE)]);
+        assert_eq!(effects[2], prompt(CloseIntent::Close, 2));
     }
 
     #[test]
@@ -367,16 +545,14 @@ mod tests {
             configured: Some("ask"),
             ..SCAN_OVER
         };
-        let (state, effects) = run(&[
-            (CloseEvent::Window, ask),
-            (CloseEvent::Choice("minimize"), ask),
-        ]);
-        assert_eq!(state, CloseState::Idle);
+        let (mut machine, effects) = run(&[(Window, ask), (Choice("minimize", 1), ask)]);
+        assert_eq!(machine.state(), CloseState::Idle);
+        assert_eq!(effects, [prompt(CloseIntent::Close, 1), CloseEffect::Hide]);
+        assert!(machine.step(Choice("later", 1), ask).is_err());
         assert_eq!(
-            effects,
-            [prompt(CloseIntent::Close, false), CloseEffect::Hide]
+            machine.step(Choice("quit", 1), ask).unwrap(),
+            CloseEffect::Stale
         );
-        assert!(close_step(CloseState::Idle, CloseEvent::Choice("later"), ask).is_err());
     }
 
     #[test]

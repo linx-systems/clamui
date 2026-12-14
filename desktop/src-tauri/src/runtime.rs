@@ -2,8 +2,8 @@ use crate::{
     model::{ChoosePathsOptions, ChosenPaths, CloseResult, SavedExport, StartupState},
     notifications::Notifications,
     policy::{
-        close_step, decode_open_target, is_safe_external_url, CloseContext, CloseEffect,
-        CloseEvent, CloseIntent, CloseState,
+        decode_open_target, is_safe_external_url, CloseContext, CloseEffect, CloseEvent,
+        CloseIntent, CloseMachine, PromptId,
     },
     power_off::{self, CountdownOutcome, Finished, Plan, PowerOff, Refusal},
     restart,
@@ -61,7 +61,7 @@ pub struct AppState {
     scan_progress: Mutex<ScanProgressCoalescer>,
     start_minimized_pending: AtomicBool,
     /// The only record of a close under way; see [`close_step`].
-    close_state: Mutex<CloseState>,
+    close_state: Mutex<CloseMachine>,
     /// The hidden main window still waits for its first show (see
     /// [`reveal_startup_window`]). A restart shows its window after handover.
     startup_reveal_pending: AtomicBool,
@@ -378,7 +378,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         },
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
-        close_state: Mutex::new(CloseState::Idle),
+        close_state: Mutex::new(CloseMachine::default()),
         startup_reveal_pending: AtomicBool::new(!restarted),
         reveal_deadline: OnceLock::new(),
         tray,
@@ -454,7 +454,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             }
             WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
-                let _ = request_close(window.app_handle(), None, false);
+                let _ = request_close(window.app_handle(), None, None, false);
             }
             WindowEvent::DragDrop(DragDropEvent::Drop { paths, .. }) => {
                 let paths = paths.iter().map(|path| path_to_wire(path)).collect::<Vec<_>>();
@@ -1238,38 +1238,42 @@ async fn open_path(state: State<'_, AppState>, path: String) -> Result<(), Strin
 fn app_close(
     app: AppHandle,
     choice: Option<String>,
+    prompt: Option<PromptId>,
     remember: Option<bool>,
 ) -> Result<CloseResult, String> {
-    request_close(&app, choice.as_deref(), remember.unwrap_or(false))
+    request_close(&app, choice.as_deref(), prompt, remember.unwrap_or(false))
 }
 
 fn request_close(
     app: &AppHandle,
     requested: Option<&str>,
+    prompt: Option<PromptId>,
     remember: bool,
 ) -> Result<CloseResult, String> {
+    let answer = || prompt.ok_or_else(|| "this close answer needs its prompt".to_owned());
     let event = match requested {
         None => CloseEvent::Window,
         Some("quit-request") => CloseEvent::Quit,
-        Some("confirm") => CloseEvent::Confirm,
-        Some("dismiss") => CloseEvent::Dismiss,
-        Some("abort") => CloseEvent::Abort,
-        Some(choice @ ("minimize" | "quit")) => CloseEvent::Choice(choice),
+        Some("confirm") => CloseEvent::Confirm(answer()?),
+        Some("dismiss") => CloseEvent::Dismiss(answer()?),
+        Some("abort") => CloseEvent::Abort(answer()?),
+        Some(choice @ ("minimize" | "quit")) => CloseEvent::Choice(choice, answer()?),
         Some(_) => return Err("invalid close choice".into()),
     };
-    if remember && matches!(event, CloseEvent::Choice(_)) {
+    let effect = close_transition(app, event)?;
+    if remember && matches!(event, CloseEvent::Choice(..)) && effect != CloseEffect::Stale {
         app.state::<AppState>()
             .ctx
             .update_settings(json!({ "close_behavior": requested }))?;
     }
-    let effect = close_transition(app, event)?;
     Ok(CloseResult {
         action: match effect {
             CloseEffect::Prompt { .. } => "prompt",
             CloseEffect::Hide => "hide",
             CloseEffect::Quit => "quit",
-            CloseEffect::Wait => "wait",
-            CloseEffect::Nothing => "none",
+            CloseEffect::Confirmed { .. } | CloseEffect::Wait => "wait",
+            CloseEffect::Stale => "stale",
+            CloseEffect::Expired | CloseEffect::Nothing => "none",
         }
         .into(),
     })
@@ -1282,18 +1286,15 @@ fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffec
     let state = app.state::<AppState>();
     let settings = state.ctx.settings()?;
     let effect = {
-        let mut close_state = state.close_state.lock().expect("close state poisoned");
-        let (next, effect) = close_step(
-            *close_state,
+        let mut machine = state.close_state.lock().expect("close state poisoned");
+        machine.step(
             event,
             CloseContext {
                 scan_active: state.scan_active(),
                 tray_available: state.tray.available(),
                 configured: settings.get("close_behavior").and_then(Value::as_str),
             },
-        )?;
-        *close_state = next;
-        effect
+        )?
     };
     match effect {
         CloseEffect::Hide => {
@@ -1303,7 +1304,7 @@ fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffec
             persist_window_state_later(app);
         }
         CloseEffect::Quit => app.exit(0),
-        CloseEffect::Prompt { intent, repeat } => {
+        CloseEffect::Prompt { intent, id } => {
             if intent == CloseIntent::Quit {
                 // The window may be hidden in the tray.
                 let _ = reveal_window(app);
@@ -1314,14 +1315,32 @@ fn close_transition(app: &AppHandle, event: CloseEvent<'_>) -> Result<CloseEffec
             };
             app.emit(
                 "clamui-event",
-                json!({ "event": "close-requested", "data": { "scan_active": state.scan_active(), "tray_available": state.tray.available(), "intent": intent, "repeat": repeat } }),
+                json!({ "event": "close-requested", "data": { "scan_active": state.scan_active(), "tray_available": state.tray.available(), "intent": intent, "prompt": id } }),
             )
             .map_err(|error| error.to_string())?;
         }
-        CloseEffect::Wait | CloseEffect::Nothing => {}
+        CloseEffect::Confirmed { id } => {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(CLOSE_CONFIRM_DEADLINE);
+                let _ = close_transition(&app, CloseEvent::Expire(id));
+            });
+        }
+        CloseEffect::Expired => {
+            app.emit(
+                "clamui-event",
+                json!({ "event": "close-expired", "data": {} }),
+            )
+            .map_err(|error| error.to_string())?;
+        }
+        CloseEffect::Wait | CloseEffect::Stale | CloseEffect::Nothing => {}
     }
     Ok(effect)
 }
+
+/// How long a confirmed close waits for its scan to end. A cancelled scan
+/// normally ends within moments; past this, ClamUI stays open and says so.
+const CLOSE_CONFIRM_DEADLINE: std::time::Duration = std::time::Duration::from_secs(10);
 
 /// Quit from the tray: asks first while a scan runs, otherwise quits at once.
 fn request_tray_quit(app: &AppHandle) {
