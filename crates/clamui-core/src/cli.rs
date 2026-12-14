@@ -1017,7 +1017,7 @@ fn run_quarantine(ctx: &Context, args: &[String]) -> i32 {
                         entry["id"].to_string(),
                         sanitize_line(entry["original_path"].as_str().unwrap_or_default()),
                         sanitize_line(entry["threat_name"].as_str().unwrap_or_default()),
-                        format_timestamp(entry["detection_date"].as_str()),
+                        format_local_timestamp(entry["detection_date"].as_str()),
                         format_size(entry["file_size"].as_u64().unwrap_or(0)),
                     ]
                 })
@@ -1813,7 +1813,7 @@ fn run_history(ctx: &Context, args: &[String]) -> i32 {
                 summary.to_owned()
             };
             vec![
-                format_timestamp(entry["timestamp"].as_str()),
+                format_local_timestamp(entry["timestamp"].as_str()),
                 entry["type"].as_str().unwrap_or_default().to_owned(),
                 entry["status"].as_str().unwrap_or_default().to_owned(),
                 sanitize_line(&summary),
@@ -1933,6 +1933,16 @@ fn format_size(bytes: u64) -> String {
     } else {
         format!("{:.1} GB", bytes as f64 / (1024.0 * 1024.0 * 1024.0))
     }
+}
+
+fn format_local_timestamp(timestamp: Option<&str>) -> String {
+    if let Some(parsed) = timestamp.and_then(parse_rfc3339) {
+        return crate::common::local_time_zone()
+            .to_zoned(parsed.timestamp())
+            .strftime("%Y-%m-%d %H:%M")
+            .to_string();
+    }
+    format_timestamp(timestamp)
 }
 
 fn format_timestamp(timestamp: Option<&str>) -> String {
