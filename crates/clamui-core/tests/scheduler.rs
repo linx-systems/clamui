@@ -460,7 +460,13 @@ disable)
 restart)
     /bin/cp "$CLAMUI_BACKEND_SWITCH_FIXTURE/systemd/user/clamui-scheduled-scan.timer" "$CLAMUI_BACKEND_SWITCH_FIXTURE/restarted-timer"
     : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
-is-active) test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
+stop) /bin/rm -f "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active";;
+is-active)
+    if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-is-active"; then
+        echo "timer status unavailable" >&2
+        exit 1
+    fi
+    test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/timer-active" || exit 3;;
 daemon-reload) exit 0;;
 *) exit 1;;
 esac"#,
@@ -548,13 +554,44 @@ esac"#,
     let timer = units.join("clamui-scheduled-scan.timer");
     let service = units.join("clamui-scheduled-scan.service");
     let enablement = units.join("timers.target.wants/clamui-scheduled-scan.timer");
-    // A manually started timer can be active without being enabled.
-    fs::remove_file(&enablement).unwrap();
     let old_timer = fs::read(&timer).unwrap();
     let old_service = fs::read(&service).unwrap();
     let mut changed = schedule.clone();
     changed.time = "15:31".into();
     changed.targets.push("/tmp/a-different-target".into());
+    // An enabled timer can be stopped when the schedule is applied.
+    let link_target = fs::read_link(&enablement).unwrap();
+    fs::remove_file(path.join("timer-active")).unwrap();
+    fs::write(&fail_crontab, "").unwrap();
+    let failed = apply(&changed);
+    assert_eq!(failed["success"], false, "{failed}");
+    assert_eq!(failed["durable"], false);
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_clamui);
+    assert!(timer.is_file(), "keep the existing enabled timer");
+    assert_eq!(fs::read(&timer).unwrap(), old_timer);
+    assert_eq!(fs::read(&service).unwrap(), old_service);
+    assert_eq!(fs::read_link(&enablement).unwrap(), link_target);
+    assert!(!path.join("timer-active").exists());
+    fs::remove_file(&fail_crontab).unwrap();
+
+    let fail_is_active = path.join("fail-is-active");
+    fs::write(&fail_is_active, "").unwrap();
+    let failed = apply(&changed);
+    assert_eq!(failed["success"], false, "{failed}");
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("timer status unavailable"));
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_clamui);
+    assert_eq!(fs::read(&timer).unwrap(), old_timer);
+    assert_eq!(fs::read(&service).unwrap(), old_service);
+    assert_eq!(fs::read_link(&enablement).unwrap(), link_target);
+    assert!(!path.join("timer-active").exists());
+    fs::remove_file(fail_is_active).unwrap();
+
+    // A manually started timer can be active without being enabled.
+    fs::write(path.join("timer-active"), "").unwrap();
+    fs::remove_file(&enablement).unwrap();
     let fail_active_enable = path.join("fail-active-enable");
     fs::write(&fail_active_enable, "").unwrap();
     let failed = apply(&changed);

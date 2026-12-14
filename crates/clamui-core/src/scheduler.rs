@@ -309,14 +309,9 @@ fn run_host(program: &str, args: &[&str]) -> AppResult<std::process::Output> {
 
 fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
     let timer = format!("{TIMER_NAME}.timer");
-    let previous = if systemd_timer_active(&timer) {
-        Some(ActiveTimerSnapshot::read(ctx, &timer)?)
-    } else {
-        None
-    };
+    let previous = SystemdTimerSnapshot::read(ctx, &timer)?;
     let result = match enable_systemd(ctx, schedule) {
         Ok(()) => disable_cron(),
-        Err(error) if previous.is_none() => return Err(error),
         Err(error) => Err(error),
     };
     if let Err(error) = result {
@@ -334,13 +329,26 @@ fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> A
     Ok(())
 }
 
-struct ActiveTimerSnapshot {
+struct SystemdTimerSnapshot {
+    was_active: bool,
     units: Vec<(PathBuf, Option<Vec<u8>>)>,
     new_enablement_link: Option<PathBuf>,
 }
 
-impl ActiveTimerSnapshot {
-    fn read(ctx: &Context, timer: &str) -> AppResult<Self> {
+impl SystemdTimerSnapshot {
+    fn read(ctx: &Context, timer: &str) -> AppResult<Option<Self>> {
+        let status = run_host("systemctl", &["--user", "is-active", timer])?;
+        let was_active = match status.status.code() {
+            Some(0) => true,
+            // systemctl reports inactive units as 3 and unknown units as 4.
+            Some(3 | 4) => false,
+            _ => {
+                return Err(format!(
+                    "Failed to check timer state: {}",
+                    output_message(&status)
+                ))
+            }
+        };
         let dir = systemd_dir(ctx);
         let mut units = Vec::new();
         for path in [dir.join(format!("{SERVICE_NAME}.service")), dir.join(timer)] {
@@ -361,10 +369,17 @@ impl ActiveTimerSnapshot {
                 ))
             }
         };
-        Ok(Self {
+        if !was_active
+            && new_enablement_link.is_some()
+            && units.iter().all(|(_, bytes)| bytes.is_none())
+        {
+            return Ok(None);
+        }
+        Ok(Some(Self {
+            was_active,
             units,
             new_enablement_link,
-        })
+        }))
     }
 
     fn restore(self, timer: &str) -> AppResult<()> {
@@ -378,9 +393,10 @@ impl ActiveTimerSnapshot {
         if let Some(link) = self.new_enablement_link {
             remove_systemd_file(&link)?;
         }
+        let restore_state = if self.was_active { "restart" } else { "stop" };
         for args in [
             &["--user", "daemon-reload"][..],
-            &["--user", "restart", timer],
+            &["--user", restore_state, timer],
         ] {
             let output = run_host("systemctl", args)?;
             if !output.status.success() {
