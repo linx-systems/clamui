@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 02:15+0100\n"
+"POT-Creation-Date: 2026-12-14 02:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2607,23 +2607,18 @@ msgstr ""
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1139
-msgid ""
-"ClamUI needs its matching privileged helper to save system configuration."
-msgstr ""
-
-#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:72
+#: desktop/src/App.tsx:1141 desktop/src/HelperTrustErrorDialog.tsx:88
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1142 desktop/src/HelperTrustErrorDialog.tsx:73
+#: desktop/src/App.tsx:1142 desktop/src/HelperTrustErrorDialog.tsx:89
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1147 desktop/src/HelperTrustErrorDialog.tsx:96
+#: desktop/src/App.tsx:1147 desktop/src/HelperTrustErrorDialog.tsx:112
 msgid "Installing privileged helper…"
 msgstr ""
 
@@ -2631,20 +2626,20 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:47
+#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:69
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:49
+#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:71
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:67
 msgid "Install Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1149
-msgid "Open Preferences"
+#: desktop/src/App.tsx:1149 desktop/src/HelperTrustErrorDialog.tsx:115
+msgid "Open repair instructions"
 msgstr ""
 
 #: desktop/src/ConfigurationRecovery.tsx:68
@@ -2693,86 +2688,99 @@ msgstr ""
 msgid "Configuration content"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:38
+#: desktop/src/HelperTrustErrorDialog.tsx:15 desktop/src/pages/Audit.tsx:719
+msgid "Could not open documentation: {error}"
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:31
+msgid ""
+"ClamUI needs its matching privileged helper to save system configuration."
+msgstr ""
+
+#: desktop/src/HelperTrustErrorDialog.tsx:60
 msgid "The installed privileged helper does not match this ClamUI release."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:40
+#: desktop/src/HelperTrustErrorDialog.tsx:62
 msgid ""
 "ClamUI could not save protected settings because its system helper is not "
 "installed."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:42
+#: desktop/src/HelperTrustErrorDialog.tsx:64
 msgid ""
 "ClamUI blocked this operation because its system helper is missing or is not "
 "securely installed."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:45
+#: desktop/src/HelperTrustErrorDialog.tsx:67
 msgid "Update Helper"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:719
-msgid "Could not open documentation: {error}"
-msgstr ""
-
-#: desktop/src/HelperTrustErrorDialog.tsx:58
+#: desktop/src/HelperTrustErrorDialog.tsx:74
 msgid "Protected settings are blocked"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:64
+#: desktop/src/HelperTrustErrorDialog.tsx:80
 msgid ""
 "The helper provides administrator-authorized access to protected ClamAV "
 "settings."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:67
+#: desktop/src/HelperTrustErrorDialog.tsx:83
 msgid "Installed helper version: {installed}. Expected version: {expected}."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:79
+#: desktop/src/HelperTrustErrorDialog.tsx:95
 msgid "Helper location"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:82
+#: desktop/src/HelperTrustErrorDialog.tsx:98
 msgid ""
 "The helper must be an executable file owned by root, not a symbolic link, "
 "and other users must not be able to change it."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:83
+#: desktop/src/HelperTrustErrorDialog.tsx:99
 msgid "How to fix it"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:86
+#: desktop/src/HelperTrustErrorDialog.tsx:102
 msgid "Install the matching helper from the same trusted ClamUI release."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:87
+#: desktop/src/HelperTrustErrorDialog.tsx:103
 msgid "Reinstall the matching helper from the same trusted ClamUI release."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:88
+#: desktop/src/HelperTrustErrorDialog.tsx:104
 msgid "Then return to Preferences and repeat the action."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:90
+#: desktop/src/HelperTrustErrorDialog.tsx:106
 msgid ""
 "Do not change the permissions of an unknown executable to bypass this check."
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:92
+#: desktop/src/HelperTrustErrorDialog.tsx:108
 #: desktop/src/pages/Preferences.tsx:193
 msgid "Technical details"
 msgstr ""
 
-#: desktop/src/HelperTrustErrorDialog.tsx:99
-msgid "Open repair instructions"
-msgstr ""
-
 #. Translators: This button opens the failed native configuration snapshot.
-#: desktop/src/HelperTrustErrorDialog.tsx:100
+#: desktop/src/HelperTrustErrorDialog.tsx:116
 #: desktop/src/pages/Preferences.tsx:197
 msgid "See Configuration"
 msgstr ""

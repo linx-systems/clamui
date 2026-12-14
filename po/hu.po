@@ -2841,10 +2841,6 @@ msgstr "Próbálja újra"
 msgid "Install Helper"
 msgstr "Segédprogram telepítése"
 
-#: desktop/src/App.tsx:1137
-msgid "Open Preferences"
-msgstr "Beállítások megnyitása"
-
 #: desktop/src/ConfigurationRecovery.tsx:68
 msgid "Configuration from failed save attempt"
 msgstr "Konfiguráció sikertelen mentési kísérletből"
@@ -2925,6 +2921,22 @@ msgstr "Segédprogram frissítése"
 #: desktop/src/HelperTrustErrorDialog.tsx:54 desktop/src/pages/Audit.tsx:664
 msgid "Could not open documentation: {error}"
 msgstr "A dokumentáció nem nyitható meg: {error}"
+
+#: desktop/src/HelperTrustErrorDialog.tsx:26
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"helper is not installed."
+msgstr ""
+"A ClamUI-nak szüksége van a rendszersegédre a védett ClamAV-beállítások "
+"mentéséhez, de a rendszersegéd nincs telepítve."
+
+#: desktop/src/HelperTrustErrorDialog.tsx:29
+msgid ""
+"ClamUI needs its system helper to save protected ClamAV settings, but the "
+"installed helper is not securely set up."
+msgstr ""
+"A ClamUI-nak szüksége van a rendszersegédre a védett ClamAV-beállítások "
+"mentéséhez, de a telepített rendszersegéd nincs biztonságosan beállítva."
 
 #: desktop/src/HelperTrustErrorDialog.tsx:58
 msgid "Protected settings are blocked"

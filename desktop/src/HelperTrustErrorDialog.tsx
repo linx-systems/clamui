@@ -9,6 +9,28 @@ import { Modal } from "./Modal";
 const DEFAULT_HELPER_PATH = "/usr/bin/clamui-apply-preferences";
 const REPAIR_GUIDE_URL = "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted";
 
+/** Opens the install and repair instructions for the privileged helper. */
+export function openHelperRepairGuide(): void {
+  void openExternal(REPAIR_GUIDE_URL).catch((error: unknown) => {
+    notify(_("Could not open documentation: {error}", { error: errorMessage(error) }), "error");
+  });
+}
+
+/**
+ * The sentence the startup dialog shows for the helper's status. Known native
+ * trust failures are internal texts, so they get a plain sentence instead.
+ */
+export function helperStatusSentence(detail: string | null | undefined): string {
+  const failure = detail ? helperTrustFailure(detail) : null;
+  if (failure === "missing") {
+    return _("ClamUI needs its system helper to save protected ClamAV settings, but the helper is not installed.");
+  }
+  if (failure === "untrusted") {
+    return _("ClamUI needs its system helper to save protected ClamAV settings, but the installed helper is not securely set up.");
+  }
+  return detail ?? _("ClamUI needs its matching privileged helper to save system configuration.");
+}
+
 type HelperTrustErrorDialogProps = {
   rawError: string;
   status: HelperStatus | null;
@@ -48,12 +70,6 @@ export function HelperTrustErrorDialog({
   } else if (installError) {
     installLabel = _("Try Again");
   }
-
-  const openRepairGuide = (): void => {
-    void openExternal(REPAIR_GUIDE_URL).catch((error: unknown) => {
-      notify(_("Could not open documentation: {error}", { error: errorMessage(error) }), "error");
-    });
-  };
 
   return <Modal title={_("Protected settings are blocked")} busy={installing} onClose={onClose} className="helper-trust-error-dialog">
     <section className="helper-trust-error-content">
@@ -96,7 +112,7 @@ export function HelperTrustErrorDialog({
     {installing ? <p className="notice" role="status">{_("Installing privileged helper…")}</p> : null}
     {installError ? <p className="error" role="alert">{installError}</p> : null}
     <div className="dialog-actions helper-trust-error-actions">
-      <button className="button" type="button" disabled={installing} onClick={openRepairGuide}><Icon name="external-link" />{_("Open repair instructions")}</button>
+      <button className="button" type="button" disabled={installing} onClick={openHelperRepairGuide}><Icon name="external-link" />{_("Open repair instructions")}</button>
       {onSeeConfiguration ? <button className="button" type="button" disabled={installing} onClick={onSeeConfiguration}>{_(
         // Translators: This button opens the failed native configuration snapshot.
         "See Configuration",
