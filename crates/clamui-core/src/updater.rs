@@ -1095,8 +1095,7 @@ fn active_service_unit() -> Option<&'static str> {
     })
 }
 
-const RESTART_TIMEOUT: Duration = Duration::from_secs(10);
-/// Covers the authorization dialog of the elevated attempt.
+/// Covers interactive authorization by the session polkit agent.
 const RESTART_AUTH_TIMEOUT: Duration = Duration::from_secs(120);
 const RESTART_OUTPUT_LIMIT: usize = 4096;
 
@@ -1254,21 +1253,18 @@ fn await_service_update(
 enum ServiceRestart {
     Sent(String),
     Failed(String),
-    /// The job was cancelled. Once the elevated command may already have
+    /// The job was cancelled. Once the restart request may already have
     /// reached systemd, the note says so instead of promising nothing was sent.
     Cancelled(String),
 }
 
-/// Queues a restart of the resolved freshclam unit. The direct attempt does
-/// not ask for authorization. If needed, the elevated attempt uses only the
-/// verified system programs. Database confirmation remains asynchronous.
+/// Queues a restart of the resolved freshclam unit. systemd requests polkit
+/// authorization for manage-units if needed. Database confirmation is asynchronous.
 fn restart_current_service(
     ctx: &Context,
     cancelled: &std::sync::atomic::AtomicBool,
     resolve_unit: impl FnOnce() -> Option<&'static str>,
-    elevation: impl FnOnce() -> Option<Result<Elevation, String>>,
     run: impl FnOnce(&[&str]) -> crate::host_probe::LimitedCommandOutput,
-    elevate: impl FnOnce(Elevation, &[&str]) -> crate::host_probe::LimitedCommandOutput,
 ) -> ServiceRestart {
     let is_cancelled = || cancelled.load(std::sync::atomic::Ordering::Acquire);
     let nothing_sent = || ServiceRestart::Cancelled(String::new());
@@ -1296,126 +1292,22 @@ fn restart_current_service(
             .replace("{unit}", unit),
         )
     };
-    let restart = ["--no-block", "restart", unit];
-    let direct = run(&[&["--no-ask-password"], &restart[..]].concat());
-    if direct.cancelled {
-        return nothing_sent();
-    }
-    if direct.code == Some(0) {
-        return sent();
-    }
-    let failed = |output: &crate::host_probe::LimitedCommandOutput| {
-        ServiceRestart::Failed(match output.code {
-            _ if output.timed_out => "systemctl restart: timed out".to_owned(),
-            Some(code) => format!("systemctl restart: exit code {code}"),
-            None => "systemctl restart: command did not finish".to_owned(),
-        })
-    };
-    if is_cancelled() {
-        return nothing_sent();
-    }
-    if direct.timed_out {
-        return failed(&direct);
-    }
-    let elevation = elevation();
-    if is_cancelled() {
-        return nothing_sent();
-    }
-    let elevation = match elevation {
-        None => return failed(&direct),
-        Some(Err(message)) => return ServiceRestart::Failed(message),
-        Some(Ok(elevation)) => elevation,
-    };
-    let elevated = elevate(elevation, &restart);
-    if elevated.cancelled {
-        // After authorization the command runs as root, beyond the reach of
-        // the cancel; it may already have reached systemd.
+    let output = run(&["--no-block", "restart", unit]);
+    if output.cancelled {
         return ServiceRestart::Cancelled(crate::i18n::translate(
             ctx,
             // Translators: Keep `freshclam` unchanged.
-            "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted.",
+            "Cancelled after requesting a restart. The freshclam service may already have been restarted.",
         ));
     }
-    if elevated.code == Some(0) {
-        sent()
-    } else {
-        failed(&elevated)
+    if output.code == Some(0) && !output.timed_out {
+        return sent();
     }
-}
-
-const TRUSTED_SYSTEMCTL_PATHS: [&str; 2] = ["/usr/bin/systemctl", "/bin/systemctl"];
-
-/// The verified absolute programs for the authorized `systemctl` call.
-#[derive(Debug, Clone, Copy, PartialEq)]
-struct Elevation {
-    pkexec: &'static str,
-    systemctl: &'static str,
-}
-
-/// Picks the programs that run as root. Only `/usr/bin/pkexec` and a
-/// `systemctl` in `/usr/bin` or `/bin` that pass `trusted` qualify; nothing
-/// found on `PATH` does. `None` means pkexec is not installed at all, so
-/// there is no authorization to ask for. An installed but unverified pkexec
-/// or systemctl is an error: the call is not made.
-fn resolve_elevation(
-    ctx: &Context,
-    trusted: impl Fn(&str) -> bool,
-    pkexec_installed: impl FnOnce() -> bool,
-) -> Option<Result<Elevation, String>> {
-    use crate::host_probe::PKEXEC_PATH;
-    let untrusted = || {
-        Err(crate::i18n::translate(
-            ctx,
-            // Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-            "Administrator authorization was not requested: pkexec and systemctl must be trusted system programs in /usr/bin or /bin.",
-        ))
-    };
-    if !trusted(PKEXEC_PATH) {
-        return pkexec_installed().then(untrusted);
-    }
-    Some(
-        system_tool_paths(&TRUSTED_SYSTEMCTL_PATHS, nixos_tool!("systemctl"))
-            .into_iter()
-            .find(|path| trusted(path))
-            .map(|systemctl| Elevation {
-                pkexec: PKEXEC_PATH,
-                systemctl,
-            })
-            .map_or_else(untrusted, Ok),
-    )
-}
-
-/// Runs `systemctl <args>` through pkexec with verified paths. Where a
-/// trusted `timeout` exists, the privileged watchdog bounds the root process,
-/// as for the other administrator probes. Without one (BusyBox, uutils
-/// before 0.8) the command runs under plain pkexec, like the forced database
-/// update.
-fn elevated_systemctl(
-    elevation: Elevation,
-    args: &[&str],
-    cancelled: &std::sync::atomic::AtomicBool,
-) -> crate::host_probe::LimitedCommandOutput {
-    use crate::host_probe::{
-        run_limited_command_cancellable, run_privileged_probe, trusted_timeout_path,
-    };
-    // `run_privileged_probe` runs `/usr/bin/pkexec`, the only pkexec
-    // `resolve_elevation` accepts.
-    if let Some(timeout) = trusted_timeout_path(Some(cancelled)) {
-        return run_privileged_probe(
-            timeout,
-            elevation.systemctl,
-            args,
-            RESTART_OUTPUT_LIMIT,
-            cancelled,
-        );
-    }
-    run_limited_command_cancellable(
-        elevation.pkexec,
-        &[&[elevation.systemctl], args].concat(),
-        RESTART_AUTH_TIMEOUT,
-        RESTART_OUTPUT_LIMIT,
-        cancelled,
-    )
+    ServiceRestart::Failed(match output.code {
+        _ if output.timed_out => "systemctl restart: timed out".to_owned(),
+        Some(code) => format!("systemctl restart: exit code {code}"),
+        None => "systemctl restart: command did not finish".to_owned(),
+    })
 }
 
 /// Whether a FreshClam configuration, or the file a link of it resolves to,
@@ -2331,34 +2223,12 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                         crate::host_probe::run_limited_command_cancellable(
                             "systemctl",
                             args,
-                            RESTART_TIMEOUT,
+                            RESTART_AUTH_TIMEOUT,
                             RESTART_OUTPUT_LIMIT,
                             &job.cancelled,
                         )
                     };
-                    let elevation = || {
-                        resolve_elevation(
-                            ctx,
-                            |path| {
-                                crate::host_probe::trusted_host_executable(
-                                    path,
-                                    Some(&job.cancelled),
-                                )
-                            },
-                            || host_binary("pkexec").is_some(),
-                        )
-                    };
-                    let elevate = |elevation: Elevation, args: &[&str]| {
-                        elevated_systemctl(elevation, args, &job.cancelled)
-                    };
-                    match restart_current_service(
-                        ctx,
-                        &job.cancelled,
-                        active_service_unit,
-                        elevation,
-                        run,
-                        elevate,
-                    ) {
+                    match restart_current_service(ctx, &job.cancelled, active_service_unit, run) {
                         ServiceRestart::Cancelled(note) => {
                             let mut cancelled =
                                 UpdateResult::cancelled(String::new(), note.clone(), -1);
@@ -2485,9 +2355,9 @@ fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
 mod tests {
     use super::{
         await_service_update, interpret_result, localize_result, log_summary, pipe_output,
-        read_daily_signatures, resolve_elevation, restart_current_service, run_update_command,
-        validated_cooldown, DailySignatures, Elevation, ServiceRestart, ServiceWait, UpdateMethod,
-        UpdateOutputBuffer, UpdateResult, UpdateStatus, DAILY_PROBE_MAX,
+        read_daily_signatures, restart_current_service, run_update_command, validated_cooldown,
+        DailySignatures, ServiceRestart, ServiceWait, UpdateMethod, UpdateOutputBuffer,
+        UpdateResult, UpdateStatus, DAILY_PROBE_MAX,
     };
     use crate::{Context, Paths};
     use serde_json::json;
@@ -3210,32 +3080,19 @@ fi
         let ctx = context(root.path());
         ctx.update_settings(json!({"language": "en"})).unwrap();
         let unit = || Some("clamav-freshclam.service");
-        let trusted = Elevation {
-            pkexec: "/usr/bin/pkexec",
-            systemctl: "/usr/bin/systemctl",
-        };
-        let pkexec = || Some(Ok(trusted));
-        let denied = |_: &[&str]| limited(Some(1), false);
         let no_run = |_: &[&str]| -> crate::host_probe::LimitedCommandOutput {
             panic!("a cancelled job does not request a restart")
         };
-        let no_elevate = |_: Elevation, _: &[&str]| -> crate::host_probe::LimitedCommandOutput {
-            panic!("no authorization dialog")
-        };
         let nothing_sent = ServiceRestart::Cancelled(String::new());
 
-        let cancelled = AtomicBool::new(true);
         let sent = restart_current_service(
             &ctx,
-            &cancelled,
+            &AtomicBool::new(true),
             || panic!("a cancelled job resolves no unit"),
-            pkexec,
             no_run,
-            no_elevate,
         );
         assert_eq!(sent, nothing_sent);
 
-        // Cancelled while the unit was being resolved.
         let cancelled = AtomicBool::new(false);
         let sent = restart_current_service(
             &ctx,
@@ -3244,136 +3101,37 @@ fi
                 cancelled.store(true, std::sync::atomic::Ordering::Release);
                 unit()
             },
-            pkexec,
             no_run,
-            no_elevate,
         );
         assert_eq!(sent, nothing_sent);
 
-        // Both attempts target only the resolved unit.
-        let calls = std::cell::RefCell::new(Vec::new());
-        let sent = restart_current_service(
-            &ctx,
-            &AtomicBool::new(false),
-            unit,
-            pkexec,
-            |args| {
-                calls
-                    .borrow_mut()
-                    .push(format!("systemctl {}", args.join(" ")));
-                limited(Some(1), false)
-            },
-            |elevation, args| {
-                calls.borrow_mut().push(format!(
-                    "{} {} {}",
-                    elevation.pkexec,
-                    elevation.systemctl,
-                    args.join(" ")
-                ));
-                limited(Some(0), false)
-            },
-        );
+        let sent = restart_current_service(&ctx, &AtomicBool::new(false), unit, |args| {
+            assert_eq!(args, ["--no-block", "restart", "clamav-freshclam.service"]);
+            limited(Some(0), false)
+        });
         assert_eq!(
             sent,
             ServiceRestart::Sent(
                 "Restart requested for the freshclam service (clamav-freshclam.service)".to_owned()
             )
         );
-        assert_eq!(
-            calls.into_inner(),
-            [
-                "systemctl --no-ask-password --no-block restart clamav-freshclam.service",
-                "/usr/bin/pkexec /usr/bin/systemctl --no-block restart clamav-freshclam.service",
-            ]
-        );
 
-        // Cancelled during the elevated command: it may already run as root,
-        // so the result does not promise that nothing was sent.
-        let cancelled = AtomicBool::new(false);
-        let sent = restart_current_service(&ctx, &cancelled, unit, pkexec, denied, |_, _| {
-            cancelled.store(true, std::sync::atomic::Ordering::Release);
-            limited(None, true)
-        });
+        let sent =
+            restart_current_service(&ctx, &AtomicBool::new(false), unit, |_| limited(None, true));
         let ServiceRestart::Cancelled(note) = sent else {
             panic!("expected a cancel, got {sent:?}");
         };
         assert!(note.contains("may already have been restarted"), "{note}");
 
-        // Cancelled after the direct attempt failed: no dialog is opened.
-        let cancelled = AtomicBool::new(false);
-        let sent = restart_current_service(
-            &ctx,
-            &cancelled,
-            unit,
-            pkexec,
-            |_| {
-                cancelled.store(true, std::sync::atomic::Ordering::Release);
-                limited(Some(1), false)
-            },
-            no_elevate,
-        );
-        assert_eq!(sent, nothing_sent);
-
-        let sent = restart_current_service(
-            &ctx,
-            &AtomicBool::new(false),
-            unit,
-            pkexec,
-            denied,
-            |_, _| limited(Some(126), false),
-        );
-        assert_eq!(
-            sent,
-            ServiceRestart::Failed("systemctl restart: exit code 126".to_owned())
-        );
-
-        let sent = restart_current_service(
-            &ctx,
-            &AtomicBool::new(false),
-            unit,
-            || None,
-            denied,
-            no_elevate,
-        );
+        let sent = restart_current_service(&ctx, &AtomicBool::new(false), unit, |_| {
+            limited(Some(1), false)
+        });
         assert_eq!(
             sent,
             ServiceRestart::Failed("systemctl restart: exit code 1".to_owned())
         );
 
-        // Unverified programs: nothing runs as root, the reason is reported.
-        let sent = restart_current_service(
-            &ctx,
-            &AtomicBool::new(false),
-            unit,
-            || Some(Err("untrusted".to_owned())),
-            denied,
-            no_elevate,
-        );
-        assert_eq!(sent, ServiceRestart::Failed("untrusted".to_owned()));
-
-        // Cancelled while the programs were being verified: no dialog.
-        let cancelled = AtomicBool::new(false);
-        let sent = restart_current_service(
-            &ctx,
-            &cancelled,
-            unit,
-            || {
-                cancelled.store(true, std::sync::atomic::Ordering::Release);
-                Some(Ok(trusted))
-            },
-            denied,
-            no_elevate,
-        );
-        assert_eq!(sent, nothing_sent);
-
-        let sent = restart_current_service(
-            &ctx,
-            &AtomicBool::new(false),
-            || None,
-            pkexec,
-            no_run,
-            no_elevate,
-        );
+        let sent = restart_current_service(&ctx, &AtomicBool::new(false), || None, no_run);
         assert_eq!(
             sent,
             ServiceRestart::Failed("Could not find the running freshclam service".to_owned())
@@ -3381,54 +3139,11 @@ fi
     }
 
     #[test]
-    fn only_verified_absolute_programs_run_as_root() {
-        let root = tempfile::tempdir().unwrap();
-        let ctx = context(root.path());
-        ctx.update_settings(json!({"language": "en"})).unwrap();
-        let untrusted = Some(Err(
-            "Administrator authorization was not requested: pkexec and systemctl must be trusted system programs in /usr/bin or /bin.".to_owned(),
-        ));
-        let resolve = |trusted: &[&str], installed: bool| {
-            resolve_elevation(&ctx, |path| trusted.contains(&path), || installed)
-        };
-
-        assert_eq!(
-            resolve(
-                &[
-                    crate::host_probe::PKEXEC_PATH,
-                    "/usr/bin/systemctl",
-                    "/bin/systemctl"
-                ],
-                true
-            ),
-            Some(Ok(Elevation {
-                pkexec: crate::host_probe::PKEXEC_PATH,
-                systemctl: "/usr/bin/systemctl",
-            }))
-        );
-        // A /usr/bin/systemctl that fails the check is skipped, not used.
-        assert_eq!(
-            resolve(&[crate::host_probe::PKEXEC_PATH, "/bin/systemctl"], true),
-            Some(Ok(Elevation {
-                pkexec: crate::host_probe::PKEXEC_PATH,
-                systemctl: "/bin/systemctl",
-            }))
-        );
-        // No verified systemctl: no fallback to PATH, the call is refused.
-        assert_eq!(resolve(&[crate::host_probe::PKEXEC_PATH], true), untrusted);
-        // pkexec installed elsewhere or failing the check: refused as well.
-        assert_eq!(resolve(&["/usr/bin/systemctl"], true), untrusted);
-        assert_eq!(resolve(&[], true), untrusted);
-        // No pkexec at all: there is nothing to ask for.
-        assert_eq!(resolve(&["/usr/bin/systemctl"], false), None);
-    }
-
-    #[test]
     fn localization_keeps_a_specific_cancel_note() {
         let root = tempfile::tempdir().unwrap();
         let ctx = context(root.path());
         ctx.update_settings(json!({"language": "en"})).unwrap();
-        let note = "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted.";
+        let note = "Cancelled after requesting a restart. The freshclam service may already have been restarted.";
 
         let mut result = UpdateResult::cancelled(String::new(), note.to_owned(), -1);
         result.update_method = UpdateMethod::ServiceSignal;
