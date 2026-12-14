@@ -620,6 +620,26 @@ describe("quarantine", () => {
     await app.close();
   });
 
+  test("a focused Delete button shows an inner ring in the danger foreground colour", async () => {
+    const app = await openApp();
+    await nav(app.page, "Quarantine");
+    const remove = app.page.getByRole("button", { name: "Delete", exact: true });
+    await remove.waitFor();
+    await app.page.keyboard.press("Shift");
+    await remove.focus();
+    // Let any box-shadow transition settle before reading the ring.
+    await remove.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
+    const ring = await remove.evaluate((element) => ({
+      visible: element.matches(":focus-visible"),
+      shadow: getComputedStyle(element).boxShadow,
+      foreground: getComputedStyle(element).color,
+    }));
+    assert.ok(ring.visible, "keyboard focus is visible");
+    assert.match(ring.shadow, /inset/, "the filled button has an inner ring");
+    assert.ok(ring.shadow.includes(ring.foreground), `ring ${ring.shadow} uses ${ring.foreground}`);
+    await app.close();
+  });
+
   test("a failed delete keeps the entry and shows the runtime's reason", async () => {
     const app = await openApp(() => {
       window.__mockOverrides = { "quarantine.delete": () => { throw "the quarantined payload failed its integrity check"; } };

@@ -269,6 +269,8 @@ summary:focus:not(:focus-visible) {
 /* Accent-filled buttons get an inner contrast ring so the outline stays visible. */
 .primary:focus-visible,
 .navigation-item[aria-current="page"]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-fg); }
+button.danger:focus-visible,
+button.destructive:focus-visible { box-shadow: inset 0 0 0 2px var(--danger-fg); }
 
 /* Small toggles keep their outset ring. */
 input[type="checkbox"]:focus-visible,
