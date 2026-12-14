@@ -579,6 +579,24 @@ describe("privileged helper", () => {
   });
 });
 
+describe("narrow window", () => {
+  test("a page header is only as tall as its title in a narrow window", async () => {
+    const app = await openApp();
+    await app.page.setViewportSize({ width: 640, height: 700 });
+    for (const name of ["Quarantine", "Logs", "Statistics"]) {
+      await nav(app.page, name);
+      const title = app.page.locator(".page-header:visible > div:first-child").first();
+      await title.waitFor();
+      const { box, content } = await title.evaluate((element) => {
+        const children = [...element.children].map((child) => child.getBoundingClientRect());
+        return { box: element.getBoundingClientRect().height, content: Math.max(...children.map((rect) => rect.bottom)) - element.getBoundingClientRect().top };
+      });
+      assert.ok(box - content < 8, `${name}: title block is ${Math.round(box)} px for ${Math.round(content)} px of text`);
+    }
+    await app.close();
+  });
+});
+
 describe("quarantine", () => {
   test("restoring a file asks first, then restores that entry and refreshes the list", async () => {
     const app = await openApp(() => {
