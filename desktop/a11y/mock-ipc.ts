@@ -36,14 +36,24 @@ const startupState = {
 };
 
 // ?scenario=onboarding starts the app as if the privileged helper were not set up yet.
-const onboarding = new URLSearchParams(window.location.search).get("scenario") === "onboarding";
+// ?scenario=helper-unavailable does the same on a host where ClamUI cannot install it.
+const scenario = new URLSearchParams(window.location.search).get("scenario");
+const onboarding = scenario === "onboarding" || scenario === "helper-unavailable";
 
-const helperStatus = {
-  version: "0.6.1",
-  installed: !onboarding,
-  installable: true,
-  needs_onboarding: onboarding,
-};
+const helperStatus = scenario === "helper-unavailable"
+  ? {
+    version: "0.6.1",
+    detail: "Automatic privileged-helper installation is currently supported only on Debian and Fedora hosts.",
+    installed: false,
+    installable: false,
+    needs_onboarding: true,
+  }
+  : {
+    version: "0.6.1",
+    installed: !onboarding,
+    installable: true,
+    needs_onboarding: onboarding,
+  };
 
 const NOW = Date.now();
 const iso = (hoursAgo: number): string => new Date(NOW - hoursAgo * 3_600_000).toISOString();

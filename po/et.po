@@ -2778,6 +2778,22 @@ msgstr ""
 msgid "See Configuration"
 msgstr ""
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr ""
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr ""

@@ -7,13 +7,25 @@ import { _ } from "./i18n";
 import { Modal } from "./Modal";
 
 const DEFAULT_HELPER_PATH = "/usr/bin/clamui-apply-preferences";
-const REPAIR_GUIDE_URL = "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted";
+/** The helper section of the installation guide: each package's way to get the helper. */
+export const HELPER_INSTALL_GUIDE_URL = "https://clamui.com/docs/installation/#privileged-helper";
+/** The troubleshooting steps for a helper that is missing or not trusted. */
+export const HELPER_REPAIR_GUIDE_URL = "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted";
 
-/** Opens the install and repair instructions for the privileged helper. */
-export function openHelperRepairGuide(): void {
-  void openExternal(REPAIR_GUIDE_URL).catch((error: unknown) => {
+function openHelperDocs(url: string): void {
+  void openExternal(url).catch((error: unknown) => {
     notify(_("Could not open documentation: {error}", { error: errorMessage(error) }), "error");
   });
+}
+
+/** Opens the repair steps for a helper that is missing or not trusted. */
+export function openHelperRepairGuide(): void {
+  openHelperDocs(HELPER_REPAIR_GUIDE_URL);
+}
+
+/** Opens how each package gets the helper. */
+export function openHelperInstallGuide(): void {
+  openHelperDocs(HELPER_INSTALL_GUIDE_URL);
 }
 
 /**

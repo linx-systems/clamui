@@ -6863,6 +6863,26 @@ msgstr "UFW-brandvägg (senaste administratörskontroll)"
 msgid "This saved result does not count toward the current status until UFW is checked again with administrator access."
 msgstr "Detta sparade resultat räknas inte in i aktuell status förrän UFW har kontrollerats igen med administratörsbehörighet."
 
+#: desktop/src/HelperUnavailableNotice.tsx:36
+msgid ""
+"Without the helper, Preferences cannot change the host's Database, Scanner "
+"and On-Access settings. Everything else in ClamUI works."
+msgstr ""
+"Utan hjälpprogrammet kan Inställningar inte ändra systemets inställningar "
+"för Databas, Skanner och Vid åtkomst. Allt annat i ClamUI fungerar."
+
+#: desktop/src/HelperUnavailableNotice.tsx:37
+msgid ""
+"Install the helper with your distribution's ClamUI package. The instructions "
+"list each distribution."
+msgstr ""
+"Installera hjälpprogrammet med ClamUI-paketet från din distribution. "
+"Anvisningarna beskriver varje distribution."
+
+#: desktop/src/HelperUnavailableNotice.tsx:40
+msgid "How to get the helper"
+msgstr "Så får du hjälpprogrammet"
+
 #: desktop/src/PowerOffDialog.tsx:8
 msgid "Shutting Down"
 msgstr "Stänger av"

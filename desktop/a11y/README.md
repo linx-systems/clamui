@@ -37,8 +37,9 @@ axe check.
 
 Dashboard, Scan, Database, Logs, Components, Quarantine, Statistics, Audit,
 Network, Results, Profiles, all Preferences categories, a finished scan with its
-Results page (one threat), the New Profile dialog, the About dialog and the
-privileged helper onboarding dialog.
+Results page (one threat), the New Profile dialog, the About dialog, the
+privileged helper onboarding dialog and the notice that replaces it on hosts
+where ClamUI cannot install the helper.
 
 ## Not covered
 
