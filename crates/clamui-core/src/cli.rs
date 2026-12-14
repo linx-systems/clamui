@@ -548,7 +548,9 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
     let infected_count = result["infected_count"]
         .as_u64()
         .unwrap_or(threats.len() as u64);
-    let has_errors = !path_errors.is_empty() || scan_has_errors(&result);
+    let missing_targets = !path_errors.is_empty();
+    let has_errors = missing_targets || scan_has_errors(&result);
+    path_errors.extend(scan_errors(&result));
     let cancelled = scan_is_cancelled(&result);
     let infected = infected_count > 0 || scan_is_infected(&result);
 
@@ -572,7 +574,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
                 "severity": threat["severity"].clone(),
             })).collect::<Vec<_>>(),
         });
-        if output["targets"].is_null() || !path_errors.is_empty() {
+        if output["targets"].is_null() || missing_targets {
             output["targets"] = json!(output_targets);
         }
         if let Some((quarantined, failures)) = &quarantine_info {
@@ -581,7 +583,6 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
                 output["quarantine_failures"] = Value::Array(failures.clone());
             }
         }
-        path_errors.extend(scan_errors(&result));
         if !path_errors.is_empty() {
             output["errors"] = json!(path_errors);
         }
@@ -593,7 +594,7 @@ fn run_scan(ctx: &Context, args: &[String]) -> i32 {
             duration,
             &threats,
             quarantine_info.as_ref(),
-            has_errors,
+            has_errors.then_some(&path_errors),
             infected,
         );
     }
@@ -730,7 +731,7 @@ fn print_scan_text(
     duration: f64,
     threats: &[Value],
     quarantine_info: Option<&(u64, Vec<Value>)>,
-    has_errors: bool,
+    errors: Option<&[String]>,
     infected: bool,
 ) {
     let count = result["scanned_files"].as_u64().unwrap_or(0);
@@ -803,10 +804,10 @@ fn print_scan_text(
                 println!("{}", sanitize_line(warning));
             }
         }
-        if has_errors {
+        if let Some(errors) = errors {
             println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
-            for error in scan_errors(result) {
-                println!("  {}", sanitize_line(&error));
+            for error in errors {
+                println!("  {}", sanitize_line(error));
             }
         } else if !infected {
             println!("{}", tr(Some(ctx), "No threats found."));

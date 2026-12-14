@@ -1049,3 +1049,22 @@ fn scan_reports_unavailable_targets_in_json_and_exit_status() {
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn scan_text_reports_unavailable_target_with_clean_results() {
+    let (_, root) = scheduled_scan_fixture(CLEAN_SCHEDULED_SCAN);
+    let valid = root.join("scan.txt");
+    let missing = root.join("not-visible");
+    let output = cli_with_xdg(&root)
+        .env("PATH", root.join("bin"))
+        .arg("scan")
+        .args([&valid, &missing])
+        .output()
+        .unwrap();
+    let text = stdout(&output);
+    std::fs::remove_dir_all(root).unwrap();
+
+    assert_eq!(output.status.code(), Some(2), "{output:?}");
+    let (_, errors) = text.split_once("Scan completed with errors:").unwrap();
+    assert!(errors.contains(missing.to_str().unwrap()), "{text}");
+}
