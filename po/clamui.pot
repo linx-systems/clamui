@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 08:25+0100\n"
+"POT-Creation-Date: 2026-12-14 08:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2040,87 +2040,87 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1289
+#: crates/clamui-core/src/updater.rs:1283
 msgid "Could not find the running freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1297
-msgid "Update signal sent to the freshclam service ({unit})"
+#: crates/clamui-core/src/updater.rs:1291
+msgid "Restart requested for the freshclam service ({unit})"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1336
+#: crates/clamui-core/src/updater.rs:1333
 msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
+"Cancelled after administrator authorization was requested. The freshclam "
+"service may already have been restarted."
 msgstr ""
 
 #. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
-#: crates/clamui-core/src/updater.rs:1370
+#: crates/clamui-core/src/updater.rs:1367
 msgid ""
 "Administrator authorization was not requested: pkexec and systemctl must be "
 "trusted system programs in /usr/bin or /bin."
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1989
+#: crates/clamui-core/src/updater.rs:1986
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2023
+#: crates/clamui-core/src/updater.rs:2020
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2162
+#: crates/clamui-core/src/updater.rs:2159
 msgid "Database update requested from the freshclam service, but not confirmed"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2170
+#: crates/clamui-core/src/updater.rs:2167
 msgid "Database updated by the freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2176
+#: crates/clamui-core/src/updater.rs:2173
 msgid "Database update requested from the freshclam service"
 msgstr ""
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:2185
+#: crates/clamui-core/src/updater.rs:2182
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:2195
+#: crates/clamui-core/src/updater.rs:2192
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2201
+#: crates/clamui-core/src/updater.rs:2198
 #: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2293
+#: crates/clamui-core/src/updater.rs:2290
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:2393
+#: crates/clamui-core/src/updater.rs:2389
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2484
+#: crates/clamui-core/src/updater.rs:2480
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
@@ -2264,7 +2264,7 @@ msgid "Database Update Requested"
 msgstr ""
 
 #: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
+msgid "Restart requested for the freshclam service"
 msgstr ""
 
 #: desktop/src-tauri/src/notifications.rs:150
@@ -4095,7 +4095,7 @@ msgid "Method: {method}"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:83
-msgid "freshclam service signal accepted"
+msgid "freshclam service restart"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:83
@@ -4133,9 +4133,7 @@ msgid "Rate limited until {cooldown}"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:98
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
+msgid "The restart was queued. Check the freshclam logs for the update result."
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:105
@@ -4144,10 +4142,6 @@ msgstr ""
 
 #: desktop/src/pages/Database.tsx:106
 msgid "Database update cancelled"
-msgstr ""
-
-#: desktop/src/pages/Database.tsx:109
-msgid "Update signal accepted by the freshclam service"
 msgstr ""
 
 #: desktop/src/pages/Database.tsx:110

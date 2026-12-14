@@ -105,7 +105,7 @@ pub struct UpdateResult {
     #[serde(skip_serializing_if = "Option::is_none")]
     failed_custom_source: Option<FailedCustomSource>,
     /// The freshclam service visibly replaced a database file after the
-    /// wake-up signal. Without it, a service update is only requested.
+    /// restart request. Without it, a service update is only requested.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     service_confirmed: bool,
 }
@@ -1081,7 +1081,7 @@ fn pidof_freshclam() -> Option<String> {
         })
 }
 
-/// The active freshclam unit, resolved right before the signal is sent.
+/// The active freshclam unit, resolved right before the restart is requested.
 fn active_service_unit() -> Option<&'static str> {
     SERVICE_NAMES.into_iter().find(|name| {
         run_host(
@@ -1095,10 +1095,10 @@ fn active_service_unit() -> Option<&'static str> {
     })
 }
 
-const SIGNAL_TIMEOUT: Duration = Duration::from_secs(10);
+const RESTART_TIMEOUT: Duration = Duration::from_secs(10);
 /// Covers the authorization dialog of the elevated attempt.
-const SIGNAL_AUTH_TIMEOUT: Duration = Duration::from_secs(120);
-const SIGNAL_OUTPUT_LIMIT: usize = 4096;
+const RESTART_AUTH_TIMEOUT: Duration = Duration::from_secs(120);
+const RESTART_OUTPUT_LIMIT: usize = 4096;
 
 /// How long the service path waits for a stale database to change.
 #[derive(Clone, Copy, Debug)]
@@ -1160,9 +1160,9 @@ fn read_daily_signatures(
         .max_by_key(|signatures| signatures.version)
 }
 
-/// Turns an accepted wake-up signal into an update result.
+/// Turns an accepted restart request into an update result.
 ///
-/// The service updates asynchronously, so the signal alone proves nothing.
+/// The service updates asynchronously, so acceptance of the restart does not confirm an update.
 /// A current database is reported as requested. A stale one must get a newer
 /// daily signature version within the wait; otherwise the result is a
 /// warning instead of a misleading success (#456).
@@ -1249,9 +1249,9 @@ fn await_service_update(
     result
 }
 
-/// What became of the wake-up signal.
+/// Result of requesting a restart.
 #[derive(Debug, PartialEq)]
-enum ServiceSignal {
+enum ServiceRestart {
     Sent(String),
     Failed(String),
     /// The job was cancelled. Once the elevated command may already have
@@ -1259,25 +1259,19 @@ enum ServiceSignal {
     Cancelled(String),
 }
 
-/// Wakes the running service for an update unless the job was cancelled.
-///
-/// systemd delivers the signal to the main process of the unit at the moment
-/// of delivery, so a service that restarted meanwhile, even during the
-/// authorization dialog, never gets it at a stale PID. `--kill-who` is the
-/// systemd 249 spelling; newer releases accept it as a prefix of
-/// `--kill-whom`. The direct attempt runs through `run`; the authorized one
-/// through `elevate`, only with the verified paths from `elevation`. Both
-/// stop on a cancel.
-fn signal_current_service(
+/// Queues a restart of the resolved freshclam unit. The direct attempt does
+/// not ask for authorization. If needed, the elevated attempt uses only the
+/// verified system programs. Database confirmation remains asynchronous.
+fn restart_current_service(
     ctx: &Context,
     cancelled: &std::sync::atomic::AtomicBool,
     resolve_unit: impl FnOnce() -> Option<&'static str>,
     elevation: impl FnOnce() -> Option<Result<Elevation, String>>,
     run: impl FnOnce(&[&str]) -> crate::host_probe::LimitedCommandOutput,
     elevate: impl FnOnce(Elevation, &[&str]) -> crate::host_probe::LimitedCommandOutput,
-) -> ServiceSignal {
+) -> ServiceRestart {
     let is_cancelled = || cancelled.load(std::sync::atomic::Ordering::Acquire);
-    let nothing_sent = || ServiceSignal::Cancelled(String::new());
+    let nothing_sent = || ServiceRestart::Cancelled(String::new());
     if is_cancelled() {
         return nothing_sent();
     }
@@ -1286,24 +1280,24 @@ fn signal_current_service(
         return nothing_sent();
     }
     let Some(unit) = unit else {
-        return ServiceSignal::Failed(crate::i18n::translate(
+        return ServiceRestart::Failed(crate::i18n::translate(
             ctx,
             // Translators: Keep `freshclam` unchanged.
             "Could not find the running freshclam service",
         ));
     };
     let sent = || {
-        ServiceSignal::Sent(
+        ServiceRestart::Sent(
             crate::i18n::translate(
                 ctx,
                 // Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-                "Update signal sent to the freshclam service ({unit})",
+                "Restart requested for the freshclam service ({unit})",
             )
             .replace("{unit}", unit),
         )
     };
-    let kill = ["kill", "--kill-who=main", "--signal=SIGUSR1", unit];
-    let direct = run(&[&["--no-ask-password"], &kill[..]].concat());
+    let restart = ["--no-block", "restart", unit];
+    let direct = run(&[&["--no-ask-password"], &restart[..]].concat());
     if direct.cancelled {
         return nothing_sent();
     }
@@ -1311,14 +1305,17 @@ fn signal_current_service(
         return sent();
     }
     let failed = |output: &crate::host_probe::LimitedCommandOutput| {
-        ServiceSignal::Failed(match output.code {
-            _ if output.timed_out => "Failed to send signal: timed out".to_owned(),
-            Some(code) => format!("Failed to send signal: exit code {code}"),
-            None => "Failed to send signal: the command did not finish".to_owned(),
+        ServiceRestart::Failed(match output.code {
+            _ if output.timed_out => "systemctl restart: timed out".to_owned(),
+            Some(code) => format!("systemctl restart: exit code {code}"),
+            None => "systemctl restart: command did not finish".to_owned(),
         })
     };
     if is_cancelled() {
         return nothing_sent();
+    }
+    if direct.timed_out {
+        return failed(&direct);
     }
     let elevation = elevation();
     if is_cancelled() {
@@ -1326,17 +1323,17 @@ fn signal_current_service(
     }
     let elevation = match elevation {
         None => return failed(&direct),
-        Some(Err(message)) => return ServiceSignal::Failed(message),
+        Some(Err(message)) => return ServiceRestart::Failed(message),
         Some(Ok(elevation)) => elevation,
     };
-    let elevated = elevate(elevation, &kill);
+    let elevated = elevate(elevation, &restart);
     if elevated.cancelled {
         // After authorization the command runs as root, beyond the reach of
         // the cancel; it may already have reached systemd.
-        return ServiceSignal::Cancelled(crate::i18n::translate(
+        return ServiceRestart::Cancelled(crate::i18n::translate(
             ctx,
             // Translators: Keep `freshclam` unchanged.
-            "Cancelled after administrator authorization was requested. The update signal may already have been sent to the freshclam service.",
+            "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted.",
         ));
     }
     if elevated.code == Some(0) {
@@ -1408,15 +1405,15 @@ fn elevated_systemctl(
             timeout,
             elevation.systemctl,
             args,
-            SIGNAL_OUTPUT_LIMIT,
+            RESTART_OUTPUT_LIMIT,
             cancelled,
         );
     }
     run_limited_command_cancellable(
         elevation.pkexec,
         &[&[elevation.systemctl], args].concat(),
-        SIGNAL_AUTH_TIMEOUT,
-        SIGNAL_OUTPUT_LIMIT,
+        RESTART_AUTH_TIMEOUT,
+        RESTART_OUTPUT_LIMIT,
         cancelled,
     )
 }
@@ -2317,7 +2314,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                 let (service, _) = freshclam_service();
                 if service == FreshclamServiceStatus::Running {
                     // Resolved once; the daily header is read before the
-                    // signal so a newer version from the service is visible.
+                    // restart so a newer version from the service is visible.
                     // A distro default directory is only a guess at where the
                     // service writes, so it cannot confirm an update.
                     let database_dir = availability.path.as_deref().and_then(|freshclam| {
@@ -2334,8 +2331,8 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                         crate::host_probe::run_limited_command_cancellable(
                             "systemctl",
                             args,
-                            SIGNAL_TIMEOUT,
-                            SIGNAL_OUTPUT_LIMIT,
+                            RESTART_TIMEOUT,
+                            RESTART_OUTPUT_LIMIT,
                             &job.cancelled,
                         )
                     };
@@ -2354,7 +2351,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                     let elevate = |elevation: Elevation, args: &[&str]| {
                         elevated_systemctl(elevation, args, &job.cancelled)
                     };
-                    match signal_current_service(
+                    match restart_current_service(
                         ctx,
                         &job.cancelled,
                         active_service_unit,
@@ -2362,18 +2359,17 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                         run,
                         elevate,
                     ) {
-                        ServiceSignal::Cancelled(note) => {
+                        ServiceRestart::Cancelled(note) => {
                             let mut cancelled =
                                 UpdateResult::cancelled(String::new(), note.clone(), -1);
                             cancelled.update_method = UpdateMethod::ServiceSignal;
-                            // The notification shows that the signal may
-                            // already have been sent.
+                            // The restart may already have reached systemd.
                             if !note.is_empty() {
                                 cancelled.error_message = Some(note);
                             }
                             cancelled
                         }
-                        ServiceSignal::Sent(message) => {
+                        ServiceRestart::Sent(message) => {
                             let probe = |deadline| {
                                 database_dir.as_deref().and_then(|dir| {
                                     read_daily_signatures(dir, deadline, &job.cancelled)
@@ -2389,7 +2385,7 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
                                 ServiceWait::DEFAULT,
                             )
                         }
-                        ServiceSignal::Failed(error) => UpdateResult::error(
+                        ServiceRestart::Failed(error) => UpdateResult::error(
                             crate::i18n::translate(
                                 ctx,
                                 // Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
@@ -2489,8 +2485,8 @@ fn freshclam_database_status(ctx: &Context, args: &[String]) -> Value {
 mod tests {
     use super::{
         await_service_update, interpret_result, localize_result, log_summary, pipe_output,
-        read_daily_signatures, resolve_elevation, run_update_command, signal_current_service,
-        validated_cooldown, DailySignatures, Elevation, ServiceSignal, ServiceWait, UpdateMethod,
+        read_daily_signatures, resolve_elevation, restart_current_service, run_update_command,
+        validated_cooldown, DailySignatures, Elevation, ServiceRestart, ServiceWait, UpdateMethod,
         UpdateOutputBuffer, UpdateResult, UpdateStatus, DAILY_PROBE_MAX,
     };
     use crate::{Context, Paths};
@@ -3176,7 +3172,7 @@ fi
         let result = await_service_update(
             &ctx,
             "update",
-            "Update signal sent".to_owned(),
+            "Service restart requested".to_owned(),
             daily(databases.path()),
             |deadline| {
                 calls.push((Instant::now(), deadline));
@@ -3209,7 +3205,7 @@ fi
     }
 
     #[test]
-    fn service_signal_goes_to_the_unit_main_process_and_never_after_a_cancel() {
+    fn service_restart_targets_only_the_resolved_unit_and_respects_cancellation() {
         let root = tempfile::tempdir().unwrap();
         let ctx = context(root.path());
         ctx.update_settings(json!({"language": "en"})).unwrap();
@@ -3221,15 +3217,15 @@ fi
         let pkexec = || Some(Ok(trusted));
         let denied = |_: &[&str]| limited(Some(1), false);
         let no_run = |_: &[&str]| -> crate::host_probe::LimitedCommandOutput {
-            panic!("a cancelled job sends no signal")
+            panic!("a cancelled job does not request a restart")
         };
         let no_elevate = |_: Elevation, _: &[&str]| -> crate::host_probe::LimitedCommandOutput {
             panic!("no authorization dialog")
         };
-        let nothing_sent = ServiceSignal::Cancelled(String::new());
+        let nothing_sent = ServiceRestart::Cancelled(String::new());
 
         let cancelled = AtomicBool::new(true);
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &cancelled,
             || panic!("a cancelled job resolves no unit"),
@@ -3241,7 +3237,7 @@ fi
 
         // Cancelled while the unit was being resolved.
         let cancelled = AtomicBool::new(false);
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &cancelled,
             || {
@@ -3254,10 +3250,9 @@ fi
         );
         assert_eq!(sent, nothing_sent);
 
-        // systemd picks the main process itself; no PID is ever passed, and
-        // the option spelling is the one systemd 249 knows.
+        // Both attempts target only the resolved unit.
         let calls = std::cell::RefCell::new(Vec::new());
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &AtomicBool::new(false),
             unit,
@@ -3280,33 +3275,33 @@ fi
         );
         assert_eq!(
             sent,
-            ServiceSignal::Sent(
-                "Update signal sent to the freshclam service (clamav-freshclam.service)".to_owned()
+            ServiceRestart::Sent(
+                "Restart requested for the freshclam service (clamav-freshclam.service)".to_owned()
             )
         );
         assert_eq!(
             calls.into_inner(),
             [
-                "systemctl --no-ask-password kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
-                "/usr/bin/pkexec /usr/bin/systemctl kill --kill-who=main --signal=SIGUSR1 clamav-freshclam.service",
+                "systemctl --no-ask-password --no-block restart clamav-freshclam.service",
+                "/usr/bin/pkexec /usr/bin/systemctl --no-block restart clamav-freshclam.service",
             ]
         );
 
         // Cancelled during the elevated command: it may already run as root,
         // so the result does not promise that nothing was sent.
         let cancelled = AtomicBool::new(false);
-        let sent = signal_current_service(&ctx, &cancelled, unit, pkexec, denied, |_, _| {
+        let sent = restart_current_service(&ctx, &cancelled, unit, pkexec, denied, |_, _| {
             cancelled.store(true, std::sync::atomic::Ordering::Release);
             limited(None, true)
         });
-        let ServiceSignal::Cancelled(note) = sent else {
+        let ServiceRestart::Cancelled(note) = sent else {
             panic!("expected a cancel, got {sent:?}");
         };
-        assert!(note.contains("may already have been sent"), "{note}");
+        assert!(note.contains("may already have been restarted"), "{note}");
 
         // Cancelled after the direct attempt failed: no dialog is opened.
         let cancelled = AtomicBool::new(false);
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &cancelled,
             unit,
@@ -3319,7 +3314,7 @@ fi
         );
         assert_eq!(sent, nothing_sent);
 
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &AtomicBool::new(false),
             unit,
@@ -3329,10 +3324,10 @@ fi
         );
         assert_eq!(
             sent,
-            ServiceSignal::Failed("Failed to send signal: exit code 126".to_owned())
+            ServiceRestart::Failed("systemctl restart: exit code 126".to_owned())
         );
 
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &AtomicBool::new(false),
             unit,
@@ -3342,11 +3337,11 @@ fi
         );
         assert_eq!(
             sent,
-            ServiceSignal::Failed("Failed to send signal: exit code 1".to_owned())
+            ServiceRestart::Failed("systemctl restart: exit code 1".to_owned())
         );
 
         // Unverified programs: nothing runs as root, the reason is reported.
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &AtomicBool::new(false),
             unit,
@@ -3354,11 +3349,11 @@ fi
             denied,
             no_elevate,
         );
-        assert_eq!(sent, ServiceSignal::Failed("untrusted".to_owned()));
+        assert_eq!(sent, ServiceRestart::Failed("untrusted".to_owned()));
 
         // Cancelled while the programs were being verified: no dialog.
         let cancelled = AtomicBool::new(false);
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &cancelled,
             unit,
@@ -3371,7 +3366,7 @@ fi
         );
         assert_eq!(sent, nothing_sent);
 
-        let sent = signal_current_service(
+        let sent = restart_current_service(
             &ctx,
             &AtomicBool::new(false),
             || None,
@@ -3381,7 +3376,7 @@ fi
         );
         assert_eq!(
             sent,
-            ServiceSignal::Failed("Could not find the running freshclam service".to_owned())
+            ServiceRestart::Failed("Could not find the running freshclam service".to_owned())
         );
     }
 
@@ -3433,7 +3428,7 @@ fi
         let root = tempfile::tempdir().unwrap();
         let ctx = context(root.path());
         ctx.update_settings(json!({"language": "en"})).unwrap();
-        let note = "Cancelled after administrator authorization was requested. The update signal may already have been sent to the freshclam service.";
+        let note = "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted.";
 
         let mut result = UpdateResult::cancelled(String::new(), note.to_owned(), -1);
         result.update_method = UpdateMethod::ServiceSignal;
@@ -3476,7 +3471,7 @@ fi
         let result = await_service_update(
             &ctx,
             "update",
-            "Update signal sent to the freshclam service (clamav-freshclam.service)".to_owned(),
+            "Restart requested for the freshclam service (clamav-freshclam.service)".to_owned(),
             before,
             |_| {
                 probes += 1;
@@ -3516,7 +3511,7 @@ fi
         let result = await_service_update(
             &ctx,
             "update",
-            "Update signal sent".to_owned(),
+            "Service restart requested".to_owned(),
             before,
             |deadline| {
                 assert!(deadline <= Instant::now() + DAILY_PROBE_MAX);
@@ -3557,7 +3552,7 @@ fi
             let result = await_service_update(
                 &ctx,
                 "update",
-                "Update signal sent".to_owned(),
+                "Service restart requested".to_owned(),
                 before,
                 |_| panic!("a current or unknown database is not polled"),
                 &AtomicBool::new(false),
@@ -3587,7 +3582,7 @@ fi
         let result = await_service_update(
             &ctx,
             "update",
-            "Update signal sent".to_owned(),
+            "Service restart requested".to_owned(),
             before,
             |_| {
                 cancelled.store(true, std::sync::atomic::Ordering::Release);

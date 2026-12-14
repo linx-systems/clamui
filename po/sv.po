@@ -2244,20 +2244,11 @@ msgstr[1] ""
 msgid "Could not find the running freshclam service"
 msgstr "Den körande freshclam-tjänsten hittades inte"
 
-#. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd
-#. service name.
-#: crates/clamui-core/src/updater.rs:1290
-msgid "Update signal sent to the freshclam service ({unit})"
-msgstr "Uppdateringssignal skickad till freshclam-tjänsten ({unit})"
+msgid "Restart requested for the freshclam service ({unit})"
+msgstr "Omstart av freshclam-tjänsten ({unit}) begärd"
 
-#. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1329
-msgid ""
-"Cancelled after administrator authorization was requested. The update signal "
-"may already have been sent to the freshclam service."
-msgstr ""
-"Avbröts efter att administratörsbehörighet begärts. Uppdateringssignalen kan "
-"redan ha skickats till freshclam-tjänsten."
+msgid "Cancelled after administrator authorization was requested. The freshclam service may already have been restarted."
+msgstr "Avbrutet efter begäran om administratörsbehörighet. Freshclam-tjänsten kan redan ha startats om."
 
 #. Translators: Keep `pkexec`, `systemctl`, `/usr/bin` and `/bin` unchanged.
 #: crates/clamui-core/src/updater.rs:1363
@@ -2490,10 +2481,6 @@ msgstr "Databasen uppdaterad"
 #: desktop/src-tauri/src/notifications.rs:145
 msgid "Database Update Requested"
 msgstr "Databasuppdatering begärd"
-
-#: desktop/src-tauri/src/notifications.rs:146
-msgid "Freshclam service was signalled to check for updates"
-msgstr "Freshclam-tjänsten fick en signal om att söka efter uppdateringar"
 
 #: desktop/src-tauri/src/notifications.rs:150
 msgid "{count} virus database was updated"
@@ -4341,9 +4328,8 @@ msgstr "Status: {status}"
 msgid "Method: {method}"
 msgstr "Metod: {method}"
 
-#: desktop/src/pages/Database.tsx:86
-msgid "freshclam service signal accepted"
-msgstr "Signal från freshclam-tjänsten godkänd"
+msgid "freshclam service restart"
+msgstr "Omstart av freshclam-tjänsten"
 
 #: desktop/src/pages/Database.tsx:86
 msgid "manual freshclam"
@@ -4379,13 +4365,8 @@ msgstr "till"
 msgid "Rate limited until {cooldown}"
 msgstr "Hastighetsbegränsad till {cooldown}"
 
-#: desktop/src/pages/Database.tsx:101
-msgid ""
-"The service accepted the signal; it performs the update asynchronously. "
-"Check its logs for completion."
-msgstr ""
-"Tjänsten tog emot signalen och utför uppdateringen asynkront. Kontrollera "
-"loggarna när den är klar."
+msgid "The restart was queued. Check the freshclam logs for the update result."
+msgstr "Omstarten har lagts i kö. Se freshclam-loggarna för resultatet av uppdateringen."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -4395,9 +4376,8 @@ msgstr "Databasuppdateringen misslyckades"
 msgid "Database update cancelled"
 msgstr "Databasuppdateringen avbröts"
 
-#: desktop/src/pages/Database.tsx:112
-msgid "Update signal accepted by the freshclam service"
-msgstr "Uppdateringssignalen godkändes av freshclam-tjänsten"
+msgid "Restart requested for the freshclam service"
+msgstr "Omstart av freshclam-tjänsten begärd"
 
 #: desktop/src/pages/Database.tsx:113
 msgid "Database update completed"
