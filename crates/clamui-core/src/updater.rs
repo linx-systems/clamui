@@ -851,23 +851,24 @@ fn error_message(
             )
         };
     }
-    if [
-        "rate limit",
-        "rate-limit",
-        "rate limited",
-        "429",
-        "too many requests",
-        "temporarily blocked",
-        "blocked temporarily",
-    ]
-    .iter()
-    .any(|needle| lower.contains(needle))
-    {
+    let diagnostics = || diagnostic_lines(&output);
+    if diagnostics().any(|line| {
+        let message = diagnostic_message(line.trim());
+        message == "Forbidden; Blocked by CDN"
+            || message.ends_with(": Forbidden; Blocked by CDN")
+            || message.starts_with("FreshClam received error code 403 ")
+    }) {
+        return "Update blocked by CDN. This may be due to rate limiting. Please wait and try again later.".to_owned();
+    }
+    if diagnostics().any(|line| {
+        let message = diagnostic_message(line.trim());
+        message == "Too many requests; Retry later"
+            || message.ends_with(": Too many requests; Retry later")
+            || message.starts_with("FreshClam received error code 429 ")
+            || download_http_error(message).is_some_and(|(code, _)| code == 429)
+    }) {
         return "Update rate limited by mirror. Please wait a few minutes and try again."
             .to_owned();
-    }
-    if lower.contains("cloudfront") || lower.contains("cloudflare") {
-        return "Update blocked by CDN. This may be due to rate limiting. Please wait and try again later.".to_owned();
     }
     if lower.contains("mirror") && (lower.contains("down") || lower.contains("unavailable")) {
         return "ClamAV mirror is currently unavailable. Please try again later.".to_owned();
@@ -884,7 +885,12 @@ fn error_message(
     if lower.contains("not authorized") || lower.contains("authorization") {
         return "Authorization failed. Please try again and enter your password.".to_owned();
     }
-    if lower.contains("locked") || lower.contains("lock") {
+    if diagnostics().any(|line| {
+        let message = diagnostic_message(line.trim());
+        message.ends_with(" is locked by another process")
+            || message.ends_with(" is locked by another process.")
+            || message.starts_with("Failed to lock the log file ")
+    }) {
         return "Database is locked. Another freshclam instance may be running.".to_owned();
     }
     if lower.contains("permission denied") {
