@@ -128,31 +128,7 @@ describe("scan", () => {
 
 describe("closing during a scan", () => {
   test("a close after scan-complete waits until the scan request has returned", async () => {
-    const app = await openApp(() => {
-      let finish;
-      // Like the runtime: the scan job stays registered until the scan request
-      // returns, and a close while it is registered asks again.
-      window.__nativeScanActive = false;
-      window.__releaseScan = (result) => {
-        window.__nativeScanActive = false;
-        finish(result);
-      };
-      const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
-      window.__nativeEvent = nativeEvent;
-      window.__mockOverrides = {
-        "scanner.scan": () => {
-          window.__nativeScanActive = true;
-          return new Promise((resolve) => { finish = resolve; });
-        },
-        // The job is already finishing, so there is nothing left to cancel.
-        "scanner.cancel": (args) => ({ id: args.id, cancelled: false }),
-        app_close: () => {
-          if (!window.__nativeScanActive) return { action: "quit" };
-          nativeEvent("close-requested", { scan_active: true, tray_available: false });
-          return { action: "prompt" };
-        },
-      };
-    });
+    const app = await openApp(closeRuntime, { tray: false, cancel: "already-done" });
     await startScan(app.page);
     await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
     const [scan] = await app.calls("scanner.scan");
@@ -160,184 +136,208 @@ describe("closing during a scan", () => {
     await app.page.evaluate(({ id, result }) => window.__nativeEvent("scan-complete", { id, result }), { id: scan.id, result });
     await app.page.locator("#latest-scan-title").waitFor();
     // The user closes the window while the native request is still returning.
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: false }));
+    await app.page.evaluate(() => window.__windowClose());
     const dialog = app.page.getByRole("dialog");
     await dialog.waitFor();
     await dialog.locator(".dialog-actions button").last().click();
     await app.page.waitForTimeout(200);
-    assert.deepEqual(await app.calls("app_close"), [], "closed while the scan request was still active");
+    assert.deepEqual(await closed(app), [], "closed while the scan request was still active");
     assert.equal(await dialog.count(), 0);
     await app.page.evaluate((result) => window.__releaseScan(result), result);
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
     await app.page.waitForTimeout(200);
-    assert.equal((await app.calls("app_close")).length, 1);
+    assert.deepEqual(await closed(app), ["quit"]);
     assert.equal(await dialog.count(), 0, "the close dialog appeared again");
     await app.close();
   });
 
   test("a scan that does not stop in time keeps the window open and says so", async () => {
-    const app = await openApp(() => {
-      // Like the runtime: the scan stays registered because its request never
-      // returns, and a close while it is registered asks again.
-      const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
-      window.__nativeEvent = nativeEvent;
-      window.__mockOverrides = {
-        "scanner.scan": () => new Promise(() => undefined),
-        "scanner.cancel": (args) => ({ id: args.id, cancelled: true }),
-        app_close: (args) => {
-          if (args?.choice === "quit") return { action: "quit" };
-          nativeEvent("close-requested", { scan_active: true, tray_available: false });
-          return { action: "prompt" };
-        },
-      };
-    }, undefined, { clock: true });
+    const app = await openApp(closeRuntime, { tray: false, cancel: "never-ends" }, { clock: true });
     await startScan(app.page);
     await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: false }));
+    await app.page.evaluate(() => window.__windowClose());
     const dialog = app.page.getByRole("dialog");
     await dialog.waitFor();
     await dialog.locator(".dialog-actions button").last().click();
     await dialog.waitFor({ state: "detached" });
     await app.page.clock.runFor(11_000);
-    await app.page.waitForTimeout(200);
-    assert.deepEqual(await app.calls("app_close"), [], "asked the runtime to close while it still holds the scan");
-    assert.equal(await dialog.count(), 0, "the close dialog appeared again");
     await app.page.getByText("ClamUI stays open", { exact: false }).waitFor();
+    assert.deepEqual(await closed(app), []);
+    assert.equal(await dialog.count(), 0, "the close dialog appeared again");
+    assert.equal(await app.page.evaluate(() => window.__closeState()), "idle");
+    await app.close();
+  });
+
+  test("a cancel that never answers still releases the close after the timeout", async () => {
+    const app = await openApp(closeRuntime, { tray: true, cancel: "never-answers" }, { clock: true });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__windowClose());
+    await app.page.getByRole("dialog").getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.clock.runFor(11_000);
+    await app.page.getByText("ClamUI stays open", { exact: false }).waitFor();
+    assert.equal(await app.page.evaluate(() => window.__closeState()), "idle");
+    assert.deepEqual(await closed(app), []);
     await app.close();
   });
 });
 
-describe("tray quit", () => {
-  // Like the runtime with "Minimize to tray" on: a plain window close hides,
-  // only an explicit quit ends the app. A cancel ends the scan request.
-  const trayRuntime = () => {
-    let finish;
-    const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
-    window.__nativeEvent = nativeEvent;
-    window.__releaseScan = (result) => finish?.(result);
-    window.__mockOverrides = {
-      "scanner.scan": () => new Promise((resolve) => { finish = resolve; }),
-      "scanner.cancel": (args) => {
-        finish?.({ status: "cancelled", scanned_files: 0, infected_count: 0, threat_details: [] });
-        return { id: args.id, cancelled: true };
-      },
-      app_close: (args) => ({ action: args?.choice === "quit" ? "quit" : "hide" }),
-    };
+/**
+ * A stand-in for the native runtime's close state (policy.rs close_step): it
+ * prompts, waits for a confirmed close's scan to end and records what it
+ * carried out in window.__closeLog. "Minimize to tray" is on when `tray` is.
+ * `cancel`: "stops" ends the scan at once, "slow" only on __releaseScan,
+ * "already-done" reports nothing to cancel, "never-ends" accepts the cancel
+ * but the scan never returns, "never-answers" never answers, "fails" throws.
+ */
+function closeRuntime({ tray, cancel = "stops", dismissFailsOnce = false }) {
+  let state = { name: "idle" };
+  let scanActive = false;
+  let finish;
+  let dismissFailed = false;
+  window.__closeLog = [];
+  window.__closeState = () => (state.name === "idle" ? "idle" : `${state.name}:${state.intent}`);
+  const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
+  window.__nativeEvent = nativeEvent;
+  const carryOut = (effect) => {
+    if (effect.prompt) {
+      nativeEvent("close-requested", { scan_active: scanActive, tray_available: tray, intent: effect.prompt, repeat: effect.repeat });
+      return "prompt";
+    }
+    if (effect.done) window.__closeLog.push(effect.done);
+    return effect.done ?? effect.other ?? "none";
   };
+  const resolve = (requested) => {
+    const choice = requested ?? (tray ? "minimize" : "quit");
+    state = { name: "idle" };
+    return { done: choice === "minimize" && tray ? "hide" : "quit" };
+  };
+  const step = (event, choice) => {
+    const { name, intent } = state;
+    if (name === "confirmed") {
+      if (event === "quit") { state = { name, intent: "quit" }; return { other: "wait" }; }
+      if (event === "abort") { state = { name: "idle" }; return {}; }
+      if (event === "scan-ended" && !scanActive) return intent === "quit" ? (state = { name: "idle" }, { done: "quit" }) : resolve();
+      return {};
+    }
+    if (event === "abort" || event === "scan-ended") return {};
+    if (event === "dismiss") { state = { name: "idle" }; return {}; }
+    if (event === "choice") return resolve(choice);
+    if (event === "quit") {
+      if (!scanActive) { state = { name: "idle" }; return { done: "quit" }; }
+      state = { name: "prompting", intent: "quit" };
+      return { prompt: "quit", repeat: false };
+    }
+    if (name === "prompting" && event === "window") return { prompt: intent, repeat: true };
+    if (name === "prompting" && event === "confirm") {
+      if (scanActive) { state = { name: "confirmed", intent }; return { other: "wait" }; }
+      return intent === "quit" ? (state = { name: "idle" }, { done: "quit" }) : resolve();
+    }
+    if (event === "confirm") return {};
+    if (scanActive) { state = { name: "prompting", intent: "close" }; return { prompt: "close", repeat: false }; }
+    return resolve();
+  };
+  const scanEnded = () => {
+    scanActive = false;
+    carryOut(step("scan-ended"));
+  };
+  window.__windowClose = () => carryOut(step("window"));
+  window.__trayQuit = () => carryOut(step("quit"));
+  window.__releaseScan = (result = { status: "cancelled", scanned_files: 0, infected_count: 0, threat_details: [] }) => finish?.(result);
+  const choices = { "quit-request": "quit", confirm: "confirm", dismiss: "dismiss", abort: "abort", minimize: "choice", quit: "choice" };
+  window.__mockOverrides = {
+    "scanner.scan": () => {
+      scanActive = true;
+      return new Promise((resolve) => { finish = resolve; }).then((result) => {
+        // The runtime counts the scan until its request has returned.
+        setTimeout(scanEnded, 0);
+        return result;
+      });
+    },
+    "scanner.cancel": (args) => {
+      if (cancel === "never-answers") return new Promise(() => undefined);
+      if (cancel === "fails") throw "the scanner did not answer";
+      if (cancel === "already-done") return { id: args.id, cancelled: false };
+      if (cancel === "stops") window.__releaseScan();
+      return { id: args.id, cancelled: true };
+    },
+    app_close: (args) => {
+      const choice = args?.choice;
+      if (choice === "dismiss" && dismissFailsOnce && !dismissFailed) {
+        dismissFailed = true;
+        throw "the runtime did not answer";
+      }
+      const event = choice === undefined ? "window" : choices[choice];
+      if (!event) throw "invalid close choice";
+      return { action: carryOut(step(event, choice)) };
+    },
+  };
+}
+
+const closed = (app) => app.page.evaluate(() => window.__closeLog);
+
+describe("closing and quitting during a scan", () => {
+  test("tray Quit without a scan quits at once", async () => {
+    const app = await openApp(closeRuntime, { tray: true });
+    await app.page.evaluate(() => window.__trayQuit());
+    assert.deepEqual(await closed(app), ["quit"]);
+    assert.equal(await app.page.getByRole("dialog").count(), 0);
+    await app.close();
+  });
 
   test("closing the window while the Quit confirmation is open still quits", async () => {
-    const app = await openApp(trayRuntime);
+    const app = await openApp(closeRuntime, { tray: true });
     await startScan(app.page);
     await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    await app.page.evaluate(() => window.__trayQuit());
     const dialog = app.page.getByRole("dialog");
     await dialog.waitFor();
     // Alt+F4 while the dialog is open.
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
+    await app.page.evaluate(() => window.__windowClose());
+    await app.page.waitForTimeout(100);
+    assert.equal(await app.page.getByRole("dialog").count(), 1);
     await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    assert.deepEqual(await closed(app), ["quit"]);
     await app.close();
   });
 
   test("a window close right after the tray Quit, before a render, still quits", async () => {
-    const app = await openApp(trayRuntime);
+    const app = await openApp(closeRuntime, { tray: true });
     await startScan(app.page);
     await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
     // Both events in one task, so React has no render in between.
     await app.page.evaluate(() => {
-      window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" });
-      window.__nativeEvent("close-requested", { scan_active: true, tray_available: true });
+      window.__trayQuit();
+      window.__windowClose();
     });
-    const dialog = app.page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    await app.page.getByRole("dialog").getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    assert.deepEqual(await closed(app), ["quit"]);
     await app.close();
   });
 
-  test("keeping the scan drops the pending Quit, also for the runtime", async () => {
-    const app = await openApp(trayRuntime);
+  test("keeping the scan drops the pending Quit, and the next window close hides", async () => {
+    const app = await openApp(closeRuntime, { tray: true });
     await startScan(app.page);
     await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    await app.page.evaluate(() => window.__trayQuit());
     const dialog = app.page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Keep Scanning" }).click();
     await dialog.waitFor({ state: "detached" });
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel"]);
-    // A later window close is a plain window close again.
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
+    assert.equal(await app.page.evaluate(() => window.__closeState()), "idle");
+    await app.page.evaluate(() => window.__windowClose());
     await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).filter((call) => call.action === "app_close").length === 2);
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel", undefined]);
-    await app.close();
-  });
-
-  // Like trayRuntime, but the scan only ends when the test releases it, so the
-  // app waits for the scan end after the cancel was confirmed.
-  const slowStopTrayRuntime = () => {
-    let finish;
-    const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
-    window.__nativeEvent = nativeEvent;
-    window.__releaseScan = () => finish?.({ status: "cancelled", scanned_files: 0, infected_count: 0, threat_details: [] });
-    window.__mockOverrides = {
-      "scanner.scan": () => new Promise((resolve) => { finish = resolve; }),
-      "scanner.cancel": (args) => ({ id: args.id, cancelled: true }),
-      app_close: (args) => ({ action: args?.choice === "quit" ? "quit" : "hide" }),
-    };
-  };
-
-  test("a confirmed Quit holds while the scan stops, also against Escape and window closes", async () => {
-    const app = await openApp(slowStopTrayRuntime);
-    await startScan(app.page);
-    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
-    const dialog = app.page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
-    await dialog.waitFor({ state: "detached" });
-    // The scan is still stopping: Escape, then X or Alt+F4.
-    await app.page.keyboard.press("Escape");
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
-    await app.page.evaluate(() => window.__releaseScan());
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close" && call.args?.choice !== "cancel"));
-    await app.page.waitForTimeout(200);
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
-    assert.equal(await app.page.getByRole("dialog").count(), 0, "a close dialog opened while the confirmed Quit waited");
-    await app.close();
-  });
-
-  test("a confirmed Quit whose scan cancel fails leaves nothing pending", async () => {
-    const app = await openApp(() => {
-      const nativeEvent = (event, data) => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event, data } }));
-      window.__nativeEvent = nativeEvent;
-      window.__mockOverrides = {
-        "scanner.scan": () => new Promise(() => undefined),
-        "scanner.cancel": () => { throw "the scanner did not answer"; },
-        app_close: (args) => ({ action: args?.choice === "quit" ? "quit" : "hide" }),
-      };
-    });
-    await startScan(app.page);
-    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
-    const dialog = app.page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
-    await app.page.getByText("the scanner did not answer", { exact: false }).first().waitFor();
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
-    // The runtime is told the Quit is off, and a later window close asks as a plain close again.
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel"]);
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true }));
-    await dialog.getByRole("button", { name: "Keep Scanning" }).click();
-    await dialog.waitFor({ state: "detached" });
-    await app.page.waitForTimeout(200);
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["cancel"]);
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    assert.deepEqual(await closed(app), ["hide"]);
     await app.close();
   });
 
   test("a scan that ends while the Quit confirmation is open still quits on confirm", async () => {
-    const app = await openApp(trayRuntime);
+    const app = await openApp(closeRuntime, { tray: true, cancel: "slow" });
     await startScan(app.page);
     await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: true, tray_available: true, intent: "quit" }));
+    await app.page.evaluate(() => window.__trayQuit());
     const dialog = app.page.getByRole("dialog");
     await dialog.waitFor();
     const [scan] = await app.calls("scanner.scan");
@@ -347,12 +347,89 @@ describe("tray quit", () => {
     const confirm = dialog.locator(".dialog-actions").getByRole("button", { name: "Close", exact: true });
     await confirm.waitFor();
     // The window is closed after the scan ended, with the confirmation still open.
-    await app.page.evaluate(() => window.__nativeEvent("close-requested", { scan_active: false, tray_available: true }));
+    await app.page.evaluate(() => window.__windowClose());
     await app.page.waitForTimeout(200);
     assert.equal(await app.page.getByRole("dialog").count(), 1, "a second close dialog opened over the Quit confirmation");
     await confirm.click();
-    await app.page.waitForFunction(() => (window.__ipcCalls ?? []).some((call) => call.action === "app_close"));
-    assert.deepEqual((await app.calls("app_close")).map((args) => args?.choice), ["quit"]);
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    assert.deepEqual(await closed(app), ["quit"]);
+    await app.close();
+  });
+
+  test("a confirmed Quit holds while the scan stops, also against Escape and window closes", async () => {
+    const app = await openApp(closeRuntime, { tray: true, cancel: "slow" });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__trayQuit());
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await dialog.waitFor({ state: "detached" });
+    // The scan is still stopping: Escape, then X or Alt+F4.
+    await app.page.keyboard.press("Escape");
+    await app.page.evaluate(() => window.__windowClose());
+    await app.page.evaluate(() => window.__releaseScan());
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await closed(app), ["quit"]);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "a close dialog opened while the confirmed Quit waited");
+    await app.close();
+  });
+
+  test("a tray Quit while a confirmed window close stops the scan quits without asking", async () => {
+    const app = await openApp(closeRuntime, { tray: true, cancel: "slow" });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__windowClose());
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await dialog.waitFor({ state: "detached" });
+    await app.page.evaluate(() => window.__trayQuit());
+    await app.page.waitForTimeout(100);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "the tray Quit asked again");
+    await app.page.evaluate(() => window.__releaseScan());
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await closed(app), ["quit"]);
+    assert.equal(await app.page.getByRole("dialog").count(), 0);
+    await app.close();
+  });
+
+  test("a confirmed Quit whose scan cancel fails leaves nothing pending", async () => {
+    const app = await openApp(closeRuntime, { tray: true, cancel: "fails" });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__trayQuit());
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Cancel Scan and Close" }).click();
+    await app.page.getByText("the scanner did not answer", { exact: false }).first().waitFor();
+    await app.page.waitForFunction(() => window.__closeState() === "idle");
+    // A later window close asks as a plain close again.
+    await app.page.evaluate(() => window.__windowClose());
+    await dialog.getByRole("button", { name: "Keep Scanning" }).click();
+    await dialog.waitFor({ state: "detached" });
+    assert.deepEqual(await closed(app), []);
+    assert.equal(await app.page.evaluate(() => window.__closeState()), "idle");
+    await app.close();
+  });
+
+  test("a lost dismissal costs no extra question on the next window close", async () => {
+    const app = await openApp(closeRuntime, { tray: true, cancel: "slow", dismissFailsOnce: true });
+    await startScan(app.page);
+    await app.page.getByRole("button", { name: "Cancel", exact: true }).waitFor();
+    await app.page.evaluate(() => window.__trayQuit());
+    const dialog = app.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "Keep Scanning" }).click();
+    await dialog.waitFor({ state: "detached" });
+    // The dismissal did not reach the runtime, which still prompts for the Quit.
+    assert.equal(await app.page.evaluate(() => window.__closeState()), "prompting:quit");
+    await app.page.evaluate(() => window.__releaseScan());
+    await app.page.waitForFunction(() => window.__closeState() === "prompting:quit" && (window.__ipcCalls ?? []).some((call) => call.action === "scanner.scan"));
+    await app.page.waitForTimeout(100);
+    await app.page.evaluate(() => window.__windowClose());
+    await app.page.waitForFunction(() => window.__closeLog.length > 0);
+    await app.page.waitForTimeout(100);
+    assert.deepEqual(await closed(app), ["hide"]);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "the window asked again");
     await app.close();
   });
 });

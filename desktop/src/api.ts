@@ -239,11 +239,14 @@ export async function openPath(path: string): Promise<void> {
   await invoke<void>("open_path", { path });
 }
 
+/** What the runtime did with a close: "wait" holds a confirmed close until the scan ends. */
+export type CloseAction = "hide" | "quit" | "prompt" | "wait" | "none";
+
 export async function closeApplication(
-  choice?: "minimize" | "quit" | "cancel" | "quit-pending",
+  choice?: "minimize" | "quit" | "quit-request" | "confirm" | "dismiss" | "abort",
   remember?: boolean,
-): Promise<{ action: "hide" | "quit" | "prompt" }> {
-  return invoke<{ action: "hide" | "quit" | "prompt" }>("app_close", { choice, remember });
+): Promise<{ action: CloseAction }> {
+  return invoke<{ action: CloseAction }>("app_close", { choice, remember });
 }
 
 export type StartupState = {

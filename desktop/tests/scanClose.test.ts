@@ -46,6 +46,24 @@ describe("cancel scan and close", () => {
     expect(closed).toBe(true);
   });
 
+  test("gives up after the timeout when the cancel never answers", async () => {
+    let closed = false;
+    const outcome = await Promise.race([
+      cancelScanThenClose({
+        id: "scan-1",
+        cancel: () => new Promise(() => undefined),
+        waitForEnd: () => new Promise(() => undefined),
+        endTimeoutMs: 20,
+        close: async () => {
+          closed = true;
+        },
+      }),
+      new Promise((resolve) => setTimeout(() => resolve("hung"), 500)),
+    ]);
+    expect(outcome).toBe("still-running");
+    expect(closed).toBe(false);
+  });
+
   test("closes at once when the scan was already gone", async () => {
     let closed = false;
     await cancelScanThenClose({

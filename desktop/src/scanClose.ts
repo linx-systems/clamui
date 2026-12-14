@@ -51,6 +51,8 @@ type CancelThenClose = {
 /** A cancelled scan normally ends within moments; a request that never returns must not keep the window open. */
 export const SCAN_END_TIMEOUT_MS = 10_000;
 
+const TIMED_OUT = Symbol("timed out");
+
 /**
  * "closed" when close() ran, "still-running" when the scan did not end within
  * the timeout. The window is not closed then: the runtime still holds the
@@ -71,17 +73,22 @@ export async function cancelScanThenClose({
   close,
 }: CancelThenClose): Promise<CancelThenCloseOutcome> {
   if (id) {
-    const ended = waitForEnd(id).then(() => true);
-    const response = await cancel(id);
-    const cancelled = typeof response === "object" && response !== null && "cancelled" in response ? response.cancelled === true : false;
-    if (cancelled || requestRunning?.(id)) {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const timedOut = new Promise<boolean>((resolve) => {
-        timer = setTimeout(() => resolve(false), endTimeoutMs);
-      });
-      const didEnd = await Promise.race([ended, timedOut]);
+    // One deadline for the cancel's answer and the scan's end: a cancel that
+    // never answers must not keep the close waiting either.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<typeof TIMED_OUT>((resolve) => {
+      timer = setTimeout(() => resolve(TIMED_OUT), endTimeoutMs);
+    });
+    try {
+      const ended = waitForEnd(id).then(() => true as const);
+      const response = await Promise.race([cancel(id), timedOut]);
+      if (response === TIMED_OUT) return "still-running";
+      const cancelled = typeof response === "object" && response !== null && "cancelled" in response ? response.cancelled === true : false;
+      if (cancelled || requestRunning?.(id)) {
+        if ((await Promise.race([ended, timedOut])) === TIMED_OUT) return "still-running";
+      }
+    } finally {
       clearTimeout(timer);
-      if (!didEnd) return "still-running";
     }
   }
   await close();
