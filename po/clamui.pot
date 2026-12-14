@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 03:36+0100\n"
+"POT-Creation-Date: 2026-12-14 04:00+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -746,10 +746,11 @@ msgid "Could not launch OpenSnitch graphical interface: {error}"
 msgstr ""
 
 #: crates/clamui-core/src/cli.rs:98 crates/clamui-core/src/cli.rs:310
-#: crates/clamui-core/src/cli.rs:490 crates/clamui-core/src/cli.rs:499
-#: crates/clamui-core/src/cli.rs:531 crates/clamui-core/src/cli.rs:571
-#: crates/clamui-core/src/cli.rs:1264 crates/clamui-core/src/cli.rs:1290
-#: crates/clamui-core/src/cli.rs:1822 crates/clamui-core/src/cli.rs:1827
+#: crates/clamui-core/src/cli.rs:502 crates/clamui-core/src/cli.rs:511
+#: crates/clamui-core/src/cli.rs:531 crates/clamui-core/src/cli.rs:563
+#: crates/clamui-core/src/cli.rs:602 crates/clamui-core/src/cli.rs:1273
+#: crates/clamui-core/src/cli.rs:1299 crates/clamui-core/src/cli.rs:1831
+#: crates/clamui-core/src/cli.rs:1836
 msgid "error"
 msgstr ""
 
@@ -888,59 +889,59 @@ msgid ""
 "Run 'clamui {name} --help' for full option reference."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:467 crates/clamui-core/src/cli.rs:1681
+#: crates/clamui-core/src/cli.rs:467 crates/clamui-core/src/cli.rs:1690
 msgid "unrecognized argument: {argument}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:491
+#: crates/clamui-core/src/cli.rs:497
+msgid "Path not found: {path}"
+msgstr ""
+
+#: crates/clamui-core/src/cli.rs:512
 msgid "No valid paths to scan"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:507
+#: crates/clamui-core/src/cli.rs:539
 msgid "ClamAV not available: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:519
+#: crates/clamui-core/src/cli.rs:551
 msgid "ClamAV version: {version}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:542
+#: crates/clamui-core/src/cli.rs:574
 msgid "Using profile: {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:561
+#: crates/clamui-core/src/cli.rs:593
 msgid "Scanning: {path}"
 msgstr ""
 
 #. Translators: Keep `clamui`, uppercase metavariables, brackets, and all `--` flags unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:644
+#: crates/clamui-core/src/cli.rs:676
 msgid ""
 "Usage: clamui scan PATH [PATH ...] [--no-recursive] [--profile NAME] [--"
 "quarantine] [--json] [--verbose]"
 msgstr ""
 
 #. Translators: Preserve the numeric exit-code meanings.
-#: crates/clamui-core/src/cli.rs:652
+#: crates/clamui-core/src/cli.rs:684
 msgid ""
 "Scan one or more files or directories with ClamAV.\n"
 "Exit codes: 0 = clean, 1 = threats found, 2 = error."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:671
-msgid "Path not found: {path}"
-msgstr ""
-
-#: crates/clamui-core/src/cli.rs:694
+#: crates/clamui-core/src/cli.rs:703
 msgid "Profile not found: {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:793
+#: crates/clamui-core/src/cli.rs:802
 msgid "Scanned {count} file in {duration:.1f}s"
 msgid_plural "Scanned {count} files in {duration:.1f}s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:806
+#: crates/clamui-core/src/cli.rs:815
 msgid ""
 "\n"
 "Threat found: {count}"
@@ -950,7 +951,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:831
+#: crates/clamui-core/src/cli.rs:840
 msgid ""
 "\n"
 "Quarantined: {count} file"
@@ -960,320 +961,320 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:841
+#: crates/clamui-core/src/cli.rs:850
 msgid ""
 "\n"
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:853 crates/clamui-core/src/logs.rs:1562
+#: crates/clamui-core/src/cli.rs:862 crates/clamui-core/src/logs.rs:1562
 msgid "Threats Detected"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:859
+#: crates/clamui-core/src/cli.rs:868
 msgid ""
 "\n"
 "Scan completed with errors:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:864
+#: crates/clamui-core/src/cli.rs:873
 msgid "No threats found."
 msgstr ""
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:873 crates/clamui-core/src/cli.rs:895
+#: crates/clamui-core/src/cli.rs:882 crates/clamui-core/src/cli.rs:904
 msgid "Usage: clamui quarantine <list|restore|delete> [args]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:883
+#: crates/clamui-core/src/cli.rs:892
 msgid "Usage: clamui quarantine list [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `restore`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:887
+#: crates/clamui-core/src/cli.rs:896
 msgid "Usage: clamui quarantine restore ID"
 msgstr ""
 
 #. Translators: Keep `clamui`, `delete`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:891
+#: crates/clamui-core/src/cli.rs:900
 msgid "Usage: clamui quarantine delete ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:923
+#: crates/clamui-core/src/cli.rs:932
 msgid "No quarantined files."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:940 crates/clamui-core/src/logs.rs:1246
+#: crates/clamui-core/src/cli.rs:949 crates/clamui-core/src/logs.rs:1246
 msgid "ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:941
+#: crates/clamui-core/src/cli.rs:950
 msgid "File"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:942
+#: crates/clamui-core/src/cli.rs:951
 msgid "Threat"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:943 crates/clamui-core/src/cli.rs:1737
+#: crates/clamui-core/src/cli.rs:952 crates/clamui-core/src/cli.rs:1746
 msgid "Date"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:944
+#: crates/clamui-core/src/cli.rs:953
 msgid "Size"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:959
+#: crates/clamui-core/src/cli.rs:968
 msgid "{count} entry ({size} total)"
 msgid_plural "{count} entries ({size} total)"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `quarantine`, command-valued `{action}`, and `ID` unchanged.
-#: crates/clamui-core/src/cli.rs:977 crates/clamui-core/src/cli.rs:991
+#: crates/clamui-core/src/cli.rs:986 crates/clamui-core/src/cli.rs:1000
 msgid "quarantine {action} requires ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1030
+#: crates/clamui-core/src/cli.rs:1039
 msgid "Restored"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1032
+#: crates/clamui-core/src/cli.rs:1041
 msgid "Deleted"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1037
+#: crates/clamui-core/src/cli.rs:1046
 msgid "{verb}: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1047
+#: crates/clamui-core/src/cli.rs:1056
 msgid "Restore failed"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1049
+#: crates/clamui-core/src/cli.rs:1058
 msgid "Delete failed"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1056
+#: crates/clamui-core/src/cli.rs:1065
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1133 crates/clamui-core/src/quarantine.rs:452
+#: crates/clamui-core/src/cli.rs:1142 crates/clamui-core/src/quarantine.rs:452
 #: crates/clamui-core/src/quarantine.rs:489
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1146 crates/clamui-core/src/cli.rs:1172
+#: crates/clamui-core/src/cli.rs:1155 crates/clamui-core/src/cli.rs:1181
 msgid "Usage: clamui profile <list|show|export|import> [args]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1156
+#: crates/clamui-core/src/cli.rs:1165
 msgid "Usage: clamui profile list [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `show`, `NAME`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1160
+#: crates/clamui-core/src/cli.rs:1169
 msgid "Usage: clamui profile show NAME [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `export`, `NAME`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1164
+#: crates/clamui-core/src/cli.rs:1173
 msgid "Usage: clamui profile export NAME FILE"
 msgstr ""
 
 #. Translators: Keep `clamui`, `import`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1168
+#: crates/clamui-core/src/cli.rs:1177
 msgid "Usage: clamui profile import FILE"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1199
+#: crates/clamui-core/src/cli.rs:1208
 msgid "No scan profiles configured."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1215
+#: crates/clamui-core/src/cli.rs:1224
 msgid " (+{n} more)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1220
+#: crates/clamui-core/src/cli.rs:1229
 msgid "(none)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1225 crates/clamui-core/src/cli.rs:1395
+#: crates/clamui-core/src/cli.rs:1234 crates/clamui-core/src/cli.rs:1404
 msgid "yes"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1227 crates/clamui-core/src/cli.rs:1397
+#: crates/clamui-core/src/cli.rs:1236 crates/clamui-core/src/cli.rs:1406
 msgid "no"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1235
+#: crates/clamui-core/src/cli.rs:1244
 msgid "Name"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1236
+#: crates/clamui-core/src/cli.rs:1245
 msgid "Targets"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1237
+#: crates/clamui-core/src/cli.rs:1246
 msgid "Default"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1238
+#: crates/clamui-core/src/cli.rs:1247
 msgid "Updated"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1246
+#: crates/clamui-core/src/cli.rs:1255
 msgid "{count} profile"
 msgid_plural "{count} profiles"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Preserve `{name}` as the profile name and `{path}` as its destination; quotation marks may be localized.
-#: crates/clamui-core/src/cli.rs:1305
+#: crates/clamui-core/src/cli.rs:1314
 msgid "Exported '{name}' to {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1334
+#: crates/clamui-core/src/cli.rs:1343
 msgid "Imported profile: {name}"
 msgstr ""
 
 #. Translators: Preserve command-valued `{usage}`, `NAME`, and the `--json` CLI flag.
-#: crates/clamui-core/src/cli.rs:1354 crates/clamui-core/src/cli.rs:1367
+#: crates/clamui-core/src/cli.rs:1363 crates/clamui-core/src/cli.rs:1376
 msgid "{usage} requires NAME and optional --json"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1390
+#: crates/clamui-core/src/cli.rs:1399
 msgid "Name:        {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1393
+#: crates/clamui-core/src/cli.rs:1402
 msgid "ID:          {id}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1401
+#: crates/clamui-core/src/cli.rs:1410
 msgid "Default:     {value}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1410
+#: crates/clamui-core/src/cli.rs:1419
 msgid "Description: {description}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1420
+#: crates/clamui-core/src/cli.rs:1429
 msgid "Created:     {created}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1429
+#: crates/clamui-core/src/cli.rs:1438
 msgid "Updated:     {updated}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1435
+#: crates/clamui-core/src/cli.rs:1444
 msgid "Targets:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1444
+#: crates/clamui-core/src/cli.rs:1453
 msgid "  (none)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1455
+#: crates/clamui-core/src/cli.rs:1464
 msgid "Exclusions:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1460
+#: crates/clamui-core/src/cli.rs:1469
 msgid "  path:    {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1467
+#: crates/clamui-core/src/cli.rs:1476
 msgid "  pattern: {pattern}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1479
+#: crates/clamui-core/src/cli.rs:1488
 msgid "Options:"
 msgstr ""
 
 #. Translators: Keep `clamui` and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1493
+#: crates/clamui-core/src/cli.rs:1502
 msgid "Usage: clamui status [--json]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1548
+#: crates/clamui-core/src/cli.rs:1557
 msgid "ClamAV"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1553
+#: crates/clamui-core/src/cli.rs:1562
 msgid "  Version:  {version}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1560
+#: crates/clamui-core/src/cli.rs:1569
 msgid "  Status:   not available"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1564
+#: crates/clamui-core/src/cli.rs:1573
 msgid "  Error:    {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1570
+#: crates/clamui-core/src/cli.rs:1579
 msgid "  Backend:  {backend}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1579
+#: crates/clamui-core/src/cli.rs:1588
 msgid "  Daemon:   {daemon}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1581
+#: crates/clamui-core/src/cli.rs:1590
 msgid "Quarantine"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1585 crates/clamui-core/src/cli.rs:1604
+#: crates/clamui-core/src/cli.rs:1594 crates/clamui-core/src/cli.rs:1613
 msgid "  Entries:  {count}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1594
+#: crates/clamui-core/src/cli.rs:1603
 msgid "  Size:     {size}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1596
+#: crates/clamui-core/src/cli.rs:1605
 msgid "Scan History"
 msgstr ""
 
 #. Translators: Keep `clamui`, all `--` flags, `N`, and type choices unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1617
+#: crates/clamui-core/src/cli.rs:1626
 msgid ""
 "Usage: clamui history [--limit N] [--type scan|update|virustotal] [--json]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1700
+#: crates/clamui-core/src/cli.rs:1709
 msgid "Failed to load history: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1715
+#: crates/clamui-core/src/cli.rs:1724
 msgid "No scan history found."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1738 crates/clamui-core/src/logs.rs:1256
+#: crates/clamui-core/src/cli.rs:1747 crates/clamui-core/src/logs.rs:1256
 msgid "Type"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1739 crates/clamui-core/src/logs.rs:1261
+#: crates/clamui-core/src/cli.rs:1748 crates/clamui-core/src/logs.rs:1261
 msgid "Status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1740 crates/clamui-core/src/logs.rs:1280
+#: crates/clamui-core/src/cli.rs:1749 crates/clamui-core/src/logs.rs:1280
 msgid "Summary"
 msgstr ""
 
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
-#: crates/clamui-core/src/cli.rs:1754
+#: crates/clamui-core/src/cli.rs:1763
 msgid "Showing {shown} of {total} entry. Use --limit to see more."
 msgid_plural "Showing {shown} of {total} entries. Use --limit to see more."
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `clamui install-privileged-helper` unchanged; it is the CLI command.
-#: crates/clamui-core/src/cli.rs:1789
+#: crates/clamui-core/src/cli.rs:1798
 msgid "Usage: clamui install-privileged-helper"
 msgstr ""
 
