@@ -765,6 +765,37 @@ fn regression_quarantine_rejects_nonregular_input_without_waiting() {
 }
 
 #[test]
+fn failed_source_unlink_does_not_leave_recoverable_duplicates() {
+    // Root can unlink from a read-only directory despite its mode.
+    if unsafe { libc::geteuid() } == 0 {
+        return;
+    }
+    let test = TestContext::new();
+    let directory = test.root.path().join("read-only");
+    fs::create_dir(&directory).unwrap();
+    let source = directory.join("infected.bin");
+    fs::write(&source, b"quarantine test payload").unwrap();
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o555)).unwrap();
+
+    let result = quarantine(&test.context, &source);
+    fs::set_permissions(&directory, fs::Permissions::from_mode(0o755)).unwrap();
+    assert_eq!(result["status"], "permission_denied");
+    assert_eq!(fs::read(&source).unwrap(), b"quarantine test payload");
+    fs::remove_file(&source).unwrap();
+
+    let listed = dispatch(&test.context, "list", json!({})).unwrap();
+    assert_eq!(listed["entry_count"], 0);
+    assert_eq!(fs::read_dir(test.quarantine_dir()).unwrap().count(), 0);
+    let db = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+    let pending: i64 = db
+        .query_row("SELECT COUNT(*) FROM quarantine_pending", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(pending, 0);
+}
+
+#[test]
 fn quarantines_and_restores_a_maximum_length_filename() {
     let test = TestContext::new();
     let source = test.root.path().join("a".repeat(255));
