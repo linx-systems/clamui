@@ -390,6 +390,7 @@ mod tests {
     fn regional_locales_normalize_to_shipped_catalogs_and_unknowns_use_english() {
         assert_eq!(resolve_catalog_code("de_AT.UTF-8"), Some("de"));
         assert_eq!(resolve_catalog_code("fr_CA:de_DE"), Some("fr"));
+        assert_eq!(resolve_catalog_code("ja_JP.UTF-8"), Some("ja"));
         assert_eq!(resolve_catalog_code("pt-BR.UTF-8"), Some("pt_BR"));
         assert_eq!(resolve_catalog_code("zh-Hans"), Some("zh_CN"));
         assert_eq!(resolve_catalog_code("vi_VN.UTF-8"), Some("vi"));
@@ -458,6 +459,7 @@ mod tests {
             ("fr", [0, 0, 1]),
             ("hu", [1, 0, 1]),
             ("it", [1, 0, 1]),
+            ("ja", [0, 0, 0]),
             ("nb", [1, 0, 1]),
             ("pt_BR", [0, 0, 1]),
             ("vi", [0, 0, 0]),
