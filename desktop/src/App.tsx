@@ -1100,7 +1100,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
             </div>
             {/* These header buttons take their accessible name from the label that is
                 shown, so the name always contains the visible text in every language. */}
-            <button className="button primary" type="button" title={_("Scan System (Quick Scan)")} onClick={quickScan} disabled={scanJobId !== null}>
+            <button className={activePage === "dashboard" ? "button primary header-quick-scan on-dashboard" : "button primary header-quick-scan"} type="button" title={_("Scan System (Quick Scan)")} onClick={quickScan} disabled={scanJobId !== null}>
               <Icon name="bolt" className="header-action-icon" />
               <span className="header-action-label header-action-name">{_("Quick Scan")}</span>
             </button>

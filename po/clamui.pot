@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 18:49+0100\n"
+"POT-Creation-Date: 2026-12-14 18:51+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2399,7 +2399,7 @@ msgid "Database"
 msgstr ""
 
 #: desktop/src/App.tsx:128 desktop/src/pages/Logs.tsx:392
-#: desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/ScanOverview.tsx:78
 msgid "Logs"
 msgstr ""
 
@@ -5316,7 +5316,7 @@ msgstr ""
 msgid "Quarantine All"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:176 desktop/src/pages/ScanOverview.tsx:70
+#: desktop/src/pages/Results.tsx:176 desktop/src/pages/ScanOverview.tsx:71
 msgid "Files scanned"
 msgstr ""
 
@@ -5324,7 +5324,7 @@ msgstr ""
 msgid "Directories"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:178 desktop/src/pages/ScanOverview.tsx:71
+#: desktop/src/pages/Results.tsx:178 desktop/src/pages/ScanOverview.tsx:72
 msgid "Threats found"
 msgstr ""
 
@@ -5400,7 +5400,7 @@ msgstr ""
 msgid "Detections"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:234 desktop/src/pages/ScanOverview.tsx:69
+#: desktop/src/pages/Results.tsx:234 desktop/src/pages/ScanOverview.tsx:70
 msgid "Last scanned"
 msgstr ""
 
@@ -5622,11 +5622,11 @@ msgstr ""
 msgid "Select one file before using VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:74
+#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:75
 msgid "Latest scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:78
 msgid "View Results"
 msgstr ""
 

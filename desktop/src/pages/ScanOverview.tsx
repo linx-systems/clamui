@@ -63,7 +63,8 @@ export function ScanOverview({ available, databaseAvailable, scanning, result, a
         <h2 id="overview-status">{scanning ? _("Scan in Progress") : loading ? _("Loading…") : ready ? _("Scanner available") : _("Scanner unavailable")}</h2>
         <p>{databaseAvailable === false ? _("Update the database before starting a scan.") : _("Scan files and folders with ClamAV.")}</p>
       </div>
-      <button className="button primary dashboard-quick-scan" onClick={onQuickScan} disabled={scanning || !ready}><Icon name="bolt" />{_("Quick Scan")}</button>
+      {/* Same rule as the header's Quick Scan: only a running scan blocks it. The Scan page explains a missing scanner or database. */}
+      <button className="button primary dashboard-quick-scan" onClick={onQuickScan} disabled={scanning}><Icon name="bolt" />{_("Quick Scan")}</button>
     </section>
     <dl className="dashboard-metrics">
       <div><dt>{_("Last scanned")}</dt><dd>{lastScan}</dd></div>

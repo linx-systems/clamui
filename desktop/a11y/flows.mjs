@@ -888,6 +888,54 @@ describe("quarantine page", () => {
   });
 });
 
+describe("quick scan", () => {
+  test("each window width offers exactly one Quick Scan button on the dashboard", async () => {
+    const app = await openApp();
+    const quickScans = () => app.page.getByRole("button", { name: /Quick Scan/ }).count();
+    await app.page.setViewportSize({ width: 1280, height: 760 });
+    assert.equal(await quickScans(), 1, "1280 px dashboard");
+    await app.page.getByRole("button", { name: "Quick Scan", exact: true }).waitFor();
+    await app.page.setViewportSize({ width: 1000, height: 760 });
+    assert.equal(await quickScans(), 1, "1000 px dashboard");
+    await nav(app.page, "Scan");
+    await app.page.setViewportSize({ width: 1280, height: 760 });
+    assert.equal(await app.page.locator(".header-actions").getByRole("button", { name: /Quick Scan/ }).count(), 1, "other pages keep the header button");
+    await app.close();
+  });
+
+  test("one Quick Scan on both sides of 1100 px, switched by one media query", async () => {
+    const app = await openApp();
+    const quickScans = () => app.page.getByRole("button", { name: /Quick Scan/ }).count();
+    for (const width of [1100, 1101]) {
+      await app.page.setViewportSize({ width, height: 760 });
+      assert.equal(await quickScans(), 1, `${width} px dashboard`);
+    }
+    // Chromium rounds viewport widths, so a fractional width (1100.5 px under
+    // display scaling) is checked through the rules: the header copy hides
+    // under the exact negation of the query that hides the dashboard card.
+    const queries = await app.page.evaluate(() => {
+      const hiding = (selector) => [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules])
+        .filter((rule) => rule instanceof CSSMediaRule)
+        .filter((rule) => [...rule.cssRules].some((inner) => inner.selectorText?.includes(selector) && inner.style.display === "none"))
+        .map((rule) => rule.conditionText);
+      return { card: hiding(".dashboard-quick-scan"), header: hiding(".header-quick-scan.on-dashboard") };
+    });
+    assert.equal(queries.card.length, 1);
+    assert.deepEqual(queries.header, [`not all and ${queries.card[0]}`]);
+    await app.close();
+  });
+
+  test("the dashboard card follows the header rule when the scanner status fails", async () => {
+    const app = await openApp(() => { window.__mockOverrides = { "scanner.status": () => { throw new Error("status unavailable"); } }; });
+    await app.page.setViewportSize({ width: 1280, height: 760 });
+    const card = app.page.getByRole("button", { name: "Quick Scan", exact: true });
+    assert.equal(await card.isEnabled(), true, "1280 px dashboard card");
+    await app.page.setViewportSize({ width: 1000, height: 760 });
+    assert.equal(await app.page.locator(".header-actions").getByRole("button", { name: "Quick Scan", exact: true }).isEnabled(), true, "1000 px header button");
+    await app.close();
+  });
+});
+
 // The shipped catalogs in the shape the core sends (msgid -> forms), so a flow
 // can check a layout in every language.
 function poCatalog(language) {
@@ -949,6 +997,7 @@ describe("action labels", () => {
       for (const width of [1280, 900, 760]) {
         await app.page.setViewportSize({ width, height: 700 });
         for (const button of await buttons.all()) {
+          if (!(await button.isVisible())) continue;
           const visible = (await button.innerText()).trim();
           if (!visible) continue;
           const name = /- button "(.*)"/.exec(await button.ariaSnapshot())?.[1] ?? "";
