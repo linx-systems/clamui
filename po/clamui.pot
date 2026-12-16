@@ -1064,8 +1064,8 @@ msgstr ""
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1222 crates/clamui-core/src/quarantine.rs:467
-#: crates/clamui-core/src/quarantine.rs:504
+#: crates/clamui-core/src/cli.rs:1222 crates/clamui-core/src/quarantine.rs:485
+#: crates/clamui-core/src/quarantine.rs:522
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
@@ -1744,42 +1744,42 @@ msgstr ""
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:419
+#: crates/clamui-core/src/quarantine.rs:437
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:441
+#: crates/clamui-core/src/quarantine.rs:459
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:444
+#: crates/clamui-core/src/quarantine.rs:462
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:492
+#: crates/clamui-core/src/quarantine.rs:510
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:529
+#: crates/clamui-core/src/quarantine.rs:546
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1702
+#: crates/clamui-core/src/quarantine.rs:1865
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1720
+#: crates/clamui-core/src/quarantine.rs:1883
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
