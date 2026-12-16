@@ -8,9 +8,9 @@ name: Packages
 # code without package impact is already compiled by the "Test" workflow
 # (Tauri desktop build).
 #
-# Not affected: tags (release.yml and the tag triggers of the package
-# workflows), build-all.yml and manual runs. They keep calling the package
-# workflows directly with the same inputs (sign, expected_sha) as before.
+# Not affected: tags (release.yml), build-all.yml and manual runs. They keep
+# calling the package workflows directly with the same inputs (sign,
+# expected_sha) as before.
 
 on:
   push:
