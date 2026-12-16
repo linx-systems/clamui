@@ -1018,7 +1018,10 @@ fn run_yara_pass(
         }
     }
     result.threat_details.extend(outcome.threats);
-    if result.infected_count > 0 && result.status != ScanStatus::Cancelled {
+    // A ClamAV error stays visible; the rule matches are still listed.
+    if result.infected_count > 0
+        && !matches!(result.status, ScanStatus::Cancelled | ScanStatus::Error)
+    {
         result.status = ScanStatus::Infected;
     }
 }
@@ -2815,7 +2818,8 @@ fn aggregate_result(
         "status": status.as_str(),
         "scanned_files": results.iter().map(|result| result.scanned_files).sum::<u64>(),
         "scanned_dirs": results.iter().map(|result| result.scanned_dirs).sum::<u64>(),
-        "infected_count": threats.len(),
+        // One file can be flagged by ClamAV and YARA-X; count it once.
+        "infected_count": threats.iter().map(|threat| threat.file_path.as_str()).collect::<HashSet<_>>().len(),
         "threat_details": threats,
         "infected_files": results.iter().flat_map(|result| result.infected_files.clone()).collect::<Vec<_>>(),
         "stdout": results.iter().map(|result| result.stdout.as_str()).collect::<Vec<_>>().join("\n"),

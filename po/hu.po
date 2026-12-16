@@ -7147,3 +7147,17 @@ msgstr "A YARA Forge névjegye"
 
 msgid "Detection Rule License 1.1"
 msgstr "Detection Rule License 1.1"
+
+#. Translators: YARA is a product name; keep it unchanged.
+msgid ""
+"\n"
+"Left in place: {count} YARA rule match. Check it before you move it to quarantine."
+msgid_plural ""
+"\n"
+"Left in place: {count} YARA rule matches. Check them before you move them to quarantine."
+msgstr[0] ""
+"\n"
+"A helyén maradt: {count} YARA-szabályegyezés. Ellenőrizd, mielőtt karanténba helyezed."
+msgstr[1] ""
+"\n"
+"A helyén maradt: {count} YARA-szabályegyezés. Ellenőrizd őket, mielőtt karanténba helyezed őket."

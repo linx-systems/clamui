@@ -19,7 +19,10 @@ use std::{
     collections::HashMap,
     fs,
     io::{Cursor, Read},
-    os::unix::fs::MetadataExt,
+    os::unix::{
+        fs::{MetadataExt, OpenOptionsExt},
+        io::AsRawFd,
+    },
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
@@ -47,6 +50,8 @@ const SCAN_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_SKIPPED_REPORTED: usize = 200;
 /// Upper bound for YARA worker threads; ClamAV may still be busy elsewhere.
 const MAX_SCAN_THREADS: usize = 4;
+/// How many unreadable files a scan reports by name.
+const MAX_FAILURES_REPORTED: usize = 50;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -114,6 +119,10 @@ pub struct RuleState {
     pub sha256: Option<String>,
     /// Whether GitHub published a digest and the download matched it.
     pub digest_verified: bool,
+    /// Names the installed source and compiled files. The state file is
+    /// replaced last, so it always points at one complete generation.
+    #[serde(default)]
+    pub generation: Option<String>,
     pub checked_at: Option<u64>,
     pub updated_at: Option<u64>,
     pub rules_total: usize,
@@ -149,12 +158,22 @@ fn state_path(ctx: &Context) -> PathBuf {
     rules_dir(ctx).join("state.json")
 }
 
-fn source_path(ctx: &Context, tier: Tier) -> PathBuf {
-    rules_dir(ctx).join(format!("rules-{}.yar", tier.as_str()))
+fn source_path(ctx: &Context, tier: Tier, generation: &str) -> PathBuf {
+    rules_dir(ctx).join(format!("rules-{}-{generation}.yar", tier.as_str()))
 }
 
-fn compiled_path(ctx: &Context, tier: Tier) -> PathBuf {
-    rules_dir(ctx).join(format!("rules-{}.yarc", tier.as_str()))
+fn compiled_path(ctx: &Context, tier: Tier, generation: &str) -> PathBuf {
+    rules_dir(ctx).join(format!("rules-{}-{generation}.yarc", tier.as_str()))
+}
+
+/// The compiled file of the generation `state` points at, if it is `tier`'s
+/// and present.
+fn installed_compiled(ctx: &Context, state: &RuleState, tier: Tier) -> Option<PathBuf> {
+    if state.tier != Some(tier) {
+        return None;
+    }
+    let path = compiled_path(ctx, tier, state.generation.as_deref()?);
+    path.is_file().then_some(path)
 }
 
 pub fn read_state(ctx: &Context) -> RuleState {
@@ -179,8 +198,7 @@ fn now() -> u64 {
 fn status(ctx: &Context) -> AppResult<Value> {
     let selection = selection(&ctx.settings()?);
     let state = read_state(ctx);
-    let installed =
-        state.tier == Some(selection.tier) && compiled_path(ctx, selection.tier).is_file();
+    let installed = installed_compiled(ctx, &state, selection.tier).is_some();
     Ok(json!({
         "available": true,
         "enabled": selection.enabled,
@@ -211,7 +229,9 @@ pub fn auto_update(ctx: &Context) -> AppResult<Value> {
         return Ok(json!({"updated": false, "reason": "disabled"}));
     }
     let state = read_state(ctx);
-    if !update_due(&state, selection.tier, now()) && compiled_path(ctx, selection.tier).is_file() {
+    if !update_due(&state, selection.tier, now())
+        && installed_compiled(ctx, &state, selection.tier).is_some()
+    {
         return Ok(json!({"updated": false, "reason": "not_due"}));
     }
     let Some(_lock) = try_update_lock(ctx)? else {
@@ -331,7 +351,7 @@ fn update_locked(ctx: &Context, tier: Option<Tier>, force: bool) -> AppResult<Va
     let mut state = read_state(ctx);
     let current = state.tier == Some(tier)
         && state.release.as_deref() == Some(release.tag_name.as_str())
-        && compiled_path(ctx, tier).is_file();
+        && installed_compiled(ctx, &state, tier).is_some();
     if current && !force {
         state.checked_at = Some(now());
         write_state(ctx, &state)?;
@@ -340,27 +360,19 @@ fn update_locked(ctx: &Context, tier: Option<Tier>, force: bool) -> AppResult<Va
 
     let zip = fetch_bounded(&client, &asset.browser_download_url, MAX_PACKAGE_ZIP)?;
     let sha256 = hex::encode(Sha256::digest(&zip));
-    let digest_verified = match asset.digest.as_deref() {
-        Some(digest) => {
-            let expected = digest
-                .strip_prefix("sha256:")
-                .ok_or("YARA Forge asset digest is not SHA-256")?;
-            if !expected.eq_ignore_ascii_case(&sha256) {
-                return Err("YARA Forge package does not match its published SHA-256".into());
-            }
-            true
-        }
-        None => false,
-    };
+    // Without a published digest the download cannot be checked; keep the
+    // installed rules and report the failed update instead.
+    let expected = asset
+        .digest
+        .as_deref()
+        .ok_or("YARA Forge release publishes no SHA-256 for this package")?
+        .strip_prefix("sha256:")
+        .ok_or("YARA Forge asset digest is not SHA-256")?;
+    if !expected.eq_ignore_ascii_case(&sha256) {
+        return Err("YARA Forge package does not match its published SHA-256".into());
+    }
     let source = extract_rules(&zip)?;
-    let state = install_source(
-        ctx,
-        tier,
-        &release.tag_name,
-        &source,
-        sha256,
-        digest_verified,
-    )?;
+    let state = install_source(ctx, tier, &release.tag_name, &source, sha256, true)?;
     Ok(json!({"updated": true, "release": release.tag_name, "state": state}))
 }
 
@@ -383,8 +395,15 @@ pub fn install_source(
         .rules
         .serialize()
         .map_err(|error| format!("cannot store compiled YARA rules: {error}"))?;
-    atomic_write(&source_path(ctx, tier), source.as_bytes(), 0o600)?;
-    atomic_write(&compiled_path(ctx, tier), &serialized, 0o600)?;
+    // Write the new generation next to the old one and switch over by
+    // replacing the state file, so a failed write leaves the old rules active.
+    let generation = hex::encode(&Sha256::digest(source.as_bytes())[..8]);
+    atomic_write(
+        &source_path(ctx, tier, &generation),
+        source.as_bytes(),
+        0o600,
+    )?;
+    atomic_write(&compiled_path(ctx, tier, &generation), &serialized, 0o600)?;
     let timestamp = now();
     let skipped_total = compiled.skipped.len();
     let state = RuleState {
@@ -392,6 +411,7 @@ pub fn install_source(
         release: Some(release.to_owned()),
         sha256: Some(sha256),
         digest_verified,
+        generation: Some(generation.clone()),
         checked_at: Some(timestamp),
         updated_at: Some(timestamp),
         rules_total: compiled.rules_total,
@@ -405,7 +425,7 @@ pub fn install_source(
         compile_seconds: compiled.seconds,
     };
     write_state(ctx, &state)?;
-    remove_other_tiers(ctx, tier);
+    remove_other_generations(ctx, tier, &generation);
     invalidate_cache(ctx);
     ctx.emit(
         "yara-rules-updated",
@@ -414,11 +434,23 @@ pub fn install_source(
     Ok(state)
 }
 
-fn remove_other_tiers(ctx: &Context, keep: Tier) {
-    for tier in [Tier::Core, Tier::Extended, Tier::Full] {
-        if tier != keep {
-            let _ = fs::remove_file(source_path(ctx, tier));
-            let _ = fs::remove_file(compiled_path(ctx, tier));
+/// Deletes rule files of every tier and generation except the active one.
+fn remove_other_generations(ctx: &Context, tier: Tier, generation: &str) {
+    let keep = [
+        source_path(ctx, tier, generation),
+        compiled_path(ctx, tier, generation),
+    ];
+    let Ok(entries) = fs::read_dir(rules_dir(ctx)) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let rule_file =
+            name.starts_with("rules-") && (name.ends_with(".yar") || name.ends_with(".yarc"));
+        if rule_file && !keep.contains(&path) {
+            let _ = fs::remove_file(path);
         }
     }
 }
@@ -610,30 +642,53 @@ pub fn active_rules(ctx: &Context) -> AppResult<Option<Arc<yara_x::Rules>>> {
 
 /// The downloaded rules for `tier`, whether or not the engine is switched on.
 pub fn installed_rules(ctx: &Context, tier: Tier) -> AppResult<Arc<yara_x::Rules>> {
-    let state = read_state(ctx);
-    if state.tier != Some(tier) {
-        return Err("YARA rules are not downloaded yet".into());
-    }
-    let key = format!(
-        "{}:{}",
-        tier.as_str(),
-        state.sha256.as_deref().unwrap_or_default()
-    );
     let cache = cache(ctx)?;
     let mut slot = cache.lock().map_err(|_| "YARA rule cache is poisoned")?;
-    if let Some((cached, rules)) = slot.as_ref() {
-        if *cached == key {
-            return Ok(rules.clone());
+    // An update in another process can replace the generation between reading
+    // the state and opening its files; read the state again once then.
+    let mut attempt = 0;
+    loop {
+        let state = read_state(ctx);
+        let Some(generation) = state
+            .generation
+            .clone()
+            .filter(|_| state.tier == Some(tier))
+        else {
+            return Err("YARA rules are not downloaded yet".into());
+        };
+        let key = format!("{}:{generation}", tier.as_str());
+        if let Some((cached, rules)) = slot.as_ref() {
+            if *cached == key {
+                return Ok(rules.clone());
+            }
+        }
+        match load_compiled(ctx, tier, &generation) {
+            Ok(rules) => {
+                let rules = Arc::new(rules);
+                *slot = Some((key, rules.clone()));
+                return Ok(rules);
+            }
+            Err(_)
+                if attempt == 0 && read_state(ctx).generation.as_deref() != Some(&generation) =>
+            {
+                attempt += 1;
+            }
+            Err(error) => return Err(error),
         }
     }
-    let rules = Arc::new(load_compiled(ctx, tier)?);
-    *slot = Some((key, rules.clone()));
-    Ok(rules)
 }
 
 /// Regular files below `path` (or `path` itself), without following symlinks.
 /// Used by the CLI; the desktop scan reuses the ClamAV target walk instead.
-pub fn collect_files(path: &Path, recursive: bool, files: &mut Vec<PathBuf>) {
+pub fn collect_files(
+    path: &Path,
+    recursive: bool,
+    cancelled: &AtomicBool,
+    files: &mut Vec<PathBuf>,
+) {
+    if cancelled.load(Ordering::Acquire) {
+        return;
+    }
     let Ok(metadata) = fs::symlink_metadata(path) else {
         return;
     };
@@ -654,24 +709,31 @@ pub fn collect_files(path: &Path, recursive: bool, files: &mut Vec<PathBuf>) {
         if kind.is_file() {
             files.push(entry.path());
         } else if kind.is_dir() && recursive {
-            collect_files(&entry.path(), recursive, files);
+            collect_files(&entry.path(), recursive, cancelled, files);
         }
     }
 }
 
-fn load_compiled(ctx: &Context, tier: Tier) -> AppResult<yara_x::Rules> {
-    let bytes = fs::read(compiled_path(ctx, tier))
+fn load_compiled(ctx: &Context, tier: Tier, generation: &str) -> AppResult<yara_x::Rules> {
+    let bytes = fs::read(compiled_path(ctx, tier, generation))
         .map_err(|error| format!("cannot read compiled YARA rules: {error}"))?;
     match yara_x::Rules::deserialize(&bytes) {
         Ok(rules) => Ok(rules),
         // Compiled rules are tied to the YARA-X version; rebuild from source
         // after an upgrade.
         Err(_) => {
-            let source = fs::read_to_string(source_path(ctx, tier))
+            let source = fs::read_to_string(source_path(ctx, tier, generation))
                 .map_err(|error| format!("cannot read YARA rules: {error}"))?;
             let compiled = compile_tolerant(&source);
-            if let Ok(serialized) = compiled.rules.serialize() {
-                let _ = atomic_write(&compiled_path(ctx, tier), &serialized, 0o600);
+            // Store the rebuild only under the update lock and only while this
+            // generation is still the active one.
+            if let Ok(Some(_lock)) = try_update_lock(ctx) {
+                if read_state(ctx).generation.as_deref() == Some(generation) {
+                    if let Ok(serialized) = compiled.rules.serialize() {
+                        let _ =
+                            atomic_write(&compiled_path(ctx, tier, generation), &serialized, 0o600);
+                    }
+                }
             }
             Ok(compiled.rules)
         }
@@ -690,6 +752,8 @@ pub struct ScanOutcome {
     /// Files on kernel pseudo filesystems such as /proc and /sys.
     pub skipped_virtual: u64,
     pub errors: u64,
+    /// The first unreadable files with the reason, for reports.
+    pub failures: Vec<(String, String)>,
 }
 
 /// Maps a YARA Forge `score` (0-100) to ClamUI severity.
@@ -715,7 +779,7 @@ enum FileResult {
     Scanned(Vec<(String, Option<i64>)>),
     TooLarge,
     Virtual,
-    Failed,
+    Failed(String),
 }
 
 /// `statfs` magic numbers of kernel pseudo filesystems. Their files are
@@ -734,13 +798,11 @@ const PSEUDO_FS_MAGIC: [u64; 11] = [
     0x6265_6570, // configfs
 ];
 
-fn statfs_magic(path: &Path) -> Option<u64> {
-    use std::os::unix::ffi::OsStrExt;
-    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+fn fstatfs_magic(file: &fs::File) -> Option<u64> {
     let mut buffer = std::mem::MaybeUninit::<libc::statfs>::zeroed();
-    // SAFETY: `c_path` is a valid NUL-terminated string and `buffer` is a
-    // writable `statfs` that is only read after the call reports success.
-    let status = unsafe { libc::statfs(c_path.as_ptr(), buffer.as_mut_ptr()) };
+    // SAFETY: the descriptor belongs to `file`, which outlives the call, and
+    // `buffer` is a writable `statfs` that is only read after success.
+    let status = unsafe { libc::fstatfs(file.as_raw_fd(), buffer.as_mut_ptr()) };
     if status != 0 {
         return None;
     }
@@ -750,17 +812,32 @@ fn statfs_magic(path: &Path) -> Option<u64> {
     Some(buffer.f_type as u64)
 }
 
+/// Opens `path` once and runs every check and the scan on that descriptor, so
+/// a file swapped in after the walk cannot dodge the type, filesystem or size
+/// checks. Symlinks are not followed and FIFOs do not block the open.
 fn scan_one(
     scanner: &mut yara_x::Scanner<'_>,
     pseudo_devices: &mut HashMap<u64, bool>,
+    buffer: &mut Vec<u8>,
     path: &Path,
 ) -> FileResult {
-    let metadata = match fs::metadata(path) {
-        Ok(metadata) => metadata,
-        Err(_) => return FileResult::Failed,
+    let file = match fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK | libc::O_NOCTTY)
+        .open(path)
+    {
+        Ok(file) => file,
+        Err(error) => return FileResult::Failed(error.to_string()),
     };
+    let metadata = match file.metadata() {
+        Ok(metadata) => metadata,
+        Err(error) => return FileResult::Failed(error.to_string()),
+    };
+    if !metadata.is_file() {
+        return FileResult::Failed("not a regular file".into());
+    }
     let pseudo = *pseudo_devices.entry(metadata.dev()).or_insert_with(|| {
-        statfs_magic(path).is_some_and(|magic| PSEUDO_FS_MAGIC.contains(&magic))
+        fstatfs_magic(&file).is_some_and(|magic| PSEUDO_FS_MAGIC.contains(&magic))
     });
     if pseudo {
         return FileResult::Virtual;
@@ -768,14 +845,21 @@ fn scan_one(
     if metadata.len() > MAX_SCAN_FILE {
         return FileResult::TooLarge;
     }
-    match scanner.scan_file(path) {
+    buffer.clear();
+    if let Err(error) = (&file).take(MAX_SCAN_FILE + 1).read_to_end(buffer) {
+        return FileResult::Failed(error.to_string());
+    }
+    if buffer.len() as u64 > MAX_SCAN_FILE {
+        return FileResult::TooLarge;
+    }
+    match scanner.scan(buffer) {
         Ok(results) => FileResult::Scanned(
             results
                 .matching_rules()
                 .map(|rule| (rule.identifier().to_owned(), rule_score(&rule)))
                 .collect(),
         ),
-        Err(_) => FileResult::Failed,
+        Err(error) => FileResult::Failed(error.to_string()),
     }
 }
 
@@ -807,6 +891,7 @@ pub fn scan_files(
                 let mut scanner = yara_x::Scanner::new(rules);
                 scanner.set_timeout(SCAN_TIMEOUT);
                 let mut pseudo_devices = HashMap::new();
+                let mut buffer = Vec::new();
                 loop {
                     if cancelled.load(Ordering::Acquire) {
                         break;
@@ -815,7 +900,7 @@ pub fn scan_files(
                     let Some(path) = files.get(index) else {
                         break;
                     };
-                    let result = scan_one(&mut scanner, &mut pseudo_devices, path);
+                    let result = scan_one(&mut scanner, &mut pseudo_devices, &mut buffer, path);
                     if sender.send((index, result)).is_err() {
                         break;
                     }
@@ -838,8 +923,11 @@ pub fn scan_files(
                     outcome.skipped_virtual += 1;
                     None
                 }
-                FileResult::Failed => {
+                FileResult::Failed(reason) => {
                     outcome.errors += 1;
+                    if outcome.failures.len() < MAX_FAILURES_REPORTED {
+                        outcome.failures.push((path_to_wire(path), reason));
+                    }
                     None
                 }
             };
@@ -1050,17 +1138,82 @@ rule NO_SCORE { strings: $a = "marker" condition: $a }
     #[test]
     fn a_second_rule_update_waits_for_the_first() {
         let dir = tempfile::tempdir().unwrap();
-        let ctx = Context::with_paths(crate::common::Paths {
-            home: dir.path().join("home"),
-            config_dir: dir.path().join("config"),
-            data_dir: dir.path().join("data"),
-        })
-        .unwrap();
+        let ctx = test_context(dir.path());
         let first = try_update_lock(&ctx).unwrap();
         assert!(first.is_some());
         assert!(try_update_lock(&ctx).unwrap().is_none());
         drop(first);
         assert!(try_update_lock(&ctx).unwrap().is_some());
+    }
+
+    fn test_context(dir: &Path) -> Context {
+        Context::with_paths(crate::common::Paths {
+            home: dir.join("home"),
+            config_dir: dir.join("config"),
+            data_dir: dir.join("data"),
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn does_not_follow_symlinks_or_block_on_fifos() {
+        let compiled = compile_tolerant(PACKAGE);
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("target");
+        fs::write(&target, b"clamui-yara-prototype-marker").unwrap();
+        let link = dir.path().join("link");
+        std::os::unix::fs::symlink(&target, &link).unwrap();
+        let fifo = dir.path().join("fifo");
+        let c_fifo = std::ffi::CString::new(fifo.as_os_str().as_encoded_bytes()).unwrap();
+        // SAFETY: `c_fifo` is a valid NUL-terminated path.
+        assert_eq!(unsafe { libc::mkfifo(c_fifo.as_ptr(), 0o600) }, 0);
+        let outcome = scan_files(
+            &compiled.rules,
+            &[link, fifo],
+            &AtomicBool::new(false),
+            |_, _| {},
+        );
+        assert!(outcome.threats.is_empty());
+        assert_eq!(outcome.scanned, 0);
+        assert_eq!(outcome.errors, 2);
+        assert_eq!(outcome.failures.len(), 2);
+    }
+
+    #[test]
+    fn a_new_rule_generation_replaces_the_old_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = test_context(dir.path());
+        let first = install_source(&ctx, Tier::Core, "one", PACKAGE, "a".into(), true).unwrap();
+        let second = install_source(
+            &ctx,
+            Tier::Extended,
+            "two",
+            "rule SECOND { strings: $a = \"second\" condition: $a }\n",
+            "b".into(),
+            true,
+        )
+        .unwrap();
+        assert_ne!(first.generation, second.generation);
+        let state = read_state(&ctx);
+        assert_eq!(state.generation, second.generation);
+        assert!(installed_compiled(&ctx, &state, Tier::Extended).is_some());
+        assert!(installed_compiled(&ctx, &state, Tier::Core).is_none());
+        let mut names = fs::read_dir(rules_dir(&ctx))
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .filter(|name| name.starts_with("rules-"))
+            .collect::<Vec<_>>();
+        names.sort();
+        let generation = second.generation.unwrap();
+        assert_eq!(
+            names,
+            [
+                format!("rules-extended-{generation}.yar"),
+                format!("rules-extended-{generation}.yarc"),
+            ]
+        );
+        assert!(installed_rules(&ctx, Tier::Extended).is_ok());
     }
 
     #[test]

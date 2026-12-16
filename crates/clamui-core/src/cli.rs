@@ -932,6 +932,24 @@ fn print_scan_text(
             );
         }
         if let Some((quarantined, failures)) = quarantine_info {
+            let rule_matches = threats
+                .iter()
+                .filter(|threat| crate::scanner::is_rule_match(threat))
+                .count() as u64;
+            if rule_matches > 0 {
+                let count = rule_matches.to_string();
+                println!(
+                    "{}",
+                    trnf(
+                        Some(ctx),
+                        // Translators: YARA is a product name; keep it unchanged.
+                        "\nLeft in place: {count} YARA rule match. Check it before you move it to quarantine.",
+                        "\nLeft in place: {count} YARA rule matches. Check them before you move them to quarantine.",
+                        rule_matches,
+                        &[("{count}", &count)]
+                    )
+                );
+            }
             if *quarantined > 0 {
                 let count = quarantined.to_string();
                 println!(
@@ -1950,7 +1968,10 @@ fn run_yara(ctx: &Context, args: &[String]) -> i32 {
                     "--force" => request["force"] = json!(true),
                     "--tier" => {
                         index += 1;
-                        let Some(tier) = args.get(index) else {
+                        let Some(tier) = args
+                            .get(index)
+                            .filter(|tier| matches!(tier.as_str(), "core" | "extended" | "full"))
+                        else {
                             return argument_error(ctx, "--tier requires core, extended, or full");
                         };
                         request["tier"] = json!(tier);
@@ -1988,9 +2009,13 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
     let mut rules_file = None;
     let mut json_output = false;
     let mut paths = Vec::new();
+    let mut options_done = false;
     let mut index = 0;
     while index < args.len() {
-        match args[index].as_str() {
+        let arg = args[index].as_str();
+        match arg {
+            _ if options_done => paths.push(arg.to_owned()),
+            "--" => options_done = true,
             "--json" => json_output = true,
             "--rules" => {
                 index += 1;
@@ -1999,7 +2024,19 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
                 };
                 rules_file = Some(file.clone());
             }
-            path => paths.push(expand_path(path)),
+            _ if arg.starts_with('-') && arg != "-" => {
+                eprintln!(
+                    "{}: {}",
+                    tr(Some(ctx), "error"),
+                    trf(
+                        Some(ctx),
+                        "unrecognized argument: {argument}",
+                        &[("{argument}", arg)],
+                    )
+                );
+                return 2;
+            }
+            _ => paths.push(arg.to_owned()),
         }
         index += 1;
     }
@@ -2009,11 +2046,14 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
     let compile_started = Instant::now();
     let (rules, compile_report) = match rules_file {
         Some(file) => {
-            let source = match fs::read_to_string(&file) {
+            let source = match fs::read_to_string(expand_path(&file)) {
                 Ok(source) => source,
-                Err(error) => return operation_error(ctx, error.to_string()),
+                Err(error) => return scan_failure(ctx, format!("{file}: {error}")),
             };
             let compiled = crate::yara::compile_tolerant(&source);
+            if compiled.rules_compiled == 0 {
+                return scan_failure(ctx, format!("{file}: no YARA rule could be compiled"));
+            }
             let report = json!({
                 "rules_total": compiled.rules_total,
                 "rules_compiled": compiled.rules_compiled,
@@ -2024,56 +2064,136 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
         None => {
             let tier = match ctx.settings() {
                 Ok(settings) => crate::yara::selection(&settings).tier,
-                Err(error) => return operation_error(ctx, error),
+                Err(error) => return scan_failure(ctx, error),
             };
             match crate::yara::installed_rules(ctx, tier) {
                 Ok(rules) => (rules, Value::Null),
-                Err(error) => return operation_error(ctx, error),
+                Err(error) => return scan_failure(ctx, error),
             }
         }
     };
     let load_seconds = compile_started.elapsed().as_secs_f64();
+    // SIGINT and SIGTERM cancel registered jobs; use that flag for the walk
+    // and the scan.
+    let job = match ctx.job(&crate::common::new_operation_id(None)) {
+        Ok(job) => job,
+        Err(error) => return scan_failure(ctx, error),
+    };
+    let mut path_errors = Vec::new();
     let mut files = Vec::new();
     for path in &paths {
-        crate::yara::collect_files(Path::new(path), true, &mut files);
+        let expanded = expand_path(path);
+        let path = Path::new(&expanded);
+        if fs::symlink_metadata(path).is_err() {
+            let error = trf(
+                Some(ctx),
+                "Path not found: {path}",
+                &[("{path}", &path.to_string_lossy())],
+            );
+            eprintln!("{}: {}", tr(Some(ctx), "error"), sanitize_line(&error));
+            path_errors.push(error);
+            continue;
+        }
+        crate::yara::collect_files(path, true, &job.cancelled, &mut files);
     }
-    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    if path_errors.len() == paths.len() {
+        return scan_failure(ctx, tr(Some(ctx), "No valid paths to scan"));
+    }
     let scan_started = Instant::now();
-    let outcome = crate::yara::scan_files(&rules, &files, &cancelled, |_, threat| {
+    let outcome = crate::yara::scan_files(&rules, &files, &job.cancelled, |_, threat| {
         if let (false, Some(threat)) = (json_output, threat) {
             println!(
                 "{}: {} ({})",
-                threat.file_path, threat.threat_name, threat.severity
+                sanitize_line(&threat.file_path),
+                sanitize_line(&threat.threat_name),
+                threat.severity
             );
         }
     });
     let scan_seconds = scan_started.elapsed().as_secs_f64();
-    let summary = json!({
-        "files": files.len(),
-        "scanned": outcome.scanned,
-        "errors": outcome.errors,
-        "skipped_large": outcome.skipped_large,
-        "skipped_virtual": outcome.skipped_virtual,
-        "matches": outcome.threats.len(),
-        "load_seconds": load_seconds,
-        "scan_seconds": scan_seconds,
-        "compile": compile_report,
-    });
+    let cancelled = job.cancelled.load(std::sync::atomic::Ordering::Acquire);
+    let mut errors = path_errors;
+    errors.extend(
+        outcome
+            .failures
+            .iter()
+            .map(|(file, reason)| format!("{file}: {reason}")),
+    );
+    let has_errors = !errors.is_empty() || outcome.errors > 0;
     if json_output {
         let rules_matched = outcome
             .matches
             .iter()
             .map(|(file, rules)| json!({"file_path": file, "rules": rules}))
             .collect::<Vec<_>>();
+        let status = if cancelled {
+            "cancelled"
+        } else if !outcome.threats.is_empty() {
+            "infected"
+        } else if has_errors {
+            "error"
+        } else {
+            "clean"
+        };
         print_json(&json!({
-            "summary": summary,
+            "status": status,
+            "summary": {
+                "files": files.len(),
+                "scanned": outcome.scanned,
+                "errors": outcome.errors,
+                "skipped_large": outcome.skipped_large,
+                "skipped_virtual": outcome.skipped_virtual,
+                "matches": outcome.threats.len(),
+                "load_seconds": load_seconds,
+                "scan_seconds": scan_seconds,
+                "compile": compile_report,
+            },
             "threats": outcome.threats,
             "rules_matched": rules_matched,
+            "errors": errors,
         }));
     } else {
-        print_json(&summary);
+        let count_display = outcome.scanned.to_string();
+        let duration = format!("{scan_seconds:.1}");
+        println!(
+            "{}",
+            trnf(
+                Some(ctx),
+                "Scanned {count} file in {duration:.1f}s",
+                "Scanned {count} files in {duration:.1f}s",
+                outcome.scanned,
+                &[("{count}", &count_display), ("{duration:.1f}", &duration)]
+            )
+        );
+        if cancelled {
+            println!("{}", tr(Some(ctx), "Scan cancelled by user"));
+        }
+        if has_errors {
+            println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
+            for error in &errors {
+                println!("  {}", sanitize_line(error));
+            }
+        } else if outcome.threats.is_empty() && !cancelled {
+            println!("{}", tr(Some(ctx), "No threats found."));
+        }
     }
-    i32::from(!outcome.threats.is_empty())
+    if cancelled {
+        130
+    } else if !outcome.threats.is_empty() {
+        1
+    } else if has_errors {
+        2
+    } else {
+        0
+    }
+}
+
+/// A `clamui yara scan` that could not check anything: exit 2 like a failed
+/// ClamAV scan, so it is never mistaken for a match (1) or a clean result (0).
+#[cfg(feature = "yara")]
+fn scan_failure(ctx: &Context, error: String) -> i32 {
+    eprintln!("{}: {}", tr(Some(ctx), "error"), sanitize_line(&error));
+    2
 }
 
 fn has_help(args: &[impl AsRef<OsStr>]) -> bool {

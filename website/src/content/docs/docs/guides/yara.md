@@ -13,7 +13,7 @@ ClamUI can check files with [YARA-X](https://virustotal.github.io/yara-x/) and a
 | **Extended** | More rules, some with a higher false-positive rate |
 | **Full** | All rules, including noisy ones; expect false positives on ordinary files |
 
-ClamUI downloads the package from the YARA Forge releases on GitHub, checks it against the SHA-256 checksum GitHub publishes for the release asset and compiles it. Rules that YARA-X cannot compile are skipped one by one and counted on the settings page. While ClamUI runs it checks for a new release once a week; **Update Rules Now** checks right away. Only one update runs at a time, also across windows and the CLI.
+ClamUI downloads the package from the YARA Forge releases on GitHub, checks it against the SHA-256 checksum GitHub publishes for the release asset and compiles it. A package without a published checksum, or one that does not match, is not installed; the rules you have stay active. Rules that YARA-X cannot compile are skipped one by one and counted on the settings page. While ClamUI runs it checks for a new release once a week; **Update Rules Now** checks right away. Only one update runs at a time, also across windows and the CLI.
 
 The rules live in the data folder:
 
@@ -34,12 +34,12 @@ A match shows up in the threat list with a **Rule match (YARA)** badge, named `Y
 
 A rule match is an indicator, not confirmed malware. Even the core package flags legitimate tools now and then, and extended and full flag more. Check the file before you act on it, for example with VirusTotal or by looking up the rule in the package.
 
-- **Quarantine All**, quarantine before shutting down, device scans with automatic quarantine and `clamui scan --quarantine` leave rule matches in place. Move a matched file to quarantine with its own **Quarantine** button.
+- **Quarantine All**, quarantine before shutting down, device scans with automatic quarantine and `clamui scan --quarantine` leave rule matches in place; `clamui scan --quarantine` says how many it left. Move a matched file to quarantine with its own **Quarantine** button.
 - **Exclude** adds the file to the exclusions, which apply to ClamAV and YARA-X alike.
 
 ## Licenses
 
-The rules are not part of ClamUI. YARA Forge collects them from many public repositories, and each rule keeps the license of its source, for example the [Detection Rule License (DRL) 1.1](https://github.com/SigmaHQ/Detection-Rule-License), CC BY-SA 4.0, BSD or Apache 2.0. The downloaded `rules-<package>.yar` names every source repository with its license, and every rule names its author in its metadata. If you share rules or matches, credit the authors as their license requires.
+The rules are not part of ClamUI. YARA Forge collects them from many public repositories, and each rule keeps the license of its source, for example the [Detection Rule License (DRL) 1.1](https://github.com/SigmaHQ/Detection-Rule-License), CC BY-SA 4.0, BSD or Apache 2.0. The downloaded `.yar` rule file in the data folder names every source repository with its license, and every rule names its author in its metadata. If you share rules or matches, credit the authors as their license requires.
 
 ## Command line
 
@@ -50,7 +50,7 @@ clamui yara scan ~/Downloads
 clamui yara scan --rules my-rules.yar --json file.bin
 ```
 
-`clamui yara scan` uses the installed package, or the file given with `--rules`, and exits with 1 when a file matched. See the [CLI reference](/docs/reference/cli/).
+`clamui yara scan` uses the installed package, or the file given with `--rules`. It exits with 0 when nothing matched, 1 when a file matched, 2 when it could not check everything (no usable rules, a missing path, an unreadable file) and 130 when it was cancelled. See the [CLI reference](/docs/reference/cli/).
 
 ## Builds without YARA-X
 
