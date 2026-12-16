@@ -68,75 +68,94 @@ def direct_dependencies(
     return deps
 
 
+def pre_key(pre: str) -> tuple:
+    """SemVer pre-release order: a release sorts after any of its pre-releases."""
+    if not pre:
+        return (1,)
+    return (0,) + tuple(
+        (0, int(part), "") if part.isdigit() else (1, 0, part) for part in pre.split(".")
+    )
+
+
 def version_key(version: str) -> tuple:
-    """Order a locked version; a pre-release sorts before its release."""
     core, _, pre = version.partition("+")[0].partition("-")
     major, minor, patch = (int(part) for part in core.split("."))
-    return (major, minor, patch, 0 if pre else 1, pre)
+    return (major, minor, patch, pre_key(pre))
 
 
-def comparator_bounds(comparator: str) -> list[tuple[str, tuple]]:
-    """Turn one Cargo comparator into (operator, version key) bounds."""
-    match = re.fullmatch(r"(\^|~|=|>=|<=|>|<)?\s*(.+)", comparator)
+def parse_comparator(comparator: str) -> tuple[str, list[int], str]:
+    match = re.fullmatch(
+        r"(\^|~|=|>=|<=|>|<)?\s*(\d+|[*xX])(?:\.(\d+|[*xX]))?(?:\.(\d+|[*xX]))?"
+        r"(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?",
+        comparator,
+    )
     if match is None:
         sys.exit(f"cannot read the version requirement {comparator!r}")
-    operator, version = match.group(1) or "^", match.group(2)
-    core, _, pre = version.partition("-")
-    parts = [p for p in core.split(".") if p not in ("*", "x", "X")]
-    if len(parts) < len(core.split(".")) and operator not in ("^", "="):
-        sys.exit(f"cannot read the version requirement {comparator!r}")
-    if len(parts) < len(core.split(".")):
-        operator = "="
-    if not parts:
-        return []
-    numbers = [int(part) for part in parts]
-    filled = tuple(numbers + [0] * (3 - len(numbers)))
-    low = filled + ((0, pre) if pre else (1, ""))
+    operator = match.group(1) or "^"
+    parts = []
+    for part in match.group(2, 3, 4):
+        if part is None or part in "*xX":
+            if part is not None and operator == "^":
+                operator = "="
+            break
+        parts.append(int(part))
+    return operator, parts, match.group(5) or ""
 
-    def bump(index: int) -> tuple:
-        bumped = numbers[: index + 1]
-        bumped[index] += 1
-        return tuple(bumped + [0] * (3 - len(bumped))) + (0, "")
 
-    if operator == "^":
-        index = next((i for i, n in enumerate(numbers) if n != 0), len(numbers) - 1)
-        return [(">=", low), ("<", bump(index))]
-    if operator == "~":
-        return [(">=", low), ("<", bump(1 if len(numbers) > 1 else 0))]
+def comparator_matches(operator: str, parts: list[int], pre: str, key: tuple) -> bool:
+    """One comparator, with the same rules as Cargo's semver crate."""
+    version = key[:3]
+    count = len(parts)
+    head = version[:count]
+    wanted = tuple(parts)
+    full = wanted + (pre_key(pre),)
+    if count == 0:
+        return True
     if operator == "=":
-        if len(numbers) == 3:
-            return [(">=", low), ("<=", filled + ((0, pre) if pre else (1, "")))]
-        return [(">=", low), ("<", bump(len(numbers) - 1))]
-    if operator == ">=":
-        return [(">=", low)]
-    if operator == "<":
-        return [("<", low)]
+        return key == full if count == 3 else head == wanted
     if operator == ">":
-        if len(numbers) == 3:
-            return [(">", filled + ((0, pre) if pre else (1, "")))]
-        return [(">=", bump(len(numbers) - 1))]
-    if len(numbers) == 3:
-        return [("<=", filled + ((0, pre) if pre else (1, "")))]
-    return [("<", bump(len(numbers) - 1))]
+        return key > full if count == 3 else head > wanted
+    if operator == ">=":
+        return key >= full if count == 3 else head >= wanted
+    if operator == "<":
+        return key < full if count == 3 else head < wanted
+    if operator == "<=":
+        return key <= full if count == 3 else head <= wanted
+    if operator == "~":
+        if count == 1:
+            return version[0] == parts[0]
+        return version[:2] == wanted[:2] and (count == 2 or key >= full)
+    # Caret: the leftmost non-zero part may not change.
+    if version[0] != parts[0]:
+        return False
+    if count == 1:
+        return True
+    if parts[0] > 0:
+        return key >= full if count == 3 else version[1] >= parts[1]
+    if version[1] != parts[1]:
+        return False
+    if count == 2:
+        return True
+    if parts[1] > 0:
+        return key >= full
+    return version[2] == parts[2] and key >= full
 
 
 def compatible(requirement: str, version: str) -> bool:
     """Whether a locked version satisfies a Cargo version requirement."""
     key = version_key(version)
-    checks = {
-        ">=": lambda a, b: a >= b,
-        "<=": lambda a, b: a <= b,
-        ">": lambda a, b: a > b,
-        "<": lambda a, b: a < b,
-    }
-    for comparator in requirement.split(","):
-        comparator = comparator.strip()
-        if comparator in ("", "*"):
-            continue
-        for operator, bound in comparator_bounds(comparator):
-            if not checks[operator](key, bound):
-                return False
-    return True
+    comparators = [
+        parse_comparator(c.strip())
+        for c in requirement.split(",")
+        if c.strip() not in ("", "*")
+    ]
+    if key[3] != (1,) and not any(
+        len(parts) == 3 and tuple(parts) == key[:3] and pre
+        for _, parts, pre in comparators
+    ):
+        # A pre-release only matches a comparator on the same version with a pre-release.
+        return False
+    return all(comparator_matches(op, parts, pre, key) for op, parts, pre in comparators)
 
 
 def lock_versions(
