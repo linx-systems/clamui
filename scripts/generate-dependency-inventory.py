@@ -68,20 +68,75 @@ def direct_dependencies(
     return deps
 
 
+def version_key(version: str) -> tuple:
+    """Order a locked version; a pre-release sorts before its release."""
+    core, _, pre = version.partition("+")[0].partition("-")
+    major, minor, patch = (int(part) for part in core.split("."))
+    return (major, minor, patch, 0 if pre else 1, pre)
+
+
+def comparator_bounds(comparator: str) -> list[tuple[str, tuple]]:
+    """Turn one Cargo comparator into (operator, version key) bounds."""
+    match = re.fullmatch(r"(\^|~|=|>=|<=|>|<)?\s*(.+)", comparator)
+    if match is None:
+        sys.exit(f"cannot read the version requirement {comparator!r}")
+    operator, version = match.group(1) or "^", match.group(2)
+    core, _, pre = version.partition("-")
+    parts = [p for p in core.split(".") if p not in ("*", "x", "X")]
+    if len(parts) < len(core.split(".")) and operator not in ("^", "="):
+        sys.exit(f"cannot read the version requirement {comparator!r}")
+    if len(parts) < len(core.split(".")):
+        operator = "="
+    if not parts:
+        return []
+    numbers = [int(part) for part in parts]
+    filled = tuple(numbers + [0] * (3 - len(numbers)))
+    low = filled + ((0, pre) if pre else (1, ""))
+
+    def bump(index: int) -> tuple:
+        bumped = numbers[: index + 1]
+        bumped[index] += 1
+        return tuple(bumped + [0] * (3 - len(bumped))) + (0, "")
+
+    if operator == "^":
+        index = next((i for i, n in enumerate(numbers) if n != 0), len(numbers) - 1)
+        return [(">=", low), ("<", bump(index))]
+    if operator == "~":
+        return [(">=", low), ("<", bump(1 if len(numbers) > 1 else 0))]
+    if operator == "=":
+        if len(numbers) == 3:
+            return [(">=", low), ("<=", filled + ((0, pre) if pre else (1, "")))]
+        return [(">=", low), ("<", bump(len(numbers) - 1))]
+    if operator == ">=":
+        return [(">=", low)]
+    if operator == "<":
+        return [("<", low)]
+    if operator == ">":
+        if len(numbers) == 3:
+            return [(">", filled + ((0, pre) if pre else (1, "")))]
+        return [(">=", bump(len(numbers) - 1))]
+    if len(numbers) == 3:
+        return [("<=", filled + ((0, pre) if pre else (1, "")))]
+    return [("<", bump(len(numbers) - 1))]
+
+
 def compatible(requirement: str, version: str) -> bool:
-    """Cargo default (caret) compatibility, enough to tell majors apart."""
-    requirement = requirement.lstrip("^=~ ")
-    if requirement in ("", "*"):
-        return True
-    wanted = requirement.split(".")
-    have = version.split(".")
-    significant = 1
-    for part in wanted:
-        if part != "0":
-            break
-        significant += 1
-    significant = min(significant, len(wanted))
-    return have[:significant] == wanted[:significant]
+    """Whether a locked version satisfies a Cargo version requirement."""
+    key = version_key(version)
+    checks = {
+        ">=": lambda a, b: a >= b,
+        "<=": lambda a, b: a <= b,
+        ">": lambda a, b: a > b,
+        "<": lambda a, b: a < b,
+    }
+    for comparator in requirement.split(","):
+        comparator = comparator.strip()
+        if comparator in ("", "*"):
+            continue
+        for operator, bound in comparator_bounds(comparator):
+            if not checks[operator](key, bound):
+                return False
+    return True
 
 
 def lock_versions(
