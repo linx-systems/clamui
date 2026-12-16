@@ -61,7 +61,8 @@ fn is_cli_in(args: &[impl AsRef<OsStr>], cwd: &Path) -> bool {
             | "status"
             | "history"
             | "help"
-            | "install-privileged-helper"),
+            | "install-privileged-helper"
+            | "yara"),
         ) => args.len() > 1 || !cwd.join(command).exists(),
         _ => false,
     }
@@ -125,6 +126,7 @@ pub fn run(args: &[String]) -> i32 {
         "status" => with_context(|ctx| run_status(ctx, args)),
         "history" => with_context(|ctx| run_history(ctx, args)),
         "install-privileged-helper" => with_context(|ctx| run_install_privileged_helper(ctx, args)),
+        "yara" => with_interrupt_context(|ctx| run_yara(ctx, args)),
         command => with_context(|ctx| {
             eprintln!(
                 "{}: {}",
@@ -177,7 +179,9 @@ fn normalize_global_options(command: &str, prefix: &[String], args: &[String]) -
     if json {
         match (command, action) {
             ("status", _) => normalized.insert(0, "--json".to_owned()),
-            ("profile", Some("list" | "show")) | ("quarantine", Some("list")) => {
+            ("profile", Some("list" | "show"))
+            | ("quarantine", Some("list"))
+            | ("yara", Some("scan")) => {
                 normalized.insert(1, "--json".to_owned());
             }
             _ => {}
@@ -1899,6 +1903,147 @@ fn run_install_privileged_helper(ctx: &Context, args: &[String]) -> i32 {
         }
         Err(error) => operation_error(ctx, error),
     }
+}
+
+/// `clamui yara`: manage the optional YARA-X rule package and scan with it (#655).
+fn run_yara(ctx: &Context, args: &[String]) -> i32 {
+    let usage = || {
+        println!(
+            "{}",
+            tr(
+                Some(ctx),
+                // Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
+                "Usage: clamui yara status\n       clamui yara update [--tier core|extended|full] [--force]\n       clamui yara scan [--rules FILE] [--json] PATH...",
+            )
+        );
+    };
+    if has_help(args) || args.is_empty() {
+        usage();
+        return if args.is_empty() { 2 } else { 0 };
+    }
+    match args[0].as_str() {
+        "status" => match dispatch(ctx, "yara.status", json!({})) {
+            Ok(value) => {
+                print_json(&value);
+                0
+            }
+            Err(error) => operation_error(ctx, error),
+        },
+        "update" => {
+            let mut request = json!({});
+            let mut index = 1;
+            while index < args.len() {
+                match args[index].as_str() {
+                    "--force" => request["force"] = json!(true),
+                    "--tier" => {
+                        index += 1;
+                        let Some(tier) = args.get(index) else {
+                            return argument_error(ctx, "--tier requires core, extended, or full");
+                        };
+                        request["tier"] = json!(tier);
+                    }
+                    _ => return argument_error(ctx, "Unknown option"),
+                }
+                index += 1;
+            }
+            match dispatch(ctx, "yara.update", request) {
+                Ok(value) => {
+                    print_json(&value);
+                    0
+                }
+                Err(error) => operation_error(ctx, error),
+            }
+        }
+        "scan" => run_yara_scan(ctx, &args[1..]),
+        _ => {
+            usage();
+            2
+        }
+    }
+}
+
+fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
+    let mut rules_file = None;
+    let mut json_output = false;
+    let mut paths = Vec::new();
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--json" => json_output = true,
+            "--rules" => {
+                index += 1;
+                let Some(file) = args.get(index) else {
+                    return argument_error(ctx, "--rules requires FILE");
+                };
+                rules_file = Some(file.clone());
+            }
+            path => paths.push(expand_path(path)),
+        }
+        index += 1;
+    }
+    if paths.is_empty() {
+        return argument_error(ctx, "No paths specified");
+    }
+    let compile_started = Instant::now();
+    let (rules, compile_report) = match rules_file {
+        Some(file) => {
+            let source = match fs::read_to_string(&file) {
+                Ok(source) => source,
+                Err(error) => return operation_error(ctx, error.to_string()),
+            };
+            let compiled = crate::yara::compile_tolerant(&source);
+            let report = json!({
+                "rules_total": compiled.rules_total,
+                "rules_compiled": compiled.rules_compiled,
+                "skipped": compiled.skipped,
+            });
+            (std::sync::Arc::new(compiled.rules), report)
+        }
+        None => {
+            let tier = match ctx.settings() {
+                Ok(settings) => crate::yara::selection(&settings).tier,
+                Err(error) => return operation_error(ctx, error),
+            };
+            match crate::yara::installed_rules(ctx, tier) {
+                Ok(rules) => (rules, Value::Null),
+                Err(error) => return operation_error(ctx, error),
+            }
+        }
+    };
+    let load_seconds = compile_started.elapsed().as_secs_f64();
+    let mut files = Vec::new();
+    for path in &paths {
+        crate::yara::collect_files(Path::new(path), true, &mut files);
+    }
+    let cancelled = std::sync::atomic::AtomicBool::new(false);
+    let scan_started = Instant::now();
+    let outcome = crate::yara::scan_files(&rules, &files, &cancelled, |_, threats| {
+        if !json_output {
+            for threat in threats {
+                println!(
+                    "{}: {} ({})",
+                    threat.file_path, threat.threat_name, threat.severity
+                );
+            }
+        }
+    });
+    let scan_seconds = scan_started.elapsed().as_secs_f64();
+    let summary = json!({
+        "files": files.len(),
+        "scanned": outcome.scanned,
+        "errors": outcome.errors,
+        "skipped_large": outcome.skipped_large,
+        "matches": outcome.threats.len(),
+        "load_seconds": load_seconds,
+        "scan_seconds": scan_seconds,
+        "compile": compile_report,
+    });
+    if json_output {
+        print_json(&json!({"summary": summary, "threats": outcome.threats}));
+    } else {
+        print_json(&summary);
+    }
+    i32::from(!outcome.threats.is_empty())
 }
 
 fn has_help(args: &[impl AsRef<OsStr>]) -> bool {

@@ -37,6 +37,7 @@ sha2.workspace = true
 tempfile.workspace = true
 url.workspace = true
 uuid.workspace = true
+yara-x.workspace = true
 zbus5.workspace = true
 zip.workspace = true
 

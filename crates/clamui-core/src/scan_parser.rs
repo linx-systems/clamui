@@ -311,6 +311,7 @@ pub(crate) fn detection(raw: &[u8]) -> Option<ThreatDetail> {
         threat_name: threat_name.to_owned(),
         category: categorize(Some(threat_name)),
         severity: classify_severity(Some(threat_name)).as_str().to_owned(),
+        engine: "clamav".into(),
     })
 }
 
