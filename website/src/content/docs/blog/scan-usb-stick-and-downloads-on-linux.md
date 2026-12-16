@@ -11,7 +11,7 @@ tags:
   - linux
   - usb
   - security
-excerpt: A USB stick from a colleague or a file from a site you do not know: here is how to check it before you open it, with and without a graphical app.
+excerpt: "A USB stick from a colleague or a file from a site you do not know: here is how to check it before you open it, with and without a graphical app."
 ---
 
 Your distribution's repositories rarely hand you malware. A USB stick someone gave you, an installer from a vendor site or an attachment can. This guide shows how to check those with ClamAV, and where the check stops being useful.
