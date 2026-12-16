@@ -59,13 +59,14 @@ Every asset except the SBOM gets build provenance. The Flatpak tag build runs of
 
 The draft is only created when all builds pass. If a job fails for a transient reason, rerun the failed jobs (`gh run rerun <run-id> --failed`). If the fix needs a code change, follow the rollback steps in step 9 instead of moving the tag. Publishing stays manual so that a person checks the draft first.
 
-1. Check the draft:
+1. Wait until the `Release` run for the tag, including any reruns, has finished successfully. A rerun replaces the draft's files, so check them only after the last run.
+2. Check the draft:
    - It lists all assets from the table in step 4.
    - `sha256sum -c SHA256SUMS` passes in a directory with all downloaded assets.
    - `gh attestation verify <file> --repo linx-systems/clamui` passes for one file of each format.
    - The GPG checks from the [package-signing guide](https://clamui.com/docs/contributing/signing/) pass for the `.deb` pair, an RPM and an AppImage.
    - Title and body are correct.
-2. Publish only after the `Release` run for the tag has finished, including reruns: a run still in progress could replace the files you just checked. Publishing starts `deploy-website.yml`.
+3. Publish. Do not start another `Release` run for the tag afterwards. Publishing starts `deploy-website.yml`.
 
 ## 6. Website and docs
 
@@ -96,14 +97,14 @@ Store releases go through [flathub/io.github.linx_systems.ClamUI](https://github
 1. Set the broken release back to draft (`gh release edit vX.Y.Z --draft=true`). The latest release is then the previous one again; run `gh workflow run deploy-website.yml` so the website links follow. Keep the tag.
 2. If Flathub already ships it, open a Flathub pull request that restores the files from the previous release's `clamui-*-flathub-sources.tar.gz`.
 3. Do not sync `release`; it still holds the last good release.
-4. Ship the fix as a new patch version, never by moving a tag. If `master` holds changes that are not ready to ship, branch from `release`, apply the fix and follow this checklist on that branch; `release.yml` runs for a `v*` tag on any branch, as for v0.6.0. While `release` still holds v0.6.2, its `release.yml` uploads only the `.deb` and `.rpm` files and the SBOM, and its AppImage builder rejects aarch64. Before tagging, bring the release automation from `master` onto the hotfix branch:
+4. Ship the fix as a new patch version, never by moving a tag. If `master` holds changes that are not ready to ship, branch from `release`, apply the fix and follow this checklist on that branch; `release.yml` runs for a `v*` tag on any branch, as for v0.6.0. Bring the fix to `master` too.
 
-   ```sh
-   git checkout master -- .github/workflows/release.yml .github/workflows/build-appimage.yml \
-     .github/workflows/build-flatpak.yml .github/workflows/build-snap.yml appimage/ \
-     scripts/generate-dependency-inventory.py scripts/dependencies.txt.in
-   ```
+   While `release` still holds v0.6.2, a tag on it runs that version's pipeline: `release.yml` uploads only the `.deb` and `.rpm` files and the SBOM, and the AppImage (signed, x86_64 only), Flatpak and snap workflows build on the tag themselves. Complete that draft by hand as for v0.6.2:
+   - Download the AppImage with its `.zsync`, the Flatpak bundles and the snaps from those runs (`gh run download <run-id>`).
+   - Copy `scripts/generate-dependency-inventory.py` and `scripts/dependencies.txt.in` from `master` and run the generator for `dependencies.txt`.
+   - Pack the Flathub sources as the `Pack Flathub sources` step in `release.yml` does.
+   - Write `SHA256SUMS` over all assets last, then upload everything to the draft.
 
-   Push the branch and run `gh workflow run build-appimage.yml --ref <branch>`; tag only when the AppImage builds and its launch test pass on both architectures. Bring the fix to `master` too.
+   Leave out the aarch64 AppImage: it needs the launcher fix from #629, which also changes Rust code. Once `release` holds a release built by the current pipeline, none of this is needed.
 
 Arch Linux (`extra`) and other distribution packages are maintained outside this repository.
