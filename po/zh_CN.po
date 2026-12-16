@@ -5470,10 +5470,6 @@ msgstr "开始扫描"
 msgid "Run EICAR Test"
 msgstr "运行 EICAR 测试"
 
-#: desktop/src/pages/Scan.tsx:681
-msgid "Select one file before using VirusTotal"
-msgstr "使用 VirusTotal 前请先选择一个文件"
-
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "最近一次扫描"
@@ -6660,3 +6656,12 @@ msgstr[0] "有 {count} 个旧隔离项无法删除，仍保留在列表中。"
 msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "保留 {count} 个检测时间不明确的文件。"
+
+msgid "Add one file to scan it with VirusTotal."
+msgstr "添加一个文件以使用 VirusTotal 扫描。"
+
+msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
+msgstr "VirusTotal 一次只扫描一个文件。请移除其他目标后再使用。"
+
+msgid "VirusTotal scans files, not folders. Choose one file to use it."
+msgstr "VirusTotal 只扫描文件，不扫描文件夹。请选择一个文件后再使用。"

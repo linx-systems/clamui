@@ -5832,10 +5832,6 @@ msgstr "Scan starten"
 msgid "Run EICAR Test"
 msgstr "EICAR-Test ausführen"
 
-#: desktop/src/pages/Scan.tsx:681
-msgid "Select one file before using VirusTotal"
-msgstr "Wählen Sie eine Datei aus, bevor Sie VirusTotal verwenden"
-
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "Letzter Scan"
@@ -7079,3 +7075,12 @@ msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "{count} Datei mit unklarem Erkennungszeitpunkt wird behalten."
 msgstr[1] "{count} Dateien mit unklarem Erkennungszeitpunkt werden behalten."
+
+msgid "Add one file to scan it with VirusTotal."
+msgstr "Fügen Sie eine Datei hinzu, um sie mit VirusTotal zu scannen."
+
+msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
+msgstr "VirusTotal scannt jeweils nur eine Datei. Entfernen Sie die anderen Ziele, um es zu nutzen."
+
+msgid "VirusTotal scans files, not folders. Choose one file to use it."
+msgstr "VirusTotal scannt Dateien, keine Ordner. Wählen Sie eine Datei, um es zu nutzen."

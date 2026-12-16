@@ -5673,10 +5673,6 @@ msgstr "Bắt đầu quét"
 msgid "Run EICAR Test"
 msgstr "Chạy thử nghiệm EICAR"
 
-#: desktop/src/pages/Scan.tsx:681
-msgid "Select one file before using VirusTotal"
-msgstr "Hãy chọn một tệp trước khi dùng VirusTotal"
-
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "Lượt quét gần nhất"
@@ -6896,3 +6892,12 @@ msgstr[0] "Không thể xóa {count} mục cũ trong khu cách ly. Các mục n�
 msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "Giữ lại {count} tệp có thời điểm phát hiện không rõ ràng."
+
+msgid "Add one file to scan it with VirusTotal."
+msgstr "Thêm một tệp để quét bằng VirusTotal."
+
+msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
+msgstr "VirusTotal quét từng tệp một. Hãy xóa các mục tiêu khác để sử dụng."
+
+msgid "VirusTotal scans files, not folders. Choose one file to use it."
+msgstr "VirusTotal quét tệp, không quét thư mục. Hãy chọn một tệp để sử dụng."

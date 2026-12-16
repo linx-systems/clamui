@@ -1028,3 +1028,80 @@ describe("action labels", () => {
     });
   }
 });
+
+describe("VirusTotal button", () => {
+  test("works only with one regular file and shows why otherwise", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        choose_paths: ({ options }) => ({ paths: options?.directory ? ["/home/user/Downloads"] : ["/home/user/Downloads/report.pdf"] }),
+        "virustotal.can_scan": ({ path }) => ({ file: path === "/home/user/Downloads/report.pdf" }),
+      };
+    });
+    await nav(app.page, "Scan");
+    const button = app.page.getByRole("button", { name: "Scan with VirusTotal" });
+    const state = () => button.evaluate((element) => ({
+      unavailable: element.getAttribute("aria-disabled") === "true" || element.disabled,
+      description: element.getAttribute("aria-describedby") ? document.getElementById(element.getAttribute("aria-describedby"))?.textContent ?? null : null,
+    }));
+    const visibleHint = async (text) => {
+      await app.page.getByText(text, { exact: true }).waitFor();
+      assert.deepEqual(await state(), { unavailable: true, description: text });
+    };
+    await visibleHint("Add one file to scan it with VirusTotal.");
+    await button.focus();
+    assert.equal(await button.evaluate((element) => document.activeElement === element), true, "keyboard focus reaches the unavailable button");
+
+    await app.page.getByRole("button", { name: "Add Folders" }).click();
+    await app.page.getByText("/home/user/Downloads", { exact: true }).waitFor();
+    await visibleHint("VirusTotal scans files, not folders. Choose one file to use it.");
+    await button.press("Enter");
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "a folder does not open VirusTotal");
+
+    await app.page.getByRole("button", { name: "Add Files" }).click();
+    await app.page.getByText("/home/user/Downloads/report.pdf").waitFor();
+    await visibleHint("VirusTotal scans one file at a time. Remove the other targets to use it.");
+
+    await app.page.getByRole("button", { name: "Clear All" }).click();
+    await app.page.getByRole("button", { name: "Add Files" }).click();
+    await app.page.getByText("/home/user/Downloads/report.pdf").waitFor();
+    await app.page.waitForFunction(() => document.querySelector('[aria-label="Scan with VirusTotal"]')?.getAttribute("aria-disabled") === "false");
+    assert.deepEqual(await state(), { unavailable: false, description: null }, "one file");
+    await app.close();
+  });
+
+  test("a path chosen again waits for its own check, not the earlier answer", async () => {
+    const app = await openApp(() => {
+      // The first check finds a file. Then a folder takes that path, and its
+      // check answers only on __answerCheck.
+      let checks = 0;
+      window.__mockOverrides = {
+        choose_paths: () => ({ paths: ["/home/user/sample"] }),
+        "virustotal.can_scan": () => {
+          checks += 1;
+          if (checks === 1) return { file: true };
+          return new Promise((resolve) => { window.__answerCheck = () => resolve({ file: false }); });
+        },
+      };
+    });
+    await nav(app.page, "Scan");
+    const button = app.page.getByRole("button", { name: "Scan with VirusTotal" });
+    const unavailable = () => button.evaluate((element) => element.getAttribute("aria-disabled") === "true" || element.disabled);
+    await app.page.getByRole("button", { name: "Add Files" }).click();
+    await app.page.waitForFunction(() => document.querySelector('[aria-label="Scan with VirusTotal"]')?.getAttribute("aria-disabled") === "false");
+
+    await app.page.getByRole("button", { name: "Remove" }).click();
+    await app.page.getByText("No targets added").waitFor();
+    await app.page.getByRole("button", { name: "Add Files" }).click();
+    await app.page.getByText("/home/user/sample", { exact: true }).waitFor();
+    await app.page.waitForFunction(() => typeof window.__answerCheck === "function");
+    assert.equal(await unavailable(), true, "the earlier file answer still counts for the new selection");
+    await button.press("Enter");
+    await app.page.waitForTimeout(100);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "VirusTotal opened before the new check answered");
+
+    await app.page.evaluate(() => window.__answerCheck());
+    await app.page.getByText("VirusTotal scans files, not folders. Choose one file to use it.", { exact: true }).waitFor();
+    assert.equal(await unavailable(), true);
+    await app.close();
+  });
+});
