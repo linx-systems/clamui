@@ -5248,10 +5248,6 @@ msgstr "Filer i karantene"
 msgid "Detected threats isolated from your system."
 msgstr "Oppdaget trusler isolert fra systemet ditt."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Fjern gamle elementer"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Søk etter trusselnavn eller bane"
@@ -6984,3 +6980,29 @@ msgstr "{program} kan ha blitt avsluttet av {signal}, muligens på grunn av minn
 #: crates/clamui-core/src/scanner.rs:2411
 msgid "{program} was terminated by signal {signal}"
 msgstr "{program} ble avsluttet av signal {signal}"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Slett elementer eldre enn 30 dager"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Ingen filer i karantene er eldre enn 30 dager."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "Slette {count} element eldre enn 30 dager?"
+msgstr[1] "Slette {count} elementer eldre enn 30 dager?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "Filer i karantene som ble oppdaget for mer enn 30 dager siden, slettes permanent. Denne handlingen kan ikke angres."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "{count} gammel karanteneoppføring kunne ikke slettes. Den står fortsatt i listen."
+msgstr[1] "{count} gamle karanteneoppføringer kunne ikke slettes. De står fortsatt i listen."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "{count} fil med uklart oppdagelsestidspunkt beholdes."
+msgstr[1] "{count} filer med uklart oppdagelsestidspunkt beholdes."

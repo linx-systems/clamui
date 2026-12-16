@@ -5258,10 +5258,6 @@ msgstr "Karanténba helyezett fájlok"
 msgid "Detected threats isolated from your system."
 msgstr "A rendszeréből elkülönített észlelt fenyegetések."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Régi elemek törlése"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Keresés fenyegetésnév vagy elérési út alapján"
@@ -7010,3 +7006,29 @@ msgstr "Lehet, hogy a(z) {signal} jel leállította a(z) {program} folyamatot, e
 #: crates/clamui-core/src/scanner.rs:2411
 msgid "{program} was terminated by signal {signal}"
 msgstr "A(z) {signal} jel leállította a(z) {program} folyamatot"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "30 napnál régebbi elemek törlése"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Nincs 30 napnál régebbi karanténba helyezett fájl."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "Törli a(z) {count} 30 napnál régebbi elemet?"
+msgstr[1] "Törli a(z) {count} 30 napnál régebbi elemet?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "A több mint 30 napja észlelt, karanténba helyezett fájlok véglegesen törlődnek. Ez a művelet nem vonható vissza."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "{count} régi karantén-bejegyzést nem sikerült törölni. Továbbra is a listában van."
+msgstr[1] "{count} régi karantén-bejegyzést nem sikerült törölni. Továbbra is a listában vannak."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "{count} bizonytalan észlelési idejű fájl megmarad."
+msgstr[1] "{count} bizonytalan észlelési idejű fájl megmarad."

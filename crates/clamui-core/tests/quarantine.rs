@@ -274,15 +274,89 @@ fn cleanup_removes_only_old_payloads_that_are_really_gone() {
         .unwrap();
     drop(connection);
 
-    assert_eq!(
-        dispatch(&test.context, "cleanup", json!({"days": 30})).unwrap()["removed"],
-        1
-    );
+    let fresh = test.root.path().join("fresh.bin");
+    fs::write(&fresh, b"fresh payload").unwrap();
+    quarantine(&test.context, &fresh);
+
+    let counted = dispatch(&test.context, "count_old", json!({"days": 30})).unwrap();
+    assert_eq!(counted["count"], 1);
+    assert_eq!(counted["ids"], json!([id]));
+    assert!(payload.exists(), "counting must not delete anything");
+    // The cleanup deletes only the previewed entries, so an entry that aged
+    // or appeared in between is never reached.
+    let report = dispatch(&test.context, "cleanup", json!({"ids": [], "days": 30})).unwrap();
+    assert_eq!(report["removed"], 0);
+    assert!(payload.exists());
+    let report = dispatch(
+        &test.context,
+        "cleanup",
+        json!({"ids": counted["ids"], "days": 30}),
+    )
+    .unwrap();
+    assert_eq!(report["removed"], 1);
+    assert_eq!(report["failed"], json!([]));
     assert!(!payload.exists());
     assert_eq!(
-        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        dispatch(&test.context, "count_old", json!({"days": 30})).unwrap()["count"],
         0
     );
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
+}
+
+#[test]
+fn cleanup_never_deletes_a_previewed_id_that_is_not_old() {
+    let test = TestContext::new();
+    let source = test.root.path().join("young.bin");
+    fs::write(&source, b"young payload").unwrap();
+    let result = quarantine(&test.context, &source);
+    let id = result["entry"]["id"].as_i64().unwrap();
+    let report = dispatch(&test.context, "cleanup", json!({"ids": [id], "days": 30})).unwrap();
+    assert_eq!(report["removed"], 0);
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
+}
+
+/// The Python backend stored `datetime.now().isoformat()`: the local clock
+/// without an offset. Run with TZ=America/New_York and TZ=Europe/Berlin; in
+/// UTC both readings agree.
+#[test]
+fn cleanup_reads_legacy_detection_dates_in_the_local_time_zone() {
+    use jiff::{tz::TimeZone, SignedDuration, Timestamp};
+    let test = TestContext::new();
+    let zone = TimeZone::system();
+    let cutoff = Timestamp::now() - SignedDuration::from_hours(30 * 24);
+    let local_clock = |shift_minutes: i64| {
+        (cutoff + SignedDuration::from_mins(shift_minutes))
+            .to_zoned_datetime(zone.clone())
+            .strftime("%Y-%m-%dT%H:%M:%S%.6f")
+            .to_string()
+    };
+    let mut ids = Vec::new();
+    for (name, shift) in [("young-legacy.bin", 30), ("old-legacy.bin", -30)] {
+        let source = test.root.path().join(name);
+        fs::write(&source, name).unwrap();
+        let id = quarantine(&test.context, &source)["entry"]["id"]
+            .as_i64()
+            .unwrap();
+        let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+        connection
+            .execute(
+                "UPDATE quarantine SET detection_date = ?1 WHERE id = ?2",
+                params![local_clock(shift), id],
+            )
+            .unwrap();
+        ids.push(id);
+    }
+
+    let counted = dispatch(&test.context, "count_old", json!({"days": 30})).unwrap();
+    assert_eq!(counted["count"], 1, "only the entry older than 30 days");
+    assert_eq!(counted["ids"], json!([ids[1]]));
+    assert_eq!(counted["unplaced"], 0);
 }
 
 #[test]
@@ -463,7 +537,7 @@ fn cleanup_keeps_an_old_entry_whose_stored_file_is_missing() {
     drop(connection);
 
     assert_eq!(
-        dispatch(&test.context, "cleanup", json!({"days": 30})).unwrap()["removed"],
+        dispatch(&test.context, "cleanup", json!({"ids": [id], "days": 30})).unwrap()["removed"],
         0
     );
     assert_eq!(
@@ -487,7 +561,7 @@ fn cleanup_preserves_metadata_when_the_payload_root_is_unavailable() {
     drop(connection);
 
     assert_eq!(
-        dispatch(&test.context, "cleanup", json!({"days": 30})).unwrap()["removed"],
+        dispatch(&test.context, "cleanup", json!({"ids": [id], "days": 30})).unwrap()["removed"],
         0
     );
     assert_eq!(
@@ -764,8 +838,39 @@ fn ui_list_applies_locale_lowercasing_to_literals_and_lossy_paths_without_foldin
 #[test]
 fn regression_cleanup_rejects_days_outside_the_timestamp_range() {
     let test = TestContext::new();
-    let result = dispatch(&test.context, "cleanup", json!({"days": i64::MAX}));
+    let result = dispatch(
+        &test.context,
+        "cleanup",
+        json!({"ids": [], "days": i64::MAX}),
+    );
     assert!(result.unwrap_err().contains("days"));
+}
+
+#[test]
+fn cleanup_refuses_a_request_without_previewed_ids() {
+    let test = TestContext::new();
+    let source = test.root.path().join("unbound.bin");
+    fs::write(&source, b"payload").unwrap();
+    let id = quarantine(&test.context, &source)["entry"]["id"]
+        .as_i64()
+        .unwrap();
+    let connection = Connection::open(test.data_dir().join("quarantine.db")).unwrap();
+    connection
+        .execute(
+            "UPDATE quarantine SET detection_date = '2000-01-01T00:00:00Z' WHERE id = ?1",
+            [id],
+        )
+        .unwrap();
+    drop(connection);
+    for args in [json!({"days": 30}), json!({"ids": "all", "days": 30})] {
+        assert!(dispatch(&test.context, "cleanup", args)
+            .unwrap_err()
+            .contains("ids"));
+    }
+    assert_eq!(
+        dispatch(&test.context, "statistics", json!({})).unwrap()["entry_count"],
+        1
+    );
 }
 
 #[test]

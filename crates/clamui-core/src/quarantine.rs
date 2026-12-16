@@ -1,4 +1,6 @@
-use crate::common::{expand_path, now_iso, path_from_wire, Context};
+use crate::common::{
+    expand_path, local_time_zone, now_iso, path_from_wire, Context, LocalTimeZone,
+};
 use crate::AppResult;
 use base64::prelude::{Engine as _, BASE64_URL_SAFE_NO_PAD};
 use icu_casemap::CaseMapper;
@@ -1022,35 +1024,53 @@ impl QuarantineManager {
         }
     }
 
-    fn cleanup_old(&self, days: i64) -> AppResult<u64> {
-        let seconds = u64::try_from(days)
-            .ok()
-            .and_then(|days| days.checked_mul(86_400))
-            .ok_or("quarantine.cleanup days are out of range")?;
-        let cutoff = unix_timestamp().saturating_sub(seconds);
+    /// Entries detected before `cutoff`. The Rust backend stores UTC with a
+    /// `Z`; the Python backend stored the local clock without an offset, so
+    /// those are read in the local time zone. A clock reading that zone maps
+    /// to a fold or gap cannot be placed, and such entries are never treated
+    /// as old.
+    fn old_entries(&self, cutoff: u64, zone: &LocalTimeZone) -> AppResult<OldEntries> {
         let connection = self.connection()?;
-        let mut statement = connection.prepare(
-            "SELECT id, original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions FROM quarantine WHERE replace(detection_date, 'T', ' ') < datetime(?1, 'unixepoch') ORDER BY detection_date ASC",
-        ).map_err(|error| error.to_string())?;
-        let rows = statement
-            .query_map([cutoff as i64], entry_from_row)
+        let mut statement = connection
+            .prepare(
+                "SELECT id, detection_date FROM quarantine ORDER BY detection_date ASC, id ASC",
+            )
             .map_err(|error| error.to_string())?;
-        let entries = rows
+        let rows = statement
+            .query_map([], |row| {
+                Ok((row.get::<_, i64>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(|error| error.to_string())?
             .collect::<Result<Vec<_>, _>>()
             .map_err(|error| error.to_string())?;
-        drop(statement);
-        drop(connection);
-        let mut removed = 0;
-        for entry in entries {
-            if self
-                .delete_payload(&entry.quarantine_path.as_path())
-                .is_ok()
-                && self.remove_entry(entry.id)?
-            {
-                removed += 1;
+        Ok(classify_old_entries(rows, cutoff, zone))
+    }
+
+    /// Deletes the given entries that are still older than `cutoff`, so a
+    /// cleanup never reaches entries the user did not see in the preview.
+    fn cleanup_old(&self, ids: &[i64], cutoff: u64) -> AppResult<CleanupReport> {
+        let old = self.old_entries(cutoff, &local_time_zone())?;
+        let mut report = CleanupReport::default();
+        for &id in ids.iter().filter(|id| old.ids.contains(id)) {
+            // A database error fails this entry only, so the report still
+            // counts the payloads that earlier entries removed.
+            let deleted = match self.get_entry(id) {
+                // Restored or deleted since the preview: nothing to remove.
+                Ok(None) => continue,
+                Ok(Some(entry)) => {
+                    self.delete_payload(&entry.quarantine_path.as_path())
+                        .is_ok()
+                        && matches!(self.remove_entry(id), Ok(true))
+                }
+                Err(_) => false,
+            };
+            if deleted {
+                report.removed += 1;
+            } else {
+                report.failed.push(id);
             }
         }
-        Ok(removed)
+        Ok(report)
     }
 
     fn maybe_cleanup_orphans(&self) {
@@ -1115,14 +1135,74 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             Ok(json!({"entry_count": entry_count, "total_size": total_size}))
         }
         "cleanup" => {
-            let days = args.get("days").and_then(Value::as_i64).unwrap_or(30);
-            if days < 0 {
-                return Err("quarantine.cleanup days must be non-negative".into());
-            }
-            Ok(json!({"removed": manager.cleanup_old(days)?}))
+            let ids = cleanup_ids(&args)?;
+            let report = manager.cleanup_old(&ids, cleanup_cutoff(&args)?)?;
+            Ok(json!({"removed": report.removed, "failed": report.failed}))
+        }
+        "count_old" => {
+            let old = manager.old_entries(cleanup_cutoff(&args)?, &local_time_zone())?;
+            Ok(json!({"count": old.ids.len(), "ids": old.ids, "unplaced": old.unplaced}))
         }
         _ => Err(format!("Unknown quarantine action: {action}")),
     }
+}
+
+#[derive(Debug, Default, PartialEq)]
+struct OldEntries {
+    ids: Vec<i64>,
+    /// Entries whose detection time cannot be placed on the timeline.
+    unplaced: u64,
+}
+
+#[derive(Default)]
+struct CleanupReport {
+    removed: u64,
+    failed: Vec<i64>,
+}
+
+fn classify_old_entries(
+    rows: impl IntoIterator<Item = (i64, String)>,
+    cutoff: u64,
+    zone: &LocalTimeZone,
+) -> OldEntries {
+    let cutoff = i64::try_from(cutoff).unwrap_or(i64::MAX);
+    let mut old = OldEntries::default();
+    for (id, detection_date) in rows {
+        // A time that never happened, also the first second of a gap that
+        // the log parser accepts, never decides a deletion.
+        if crate::logs::is_skipped_local_time(&detection_date, zone) {
+            old.unplaced += 1;
+            continue;
+        }
+        match crate::logs::parse_time(&detection_date, zone) {
+            Some(detected) if detected.timestamp().as_second() < cutoff => old.ids.push(id),
+            Some(_) => {}
+            None => old.unplaced += 1,
+        }
+    }
+    old
+}
+
+/// `ids` binds a cleanup to the entries a preview listed. There is no
+/// unbound bulk delete: a request without them is refused.
+fn cleanup_ids(args: &Value) -> AppResult<Vec<i64>> {
+    args.get("ids")
+        .and_then(Value::as_array)
+        .and_then(|ids| ids.iter().map(Value::as_i64).collect::<Option<Vec<_>>>())
+        .ok_or_else(|| "quarantine.cleanup requires ids, a list of entry ids".into())
+}
+
+/// Entries detected more than `days` (default 30) before now are old.
+fn cleanup_cutoff(args: &Value) -> AppResult<u64> {
+    let days = args.get("days").and_then(Value::as_i64).unwrap_or(30);
+    if days < 0 {
+        return Err("quarantine.cleanup days must be non-negative".into());
+    }
+    let seconds = u64::try_from(days)
+        .ok()
+        .and_then(|days| days.checked_mul(86_400))
+        .ok_or("quarantine.cleanup days are out of range")?;
+    Ok(unix_timestamp().saturating_sub(seconds))
 }
 
 fn required_string<'a>(args: &'a Value, key: &str) -> AppResult<&'a str> {
@@ -1758,5 +1838,85 @@ mod tests {
         unlink_name(parent.directory.as_raw_fd(), &parent.name).unwrap();
         assert!(!moved_ancestor.join("quarantine/payload").exists());
         assert_eq!(fs::read(victim).unwrap(), b"must not be deleted");
+    }
+
+    #[test]
+    fn legacy_detection_dates_are_read_in_their_local_zone() {
+        // 2026-01-15 12:00 UTC. A legacy entry written 30 minutes later on the
+        // local clock is younger than the cutoff, 30 minutes earlier is older.
+        let cutoff = 1_768_478_400;
+        let rows = |young: &str, old: &str| {
+            vec![
+                (1, young.to_owned()),
+                (2, old.to_owned()),
+                (3, "2026-01-15T11:59:59Z".to_owned()),
+                (4, "2026-01-15T12:00:00.000Z".to_owned()),
+            ]
+        };
+        let new_york = crate::common::resolve_time_zone("America/New_York").unwrap();
+        assert_eq!(
+            classify_old_entries(
+                rows("2026-01-15T07:30:00.000000", "2026-01-15T06:30:00.000000"),
+                cutoff,
+                &new_york
+            ),
+            OldEntries {
+                ids: vec![2, 3],
+                unplaced: 0
+            }
+        );
+        let berlin = crate::common::resolve_time_zone("Europe/Berlin").unwrap();
+        assert_eq!(
+            classify_old_entries(
+                rows("2026-01-15T13:30:00.000000", "2026-01-15T12:30:00.000000"),
+                cutoff,
+                &berlin
+            ),
+            OldEntries {
+                ids: vec![2, 3],
+                unplaced: 0
+            }
+        );
+    }
+
+    #[test]
+    fn legacy_detection_dates_in_a_fold_or_gap_are_never_old() {
+        let berlin = crate::common::resolve_time_zone("Europe/Berlin").unwrap();
+        let rows = vec![
+            // The clock read 02:30 twice when summer time ended.
+            (1, "2025-10-26T02:30:00".to_owned()),
+            // 02:30 never happened when summer time began.
+            (2, "2025-03-30T02:30:00".to_owned()),
+            (3, "not a date".to_owned()),
+            (4, "2025-01-01T00:00:00".to_owned()),
+        ];
+        assert_eq!(
+            classify_old_entries(rows, 1_800_000_000, &berlin),
+            OldEntries {
+                ids: vec![4],
+                unplaced: 3
+            }
+        );
+    }
+
+    #[test]
+    fn legacy_detection_dates_at_the_start_of_a_gap_are_never_old() {
+        // The log parser accepts the first second of a gap on purpose; a
+        // deletion must not rest on a time that never happened.
+        let berlin = crate::common::resolve_time_zone("Europe/Berlin").unwrap();
+        let rows = vec![
+            (1, "2025-03-30T02:00:00".to_owned()),
+            (2, "2025-03-30T02:00:00.500000".to_owned()),
+            (3, "2025-03-30T02:59:59".to_owned()),
+            (4, "2025-03-30T01:59:59".to_owned()),
+            (5, "2025-03-30T03:00:00".to_owned()),
+        ];
+        assert_eq!(
+            classify_old_entries(rows, 1_800_000_000, &berlin),
+            OldEntries {
+                ids: vec![4, 5],
+                unplaced: 3
+            }
+        );
     }
 }
