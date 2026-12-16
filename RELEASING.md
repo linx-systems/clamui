@@ -99,12 +99,12 @@ Store releases go through [flathub/io.github.linx_systems.ClamUI](https://github
 3. Do not sync `release`; it still holds the last good release.
 4. Ship the fix as a new patch version, never by moving a tag. If `master` holds changes that are not ready to ship, branch from `release`, apply the fix and follow this checklist on that branch; `release.yml` runs for a `v*` tag on any branch, as for v0.6.0. Bring the fix to `master` too.
 
-   While `release` still holds v0.6.2, a tag on it runs that version's pipeline: `release.yml` uploads only the `.deb` and `.rpm` files and the SBOM, and the AppImage (signed, x86_64 only), Flatpak and snap workflows build on the tag themselves. Complete that draft by hand as for v0.6.2:
-   - Download the AppImage with its `.zsync`, the Flatpak bundles and the snaps from those runs (`gh run download <run-id>`).
-   - Copy `scripts/generate-dependency-inventory.py` and `scripts/dependencies.txt.in` from `master` and run the generator for `dependencies.txt`.
+   While `release` still holds v0.6.2, a tag on it runs that version's pipeline. Its `release.yml` puts only the four `.deb` files, the two RPMs with their `.asc` signatures and the SBOM into the draft, with build provenance for the packages. The AppImage (signed, x86_64 only), Flatpak (x86_64, aarch64) and snap (amd64, arm64) workflows build on the tag themselves. Complete that draft by hand as for v0.6.2:
+   - Download the draft's files (`gh release download vX.Y.Z`) and the AppImage with its `.zsync`, the Flatpak bundles and the snaps from the tag runs (`gh run download <run-id>`) into one folder.
+   - Copy `scripts/generate-dependency-inventory.py` and `scripts/dependencies.txt.in` from `master`. In the template, describe the AppImage as x86_64 only, as in v0.6.2's `dependencies.txt`, then run the generator for `dependencies.txt`.
    - Pack the Flathub sources as the `Pack Flathub sources` step in `release.yml` does.
-   - Write `SHA256SUMS` over all assets last, then upload everything to the draft.
+   - Write `SHA256SUMS` over all files in the folder last, then upload the new files and `SHA256SUMS` to the draft.
 
-   Leave out the aarch64 AppImage: it needs the launcher fix from #629, which also changes Rust code. Once `release` holds a release built by the current pipeline, none of this is needed.
+   Leave out the aarch64 AppImage: it needs the launcher fix from #629, which also changes Rust code. In step 5, such a draft lists the assets above instead of the table in step 4, and `gh attestation verify` applies only to the `.deb` and `.rpm` files; check the other files with `SHA256SUMS` and the AppImage's GPG signature. Once `release` holds a release built by the current pipeline, none of this is needed.
 
 Arch Linux (`extra`) and other distribution packages are maintained outside this repository.
