@@ -182,6 +182,7 @@ export default function SettingsPreferences({
   if (selectedPage === "exclusions") return <ExclusionsPage settings={settings} saveSetting={saveSetting} />;
   if (selectedPage === "device_scan") return <DeviceScanPage settings={settings} saveSetting={saveSetting} />;
   if (selectedPage === "virustotal") return <VirusTotalPage settings={settings} saveSetting={saveSetting} />;
+  if (selectedPage === "yara") return <YaraPage settings={settings} saveSetting={saveSetting} />;
   if (selectedPage === "debug") return <DebugPage settings={settings} saveSetting={saveSetting} />;
   return <BehaviorPage settings={settings} saveSetting={saveSetting} trayAvailable={trayAvailable} systemTitlebarDefault={systemTitlebarDefault} isFlatpak={isFlatpak} />;
 }
@@ -553,6 +554,80 @@ function DeviceScanPage({ settings, saveSetting }: { settings: Settings; saveSet
     // Translators: The en dash marks the inclusive 0–60-second delay range; use your language's usual range typography.
     "Wait after mounting before scanning (0–60 seconds).",
   )}><NumberStepper min={0} max={60} step="1" value={valueNumber(settings, "device_auto_scan_delay_seconds", 3)} onChange={(event) => saveNumber("device_auto_scan_delay_seconds", event.target.value, 0, 60)} /></Field><Field label={_("Auto-Quarantine Threats")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_auto_quarantine", false)} onChange={(event) => void saveSetting("device_auto_scan_auto_quarantine", event.target.checked)} /></Field><Field label={_("Notifications")} detail={_("Show desktop notifications for device scan events.")}><input type="checkbox" disabled={!valueBoolean(settings, "notifications_enabled", true)} checked={valueBoolean(settings, "device_auto_scan_notify", true)} onChange={(event) => void saveSetting("device_auto_scan_notify", event.target.checked)} /></Field>{!valueBoolean(settings, "notifications_enabled", true) && <p className="muted">{_("Desktop notifications are globally disabled in Behavior.")}</p>}<Field label={_("Skip on Battery")}><input type="checkbox" checked={valueBoolean(settings, "device_auto_scan_skip_on_battery", true)} onChange={(event) => void saveSetting("device_auto_scan_skip_on_battery", event.target.checked)} /></Field></Section></div>;
+}
+
+type YaraStatus = {
+  installed: boolean;
+  update_due: boolean;
+  state: {
+    release?: string | null;
+    rules_compiled?: number;
+    skipped_total?: number;
+    checked_at?: number | null;
+    digest_verified?: boolean;
+  };
+};
+
+const YARA_TIERS = [
+  { id: "core", label: () => _("Core"), detail: () => _("High-confidence rules with the fewest false positives.") },
+  { id: "extended", label: () => _("Extended"), detail: () => _("More rules, including some with a higher false-positive rate.") },
+  { id: "full", label: () => _("Full"), detail: () => _("All rules, including noisy ones. Expect false positives.") },
+];
+
+function YaraPage({ settings, saveSetting }: { settings: Settings; saveSetting: SaveSetting }) {
+  const [status, setStatus] = useState<YaraStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const enabled = valueBoolean(settings, "yara_enabled", false);
+  const tier = valueString(settings, "yara_tier", "core");
+  const tierInfo = YARA_TIERS.find((entry) => entry.id === tier) ?? YARA_TIERS[0];
+  const refresh = useCallback(async () => {
+    try { setStatus(await request<YaraStatus>("yara.status")); } catch { setStatus(null); }
+  }, []);
+  useEffect(() => { void refresh(); }, [refresh, enabled, tier]);
+
+  const update = async (selectedTier: string, force: boolean) => {
+    setBusy(true);
+    try {
+      await request("yara.update", { tier: selectedTier, force });
+      notify(_("YARA rules are up to date"), "success");
+    } catch (error) {
+      notify(_("Could not update YARA rules: {error}", { error: errorMessage(error) }), "error");
+    } finally {
+      setBusy(false);
+      void refresh();
+    }
+  };
+  const toggle = async (checked: boolean) => {
+    if (await saveSetting("yara_enabled", checked) && checked) await update(tier, false);
+  };
+  const selectTier = async (next: string) => {
+    if (await saveSetting("yara_tier", next) && enabled) await update(next, false);
+  };
+
+  const state = status?.state;
+  const checked = state?.checked_at ? new Date(state.checked_at * 1000).toLocaleString() : null;
+  const statusText = busy
+    ? _("Downloading and compiling rules...")
+    : status?.installed && state?.release
+      ? ngettext("Release {release}, {count} rule", "Release {release}, {count} rules", state.rules_compiled ?? 0, { release: state.release, count: String(state.rules_compiled ?? 0) })
+      : _("Not downloaded");
+
+  return <div className="settings-preferences">
+    <Section title={_("YARA-X")} description={_("Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches.")}>
+      <Field label={_("Enable YARA-X Rules")} detail={_("The selected rule package is downloaded when you turn this on.")}><input type="checkbox" checked={enabled} disabled={busy} onChange={(event) => void toggle(event.target.checked)} /></Field>
+      <Field label={_("Rule Package")} detail={tierInfo.detail()}><select value={tier} disabled={busy} onChange={(event) => void selectTier(event.target.value)}>{YARA_TIERS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label()}</option>)}</select></Field>
+    </Section>
+    <Section title={_("Rules")} description={_("Rules are checked for updates once a week while ClamUI runs.")}>
+      <Field label={_("Status")} detail={checked ? _("Last checked {date}", { date: checked }) : undefined}><span>{statusText}</span></Field>
+      {state?.skipped_total ? <p>{ngettext("{count} rule could not be compiled and is skipped.", "{count} rules could not be compiled and are skipped.", state.skipped_total, { count: String(state.skipped_total) })}</p> : null}
+      {status?.installed && state?.digest_verified === false ? <p>{_("The release did not publish a checksum, so the download could not be verified.")}</p> : null}
+      <div className="button-row"><button type="button" disabled={busy} onClick={() => void update(tier, true)}>{_("Update Rules Now")}</button></div>
+    </Section>
+    <Section title={_("Information")}>
+      <p>{_("Rule packages come from the YARA Forge project and are checked against the SHA-256 checksum published with each release. Each rule keeps the license of its author; they are not part of ClamUI.")}</p>
+      <div className="button-row"><button type="button" onClick={() => void openExternal("https://yarahq.github.io/")}>{_("About YARA Forge")}</button></div>
+    </Section>
+  </div>;
 }
 
 function VirusTotalPage({ settings, saveSetting }: { settings: Settings; saveSetting: SaveSetting }) {

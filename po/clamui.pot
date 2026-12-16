@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 18:51+0100\n"
+"POT-Creation-Date: 2026-12-16 13:53+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -745,207 +745,207 @@ msgstr ""
 msgid "Could not launch OpenSnitch graphical interface: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:131 crates/clamui-core/src/cli.rs:388
-#: crates/clamui-core/src/cli.rs:580 crates/clamui-core/src/cli.rs:589
-#: crates/clamui-core/src/cli.rs:609 crates/clamui-core/src/cli.rs:641
-#: crates/clamui-core/src/cli.rs:680 crates/clamui-core/src/cli.rs:1353
-#: crates/clamui-core/src/cli.rs:1379 crates/clamui-core/src/cli.rs:1912
-#: crates/clamui-core/src/cli.rs:1917
+#: crates/clamui-core/src/cli.rs:133 crates/clamui-core/src/cli.rs:392
+#: crates/clamui-core/src/cli.rs:584 crates/clamui-core/src/cli.rs:593
+#: crates/clamui-core/src/cli.rs:613 crates/clamui-core/src/cli.rs:645
+#: crates/clamui-core/src/cli.rs:684 crates/clamui-core/src/cli.rs:1357
+#: crates/clamui-core/src/cli.rs:1383 crates/clamui-core/src/cli.rs:2057
+#: crates/clamui-core/src/cli.rs:2062
 msgid "error"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:132
+#: crates/clamui-core/src/cli.rs:134
 msgid "Unknown command: {command}"
 msgstr ""
 
 #. Translators: The em dash separates the application name from its description.
-#: crates/clamui-core/src/cli.rs:263
+#: crates/clamui-core/src/cli.rs:267
 msgid "ClamUI — ClamAV antivirus management\n"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:269
+#: crates/clamui-core/src/cli.rs:273
 msgid "Usage:"
 msgstr ""
 
 #. Translators: Keep `clamui` unchanged; it is the command name.
-#: crates/clamui-core/src/cli.rs:272
+#: crates/clamui-core/src/cli.rs:276
 msgid "  clamui                   Launch the graphical interface"
 msgstr ""
 
 #. Translators: Keep `clamui`, `<command>`, and `[args]` unchanged; they are command syntax.
-#: crates/clamui-core/src/cli.rs:280
+#: crates/clamui-core/src/cli.rs:284
 msgid "  clamui <command> [args]   Run a CLI command\n"
 msgstr ""
 
 #. Translators: Keep `clamui`, `--open`, `--`, and `<path>...` unchanged.
-#: crates/clamui-core/src/cli.rs:288
+#: crates/clamui-core/src/cli.rs:292
 msgid ""
 "  clamui --open <path>...  Open paths in the graphical interface\n"
 "  clamui -- <path>...      Same as --open\n"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:296
+#: crates/clamui-core/src/cli.rs:300
 msgid ""
 "An existing file or directory in the current directory takes precedence over "
 "a subcommand of the same name only when no other arguments follow."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:301
+#: crates/clamui-core/src/cli.rs:305
 msgid "Commands:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:305
+#: crates/clamui-core/src/cli.rs:309
 msgid ""
 "\n"
 "Global options:"
 msgstr ""
 
 #. Translators: Keep `--json` and `JSON` unchanged; they are a CLI flag and data format.
-#: crates/clamui-core/src/cli.rs:308
+#: crates/clamui-core/src/cli.rs:312
 msgid "  --json                   Machine-readable JSON output"
 msgstr ""
 
 #. Translators: Keep `-v` and `--verbose` unchanged; they are CLI flags.
-#: crates/clamui-core/src/cli.rs:316
+#: crates/clamui-core/src/cli.rs:320
 msgid "  -v, --verbose            Verbose output"
 msgstr ""
 
 #. Translators: Keep `-h` and `--help` unchanged; they are CLI flags.
-#: crates/clamui-core/src/cli.rs:324
+#: crates/clamui-core/src/cli.rs:328
 msgid "  -h, --help               Show help for any command\n"
 msgstr ""
 
 #. Translators: Keep the quoted `clamui help <command>` command unchanged.
-#: crates/clamui-core/src/cli.rs:332
+#: crates/clamui-core/src/cli.rs:336
 msgid "Run 'clamui help <command>' for usage examples."
 msgstr ""
 
 #. Translators: Keep the quoted `clamui` command unchanged.
-#: crates/clamui-core/src/cli.rs:340
+#: crates/clamui-core/src/cli.rs:344
 msgid "Run 'clamui' without arguments to launch the GUI."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:350
+#: crates/clamui-core/src/cli.rs:354
 msgid "Scan files or directories for threats"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:351
+#: crates/clamui-core/src/cli.rs:355
 msgid "Manage quarantined files"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:352
+#: crates/clamui-core/src/cli.rs:356
 msgid "Manage scan profiles"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:353
+#: crates/clamui-core/src/cli.rs:357
 msgid "Show ClamAV and ClamUI status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:354
+#: crates/clamui-core/src/cli.rs:358
 msgid "View scan history"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:357
+#: crates/clamui-core/src/cli.rs:361
 msgid ""
 "Install the polkit helper for saving system ClamAV configs (native host only)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:359
+#: crates/clamui-core/src/cli.rs:363
 msgid "Show this help message"
 msgstr ""
 
 #. Translators: Keep `clamui` and `[COMMAND]` command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/cli.rs:370
+#: crates/clamui-core/src/cli.rs:374
 msgid "Usage: clamui help [COMMAND]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:378
+#: crates/clamui-core/src/cli.rs:382
 msgid ""
 "Display an overview of all commands or detailed help for a specific one."
 msgstr ""
 
 #. Translators: Keep `help` unchanged; it is the literal CLI subcommand.
-#: crates/clamui-core/src/cli.rs:389
+#: crates/clamui-core/src/cli.rs:393
 msgid "help accepts at most one command"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:407
+#: crates/clamui-core/src/cli.rs:411
 msgid "Unknown command: {name}\n"
 msgstr ""
 
 #. Translators: Keep `{name}` as the command name and `{summary}` as its translated description; the em dash separates them.
-#: crates/clamui-core/src/cli.rs:419
+#: crates/clamui-core/src/cli.rs:423
 msgid "clamui {name} — {summary}\n"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:429
+#: crates/clamui-core/src/cli.rs:433
 msgid "Examples:"
 msgstr ""
 
 #. Translators: Keep the quoted `clamui {name} --help` command unchanged; preserve `{name}` as the command name.
-#: crates/clamui-core/src/cli.rs:435
+#: crates/clamui-core/src/cli.rs:439
 msgid ""
 "\n"
 "Run 'clamui {name} --help' for full option reference."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:545 crates/clamui-core/src/cli.rs:1771
+#: crates/clamui-core/src/cli.rs:549 crates/clamui-core/src/cli.rs:1775
 msgid "unrecognized argument: {argument}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:575
+#: crates/clamui-core/src/cli.rs:579
 msgid "Path not found: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:590
+#: crates/clamui-core/src/cli.rs:594
 msgid "No valid paths to scan"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:617
+#: crates/clamui-core/src/cli.rs:621
 msgid "ClamAV not available: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:629
+#: crates/clamui-core/src/cli.rs:633
 msgid "ClamAV version: {version}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:652
+#: crates/clamui-core/src/cli.rs:656
 msgid "Using profile: {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:671
+#: crates/clamui-core/src/cli.rs:675
 msgid "Scanning: {path}"
 msgstr ""
 
 #. Translators: Keep `clamui`, uppercase metavariables, brackets, and all `--` flags unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:754
+#: crates/clamui-core/src/cli.rs:758
 msgid ""
 "Usage: clamui scan PATH [PATH ...] [--no-recursive] [--profile NAME] [--"
 "quarantine] [--json] [--verbose]"
 msgstr ""
 
 #. Translators: Preserve the numeric exit-code meanings.
-#: crates/clamui-core/src/cli.rs:762
+#: crates/clamui-core/src/cli.rs:766
 msgid ""
 "Scan one or more files or directories with ClamAV.\n"
 "Exit codes: 0 = clean, 1 = threats found, 2 = error."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:781
+#: crates/clamui-core/src/cli.rs:785
 msgid "Profile not found: {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:880
+#: crates/clamui-core/src/cli.rs:884
 msgid "Scanned {count} file in {duration:.1f}s"
 msgid_plural "Scanned {count} files in {duration:.1f}s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:890 crates/clamui-core/src/scanner.rs:2842
+#: crates/clamui-core/src/cli.rs:894 crates/clamui-core/src/scanner.rs:2949
 msgid "Scan cancelled by user"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:897
+#: crates/clamui-core/src/cli.rs:901
 msgid ""
 "\n"
 "Threat found: {count}"
@@ -955,7 +955,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:922
+#: crates/clamui-core/src/cli.rs:926
 msgid ""
 "\n"
 "Quarantined: {count} file"
@@ -965,321 +965,329 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:932
+#: crates/clamui-core/src/cli.rs:936
 msgid ""
 "\n"
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:943 crates/clamui-core/src/logs.rs:1562
+#: crates/clamui-core/src/cli.rs:947 crates/clamui-core/src/logs.rs:1562
 msgid "Threats Detected"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:949
+#: crates/clamui-core/src/cli.rs:953
 msgid ""
 "\n"
 "Scan completed with errors:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:954
+#: crates/clamui-core/src/cli.rs:958
 msgid "No threats found."
 msgstr ""
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:962 crates/clamui-core/src/cli.rs:984
+#: crates/clamui-core/src/cli.rs:966 crates/clamui-core/src/cli.rs:988
 msgid "Usage: clamui quarantine <list|restore|delete> [args]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:972
+#: crates/clamui-core/src/cli.rs:976
 msgid "Usage: clamui quarantine list [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `restore`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:976
+#: crates/clamui-core/src/cli.rs:980
 msgid "Usage: clamui quarantine restore ID"
 msgstr ""
 
 #. Translators: Keep `clamui`, `delete`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:980
+#: crates/clamui-core/src/cli.rs:984
 msgid "Usage: clamui quarantine delete ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1012
+#: crates/clamui-core/src/cli.rs:1016
 msgid "No quarantined files."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1029 crates/clamui-core/src/logs.rs:1246
+#: crates/clamui-core/src/cli.rs:1033 crates/clamui-core/src/logs.rs:1246
 msgid "ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1030
+#: crates/clamui-core/src/cli.rs:1034
 msgid "File"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1031
+#: crates/clamui-core/src/cli.rs:1035
 msgid "Threat"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1032 crates/clamui-core/src/cli.rs:1827
+#: crates/clamui-core/src/cli.rs:1036 crates/clamui-core/src/cli.rs:1831
 msgid "Date"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1033
+#: crates/clamui-core/src/cli.rs:1037
 msgid "Size"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1048
+#: crates/clamui-core/src/cli.rs:1052
 msgid "{count} entry ({size} total)"
 msgid_plural "{count} entries ({size} total)"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `quarantine`, command-valued `{action}`, and `ID` unchanged.
-#: crates/clamui-core/src/cli.rs:1066 crates/clamui-core/src/cli.rs:1080
+#: crates/clamui-core/src/cli.rs:1070 crates/clamui-core/src/cli.rs:1084
 msgid "quarantine {action} requires ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1119
+#: crates/clamui-core/src/cli.rs:1123
 msgid "Restored"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1121
+#: crates/clamui-core/src/cli.rs:1125
 msgid "Deleted"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1126
+#: crates/clamui-core/src/cli.rs:1130
 msgid "{verb}: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1136
+#: crates/clamui-core/src/cli.rs:1140
 msgid "Restore failed"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1138
+#: crates/clamui-core/src/cli.rs:1142
 msgid "Delete failed"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1145
+#: crates/clamui-core/src/cli.rs:1149
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1222 crates/clamui-core/src/quarantine.rs:467
+#: crates/clamui-core/src/cli.rs:1226 crates/clamui-core/src/quarantine.rs:467
 #: crates/clamui-core/src/quarantine.rs:504
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1235 crates/clamui-core/src/cli.rs:1261
+#: crates/clamui-core/src/cli.rs:1239 crates/clamui-core/src/cli.rs:1265
 msgid "Usage: clamui profile <list|show|export|import> [args]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1245
+#: crates/clamui-core/src/cli.rs:1249
 msgid "Usage: clamui profile list [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `show`, `NAME`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1249
+#: crates/clamui-core/src/cli.rs:1253
 msgid "Usage: clamui profile show NAME [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `export`, `NAME`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1253
+#: crates/clamui-core/src/cli.rs:1257
 msgid "Usage: clamui profile export NAME FILE"
 msgstr ""
 
 #. Translators: Keep `clamui`, `import`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1257
+#: crates/clamui-core/src/cli.rs:1261
 msgid "Usage: clamui profile import FILE"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1288
+#: crates/clamui-core/src/cli.rs:1292
 msgid "No scan profiles configured."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1304
+#: crates/clamui-core/src/cli.rs:1308
 msgid " (+{n} more)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1309
+#: crates/clamui-core/src/cli.rs:1313
 msgid "(none)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1314 crates/clamui-core/src/cli.rs:1484
+#: crates/clamui-core/src/cli.rs:1318 crates/clamui-core/src/cli.rs:1488
 msgid "yes"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1316 crates/clamui-core/src/cli.rs:1486
+#: crates/clamui-core/src/cli.rs:1320 crates/clamui-core/src/cli.rs:1490
 msgid "no"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1324
+#: crates/clamui-core/src/cli.rs:1328
 msgid "Name"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1325
+#: crates/clamui-core/src/cli.rs:1329
 msgid "Targets"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1326
+#: crates/clamui-core/src/cli.rs:1330
 msgid "Default"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1327
+#: crates/clamui-core/src/cli.rs:1331
 msgid "Updated"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1335
+#: crates/clamui-core/src/cli.rs:1339
 msgid "{count} profile"
 msgid_plural "{count} profiles"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Preserve `{name}` as the profile name and `{path}` as its destination; quotation marks may be localized.
-#: crates/clamui-core/src/cli.rs:1394
+#: crates/clamui-core/src/cli.rs:1398
 msgid "Exported '{name}' to {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1423
+#: crates/clamui-core/src/cli.rs:1427
 msgid "Imported profile: {name}"
 msgstr ""
 
 #. Translators: Preserve command-valued `{usage}`, `NAME`, and the `--json` CLI flag.
-#: crates/clamui-core/src/cli.rs:1443 crates/clamui-core/src/cli.rs:1456
+#: crates/clamui-core/src/cli.rs:1447 crates/clamui-core/src/cli.rs:1460
 msgid "{usage} requires NAME and optional --json"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1479
+#: crates/clamui-core/src/cli.rs:1483
 msgid "Name:        {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1482
+#: crates/clamui-core/src/cli.rs:1486
 msgid "ID:          {id}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1490
+#: crates/clamui-core/src/cli.rs:1494
 msgid "Default:     {value}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1499
+#: crates/clamui-core/src/cli.rs:1503
 msgid "Description: {description}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1509
+#: crates/clamui-core/src/cli.rs:1513
 msgid "Created:     {created}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1518
+#: crates/clamui-core/src/cli.rs:1522
 msgid "Updated:     {updated}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1524
+#: crates/clamui-core/src/cli.rs:1528
 msgid "Targets:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1533
+#: crates/clamui-core/src/cli.rs:1537
 msgid "  (none)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1544
+#: crates/clamui-core/src/cli.rs:1548
 msgid "Exclusions:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1549
+#: crates/clamui-core/src/cli.rs:1553
 msgid "  path:    {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1556
+#: crates/clamui-core/src/cli.rs:1560
 msgid "  pattern: {pattern}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1568
+#: crates/clamui-core/src/cli.rs:1572
 msgid "Options:"
 msgstr ""
 
 #. Translators: Keep `clamui` and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1582
+#: crates/clamui-core/src/cli.rs:1586
 msgid "Usage: clamui status [--json]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1637
+#: crates/clamui-core/src/cli.rs:1641
 msgid "ClamAV"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1642
+#: crates/clamui-core/src/cli.rs:1646
 msgid "  Version:  {version}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1649
+#: crates/clamui-core/src/cli.rs:1653
 msgid "  Status:   not available"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1653
+#: crates/clamui-core/src/cli.rs:1657
 msgid "  Error:    {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1659
+#: crates/clamui-core/src/cli.rs:1663
 msgid "  Backend:  {backend}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1668
+#: crates/clamui-core/src/cli.rs:1672
 msgid "  Daemon:   {daemon}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1670
+#: crates/clamui-core/src/cli.rs:1674
 msgid "Quarantine"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1674 crates/clamui-core/src/cli.rs:1693
+#: crates/clamui-core/src/cli.rs:1678 crates/clamui-core/src/cli.rs:1697
 msgid "  Entries:  {count}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1683
+#: crates/clamui-core/src/cli.rs:1687
 msgid "  Size:     {size}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1685
+#: crates/clamui-core/src/cli.rs:1689
 msgid "Scan History"
 msgstr ""
 
 #. Translators: Keep `clamui`, all `--` flags, `N`, and type choices unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1706
+#: crates/clamui-core/src/cli.rs:1710
 msgid ""
 "Usage: clamui history [--limit N] [--type scan|update|virustotal] [--json]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1790
+#: crates/clamui-core/src/cli.rs:1794
 msgid "Failed to load history: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1805
+#: crates/clamui-core/src/cli.rs:1809
 msgid "No scan history found."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1828 crates/clamui-core/src/logs.rs:1256
+#: crates/clamui-core/src/cli.rs:1832 crates/clamui-core/src/logs.rs:1256
 msgid "Type"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1829 crates/clamui-core/src/logs.rs:1261
+#: crates/clamui-core/src/cli.rs:1833 crates/clamui-core/src/logs.rs:1261
 msgid "Status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1830 crates/clamui-core/src/logs.rs:1280
+#: crates/clamui-core/src/cli.rs:1834 crates/clamui-core/src/logs.rs:1280
 msgid "Summary"
 msgstr ""
 
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
-#: crates/clamui-core/src/cli.rs:1844
+#: crates/clamui-core/src/cli.rs:1848
 msgid "Showing {shown} of {total} entry. Use --limit to see more."
 msgid_plural "Showing {shown} of {total} entries. Use --limit to see more."
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `clamui install-privileged-helper` unchanged; it is the CLI command.
-#: crates/clamui-core/src/cli.rs:1879
+#: crates/clamui-core/src/cli.rs:1883
 msgid "Usage: clamui install-privileged-helper"
+msgstr ""
+
+#. Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
+#: crates/clamui-core/src/cli.rs:1913
+msgid ""
+"Usage: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
 msgstr ""
 
 #: crates/clamui-core/src/config.rs:398 crates/clamui-core/src/config.rs:417
@@ -1783,55 +1791,55 @@ msgstr ""
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:542
+#: crates/clamui-core/src/scanner.rs:554
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:832 crates/clamui-core/src/scanner.rs:2906
+#: crates/clamui-core/src/scanner.rs:862 crates/clamui-core/src/scanner.rs:3013
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2422
+#: crates/clamui-core/src/scanner.rs:2529
 msgid "{program} may have been killed by {signal}, possibly out of memory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2427
+#: crates/clamui-core/src/scanner.rs:2534
 msgid "{program} was terminated by signal {signal}"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2849
+#: crates/clamui-core/src/scanner.rs:2956
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2862
+#: crates/clamui-core/src/scanner.rs:2969
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2868
+#: crates/clamui-core/src/scanner.rs:2975
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2875
+#: crates/clamui-core/src/scanner.rs:2982
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2894
+#: crates/clamui-core/src/scanner.rs:3001
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2919
+#: crates/clamui-core/src/scanner.rs:3026
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2938
+#: crates/clamui-core/src/scanner.rs:3045
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1841,7 +1849,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2956
+#: crates/clamui-core/src/scanner.rs:3063
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
@@ -2388,7 +2396,7 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-#: desktop/src/App.tsx:124 desktop/src/App.tsx:1075
+#: desktop/src/App.tsx:124 desktop/src/App.tsx:1086
 #: desktop/src/pages/Scan.tsx:682
 msgid "Scan"
 msgstr ""
@@ -2419,8 +2427,8 @@ msgstr ""
 msgid "Network"
 msgstr ""
 
-#: desktop/src/App.tsx:140 desktop/src/App.tsx:1041
-#: desktop/src/pages/Preferences.tsx:175
+#: desktop/src/App.tsx:140 desktop/src/App.tsx:1052
+#: desktop/src/pages/Preferences.tsx:176
 msgid "Preferences"
 msgstr ""
 
@@ -2456,203 +2464,203 @@ msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr ""
 
-#: desktop/src/App.tsx:768
+#: desktop/src/App.tsx:779
 msgid ""
 "The scan is still stopping, so ClamUI stays open. Close it again once the "
 "scan has ended."
 msgstr ""
 
-#: desktop/src/App.tsx:915
+#: desktop/src/App.tsx:926
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 
-#: desktop/src/App.tsx:1039
+#: desktop/src/App.tsx:1050
 msgid "Back"
 msgstr ""
 
-#: desktop/src/App.tsx:1047 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:1058 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:289
 msgid "Saving…"
 msgstr ""
 
-#: desktop/src/App.tsx:1047
+#: desktop/src/App.tsx:1058
 msgid "Save"
 msgstr ""
 
-#: desktop/src/App.tsx:1051
+#: desktop/src/App.tsx:1062
 msgid "Overview"
 msgstr ""
 
-#: desktop/src/App.tsx:1060 desktop/src/App.tsx:1074
+#: desktop/src/App.tsx:1071 desktop/src/App.tsx:1085
 msgid "Scan File or Folder"
 msgstr ""
 
-#: desktop/src/App.tsx:1082
+#: desktop/src/App.tsx:1093
 msgid "Choose scan targets"
 msgstr ""
 
-#: desktop/src/App.tsx:1092
+#: desktop/src/App.tsx:1103
 msgid "Scan Files"
 msgstr ""
 
-#: desktop/src/App.tsx:1096
+#: desktop/src/App.tsx:1107
 msgid "Scan Folders"
 msgstr ""
 
-#: desktop/src/App.tsx:1103
+#: desktop/src/App.tsx:1114
 msgid "Scan System (Quick Scan)"
 msgstr ""
 
-#: desktop/src/App.tsx:1110 desktop/src/App.tsx:1111
+#: desktop/src/App.tsx:1121 desktop/src/App.tsx:1122
 msgid "About"
 msgstr ""
 
-#: desktop/src/App.tsx:1120
+#: desktop/src/App.tsx:1131
 msgid "Main navigation"
 msgstr ""
 
-#: desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1133
 msgid "Views"
 msgstr ""
 
-#: desktop/src/App.tsx:1139
+#: desktop/src/App.tsx:1150
 msgid "Menu"
 msgstr ""
 
-#: desktop/src/App.tsx:1151 desktop/src/App.tsx:1160
+#: desktop/src/App.tsx:1162 desktop/src/App.tsx:1171
 #: desktop/src/HelperUnavailableNotice.tsx:35
 #: desktop/src/pages/Quarantine.tsx:321
 msgid "Dismiss"
 msgstr ""
 
-#: desktop/src/App.tsx:1180
+#: desktop/src/App.tsx:1191
 msgid "About ClamUI"
 msgstr ""
 
-#: desktop/src/App.tsx:1181
+#: desktop/src/App.tsx:1192
 msgid "A native desktop interface for ClamAV."
 msgstr ""
 
-#: desktop/src/App.tsx:1183
+#: desktop/src/App.tsx:1194
 msgid "Version"
 msgstr ""
 
-#: desktop/src/App.tsx:1184 desktop/src/pages/SettingsPreferences.tsx:246
-#: desktop/src/pages/SettingsPreferences.tsx:247
+#: desktop/src/App.tsx:1195 desktop/src/pages/SettingsPreferences.tsx:247
+#: desktop/src/pages/SettingsPreferences.tsx:248
 msgid "Language"
 msgstr ""
 
-#: desktop/src/App.tsx:1185
+#: desktop/src/App.tsx:1196
 msgid "License"
 msgstr ""
 
-#: desktop/src/App.tsx:1188
+#: desktop/src/App.tsx:1199
 msgid "Project website"
 msgstr ""
 
-#: desktop/src/App.tsx:1189
+#: desktop/src/App.tsx:1200
 msgid "Issue tracker"
 msgstr ""
 
-#: desktop/src/App.tsx:1191
+#: desktop/src/App.tsx:1202
 msgid "Could not load contributor credits: {error}"
 msgstr ""
 
-#: desktop/src/App.tsx:1196
+#: desktop/src/App.tsx:1207
 msgid "Contributors"
 msgstr ""
 
-#: desktop/src/App.tsx:1205
+#: desktop/src/App.tsx:1216
 msgid "Translator credits"
 msgstr ""
 
-#: desktop/src/App.tsx:1208
+#: desktop/src/App.tsx:1219
 msgid "Loading contributor credits…"
 msgstr ""
 
-#: desktop/src/App.tsx:1210
+#: desktop/src/App.tsx:1221
 msgid "Close ClamUI?"
 msgstr ""
 
-#: desktop/src/App.tsx:1211
+#: desktop/src/App.tsx:1222
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr ""
 
-#: desktop/src/App.tsx:1212 desktop/src/pages/Scan.tsx:290
+#: desktop/src/App.tsx:1223 desktop/src/pages/Scan.tsx:290
 msgid "Remember my choice"
 msgstr ""
 
-#: desktop/src/App.tsx:1213 desktop/src/App.tsx:1217
+#: desktop/src/App.tsx:1224 desktop/src/App.tsx:1228
 #: desktop/src/ScanProgressPanel.tsx:53 desktop/src/pages/Database.tsx:334
 #: desktop/src/pages/Database.tsx:366 desktop/src/pages/Logs.tsx:446
 #: desktop/src/pages/Network.tsx:460 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:358
 #: desktop/src/pages/Quarantine.tsx:371 desktop/src/pages/Results.tsx:201
 #: desktop/src/pages/Scan.tsx:276 desktop/src/pages/Scan.tsx:282
-#: desktop/src/pages/Scan.tsx:712 desktop/src/pages/SettingsPreferences.tsx:462
-#: desktop/src/pages/SettingsPreferences.tsx:578
-#: desktop/src/pages/SettingsPreferences.tsx:667
+#: desktop/src/pages/Scan.tsx:712 desktop/src/pages/SettingsPreferences.tsx:463
+#: desktop/src/pages/SettingsPreferences.tsx:653
+#: desktop/src/pages/SettingsPreferences.tsx:742
 msgid "Cancel"
 msgstr ""
 
-#: desktop/src/App.tsx:1213
+#: desktop/src/App.tsx:1224
 msgid "Minimize to tray"
 msgstr ""
 
-#: desktop/src/App.tsx:1215 desktop/src/pages/ScanOverview.tsx:63
+#: desktop/src/App.tsx:1226 desktop/src/pages/ScanOverview.tsx:63
 msgid "Scan in Progress"
 msgstr ""
 
-#: desktop/src/App.tsx:1216
+#: desktop/src/App.tsx:1227
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr ""
 
-#: desktop/src/App.tsx:1217
+#: desktop/src/App.tsx:1228
 msgid "Keep Scanning"
 msgstr ""
 
-#: desktop/src/App.tsx:1217
+#: desktop/src/App.tsx:1228
 msgid "Cancel Scan and Quit"
 msgstr ""
 
-#: desktop/src/App.tsx:1217
+#: desktop/src/App.tsx:1228
 msgid "Cancel Scan and Close"
 msgstr ""
 
-#: desktop/src/App.tsx:1219
+#: desktop/src/App.tsx:1230
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1221 desktop/src/HelperTrustErrorDialog.tsx:100
+#: desktop/src/App.tsx:1232 desktop/src/HelperTrustErrorDialog.tsx:100
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1222 desktop/src/HelperTrustErrorDialog.tsx:101
+#: desktop/src/App.tsx:1233 desktop/src/HelperTrustErrorDialog.tsx:101
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:124
+#: desktop/src/App.tsx:1237 desktop/src/HelperTrustErrorDialog.tsx:124
 msgid "Installing privileged helper…"
 msgstr ""
 
-#: desktop/src/App.tsx:1228
+#: desktop/src/App.tsx:1239
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1228 desktop/src/HelperTrustErrorDialog.tsx:81
+#: desktop/src/App.tsx:1239 desktop/src/HelperTrustErrorDialog.tsx:81
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1228 desktop/src/HelperTrustErrorDialog.tsx:83
+#: desktop/src/App.tsx:1239 desktop/src/HelperTrustErrorDialog.tsx:83
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1228 desktop/src/HelperTrustErrorDialog.tsx:79
+#: desktop/src/App.tsx:1239 desktop/src/HelperTrustErrorDialog.tsx:79
 msgid "Install Helper"
 msgstr ""
 
@@ -2789,7 +2797,7 @@ msgid ""
 msgstr ""
 
 #: desktop/src/HelperTrustErrorDialog.tsx:120
-#: desktop/src/pages/Preferences.tsx:193
+#: desktop/src/pages/Preferences.tsx:194
 msgid "Technical details"
 msgstr ""
 
@@ -2799,7 +2807,7 @@ msgstr ""
 
 #. Translators: This button opens the failed native configuration snapshot.
 #: desktop/src/HelperTrustErrorDialog.tsx:128
-#: desktop/src/pages/Preferences.tsx:197
+#: desktop/src/pages/Preferences.tsx:198
 msgid "See Configuration"
 msgstr ""
 
@@ -2939,6 +2947,10 @@ msgstr[1] ""
 msgid "File estimate is approximate; progress is indeterminate."
 msgstr ""
 
+#: desktop/src/ScanProgressPanel.tsx:50 desktop/src/pages/Results.tsx:191
+msgid "Rule match (YARA)"
+msgstr ""
+
 #: desktop/src/ScanProgressPanel.tsx:51
 msgid ""
 "Live progress is disabled. The completed scan result will remain available."
@@ -2996,8 +3008,8 @@ msgstr ""
 #: desktop/src/pages/Results.tsx:57 desktop/src/pages/Results.tsx:71
 #: desktop/src/pages/Results.tsx:78 desktop/src/pages/ScanOverview.tsx:56
 #: desktop/src/pages/ScanOverview.tsx:57
-#: desktop/src/pages/SettingsPreferences.tsx:641
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:716
+#: desktop/src/pages/SettingsPreferences.tsx:740
 #: desktop/src/pages/Statistics.tsx:139
 msgid "Unknown"
 msgstr ""
@@ -3306,7 +3318,7 @@ msgstr ""
 #: desktop/src/pages/Audit.tsx:730 desktop/src/pages/Components.tsx:274
 #: desktop/src/pages/Logs.tsx:422 desktop/src/pages/Logs.tsx:447
 #: desktop/src/pages/Scan.tsx:710 desktop/src/pages/Scan.tsx:714
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Copy"
 msgstr ""
 
@@ -3396,7 +3408,7 @@ msgid "Running"
 msgstr ""
 
 #: desktop/src/pages/Components.tsx:144
-#: desktop/src/pages/SettingsPreferences.tsx:287
+#: desktop/src/pages/SettingsPreferences.tsx:288
 msgid "Installed"
 msgstr ""
 
@@ -3405,7 +3417,7 @@ msgid "Stopped"
 msgstr ""
 
 #: desktop/src/pages/Components.tsx:146 desktop/src/pages/Logs.tsx:107
-#: desktop/src/pages/SettingsPreferences.tsx:289
+#: desktop/src/pages/SettingsPreferences.tsx:290
 msgid "Not installed"
 msgstr ""
 
@@ -3547,7 +3559,7 @@ msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:315
 #: desktop/src/pages/ConfigPreferences.tsx:432
-#: desktop/src/pages/SettingsPreferences.tsx:529
+#: desktop/src/pages/SettingsPreferences.tsx:530
 msgid "Add"
 msgstr ""
 
@@ -3568,7 +3580,7 @@ msgstr ""
 #: desktop/src/pages/ConfigPreferences.tsx:421
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
 #: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:703
-#: desktop/src/pages/SettingsPreferences.tsx:293
+#: desktop/src/pages/SettingsPreferences.tsx:294
 msgid "Remove"
 msgstr ""
 
@@ -3692,7 +3704,7 @@ msgid "Scan Archive Files"
 msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:876
-#: desktop/src/pages/SettingsPreferences.tsx:265
+#: desktop/src/pages/SettingsPreferences.tsx:266
 msgid "Database Updates"
 msgstr ""
 
@@ -4047,7 +4059,7 @@ msgid ""
 msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:1017
-#: desktop/src/pages/SettingsPreferences.tsx:555
+#: desktop/src/pages/SettingsPreferences.tsx:556
 msgid "Skip on Battery"
 msgstr ""
 
@@ -4439,8 +4451,8 @@ msgstr ""
 
 #: desktop/src/pages/Logs.tsx:401 desktop/src/pages/Logs.tsx:434
 #: desktop/src/pages/Network.tsx:400 desktop/src/pages/Quarantine.tsx:335
-#: desktop/src/pages/SettingsPreferences.tsx:578
-#: desktop/src/pages/SettingsPreferences.tsx:660
+#: desktop/src/pages/SettingsPreferences.tsx:653
+#: desktop/src/pages/SettingsPreferences.tsx:735
 #: desktop/src/pages/Statistics.tsx:231
 msgid "Refresh"
 msgstr ""
@@ -4664,8 +4676,8 @@ msgstr ""
 
 #: desktop/src/pages/Network.tsx:400 desktop/src/pages/ScanOverview.tsx:56
 #: desktop/src/pages/ScanOverview.tsx:63
-#: desktop/src/pages/SettingsPreferences.tsx:657
-#: desktop/src/pages/SettingsPreferences.tsx:660
+#: desktop/src/pages/SettingsPreferences.tsx:732
+#: desktop/src/pages/SettingsPreferences.tsx:735
 msgid "Loading…"
 msgstr ""
 
@@ -4753,7 +4765,7 @@ msgid "Opening…"
 msgstr ""
 
 #: desktop/src/pages/Preferences.tsx:14
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Behavior"
 msgstr ""
 
@@ -4782,24 +4794,29 @@ msgid "VirusTotal"
 msgstr ""
 
 #: desktop/src/pages/Preferences.tsx:22
+#: desktop/src/pages/SettingsPreferences.tsx:616
+msgid "YARA-X"
+msgstr ""
+
+#: desktop/src/pages/Preferences.tsx:23
 msgid "Debug"
 msgstr ""
 
-#: desktop/src/pages/Preferences.tsx:71
+#: desktop/src/pages/Preferences.tsx:72
 #: desktop/src/pages/SettingsPreferences.tsx:163
 msgid "Unable to load preferences: {error}"
 msgstr ""
 
-#: desktop/src/pages/Preferences.tsx:121
+#: desktop/src/pages/Preferences.tsx:122
 #: desktop/src/pages/SettingsPreferences.tsx:177
 msgid "Could not save preference: {error}"
 msgstr ""
 
-#: desktop/src/pages/Preferences.tsx:170
+#: desktop/src/pages/Preferences.tsx:171
 msgid "Loading preferences…"
 msgstr ""
 
-#: desktop/src/pages/Preferences.tsx:177
+#: desktop/src/pages/Preferences.tsx:178
 msgid "Preference categories"
 msgstr ""
 
@@ -4936,7 +4953,7 @@ msgstr ""
 #: desktop/src/pages/Profiles.tsx:237 desktop/src/pages/Profiles.tsx:245
 #: desktop/src/pages/Quarantine.tsx:346 desktop/src/pages/Quarantine.tsx:358
 #: desktop/src/pages/Quarantine.tsx:371
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Delete"
 msgstr ""
 
@@ -5509,7 +5526,7 @@ msgstr ""
 msgid "Scan with VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:288 desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/Scan.tsx:288 desktop/src/pages/SettingsPreferences.tsx:653
 msgid "API Key"
 msgstr ""
 
@@ -5716,651 +5733,755 @@ msgid_plural "{count} bytes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:211
+#: desktop/src/pages/SettingsPreferences.tsx:212
 msgid "Unable to read file manager integrations: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:228
+#: desktop/src/pages/SettingsPreferences.tsx:229
 msgid "{name} integration removed"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:230
+#: desktop/src/pages/SettingsPreferences.tsx:231
 msgid "{name} integration repaired"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:231
+#: desktop/src/pages/SettingsPreferences.tsx:232
 msgid "{name} integration installed"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:234
+#: desktop/src/pages/SettingsPreferences.tsx:235
 msgid "Integration {action} failed: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:246
+#: desktop/src/pages/SettingsPreferences.tsx:247
 msgid ""
 "Override the application language. Restart ClamUI to apply a language change."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:248
+#: desktop/src/pages/SettingsPreferences.tsx:249
 msgid "Restart ClamUI to apply the new language"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:248
-#: desktop/src/pages/SettingsPreferences.tsx:254
+#: desktop/src/pages/SettingsPreferences.tsx:249
+#: desktop/src/pages/SettingsPreferences.tsx:255
 msgid "Restart Now"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:249
+#: desktop/src/pages/SettingsPreferences.tsx:250
 msgid "Automatic (System)"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:252
+#: desktop/src/pages/SettingsPreferences.tsx:253
 msgid "Window Behavior"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:252
+#: desktop/src/pages/SettingsPreferences.tsx:253
 msgid "Configure what happens when closing the main window."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:253
+#: desktop/src/pages/SettingsPreferences.tsx:254
 msgid "Use System Title Bar"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:253
+#: desktop/src/pages/SettingsPreferences.tsx:254
 msgid ""
 "Show the title bar and window buttons of your desktop instead of the buttons "
 "in the ClamUI header."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:254
+#: desktop/src/pages/SettingsPreferences.tsx:255
 msgid "Restart ClamUI to apply the title bar change"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:257
+#: desktop/src/pages/SettingsPreferences.tsx:258
 msgid "When closing window"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:258
+#: desktop/src/pages/SettingsPreferences.tsx:259
 msgid "Start in System Tray"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:258
+#: desktop/src/pages/SettingsPreferences.tsx:259
 msgid "Launch in the background and show only the tray icon."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:259
+#: desktop/src/pages/SettingsPreferences.tsx:260
 msgid ""
 "System tray is not available. The options for closing the window and "
 "starting in the tray require an active system tray."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:261
+#: desktop/src/pages/SettingsPreferences.tsx:262
 msgid "Scan Behavior"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:262
+#: desktop/src/pages/SettingsPreferences.tsx:263
 msgid "Show Live Scan Progress"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:262
+#: desktop/src/pages/SettingsPreferences.tsx:263
 msgid "Display files being scanned in real time."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:263
+#: desktop/src/pages/SettingsPreferences.tsx:264
 msgid "Desktop Notifications"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:263
+#: desktop/src/pages/SettingsPreferences.tsx:264
 msgid "Allow scan, update, device, and VirusTotal notifications."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:266
+#: desktop/src/pages/SettingsPreferences.tsx:267
 msgid "Update inactivity timeout (minutes)"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:266
+#: desktop/src/pages/SettingsPreferences.tsx:267
 msgid ""
 "Minutes without output before stopping a manual database update. Active "
 "updates have no total time limit."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:279
 #: desktop/src/pages/SettingsPreferences.tsx:280
+#: desktop/src/pages/SettingsPreferences.tsx:281
 msgid "File Manager Integration"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:279
+#: desktop/src/pages/SettingsPreferences.tsx:280
 msgid "Add context menu actions for supported file managers."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:279
+#: desktop/src/pages/SettingsPreferences.tsx:280
 msgid "Configure Integration"
 msgstr ""
 
 #. Translators: 'Scan with ClamUI' is the installed file-manager menu label; keep it in English.
-#: desktop/src/pages/SettingsPreferences.tsx:281
+#: desktop/src/pages/SettingsPreferences.tsx:282
 msgid "Install, repair, or remove 'Scan with ClamUI' context menu actions."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:290
+#: desktop/src/pages/SettingsPreferences.tsx:291
 msgid "Partially installed"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:292
+#: desktop/src/pages/SettingsPreferences.tsx:293
 msgid "Not available"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:292
+#: desktop/src/pages/SettingsPreferences.tsx:293
 msgid "missing"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:293
+#: desktop/src/pages/SettingsPreferences.tsx:294
 msgid "Repair"
 msgstr ""
 
 #. Translators: Keep custom.css unchanged; it is a file name.
-#: desktop/src/pages/SettingsPreferences.tsx:317
+#: desktop/src/pages/SettingsPreferences.tsx:318
 msgid "custom.css does not exist. Reset creates it again."
 msgstr ""
 
 #. Translators: Keep custom.css unchanged; it is a file name.
-#: desktop/src/pages/SettingsPreferences.tsx:322
+#: desktop/src/pages/SettingsPreferences.tsx:323
 msgid "custom.css is larger than 256 KB and was not loaded."
 msgstr ""
 
 #. Translators: Keep custom.css unchanged; it is a file name.
-#: desktop/src/pages/SettingsPreferences.tsx:327
+#: desktop/src/pages/SettingsPreferences.tsx:328
 msgid "custom.css is not UTF-8 text and was not loaded."
 msgstr ""
 
 #. Translators: Keep custom.css unchanged; it is a file name.
-#: desktop/src/pages/SettingsPreferences.tsx:332
+#: desktop/src/pages/SettingsPreferences.tsx:333
 msgid "custom.css could not be read."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:367
-#: desktop/src/pages/SettingsPreferences.tsx:375
+#: desktop/src/pages/SettingsPreferences.tsx:368
+#: desktop/src/pages/SettingsPreferences.tsx:376
 msgid "Could not open {path}: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:384
-#: desktop/src/pages/SettingsPreferences.tsx:403
+#: desktop/src/pages/SettingsPreferences.tsx:385
+#: desktop/src/pages/SettingsPreferences.tsx:404
 msgid "Could not set up custom CSS: {error}"
 msgstr ""
 
 #. Translators: Keep custom.css unchanged; it is a file name.
-#: desktop/src/pages/SettingsPreferences.tsx:398
+#: desktop/src/pages/SettingsPreferences.tsx:399
 msgid "custom.css was reset."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:416
+#: desktop/src/pages/SettingsPreferences.tsx:417
 msgid ""
 "The theme {name} could not be loaded. ClamUI shows the system theme instead."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:421
+#: desktop/src/pages/SettingsPreferences.tsx:422
 msgid "Appearance"
 msgstr ""
 
 #. Translators: Keep CLAMUI_NO_CUSTOM_CSS unchanged; it is an environment variable.
-#: desktop/src/pages/SettingsPreferences.tsx:422
+#: desktop/src/pages/SettingsPreferences.tsx:423
 msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:426
+#: desktop/src/pages/SettingsPreferences.tsx:427
 msgid "Theme"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:426
+#: desktop/src/pages/SettingsPreferences.tsx:427
 msgid "Your own themes are CSS files in the themes folder."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:428
+#: desktop/src/pages/SettingsPreferences.tsx:429
 msgid "Built-in Themes"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:431
+#: desktop/src/pages/SettingsPreferences.tsx:432
 msgid "Your Themes"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:438
+#: desktop/src/pages/SettingsPreferences.tsx:439
 msgid "Open Themes Folder"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:440
+#: desktop/src/pages/SettingsPreferences.tsx:441
 msgid "Custom CSS"
 msgstr ""
 
 #. Translators: Keep custom.css unchanged; it is a file name.
-#: desktop/src/pages/SettingsPreferences.tsx:440
+#: desktop/src/pages/SettingsPreferences.tsx:441
 msgid ""
 "Load custom.css from the configuration folder after the theme. Saved changes "
 "apply right away."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:447
+#: desktop/src/pages/SettingsPreferences.tsx:448
 msgid ""
 "ClamUI cannot keep text readable with custom CSS. If something becomes hard "
 "to read, turn this off."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:451
+#: desktop/src/pages/SettingsPreferences.tsx:452
 msgid "Open File"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:452
+#: desktop/src/pages/SettingsPreferences.tsx:453
 msgid "Open Folder"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:453
+#: desktop/src/pages/SettingsPreferences.tsx:454
 msgid "Reload"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:454
-#: desktop/src/pages/SettingsPreferences.tsx:462
+#: desktop/src/pages/SettingsPreferences.tsx:455
+#: desktop/src/pages/SettingsPreferences.tsx:463
 msgid "Reset"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:457
+#: desktop/src/pages/SettingsPreferences.tsx:458
 msgid "Reset Custom CSS"
 msgstr ""
 
 #. Translators: Keep custom.css and custom.css.bak unchanged; they are file names.
-#: desktop/src/pages/SettingsPreferences.tsx:458
+#: desktop/src/pages/SettingsPreferences.tsx:459
 msgid ""
 "Replace custom.css with the template? The current file is kept as custom.css."
 "bak."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:486
+#: desktop/src/pages/SettingsPreferences.tsx:487
 msgid "This exclusion already exists"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:502
+#: desktop/src/pages/SettingsPreferences.tsx:503
 msgid "Unable to choose exclusions: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:511
+#: desktop/src/pages/SettingsPreferences.tsx:512
 msgid "Preset Exclusions"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:511
+#: desktop/src/pages/SettingsPreferences.tsx:512
 msgid "Common directories to exclude from scanning. Changes save immediately."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:522
+#: desktop/src/pages/SettingsPreferences.tsx:523
 msgid "Custom Exclusions"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:522
+#: desktop/src/pages/SettingsPreferences.tsx:523
 msgid ""
 "Select files or folders, or enter an absolute file path or pattern. Changes "
 "save immediately."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:528
+#: desktop/src/pages/SettingsPreferences.tsx:529
 msgid "/path/to/exclude or *.tmp"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:536
+#: desktop/src/pages/SettingsPreferences.tsx:537
 msgid "Remove {pattern}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "General"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Automatically scan storage devices when they are connected."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Enable Device Auto-Scan"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Device Types"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Select which kinds of mounted devices may be scanned."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Options"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Max Device Size (GB)"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "0 means no size limit; devices larger than 10,000 GB are not accepted."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Scan Delay (seconds)"
 msgstr ""
 
 #. Translators: The en dash marks the inclusive 0–60-second delay range; use your language's usual range typography.
-#: desktop/src/pages/SettingsPreferences.tsx:552
+#: desktop/src/pages/SettingsPreferences.tsx:553
 msgid "Wait after mounting before scanning (0–60 seconds)."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:555
+#: desktop/src/pages/SettingsPreferences.tsx:556
 msgid "Auto-Quarantine Threats"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:555
+#: desktop/src/pages/SettingsPreferences.tsx:556
 msgid "Notifications"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:555
+#: desktop/src/pages/SettingsPreferences.tsx:556
 msgid "Show desktop notifications for device scan events."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:555
+#: desktop/src/pages/SettingsPreferences.tsx:556
 msgid "Desktop notifications are globally disabled in Behavior."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:568
+#: desktop/src/pages/SettingsPreferences.tsx:572
+msgid "Core"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:572
+msgid "High-confidence rules with the fewest false positives."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:573
+msgid "Extended"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:573
+msgid "More rules, including some with a higher false-positive rate."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:574
+msgid "Full"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:574
+msgid "All rules, including noisy ones. Expect false positives."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:592
+msgid "YARA rules are up to date"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:594
+msgid "Could not update YARA rules: {error}"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:610
+msgid "Downloading and compiling rules..."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:612
+msgid "Release {release}, {count} rule"
+msgid_plural "Release {release}, {count} rules"
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:613
+msgid "Not downloaded"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:616
+msgid ""
+"Also scan files with community YARA rules from YARA Forge. Matches appear in "
+"the threat list as rule matches."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:617
+msgid "Enable YARA-X Rules"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:617
+msgid "The selected rule package is downloaded when you turn this on."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:618
+msgid "Rule Package"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:620
+msgid "Rules"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:620
+msgid "Rules are checked for updates once a week while ClamUI runs."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:621
+msgid "Last checked {date}"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:622
+msgid "{count} rule could not be compiled and is skipped."
+msgid_plural "{count} rules could not be compiled and are skipped."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:623
+msgid ""
+"The release did not publish a checksum, so the download could not be "
+"verified."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:624
+msgid "Update Rules Now"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:626
+#: desktop/src/pages/SettingsPreferences.tsx:653
+msgid "Information"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:627
+msgid ""
+"Rule packages come from the YARA Forge project and are checked against the "
+"SHA-256 checksum published with each release. Each rule keeps the license of "
+"its author; they are not part of ClamUI."
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:628
+msgid "About YARA Forge"
+msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:643
 msgid "VirusTotal API keys must be exactly 64 hexadecimal characters"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:570
+#: desktop/src/pages/SettingsPreferences.tsx:645
 msgid "Unable to save the API key"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:574
+#: desktop/src/pages/SettingsPreferences.tsx:649
 msgid "API key deleted"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:574
+#: desktop/src/pages/SettingsPreferences.tsx:649
 msgid "Unable to delete the API key"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid ""
 "Keys are stored in the operating system keyring or the explicitly enabled "
 "compatibility fallback; they are never returned to the interface."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Configured ({masked}) using {backend}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "masked"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Keyring is locked"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Keyring unavailable"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Not configured"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Exactly 64 hexadecimal characters."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Save Key"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Get a free API key"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Delete Key"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "When API key is missing"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Always ask"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Open VirusTotal website"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Show notification only"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Request Limits"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid ""
 "The defaults match the free tier. Raise them if your API key allows more "
 "requests; 0 turns a limit off and leaves throttling to VirusTotal."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Requests per Minute"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Requests per Day"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Counted across restarts."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
-msgid "Information"
-msgstr ""
-
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid ""
 "Free tier: 4 requests per minute, 500 per day. Files up to 650 MB can be "
 "scanned."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid "Delete VirusTotal API key"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:578
+#: desktop/src/pages/SettingsPreferences.tsx:653
 msgid ""
 "This removes the key from secure storage. You will need to enter it again to "
 "use VirusTotal scanning."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:586
+#: desktop/src/pages/SettingsPreferences.tsx:661
 msgid "{count} file"
 msgid_plural "{count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:593
+#: desktop/src/pages/SettingsPreferences.tsx:668
 msgid "Unable to read debug logs: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:601
+#: desktop/src/pages/SettingsPreferences.tsx:676
 msgid "Unable to read system information: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:608
+#: desktop/src/pages/SettingsPreferences.tsx:683
 msgid "ZIP archives"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:609
+#: desktop/src/pages/SettingsPreferences.tsx:684
 msgid "All files"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:611
+#: desktop/src/pages/SettingsPreferences.tsx:686
 msgid "Logs exported successfully"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:613
+#: desktop/src/pages/SettingsPreferences.tsx:688
 msgid "Unable to export logs: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:625
+#: desktop/src/pages/SettingsPreferences.tsx:700
 msgid "{count} log file cleared"
 msgid_plural "{count} log files cleared"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:628
+#: desktop/src/pages/SettingsPreferences.tsx:703
 msgid "Unable to clear logs: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:635
+#: desktop/src/pages/SettingsPreferences.tsx:710
 msgid "ClamUI System Information"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:637
+#: desktop/src/pages/SettingsPreferences.tsx:712
 msgid "Installation Type: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:638
+#: desktop/src/pages/SettingsPreferences.tsx:713
 msgid "Distribution: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:639
+#: desktop/src/pages/SettingsPreferences.tsx:714
 msgid "Desktop Environment: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:640
+#: desktop/src/pages/SettingsPreferences.tsx:715
 msgid "Rust Runtime: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:641
+#: desktop/src/pages/SettingsPreferences.tsx:716
 msgid "Tauri Runtime: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:642
+#: desktop/src/pages/SettingsPreferences.tsx:717
 msgid "Platform: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:643
+#: desktop/src/pages/SettingsPreferences.tsx:718
 msgid "Architecture: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:644
+#: desktop/src/pages/SettingsPreferences.tsx:719
 msgid "Version: {value}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:648
+#: desktop/src/pages/SettingsPreferences.tsx:723
 msgid "System information copied to clipboard"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:650
+#: desktop/src/pages/SettingsPreferences.tsx:725
 msgid "Unable to copy system information: {error}"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:655
+#: desktop/src/pages/SettingsPreferences.tsx:730
 msgid "Logging Settings"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:655
+#: desktop/src/pages/SettingsPreferences.tsx:730
 msgid "Higher levels produce more detailed logs and apply immediately."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:656
+#: desktop/src/pages/SettingsPreferences.tsx:731
 msgid "Log Level"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:657
+#: desktop/src/pages/SettingsPreferences.tsx:732
 msgid "Log File Location"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:659
+#: desktop/src/pages/SettingsPreferences.tsx:734
 msgid "Log Management"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:659
+#: desktop/src/pages/SettingsPreferences.tsx:734
 msgid ""
 "Export a ZIP archive for support or permanently clear the application logs."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:660
+#: desktop/src/pages/SettingsPreferences.tsx:735
 msgid "Current Log Size"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:661
+#: desktop/src/pages/SettingsPreferences.tsx:736
 msgid "Export Logs"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:661
+#: desktop/src/pages/SettingsPreferences.tsx:736
 msgid "Save all sanitized debug logs to a ZIP archive."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:662
+#: desktop/src/pages/SettingsPreferences.tsx:737
 msgid "Clear Logs"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:662
+#: desktop/src/pages/SettingsPreferences.tsx:737
 msgid "This permanently deletes all debug log files."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:662
+#: desktop/src/pages/SettingsPreferences.tsx:737
 msgid "Clear"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:664
+#: desktop/src/pages/SettingsPreferences.tsx:739
 msgid "System Information"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:664
+#: desktop/src/pages/SettingsPreferences.tsx:739
 msgid "Useful for troubleshooting and bug reports."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Installation Type"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Distribution"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Desktop Environment"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Rust Runtime"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Tauri Runtime"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Platform"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Copy System Info"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Copy all system information to the clipboard."
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:665
+#: desktop/src/pages/SettingsPreferences.tsx:740
 msgid "Loading system information…"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:667
+#: desktop/src/pages/SettingsPreferences.tsx:742
 msgid "Clear logs"
 msgstr ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:667
+#: desktop/src/pages/SettingsPreferences.tsx:742
 msgid ""
 "This permanently deletes {count} log file totaling {size}. This action "
 "cannot be undone."
@@ -6370,7 +6491,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/SettingsPreferences.tsx:667
+#: desktop/src/pages/SettingsPreferences.tsx:742
 msgid "Delete Logs"
 msgstr ""
 
