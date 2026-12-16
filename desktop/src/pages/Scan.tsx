@@ -310,7 +310,7 @@ export default function Scan() {
   const [vtQueue, setVtQueue] = useState<VirusTotalRequest[]>([]);
   // A check answers for the selection it was asked for: choosing the same
   // path again is a new selection that waits for its own answer.
-  const [vtTarget, setVtTarget] = useState<{ selection: string[]; file: boolean } | null>(null);
+  const [vtTarget, setVtTarget] = useState<{ selection: string[]; file: boolean | null } | null>(null);
   const vtRequestId = useRef(0);
   const vtRequest = vtQueue[0] ?? null;
   const [fullscreenDetails, setFullscreenDetails] = useState(false);
@@ -339,7 +339,8 @@ export default function Scan() {
     let current = true;
     const selection = paths;
     request<{ file?: boolean }>("virustotal.can_scan", { path: onlyTarget })
-      .then((answer) => answer.file === true, () => false)
+      // An unknown answer keeps the button off without claiming the target is a folder.
+      .then((answer) => typeof answer?.file === "boolean" ? answer.file : null, () => null)
       .then((file) => { if (current) setVtTarget({ selection, file }); });
     return () => { current = false; };
   }, [onlyTarget, paths]);
