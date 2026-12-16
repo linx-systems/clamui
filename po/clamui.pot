@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 18:44+0100\n"
+"POT-Creation-Date: 2026-12-14 18:45+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -941,7 +941,7 @@ msgid_plural "Scanned {count} files in {duration:.1f}s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:890 crates/clamui-core/src/scanner.rs:2831
+#: crates/clamui-core/src/cli.rs:890 crates/clamui-core/src/scanner.rs:2842
 msgid "Scan cancelled by user"
 msgstr ""
 
@@ -1787,51 +1787,51 @@ msgstr ""
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:832 crates/clamui-core/src/scanner.rs:2895
+#: crates/clamui-core/src/scanner.rs:832 crates/clamui-core/src/scanner.rs:2906
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2411
+#: crates/clamui-core/src/scanner.rs:2422
 msgid "{program} may have been killed by {signal}, possibly out of memory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2416
+#: crates/clamui-core/src/scanner.rs:2427
 msgid "{program} was terminated by signal {signal}"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2838
+#: crates/clamui-core/src/scanner.rs:2849
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2851
+#: crates/clamui-core/src/scanner.rs:2862
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2857
+#: crates/clamui-core/src/scanner.rs:2868
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2864
+#: crates/clamui-core/src/scanner.rs:2875
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2883
+#: crates/clamui-core/src/scanner.rs:2894
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2908
+#: crates/clamui-core/src/scanner.rs:2919
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2927
+#: crates/clamui-core/src/scanner.rs:2938
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1841,7 +1841,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2945
+#: crates/clamui-core/src/scanner.rs:2956
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
