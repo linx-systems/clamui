@@ -1980,16 +1980,8 @@ fn run_yara(ctx: &Context, args: &[String]) -> i32 {
                 }
                 index += 1;
             }
-            match dispatch(ctx, "yara.update", request.clone()) {
+            match dispatch(ctx, "yara.update", request) {
                 Ok(value) => {
-                    // Only one tier is installed at a time; select the one just
-                    // downloaded, as the Preferences page does, so scans and the
-                    // weekly update use it.
-                    if let Some(tier) = request.get("tier") {
-                        if let Err(error) = ctx.update_settings(json!({ "yara_tier": tier })) {
-                            return operation_error(ctx, error);
-                        }
-                    }
                     print_json(&value);
                     0
                 }

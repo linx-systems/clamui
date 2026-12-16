@@ -319,7 +319,15 @@ pub fn update(ctx: &Context, tier: Option<Tier>, force: bool) -> AppResult<Value
     let Some(_lock) = try_update_lock(ctx)? else {
         return Err("A YARA rule update is already running".into());
     };
-    update_locked(ctx, tier, force)
+    let result = update_locked(ctx, tier, force)?;
+    // Only one tier stays installed; an update for another tier also selects
+    // it, under the same lock, so the setting and the installed rules agree.
+    if let Some(tier) = tier {
+        if selection(&ctx.settings()?).tier != tier {
+            ctx.update_settings(json!({ TIER_KEY: tier.as_str() }))?;
+        }
+    }
+    Ok(result)
 }
 
 fn update_locked(ctx: &Context, tier: Option<Tier>, force: bool) -> AppResult<Value> {
@@ -738,10 +746,7 @@ pub fn collect_files(
 }
 
 fn report_walk_error(path: &Path, error: &std::io::Error, errors: &mut Vec<String>) {
-    if error.kind() == std::io::ErrorKind::NotFound
-        || on_pseudo_fs(path)
-        || path.parent().is_some_and(on_pseudo_fs)
-    {
+    if error.kind() == std::io::ErrorKind::NotFound || expected_pseudo_fs_error(path, error) {
         return;
     }
     if errors.len() < MAX_FAILURES_REPORTED {
@@ -749,20 +754,39 @@ fn report_walk_error(path: &Path, error: &std::io::Error, errors: &mut Vec<Strin
     }
 }
 
-fn on_pseudo_fs(path: &Path) -> bool {
-    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()) else {
+/// Pseudo filesystems refuse files only root may open and drop /proc entries
+/// with their process (ENOENT, or ESRCH for kernel threads). Only those errors
+/// are expected there; anything
+/// else (out of descriptors, an I/O error) still counts as a failure. The
+/// parent decides only when the path itself is gone or cannot be looked at.
+fn expected_pseudo_fs_error(path: &Path, error: &std::io::Error) -> bool {
+    if !matches!(
+        error.raw_os_error(),
+        Some(libc::EACCES | libc::EPERM | libc::ENOENT | libc::ESRCH)
+    ) {
         return false;
-    };
+    }
+    match statfs_type(path) {
+        Some(magic) => PSEUDO_FS_MAGIC.contains(&magic),
+        None => path
+            .parent()
+            .and_then(statfs_type)
+            .is_some_and(|magic| PSEUDO_FS_MAGIC.contains(&magic)),
+    }
+}
+
+fn statfs_type(path: &Path) -> Option<u64> {
+    let c_path = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()).ok()?;
     let mut buffer = std::mem::MaybeUninit::<libc::statfs>::zeroed();
     // SAFETY: `c_path` is a valid NUL-terminated path and `buffer` is a
     // writable `statfs` that is only read after success.
     if unsafe { libc::statfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
-        return false;
+        return None;
     }
     // SAFETY: statfs returned 0, so the buffer is initialised.
     let buffer = unsafe { buffer.assume_init() };
     #[allow(clippy::unnecessary_cast, clippy::cast_sign_loss)]
-    PSEUDO_FS_MAGIC.contains(&(buffer.f_type as u64))
+    Some(buffer.f_type as u64)
 }
 
 fn load_compiled(ctx: &Context, tier: Tier, generation: &str) -> AppResult<yara_x::Rules> {
@@ -884,9 +908,7 @@ fn scan_one(
         Ok(file) => file,
         // Kernel pseudo filesystems hold files only root may open, and /proc
         // entries vanish with their process; neither is a failed scan.
-        Err(_) if on_pseudo_fs(path) || path.parent().is_some_and(on_pseudo_fs) => {
-            return FileResult::Virtual;
-        }
+        Err(error) if expected_pseudo_fs_error(path, &error) => return FileResult::Virtual,
         Err(error) => return FileResult::Failed(error.to_string()),
     };
     let metadata = match file.metadata() {
