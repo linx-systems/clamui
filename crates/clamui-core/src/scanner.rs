@@ -1940,14 +1940,25 @@ fn requires_daemon_stdin(path: &Path) -> bool {
 /// process in a sandbox has the same PID, so the name also carries the time,
 /// and a name another scan already holds is skipped, never reused or removed.
 fn create_private_scan_file(ctx: &Context, extension: &str) -> std::io::Result<(PathBuf, File)> {
-    fs::create_dir_all(&ctx.paths.data_dir)?;
-    let mut attempts = 0;
-    loop {
+    create_private_scan_file_with(ctx, extension, || {
         let sequence = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
+        (nanos, sequence)
+    })
+}
+
+fn create_private_scan_file_with(
+    ctx: &Context,
+    extension: &str,
+    mut next_candidate: impl FnMut() -> (u128, u64),
+) -> std::io::Result<(PathBuf, File)> {
+    fs::create_dir_all(&ctx.paths.data_dir)?;
+    let mut attempts = 0;
+    loop {
+        let (nanos, sequence) = next_candidate();
         let path = ctx.paths.data_dir.join(format!(
             ".clamui-clamdscan-{}-{nanos:x}-{sequence}.{extension}",
             std::process::id()
@@ -4345,8 +4356,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn private_scan_files_leave_names_held_by_another_scan_alone() {
+    fn private_scan_file_context() -> (tempfile::TempDir, Context) {
         let directory = tempfile::tempdir().expect("tempdir");
         let ctx = Context::with_paths(crate::common::Paths {
             home: directory.path().to_path_buf(),
@@ -4355,31 +4365,93 @@ mod tests {
         })
         .expect("context");
         fs::create_dir_all(&ctx.paths.data_dir).expect("data dir");
-        // In a Flatpak every ClamUI process has the same PID and counts from
-        // the same start, so another scan can hold the next names.
-        let next = REQUEST_SEQUENCE.load(Ordering::Relaxed);
-        let mut held = Vec::new();
-        for sequence in next..next + 256 {
-            for extension in ["list", "conf"] {
-                let path = ctx.paths.data_dir.join(format!(
-                    ".clamui-clamdscan-{}-{sequence}.{extension}",
-                    std::process::id()
-                ));
-                fs::write(&path, b"other scan\n").expect("held file");
-                held.push(path);
-            }
+        (directory, ctx)
+    }
+
+    #[test]
+    fn private_scan_files_leave_names_held_by_another_scan_alone() {
+        let (_directory, ctx) = private_scan_file_context();
+        let pid = std::process::id();
+        let held = ctx
+            .paths
+            .data_dir
+            .join(format!(".clamui-clamdscan-{pid}-ab-7.list"));
+        let expected = ctx
+            .paths
+            .data_dir
+            .join(format!(".clamui-clamdscan-{pid}-ab-8.list"));
+        fs::write(&held, b"other scan\n").expect("held file");
+
+        let mut candidates = [(0xab, 7), (0xab, 8)].into_iter();
+        let (path, mut file) = create_private_scan_file_with(&ctx, "list", || {
+            candidates.next().expect("at most two candidates")
+        })
+        .expect("retry with the second candidate");
+        file.write_all(b"/srv/scan\n").expect("file list");
+
+        assert_eq!(path, expected);
+        assert_eq!(fs::read(path).expect("list"), b"/srv/scan\n");
+        assert_eq!(fs::read(held).expect("held file kept"), b"other scan\n");
+    }
+
+    #[test]
+    fn private_scan_file_returns_already_exists_after_sixteen_retries() {
+        let (_directory, ctx) = private_scan_file_context();
+        let pid = std::process::id();
+        let held: Vec<_> = (0..=16)
+            .map(|sequence| {
+                ctx.paths
+                    .data_dir
+                    .join(format!(".clamui-clamdscan-{pid}-ab-{sequence}.list"))
+            })
+            .collect();
+        for path in &held {
+            fs::write(path, b"other scan\n").expect("held file");
         }
 
+        let mut candidates = (0..=16).map(|sequence| (0xab, sequence));
+        let error = create_private_scan_file_with(&ctx, "list", || {
+            candidates
+                .next()
+                .expect("initial attempt and at most sixteen retries")
+        })
+        .expect_err("every candidate is held");
+
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert!(candidates.next().is_none(), "must use all sixteen retries");
+        for path in held {
+            assert_eq!(fs::read(path).expect("held file kept"), b"other scan\n");
+        }
+    }
+
+    #[test]
+    fn production_private_scan_writers_use_timestamped_sequence_names() {
+        let (_directory, ctx) = private_scan_file_context();
+        let start = REQUEST_SEQUENCE.load(Ordering::Relaxed);
         let target = PathBuf::from("/srv/scan");
         let list = write_private_file_list(&ctx, [&target]).expect("file list");
         let conf = write_private_scan_file(&ctx, "conf", |file| file.write_all(b"LogVerbose no\n"))
             .expect("scan file");
+        let end = REQUEST_SEQUENCE.load(Ordering::Relaxed);
+        let prefix = format!(".clamui-clamdscan-{}-", std::process::id());
+        let sequence = |path: &Path, extension: &str| {
+            assert_eq!(path.parent(), Some(ctx.paths.data_dir.as_path()));
+            assert_eq!(path.extension().and_then(OsStr::to_str), Some(extension));
+            let (nanos, sequence) = path
+                .file_stem()
+                .and_then(OsStr::to_str)
+                .and_then(|name| name.strip_prefix(&prefix))
+                .and_then(|name| name.split_once('-'))
+                .expect("process prefix, timestamp and sequence");
+            assert!(u128::from_str_radix(nanos, 16).expect("hex nanoseconds") > 0);
+            let sequence = sequence.parse::<u64>().expect("decimal sequence");
+            assert!((start..end).contains(&sequence));
+            sequence
+        };
 
-        assert_eq!(fs::read(&list).expect("list"), b"/srv/scan\n");
-        assert_eq!(fs::read(&conf).expect("conf"), b"LogVerbose no\n");
-        for path in &held {
-            assert_eq!(fs::read(path).expect("held file kept"), b"other scan\n");
-        }
+        assert!(sequence(&list, "list") < sequence(&conf, "conf"));
+        assert_eq!(fs::read(list).expect("list"), b"/srv/scan\n");
+        assert_eq!(fs::read(conf).expect("conf"), b"LogVerbose no\n");
     }
 }
 
