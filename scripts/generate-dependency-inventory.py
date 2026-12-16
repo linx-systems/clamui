@@ -103,42 +103,60 @@ def parse_comparator(comparator: str) -> tuple[str, list[int], str]:
 
 
 def comparator_matches(operator: str, parts: list[int], pre: str, key: tuple) -> bool:
-    """One comparator, with the same rules as Cargo's semver crate."""
-    version = key[:3]
+    """One comparator, ported from eval.rs in Rust's semver crate (used by Cargo)."""
+    version, version_pre = key[:3], key[3]
+    wanted_pre = pre_key(pre)
     count = len(parts)
-    head = version[:count]
-    wanted = tuple(parts)
-    full = wanted + (pre_key(pre),)
+
+    def exact() -> bool:
+        return version[:count] == tuple(parts) and version_pre == wanted_pre
+
+    def ordered(greater: bool) -> bool:
+        for index in range(3):
+            if index >= count:
+                return False
+            if version[index] != parts[index]:
+                return (version[index] > parts[index]) == greater
+        return version_pre > wanted_pre if greater else version_pre < wanted_pre
+
     if count == 0:
         return True
     if operator == "=":
-        return key == full if count == 3 else head == wanted
+        return exact()
     if operator == ">":
-        return key > full if count == 3 else head > wanted
+        return ordered(True)
     if operator == ">=":
-        return key >= full if count == 3 else head >= wanted
+        return exact() or ordered(True)
     if operator == "<":
-        return key < full if count == 3 else head < wanted
+        return ordered(False)
     if operator == "<=":
-        return key <= full if count == 3 else head <= wanted
-    if operator == "~":
-        if count == 1:
-            return version[0] == parts[0]
-        return version[:2] == wanted[:2] and (count == 2 or key >= full)
-    # Caret: the leftmost non-zero part may not change.
+        return exact() or ordered(False)
     if version[0] != parts[0]:
         return False
+    if operator == "~":
+        if count > 1 and version[1] != parts[1]:
+            return False
+        if count > 2 and version[2] != parts[2]:
+            return version[2] > parts[2]
+        return version_pre >= wanted_pre
+    # Caret
     if count == 1:
         return True
-    if parts[0] > 0:
-        return key >= full if count == 3 else version[1] >= parts[1]
-    if version[1] != parts[1]:
-        return False
     if count == 2:
-        return True
-    if parts[1] > 0:
-        return key >= full
-    return version[2] == parts[2] and key >= full
+        return version[1] >= parts[1] if parts[0] > 0 else version[1] == parts[1]
+    if parts[0] > 0:
+        if version[1] != parts[1]:
+            return version[1] > parts[1]
+        if version[2] != parts[2]:
+            return version[2] > parts[2]
+    elif parts[1] > 0:
+        if version[1] != parts[1]:
+            return False
+        if version[2] != parts[2]:
+            return version[2] > parts[2]
+    elif version[1:3] != tuple(parts[1:3]):
+        return False
+    return version_pre >= wanted_pre
 
 
 def compatible(requirement: str, version: str) -> bool:
