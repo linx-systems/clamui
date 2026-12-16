@@ -6676,3 +6676,7 @@ msgstr "登录时启动 ClamUI。"
 #: desktop/src/pages/SettingsPreferences.tsx:221
 msgid "Unable to change start at login: {error}"
 msgstr "无法更改登录时启动设置：{error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "已更改登录时启动，但无法保存该设置：{error}"

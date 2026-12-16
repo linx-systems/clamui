@@ -35,7 +35,10 @@ type KeyStatus = {
   masked?: string;
   message?: string;
 };
-type AutostartStatus = { enabled: boolean; method: "desktop-entry" | "portal" };
+type AutostartStatus = { enabled: boolean; method: "desktop-entry" | "portal"; busy?: boolean; warning?: string };
+// Outlives the page: the portal may keep a change open while the user moves
+// to another settings page and back.
+let pendingStartAtLogin: Promise<AutostartStatus> | null = null;
 type DebugInfo = { log_dir: string; total_bytes: number; file_count: number; files: string[]; level: string };
 type Exclusion = { pattern: string; type: "directory" | "file" | "pattern"; enabled: boolean };
 type SystemInfo = {
@@ -207,19 +210,37 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
   }, []);
 
   useEffect(() => {
-    void request<AutostartStatus>("autostart.status")
-      .then((status) => setStartAtLogin(status.enabled))
-      .catch(() => setStartAtLogin(false));
+    let current = true;
+    const load = async () => {
+      if (pendingStartAtLogin) {
+        setStartAtLoginBusy(true);
+        await pendingStartAtLogin.catch(() => undefined);
+      }
+      const status = await request<AutostartStatus>("autostart.status");
+      if (!current) return;
+      setStartAtLogin(status.enabled);
+      setStartAtLoginBusy(status.busy === true);
+    };
+    void load().catch(() => {
+      if (current) setStartAtLogin(false);
+    });
+    return () => {
+      current = false;
+    };
   }, []);
 
   const changeStartAtLogin = async (enabled: boolean) => {
     setStartAtLoginBusy(true);
+    const change = request<AutostartStatus>("autostart.set", { enabled });
+    pendingStartAtLogin = change;
     try {
-      const status = await request<AutostartStatus>("autostart.set", { enabled });
+      const status = await change;
       setStartAtLogin(status.enabled);
+      if (status.warning) notify(_("Start at login was changed, but the setting could not be saved: {error}", { error: status.warning }), "error");
     } catch (error) {
       notify(_("Unable to change start at login: {error}", { error: errorMessage(error) }), "error");
     } finally {
+      if (pendingStartAtLogin === change) pendingStartAtLogin = null;
       setStartAtLoginBusy(false);
     }
   };

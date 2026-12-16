@@ -6649,3 +6649,7 @@ msgstr ""
 #: desktop/src/pages/SettingsPreferences.tsx:221
 msgid "Unable to change start at login: {error}"
 msgstr ""
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr ""

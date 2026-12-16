@@ -7,10 +7,10 @@ use crate::{i18n, AppResult};
 use serde_json::{json, Value};
 use std::{
     collections::HashMap,
-    fs,
+    env, fs,
     io::ErrorKind,
     path::{Path, PathBuf},
-    sync::mpsc,
+    sync::{mpsc, Arc, Mutex, MutexGuard, TryLockError},
     thread,
     time::Duration,
 };
@@ -20,11 +20,32 @@ pub const SETTING_KEY: &str = "start_at_login";
 /// Launch argument of an autostart entry. The runtime starts in the tray for
 /// it, as if "Start in System Tray" were on.
 pub const AUTOSTART_ARGUMENT: &str = "--autostart";
+const PROGRAM_NAME: &str = "clamui";
 const ENTRY_NAME: &str = "io.github.linx_systems.ClamUI.desktop";
 const ICON_NAME: &str = "io.github.linx_systems.ClamUI";
+const PORTAL_NAME: &str = "org.freedesktop.portal.Desktop";
+const REQUEST_INTERFACE: &str = "org.freedesktop.portal.Request";
 /// The portal may ask the user first (GNOME shows a dialog), so allow time
 /// for an answer, but do not keep the operation open forever.
 const PORTAL_TIMEOUT: Duration = Duration::from_secs(120);
+/// Plain method calls to the portal answer at once.
+const CALL_TIMEOUT: Duration = Duration::from_secs(25);
+/// After closing an unanswered request, how long an answer that crossed the
+/// close may still take to arrive.
+const LATE_ANSWER_GRACE: Duration = Duration::from_secs(2);
+
+/// Per ClamUI instance: one change at a time, because a second change while
+/// the portal dialog is open would race the first; and the last answer the
+/// portal confirmed, which wins over a stored setting that failed to save.
+#[derive(Default)]
+struct Changes {
+    running: Mutex<()>,
+    portal_confirmed: Mutex<Option<bool>>,
+}
+
+fn changes(ctx: &Context) -> AppResult<Arc<Changes>> {
+    ctx.shared_state(Changes::default)
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Method {
@@ -43,12 +64,85 @@ impl Method {
     }
 }
 
+/// What the entry's `Exec` key starts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Program {
+    /// `clamui` from `PATH`, when that is the running ClamUI.
+    OnPath,
+    /// An absolute path: the AppImage, the snap launcher, or a ClamUI that
+    /// `PATH` does not lead to, such as a source build.
+    File(PathBuf),
+}
+
+impl Program {
+    fn detect() -> Self {
+        let absolute = |name: &str| {
+            env::var_os(name)
+                .map(PathBuf::from)
+                .filter(|path| path.is_absolute())
+        };
+        if let Some(image) = absolute("APPIMAGE") {
+            return Self::File(image);
+        }
+        if env::var_os("SNAP").is_some() {
+            // /snap/bin survives refreshes; $SNAP names one revision.
+            let name = env::var("SNAP_INSTANCE_NAME")
+                .or_else(|_| env::var("SNAP_NAME"))
+                .unwrap_or_default();
+            if !name.is_empty() && !name.contains('/') {
+                return Self::File(Path::new("/snap/bin").join(name));
+            }
+        }
+        let Some(current) = env::current_exe().ok().map(without_deleted_suffix) else {
+            return Self::OnPath;
+        };
+        let on_path = env::var_os("PATH").and_then(|path| {
+            env::split_paths(&path)
+                .map(|directory| directory.join(PROGRAM_NAME))
+                .find(|candidate| candidate.is_file())
+        });
+        match on_path {
+            Some(found) if same_file(&found, &current) => Self::OnPath,
+            _ => Self::File(current),
+        }
+    }
+
+    fn exec(&self) -> AppResult<String> {
+        match self {
+            Self::OnPath => Ok(PROGRAM_NAME.to_owned()),
+            Self::File(path) => exec_argument(
+                path.to_str()
+                    .ok_or_else(|| "the program path is not valid Unicode".to_owned())?,
+            ),
+        }
+    }
+}
+
+/// `/proc/self/exe` names a binary that a package upgrade replaced
+/// "<path> (deleted)"; the new binary sits at the original path.
+fn without_deleted_suffix(path: PathBuf) -> PathBuf {
+    match path
+        .to_str()
+        .and_then(|text| text.strip_suffix(" (deleted)"))
+    {
+        Some(original) => PathBuf::from(original),
+        None => path,
+    }
+}
+
+fn same_file(left: &Path, right: &Path) -> bool {
+    match (fs::canonicalize(left), fs::canonicalize(right)) {
+        (Ok(left), Ok(right)) => left == right,
+        _ => false,
+    }
+}
+
 /// Where and how this install starts at login. Injectable for tests.
 #[derive(Clone, Debug)]
 struct Install {
     method: Method,
     autostart_dir: PathBuf,
-    appimage: Option<PathBuf>,
+    program: Program,
 }
 
 impl Install {
@@ -60,16 +154,18 @@ impl Install {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| ctx.paths.home.join(".config"));
+        let method = if is_flatpak() {
+            Method::Portal
+        } else {
+            Method::DesktopEntry
+        };
         Self {
-            method: if is_flatpak() {
-                Method::Portal
-            } else {
-                Method::DesktopEntry
-            },
+            method,
             autostart_dir: config_home.join("autostart"),
-            appimage: std::env::var_os("APPIMAGE")
-                .map(PathBuf::from)
-                .filter(|path| path.is_absolute()),
+            program: match method {
+                Method::DesktopEntry => Program::detect(),
+                Method::Portal => Program::OnPath,
+            },
         }
     }
 
@@ -94,29 +190,78 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 }
 
 fn status(ctx: &Context, install: &Install) -> Value {
+    let changes = changes(ctx).ok();
     let enabled = match install.method {
         Method::DesktopEntry => entry_enabled(&install.entry_path()),
-        // The portal cannot be asked; the setting records its last answer.
-        Method::Portal => ctx
-            .settings()
-            .ok()
-            .and_then(|settings| settings.get(SETTING_KEY).and_then(Value::as_bool))
-            .unwrap_or(false),
+        // The portal cannot be asked; use its last answer, else the setting.
+        Method::Portal => changes
+            .as_deref()
+            .and_then(portal_confirmed)
+            .unwrap_or_else(|| {
+                ctx.settings()
+                    .ok()
+                    .and_then(|settings| settings.get(SETTING_KEY).and_then(Value::as_bool))
+                    .unwrap_or(false)
+            }),
     };
-    json!({ "enabled": enabled, "method": install.method.name() })
+    json!({
+        "enabled": enabled,
+        "method": install.method.name(),
+        "busy": changes.is_some_and(|changes| {
+            matches!(changes.running.try_lock(), Err(TryLockError::WouldBlock))
+        }),
+    })
+}
+
+/// A portal change may wait for a dialog, so a second one is refused rather
+/// than queued; writing the entry is quick and simply waits its turn.
+fn begin_change(changes: &Changes, method: Method) -> AppResult<MutexGuard<'_, ()>> {
+    match method {
+        Method::DesktopEntry => Ok(changes
+            .running
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())),
+        Method::Portal => match changes.running.try_lock() {
+            Ok(guard) => Ok(guard),
+            Err(TryLockError::Poisoned(poisoned)) => Ok(poisoned.into_inner()),
+            Err(TryLockError::WouldBlock) => {
+                Err("another start at login change is still waiting for an answer".to_owned())
+            }
+        },
+    }
+}
+
+fn portal_confirmed(changes: &Changes) -> Option<bool> {
+    *changes
+        .portal_confirmed
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 fn set(ctx: &Context, install: &Install, enabled: bool) -> AppResult<Value> {
+    let changes = changes(ctx)?;
+    let change = begin_change(&changes, install.method)?;
     match install.method {
         Method::DesktopEntry if enabled => write_entry(install)?,
         Method::DesktopEntry => remove_entry(&install.entry_path())?,
         Method::Portal => {
             let reason = i18n::translate(ctx, "Start ClamUI in the system tray when you log in.");
-            request_background(enabled, reason)?;
+            request_background(enabled, &reason)?;
+            *changes
+                .portal_confirmed
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(enabled);
         }
     }
-    ctx.update_settings(json!({ SETTING_KEY: enabled }))?;
-    Ok(status(ctx, install))
+    // The change itself is done; a setting that fails to save is reported
+    // next to the new state instead of as a failed change.
+    let saved = ctx.update_settings(json!({ SETTING_KEY: enabled }));
+    drop(change);
+    let mut result = status(ctx, install);
+    if let Err(error) = saved {
+        result["warning"] = Value::String(error);
+    }
+    Ok(result)
 }
 
 /// An entry is active unless the desktop marked it `Hidden=true`, which is
@@ -132,13 +277,7 @@ fn entry_enabled(path: &Path) -> bool {
 }
 
 fn write_entry(install: &Install) -> AppResult<()> {
-    let program = match &install.appimage {
-        Some(path) => exec_argument(
-            path.to_str()
-                .ok_or_else(|| "the AppImage path is not valid Unicode".to_owned())?,
-        )?,
-        None => "clamui".to_owned(),
-    };
+    let program = install.program.exec()?;
     let entry = desktop_entry(&format!("{program} {AUTOSTART_ARGUMENT}"));
     atomic_write(&install.entry_path(), entry.as_bytes(), 0o644)
         .map_err(|error| format!("could not write the autostart entry: {error}"))
@@ -193,86 +332,109 @@ fn exec_argument(argument: &str) -> AppResult<String> {
     Ok(quoted)
 }
 
-/// Asks the Background portal to add or remove the autostart entry and waits
-/// for its answer. The portal answers on a Request object whose path is
-/// derived from our bus name and token, so subscribe before calling.
-fn request_background(autostart: bool, reason: String) -> AppResult<()> {
-    let (sender, receiver) = mpsc::channel();
-    // A dialog may stay open; the worker ends when the portal answers.
-    thread::Builder::new()
-        .name("clamui-autostart".into())
-        .spawn(move || {
-            let _ = sender.send(portal_request(autostart, &reason));
-        })
-        .map_err(|error| format!("could not start the portal request: {error}"))?;
-    let (code, results) = receiver
-        .recv_timeout(PORTAL_TIMEOUT)
-        .map_err(|_| "the desktop did not answer the background request".to_owned())??;
-    portal_outcome(autostart, code, &results)
-}
+type PortalAnswer = AppResult<(u32, HashMap<String, OwnedValue>)>;
 
-fn portal_request(autostart: bool, reason: &str) -> AppResult<(u32, HashMap<String, OwnedValue>)> {
-    use zbus5::blocking::{proxy::Builder, Connection, Proxy};
-    use zbus5::proxy::CacheProperties;
+/// Asks the Background portal to add or remove the autostart entry and waits
+/// for its answer. Responses are subscribed to before the call, whatever
+/// request path the portal picks. An unanswered request is closed, so a
+/// dialog confirmed later cannot change autostart behind ClamUI's back.
+fn request_background(autostart: bool, reason: &str) -> AppResult<()> {
+    use zbus5::blocking::{connection, MessageIterator};
+    use zbus5::{message::Type, MatchRule};
 
     let dbus = |error: zbus5::Error| format!("background portal is unavailable: {error}");
-    let connection = Connection::session().map_err(dbus)?;
-    let unique_name = connection
-        .unique_name()
-        .ok_or_else(|| "background portal is unavailable: no bus name".to_owned())?
-        .to_string();
+    let connection = connection::Builder::session()
+        .map_err(dbus)?
+        .method_timeout(CALL_TIMEOUT)
+        .build()
+        .map_err(dbus)?;
+    let rule = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .interface(REQUEST_INTERFACE)
+        .and_then(|rule| rule.member("Response"))
+        .map_err(dbus)?
+        .build();
+    let responses = MessageIterator::for_match_rule(rule, &connection, Some(16)).map_err(dbus)?;
+
     let token = format!("clamui_{}", uuid::Uuid::new_v4().simple());
-    let request_path = request_path(&unique_name, &token);
-    let request: Proxy<'_> = Builder::new(&connection)
-        .destination("org.freedesktop.portal.Desktop")
-        .and_then(|builder| builder.path(request_path.as_str()))
-        .and_then(|builder| builder.interface("org.freedesktop.portal.Request"))
-        .map(|builder| builder.cache_properties(CacheProperties::No))
-        .and_then(Builder::build)
-        .map_err(dbus)?;
-    let mut responses = request.receive_signal("Response").map_err(dbus)?;
-    let background: Proxy<'_> = Builder::new(&connection)
-        .destination("org.freedesktop.portal.Desktop")
-        .and_then(|builder| builder.path("/org/freedesktop/portal/desktop"))
-        .and_then(|builder| builder.interface("org.freedesktop.portal.Background"))
-        .map(|builder| builder.cache_properties(CacheProperties::No))
-        .and_then(Builder::build)
-        .map_err(dbus)?;
     let mut options: HashMap<&str, DbusValue<'_>> = HashMap::new();
     options.insert("handle_token", DbusValue::from(token.as_str()));
     options.insert("reason", DbusValue::from(reason));
     options.insert("autostart", DbusValue::from(autostart));
     options.insert(
         "commandline",
-        DbusValue::from(vec!["clamui", AUTOSTART_ARGUMENT]),
+        DbusValue::from(vec![PROGRAM_NAME, AUTOSTART_ARGUMENT]),
     );
     options.insert("dbus-activatable", DbusValue::from(false));
-    let handle: OwnedObjectPath = background
-        .call("RequestBackground", &("", options))
+    let reply = connection
+        .call_method(
+            Some(PORTAL_NAME),
+            "/org/freedesktop/portal/desktop",
+            Some("org.freedesktop.portal.Background"),
+            "RequestBackground",
+            &("", options),
+        )
         .map_err(dbus)?;
-    if handle.as_str() != request_path {
-        // Old portals return their own path; the signal arrives there.
-        let request: Proxy<'_> = Builder::new(&connection)
-            .destination("org.freedesktop.portal.Desktop")
-            .and_then(|builder| builder.path(handle.as_str()))
-            .and_then(|builder| builder.interface("org.freedesktop.portal.Request"))
-            .map(|builder| builder.cache_properties(CacheProperties::No))
-            .and_then(Builder::build)
-            .map_err(dbus)?;
-        responses = request.receive_signal("Response").map_err(dbus)?;
-    }
-    let message = responses
-        .next()
-        .ok_or_else(|| "background portal closed the request".to_owned())?;
+    let handle: OwnedObjectPath = reply
+        .body()
+        .deserialize()
+        .map_err(|error| format!("background portal sent an invalid answer: {error}"))?;
+    // Only the portal that took the call may answer it.
+    let portal = reply
+        .header()
+        .sender()
+        .map(|sender| sender.to_string())
+        .ok_or_else(|| "background portal sent an answer without a sender".to_owned())?;
+
+    let (sender, receiver) = mpsc::channel::<PortalAnswer>();
+    let wanted = handle.clone();
+    thread::Builder::new()
+        .name("clamui-autostart".into())
+        .spawn(move || {
+            for message in responses.flatten() {
+                let header = message.header();
+                let ours = header.path().map(|path| path.as_str()) == Some(wanted.as_str())
+                    && header.sender().map(|name| name.as_str()) == Some(portal.as_str());
+                if ours {
+                    let _ = sender.send(response_body(&message));
+                    return;
+                }
+            }
+        })
+        .map_err(|error| format!("could not start the portal request: {error}"))?;
+
+    let answer = match receiver.recv_timeout(PORTAL_TIMEOUT) {
+        Ok(answer) => answer,
+        Err(_) => {
+            let _ = connection.call_method(
+                Some(PORTAL_NAME),
+                handle.as_str(),
+                Some(REQUEST_INTERFACE),
+                "Close",
+                &(),
+            );
+            match receiver.recv_timeout(LATE_ANSWER_GRACE) {
+                Ok(answer) => answer,
+                Err(_) => {
+                    // Ends the worker's wait as well.
+                    let _ = connection.close();
+                    return Err(
+                        "the desktop did not answer the background request in time".to_owned()
+                    );
+                }
+            }
+        }
+    };
+    let _ = connection.close();
+    let (code, results) = answer?;
+    portal_outcome(autostart, code, &results)
+}
+
+fn response_body(message: &zbus5::Message) -> PortalAnswer {
     message
         .body()
         .deserialize::<(u32, HashMap<String, OwnedValue>)>()
         .map_err(|error| format!("background portal sent an invalid answer: {error}"))
-}
-
-fn request_path(unique_name: &str, token: &str) -> String {
-    let sender = unique_name.trim_start_matches(':').replace('.', "_");
-    format!("/org/freedesktop/portal/desktop/request/{sender}/{token}")
 }
 
 fn portal_outcome(
@@ -311,11 +473,11 @@ mod tests {
         .expect("test context")
     }
 
-    fn native(root: &Path, appimage: Option<&str>) -> Install {
+    fn native(root: &Path, program: Option<&str>) -> Install {
         Install {
             method: Method::DesktopEntry,
             autostart_dir: root.join("config/autostart"),
-            appimage: appimage.map(PathBuf::from),
+            program: program.map_or(Program::OnPath, |path| Program::File(path.into())),
         }
     }
 
@@ -334,7 +496,9 @@ mod tests {
         let install = native(root.path(), None);
 
         let on = set(&ctx, &install, true).expect("enable");
-        assert_eq!(on, json!({ "enabled": true, "method": "desktop-entry" }));
+        assert_eq!(on["enabled"], true);
+        assert_eq!(on["method"], "desktop-entry");
+        assert!(on.get("warning").is_none());
         assert_eq!(exec_line(&install), "clamui --autostart");
         assert_eq!(ctx.settings().unwrap()[SETTING_KEY], true);
 
@@ -375,11 +539,32 @@ mod tests {
             method: Method::Portal,
             ..native(root.path(), None)
         };
-        assert_eq!(
-            status(&ctx, &install),
-            json!({ "enabled": false, "method": "portal" })
-        );
+        let before = status(&ctx, &install);
+        assert_eq!(before["enabled"], false);
+        assert_eq!(before["method"], "portal");
         ctx.update_settings(json!({ SETTING_KEY: true })).unwrap();
+        assert_eq!(status(&ctx, &install)["enabled"], true);
+    }
+
+    #[test]
+    fn portal_changes_run_one_at_a_time_and_its_answer_wins_over_the_setting() {
+        let root = tempfile::tempdir().expect("temporary root");
+        let ctx = context(root.path());
+        let install = Install {
+            method: Method::Portal,
+            ..native(root.path(), None)
+        };
+        let changes = changes(&ctx).unwrap();
+        {
+            let _open_dialog = changes.running.lock().unwrap();
+            assert_eq!(status(&ctx, &install)["busy"], true);
+            // Refused before the portal is asked.
+            assert!(set(&ctx, &install, true).is_err());
+        }
+        assert_eq!(status(&ctx, &install)["busy"], false);
+
+        *changes.portal_confirmed.lock().unwrap() = Some(true);
+        assert_eq!(ctx.settings().unwrap()[SETTING_KEY], false);
         assert_eq!(status(&ctx, &install)["enabled"], true);
     }
 
@@ -406,10 +591,36 @@ mod tests {
     }
 
     #[test]
-    fn request_paths_follow_the_portal_convention() {
+    fn a_setting_that_fails_to_save_does_not_undo_the_change() {
+        let root = tempfile::tempdir().expect("temporary root");
+        let ctx = context(root.path());
+        let install = native(root.path(), None);
+        // A file where the settings folder should be makes saving fail.
+        fs::create_dir_all(ctx.paths.config_dir.parent().unwrap()).unwrap();
+        fs::write(&ctx.paths.config_dir, "").unwrap();
+
+        let on = set(&ctx, &install, true).expect("the entry is still written");
+        assert_eq!(on["enabled"], true);
+        assert!(on["warning"].is_string());
+        assert!(install.entry_path().is_file());
+    }
+
+    #[test]
+    fn program_paths_and_replaced_binaries() {
+        assert_eq!(Program::OnPath.exec().unwrap(), "clamui");
         assert_eq!(
-            request_path(":1.42", "clamui_abc"),
-            "/org/freedesktop/portal/desktop/request/1_42/clamui_abc"
+            Program::File("/home/u/src/clamui/target/release/clamui".into())
+                .exec()
+                .unwrap(),
+            r#""/home/u/src/clamui/target/release/clamui""#
+        );
+        assert_eq!(
+            without_deleted_suffix("/usr/bin/clamui (deleted)".into()),
+            PathBuf::from("/usr/bin/clamui")
+        );
+        assert_eq!(
+            without_deleted_suffix("/usr/bin/clamui".into()),
+            PathBuf::from("/usr/bin/clamui")
         );
     }
 

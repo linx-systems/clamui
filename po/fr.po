@@ -7123,3 +7123,7 @@ msgstr "Démarrer ClamUI à la connexion."
 #: desktop/src/pages/SettingsPreferences.tsx:221
 msgid "Unable to change start at login: {error}"
 msgstr "Impossible de modifier le démarrage à la connexion : {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "Le démarrage à la connexion a été modifié, mais le réglage n’a pas pu être enregistré : {error}"

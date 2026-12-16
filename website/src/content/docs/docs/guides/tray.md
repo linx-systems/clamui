@@ -41,8 +41,8 @@ Turn on **Preferences → Behavior → Start at Login**. At login ClamUI starts 
 
 | Install | How the entry is added |
 | --- | --- |
-| Debian, RPM, Snap, AppImage, source | ClamUI writes `~/.config/autostart/io.github.linx_systems.ClamUI.desktop` (`$XDG_CONFIG_HOME/autostart` if set). An AppImage entry points to the AppImage file, so moving it needs the switch turned off and on again. |
-| Flatpak | ClamUI asks the desktop through the Background portal, which writes the entry. Some desktops ask for permission first. |
+| Debian, RPM, Snap, AppImage, source | ClamUI writes `~/.config/autostart/io.github.linx_systems.ClamUI.desktop` (`$XDG_CONFIG_HOME/autostart` if set). The entry starts `clamui` from `PATH`, the AppImage file, `/snap/bin/clamui` or, for a build that `PATH` does not find, its full path. After moving an AppImage or a source build, turn the switch off and on again. |
+| Flatpak | ClamUI asks the desktop through the Background portal, which writes the entry. Some desktops ask for permission first; without an answer within two minutes ClamUI cancels the request and the switch keeps its old state. |
 
 Turning the switch off removes the entry. An entry you copied by hand earlier shows as on and is removed by the switch as well. If your desktop's session settings disabled the entry, the switch shows it as off.
 

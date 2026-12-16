@@ -6912,3 +6912,7 @@ msgstr "Khởi động ClamUI khi bạn đăng nhập."
 #: desktop/src/pages/SettingsPreferences.tsx:221
 msgid "Unable to change start at login: {error}"
 msgstr "Không thể thay đổi tùy chọn khởi động khi đăng nhập: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "Đã thay đổi tùy chọn khởi động khi đăng nhập, nhưng không thể lưu cài đặt: {error}"

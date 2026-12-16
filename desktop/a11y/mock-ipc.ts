@@ -138,8 +138,8 @@ const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
     rust_runtime: "1.90",
     tauri_runtime: "2",
   }),
-  "autostart.status": () => ({ enabled: false, method: "desktop-entry" }),
-  "autostart.set": (args) => ({ enabled: args.enabled === true, method: "desktop-entry" }),
+  "autostart.status": () => ({ enabled: false, method: "desktop-entry", busy: false }),
+  "autostart.set": (args) => ({ enabled: args.enabled === true, method: "desktop-entry", busy: false }),
   "platform.integrations_status": () => ({
     integrations: [
       { file_manager: "nautilus", display_name: "Files", description: "Adds a scan entry to the context menu.", status: "not_installed", is_available: true, missing_files: [] },
