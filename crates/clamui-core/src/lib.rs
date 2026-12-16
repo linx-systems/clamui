@@ -1,3 +1,7 @@
+// The default settings object in settings.rs is one `json!` literal that
+// outgrows the default macro recursion limit.
+#![recursion_limit = "256"]
+
 pub type AppResult<T> = Result<T, String>;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
