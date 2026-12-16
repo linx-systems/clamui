@@ -2,7 +2,7 @@
 //! Flatpak the sandbox cannot reach the host's autostart folder, so the
 //! Background portal writes the entry for us.
 
-use crate::common::{atomic_write, is_flatpak, Context};
+use crate::common::{atomic_write, is_flatpak, snap_root, Context};
 use crate::{i18n, AppResult};
 use serde_json::{json, Value};
 use std::{
@@ -25,14 +25,10 @@ const ENTRY_NAME: &str = "io.github.linx_systems.ClamUI.desktop";
 const ICON_NAME: &str = "io.github.linx_systems.ClamUI";
 const PORTAL_NAME: &str = "org.freedesktop.portal.Desktop";
 const REQUEST_INTERFACE: &str = "org.freedesktop.portal.Request";
-/// The portal may ask the user first (GNOME shows a dialog), so allow time
-/// for an answer, but do not keep the operation open forever.
-const PORTAL_TIMEOUT: Duration = Duration::from_secs(120);
-/// Plain method calls to the portal answer at once.
+/// Plain method calls to the portal answer at once; the user's answer comes
+/// later as a signal and is waited for without a limit (see
+/// [`request_background`]).
 const CALL_TIMEOUT: Duration = Duration::from_secs(25);
-/// After closing an unanswered request, how long an answer that crossed the
-/// close may still take to arrive.
-const LATE_ANSWER_GRACE: Duration = Duration::from_secs(2);
 
 /// Per ClamUI instance: one change at a time, because a second change while
 /// the portal dialog is open would race the first; and the last answer the
@@ -67,24 +63,22 @@ impl Method {
 /// What the entry's `Exec` key starts.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Program {
-    /// `clamui` from `PATH`, when that is the running ClamUI.
+    /// `clamui` from `PATH`, when the running program cannot be found.
     OnPath,
-    /// An absolute path: the AppImage, the snap launcher, or a ClamUI that
-    /// `PATH` does not lead to, such as a source build.
+    /// An absolute path: the AppImage, the snap launcher, or the running
+    /// ClamUI.
     File(PathBuf),
 }
 
 impl Program {
     fn detect() -> Self {
-        let absolute = |name: &str| {
-            env::var_os(name)
-                .map(PathBuf::from)
-                .filter(|path| path.is_absolute())
-        };
-        if let Some(image) = absolute("APPIMAGE") {
+        if let Some(image) = env::var_os("APPIMAGE")
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+        {
             return Self::File(image);
         }
-        if env::var_os("SNAP").is_some() {
+        if snap_root().is_some() {
             // /snap/bin survives refreshes; $SNAP names one revision.
             let name = env::var("SNAP_INSTANCE_NAME")
                 .or_else(|_| env::var("SNAP_NAME"))
@@ -93,18 +87,10 @@ impl Program {
                 return Self::File(Path::new("/snap/bin").join(name));
             }
         }
-        let Some(current) = env::current_exe().ok().map(without_deleted_suffix) else {
-            return Self::OnPath;
-        };
-        let on_path = env::var_os("PATH").and_then(|path| {
-            env::split_paths(&path)
-                .map(|directory| directory.join(PROGRAM_NAME))
-                .find(|candidate| candidate.is_file())
-        });
-        match on_path {
-            Some(found) if same_file(&found, &current) => Self::OnPath,
-            _ => Self::File(current),
-        }
+        // The full path: PATH at login may differ from PATH now.
+        env::current_exe()
+            .map(without_deleted_suffix)
+            .map_or(Self::OnPath, Self::File)
     }
 
     fn exec(&self) -> AppResult<String> {
@@ -127,13 +113,6 @@ fn without_deleted_suffix(path: PathBuf) -> PathBuf {
     {
         Some(original) => PathBuf::from(original),
         None => path,
-    }
-}
-
-fn same_file(left: &Path, right: &Path) -> bool {
-    match (fs::canonicalize(left), fs::canonicalize(right)) {
-        (Ok(left), Ok(right)) => left == right,
-        _ => false,
     }
 }
 
@@ -336,8 +315,13 @@ type PortalAnswer = AppResult<(u32, HashMap<String, OwnedValue>)>;
 
 /// Asks the Background portal to add or remove the autostart entry and waits
 /// for its answer. Responses are subscribed to before the call, whatever
-/// request path the portal picks. An unanswered request is closed, so a
-/// dialog confirmed later cannot change autostart behind ClamUI's back.
+/// request path the portal picks.
+///
+/// There is no timeout: xdg-desktop-portal writes the entry under the same
+/// lock as its dialog, so closing an unanswered request cannot stop a later
+/// "Allow" from taking effect. Waiting for the real answer keeps the switch
+/// truthful; it shows as busy meanwhile. Only the portal leaving the bus ends
+/// the wait early, and then no answer can come any more.
 fn request_background(autostart: bool, reason: &str) -> AppResult<()> {
     use zbus5::blocking::{connection, MessageIterator};
     use zbus5::{message::Type, MatchRule};
@@ -385,49 +369,81 @@ fn request_background(autostart: bool, reason: &str) -> AppResult<()> {
         .sender()
         .map(|sender| sender.to_string())
         .ok_or_else(|| "background portal sent an answer without a sender".to_owned())?;
+    let gone_rule = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .sender("org.freedesktop.DBus")
+        .and_then(|rule| rule.interface("org.freedesktop.DBus"))
+        .and_then(|rule| rule.member("NameOwnerChanged"))
+        .and_then(|rule| rule.arg(0, portal.as_str()))
+        .map_err(dbus)?
+        .build();
+    let departures =
+        MessageIterator::for_match_rule(gone_rule, &connection, Some(4)).map_err(dbus)?;
 
     let (sender, receiver) = mpsc::channel::<PortalAnswer>();
-    let wanted = handle.clone();
-    thread::Builder::new()
-        .name("clamui-autostart".into())
-        .spawn(move || {
-            for message in responses.flatten() {
-                let header = message.header();
-                let ours = header.path().map(|path| path.as_str()) == Some(wanted.as_str())
-                    && header.sender().map(|name| name.as_str()) == Some(portal.as_str());
-                if ours {
-                    let _ = sender.send(response_body(&message));
-                    return;
-                }
-            }
-        })
-        .map_err(|error| format!("could not start the portal request: {error}"))?;
-
-    let answer = match receiver.recv_timeout(PORTAL_TIMEOUT) {
-        Ok(answer) => answer,
-        Err(_) => {
-            let _ = connection.call_method(
-                Some(PORTAL_NAME),
-                handle.as_str(),
-                Some(REQUEST_INTERFACE),
-                "Close",
-                &(),
-            );
-            match receiver.recv_timeout(LATE_ANSWER_GRACE) {
-                Ok(answer) => answer,
-                Err(_) => {
-                    // Ends the worker's wait as well.
-                    let _ = connection.close();
-                    return Err(
-                        "the desktop did not answer the background request in time".to_owned()
-                    );
-                }
+    let answers = sender.clone();
+    spawn_worker(move || {
+        for message in responses.flatten() {
+            let header = message.header();
+            let ours = header.path().map(|path| path.as_str()) == Some(handle.as_str())
+                && header.sender().map(|name| name.as_str()) == Some(portal.as_str());
+            if ours {
+                let _ = answers.send(response_body(&message));
+                return;
             }
         }
+    })?;
+    spawn_worker(move || {
+        for message in departures.flatten() {
+            let gone = message
+                .body()
+                .deserialize::<(String, String, String)>()
+                .is_ok_and(|(_, _, new_owner)| new_owner.is_empty());
+            if gone {
+                let _ = sender.send(Err(
+                    "the background portal stopped before it answered".to_owned()
+                ));
+                return;
+            }
+        }
+    })?;
+    // The portal may also have left between the call and the subscription.
+    let still_there = connection
+        .call_method(
+            Some("org.freedesktop.DBus"),
+            "/org/freedesktop/DBus",
+            Some("org.freedesktop.DBus"),
+            "NameHasOwner",
+            &(reply
+                .header()
+                .sender()
+                .map(|name| name.as_str())
+                .unwrap_or_default()),
+        )
+        .ok()
+        .and_then(|reply| reply.body().deserialize::<bool>().ok())
+        .unwrap_or(true);
+    let answer = if still_there {
+        receiver
+            .recv()
+            .unwrap_or_else(|_| Err("background portal closed the request".to_owned()))
+    } else {
+        receiver
+            .try_recv()
+            .unwrap_or_else(|_| Err("the background portal stopped before it answered".to_owned()))
     };
+    // Ends both workers' waits.
     let _ = connection.close();
     let (code, results) = answer?;
     portal_outcome(autostart, code, &results)
+}
+
+fn spawn_worker(work: impl FnOnce() + Send + 'static) -> AppResult<()> {
+    thread::Builder::new()
+        .name("clamui-autostart".into())
+        .spawn(work)
+        .map(drop)
+        .map_err(|error| format!("could not start the portal request: {error}"))
 }
 
 fn response_body(message: &zbus5::Message) -> PortalAnswer {
