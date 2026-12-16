@@ -16,12 +16,14 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
+    collections::HashMap,
     fs,
     io::{Cursor, Read},
+    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
     sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc, Arc, Mutex,
     },
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
@@ -43,6 +45,8 @@ const MAX_RULES_SOURCE: u64 = 64 * 1024 * 1024;
 pub const MAX_SCAN_FILE: u64 = 64 * 1024 * 1024;
 const SCAN_TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_SKIPPED_REPORTED: usize = 200;
+/// Upper bound for YARA worker threads; ClamAV may still be busy elsewhere.
+const MAX_SCAN_THREADS: usize = 4;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -178,18 +182,14 @@ fn status(ctx: &Context) -> AppResult<Value> {
     let installed =
         state.tier == Some(selection.tier) && compiled_path(ctx, selection.tier).is_file();
     Ok(json!({
+        "available": true,
         "enabled": selection.enabled,
         "tier": selection.tier.as_str(),
         "installed": installed,
         "update_due": update_due(&state, selection.tier, now()),
-        "engine_version": yara_x_version(),
+        "engine_version": yara_x::VERSION,
         "state": state,
     }))
-}
-
-fn yara_x_version() -> &'static str {
-    // Kept in step with Cargo.toml; YARA-X exposes no runtime version.
-    "1.25"
 }
 
 /// Whether the weekly check is due for `tier` at `now` (Unix seconds).
@@ -214,7 +214,32 @@ pub fn auto_update(ctx: &Context) -> AppResult<Value> {
     if !update_due(&state, selection.tier, now()) && compiled_path(ctx, selection.tier).is_file() {
         return Ok(json!({"updated": false, "reason": "not_due"}));
     }
-    update(ctx, Some(selection.tier), false)
+    let Some(_lock) = try_update_lock(ctx)? else {
+        return Ok(json!({"updated": false, "reason": "busy"}));
+    };
+    update_locked(ctx, Some(selection.tier), false)
+}
+
+/// Takes the per-user rule update lock, or `None` when another process (the
+/// app, a second window or the CLI) is already updating. Released on drop.
+fn try_update_lock(ctx: &Context) -> AppResult<Option<fs::File>> {
+    let dir = rules_dir(ctx);
+    fs::create_dir_all(&dir)
+        .map_err(|error| format!("failed to create {}: {error}", dir.display()))?;
+    let path = dir.join("update.lock");
+    let file = fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(&path)
+        .map_err(|error| format!("failed to open {}: {error}", path.display()))?;
+    match fs2::FileExt::try_lock_exclusive(&file) {
+        Ok(()) => Ok(Some(file)),
+        Err(error) if error.raw_os_error() == fs2::lock_contended_error().raw_os_error() => {
+            Ok(None)
+        }
+        Err(error) => Err(format!("failed to lock {}: {error}", path.display())),
+    }
 }
 
 #[derive(Deserialize)]
@@ -271,6 +296,13 @@ fn fetch_bounded(
 /// Downloads the selected package when GitHub has a newer release (or `force`),
 /// verifies it, compiles it and swaps it in.
 pub fn update(ctx: &Context, tier: Option<Tier>, force: bool) -> AppResult<Value> {
+    let Some(_lock) = try_update_lock(ctx)? else {
+        return Err("A YARA rule update is already running".into());
+    };
+    update_locked(ctx, tier, force)
+}
+
+fn update_locked(ctx: &Context, tier: Option<Tier>, force: bool) -> AppResult<Value> {
     let tier = match tier {
         Some(tier) => tier,
         None => selection(&ctx.settings()?).tier,
@@ -649,9 +681,14 @@ fn load_compiled(ctx: &Context, tier: Tier) -> AppResult<yara_x::Rules> {
 /// Result of a YARA pass over a set of files.
 #[derive(Debug, Default)]
 pub struct ScanOutcome {
+    /// One entry per matching file, named after its highest-scoring rule.
     pub threats: Vec<ThreatDetail>,
+    /// Every rule that matched, per file, for the scan log.
+    pub matches: Vec<(String, Vec<String>)>,
     pub scanned: u64,
     pub skipped_large: u64,
+    /// Files on kernel pseudo filesystems such as /proc and /sys.
+    pub skipped_virtual: u64,
     pub errors: u64,
 }
 
@@ -673,51 +710,169 @@ fn rule_score(rule: &yara_x::Rule<'_, '_>) -> Option<i64> {
         })
 }
 
-/// Scans each file with `rules`. Stops early when `cancelled` is set.
+/// What one worker found in one file.
+enum FileResult {
+    Scanned(Vec<(String, Option<i64>)>),
+    TooLarge,
+    Virtual,
+    Failed,
+}
+
+/// `statfs` magic numbers of kernel pseudo filesystems. Their files are
+/// generated on read (some never end, some block), so a root scan skips them.
+const PSEUDO_FS_MAGIC: [u64; 11] = [
+    0x9fa0,      // proc
+    0x6265_6572, // sysfs
+    0x0027_e0eb, // cgroup
+    0x6367_7270, // cgroup2
+    0x6462_6720, // debugfs
+    0x7472_6163, // tracefs
+    0x7363_6673, // securityfs
+    0xcafe_4a11, // bpf
+    0x6165_676c, // pstore
+    0xde5e_81e4, // efivarfs
+    0x6265_6570, // configfs
+];
+
+fn statfs_magic(path: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).ok()?;
+    let mut buffer = std::mem::MaybeUninit::<libc::statfs>::zeroed();
+    // SAFETY: `c_path` is a valid NUL-terminated string and `buffer` is a
+    // writable `statfs` that is only read after the call reports success.
+    let status = unsafe { libc::statfs(c_path.as_ptr(), buffer.as_mut_ptr()) };
+    if status != 0 {
+        return None;
+    }
+    // SAFETY: statfs returned 0, so the buffer is initialised.
+    let buffer = unsafe { buffer.assume_init() };
+    #[allow(clippy::unnecessary_cast, clippy::cast_sign_loss)]
+    Some(buffer.f_type as u64)
+}
+
+fn scan_one(
+    scanner: &mut yara_x::Scanner<'_>,
+    pseudo_devices: &mut HashMap<u64, bool>,
+    path: &Path,
+) -> FileResult {
+    let metadata = match fs::metadata(path) {
+        Ok(metadata) => metadata,
+        Err(_) => return FileResult::Failed,
+    };
+    let pseudo = *pseudo_devices.entry(metadata.dev()).or_insert_with(|| {
+        statfs_magic(path).is_some_and(|magic| PSEUDO_FS_MAGIC.contains(&magic))
+    });
+    if pseudo {
+        return FileResult::Virtual;
+    }
+    if metadata.len() > MAX_SCAN_FILE {
+        return FileResult::TooLarge;
+    }
+    match scanner.scan_file(path) {
+        Ok(results) => FileResult::Scanned(
+            results
+                .matching_rules()
+                .map(|rule| (rule.identifier().to_owned(), rule_score(&rule)))
+                .collect(),
+        ),
+        Err(_) => FileResult::Failed,
+    }
+}
+
+/// Scans `files` with `rules` on a few worker threads and stops early when
+/// `cancelled` is set. `on_file` runs on the calling thread once per finished
+/// file with that file's threat (if any), so callers can report progress.
 pub fn scan_files(
     rules: &yara_x::Rules,
     files: &[PathBuf],
     cancelled: &AtomicBool,
-    mut on_file: impl FnMut(&Path, &[ThreatDetail]),
+    mut on_file: impl FnMut(&Path, Option<&ThreatDetail>),
 ) -> ScanOutcome {
-    let mut scanner = yara_x::Scanner::new(rules);
-    scanner.set_timeout(SCAN_TIMEOUT);
     let mut outcome = ScanOutcome::default();
-    for path in files {
-        if cancelled.load(Ordering::Acquire) {
-            break;
-        }
-        match fs::metadata(path) {
-            Ok(metadata) if metadata.len() > MAX_SCAN_FILE => {
-                outcome.skipped_large += 1;
-                continue;
-            }
-            Ok(_) => {}
-            Err(_) => {
-                outcome.errors += 1;
-                continue;
-            }
-        }
-        let start = outcome.threats.len();
-        match scanner.scan_file(path) {
-            Ok(results) => {
-                outcome.scanned += 1;
-                for rule in results.matching_rules() {
-                    let score = rule_score(&rule);
-                    outcome.threats.push(ThreatDetail {
-                        file_path: path_to_wire(path),
-                        threat_name: format!("{THREAT_PREFIX}{}", rule.identifier()),
-                        category: CATEGORY.into(),
-                        severity: severity_for_score(score).into(),
-                        engine: ENGINE.into(),
-                    });
-                }
-            }
-            Err(_) => outcome.errors += 1,
-        }
-        on_file(path, &outcome.threats[start..]);
+    if files.is_empty() {
+        return outcome;
     }
+    let workers = std::thread::available_parallelism()
+        .map(usize::from)
+        .unwrap_or(1)
+        .clamp(1, MAX_SCAN_THREADS)
+        .min(files.len());
+    let next = AtomicUsize::new(0);
+    let (sender, receiver) = mpsc::channel::<(usize, FileResult)>();
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            let sender = sender.clone();
+            let next = &next;
+            scope.spawn(move || {
+                let mut scanner = yara_x::Scanner::new(rules);
+                scanner.set_timeout(SCAN_TIMEOUT);
+                let mut pseudo_devices = HashMap::new();
+                loop {
+                    if cancelled.load(Ordering::Acquire) {
+                        break;
+                    }
+                    let index = next.fetch_add(1, Ordering::Relaxed);
+                    let Some(path) = files.get(index) else {
+                        break;
+                    };
+                    let result = scan_one(&mut scanner, &mut pseudo_devices, path);
+                    if sender.send((index, result)).is_err() {
+                        break;
+                    }
+                }
+            });
+        }
+        drop(sender);
+        for (index, result) in receiver {
+            let path = &files[index];
+            let threat = match result {
+                FileResult::Scanned(matched) => {
+                    outcome.scanned += 1;
+                    record_matches(&mut outcome, path, matched)
+                }
+                FileResult::TooLarge => {
+                    outcome.skipped_large += 1;
+                    None
+                }
+                FileResult::Virtual => {
+                    outcome.skipped_virtual += 1;
+                    None
+                }
+                FileResult::Failed => {
+                    outcome.errors += 1;
+                    None
+                }
+            };
+            on_file(path, threat.map(|index| &outcome.threats[index]));
+        }
+    });
     outcome
+}
+
+/// Adds one threat for `path`, named after the highest-scoring matched rule,
+/// and returns its index in `outcome.threats`.
+fn record_matches(
+    outcome: &mut ScanOutcome,
+    path: &Path,
+    matched: Vec<(String, Option<i64>)>,
+) -> Option<usize> {
+    let (name, score) = matched
+        .iter()
+        .max_by_key(|(_, score)| score.unwrap_or(i64::MIN))?
+        .clone();
+    let file_path = path_to_wire(path);
+    outcome.matches.push((
+        file_path.clone(),
+        matched.into_iter().map(|(name, _)| name).collect(),
+    ));
+    outcome.threats.push(ThreatDetail {
+        file_path,
+        threat_name: format!("{THREAT_PREFIX}{name}"),
+        category: CATEGORY.into(),
+        severity: severity_for_score(score).into(),
+        engine: ENGINE.into(),
+    });
+    Some(outcome.threats.len() - 1)
 }
 
 #[cfg(test)]
@@ -826,6 +981,86 @@ rule CLAMUI_USES_PE
         let outcome = scan_files(&compiled.rules, &[file], &AtomicBool::new(true), |_, _| {});
         assert_eq!(outcome.scanned, 0);
         assert!(outcome.threats.is_empty());
+    }
+
+    #[test]
+    fn reports_one_threat_per_file_named_after_the_top_score() {
+        let compiled = compile_tolerant(
+            r#"
+rule LOW_SCORE { meta: score = 40 strings: $a = "marker" condition: $a }
+rule HIGH_SCORE { meta: score = 80 strings: $a = "marker" condition: $a }
+rule NO_SCORE { strings: $a = "marker" condition: $a }
+"#,
+        );
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("hit.txt");
+        fs::write(&file, "marker").unwrap();
+        let mut seen = Vec::new();
+        let outcome = scan_files(
+            &compiled.rules,
+            std::slice::from_ref(&file),
+            &AtomicBool::new(false),
+            |path, threat| seen.push((path.to_path_buf(), threat.cloned())),
+        );
+        assert_eq!(outcome.threats.len(), 1);
+        assert_eq!(outcome.threats[0].threat_name, "YARA.HIGH_SCORE");
+        assert_eq!(outcome.threats[0].severity, "medium");
+        assert_eq!(outcome.matches[0].1.len(), 3);
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].1.as_ref().unwrap().threat_name, "YARA.HIGH_SCORE");
+    }
+
+    #[test]
+    fn scans_many_files_in_parallel_and_reports_each_once() {
+        let compiled = compile_tolerant(PACKAGE);
+        let dir = tempfile::tempdir().unwrap();
+        let files = (0..40)
+            .map(|index| {
+                let path = dir.path().join(format!("file-{index}.txt"));
+                let body = if index % 10 == 0 {
+                    "clamui-yara-prototype-marker"
+                } else {
+                    "clean"
+                };
+                fs::write(&path, body).unwrap();
+                path
+            })
+            .collect::<Vec<_>>();
+        let mut reported = 0;
+        let outcome = scan_files(&compiled.rules, &files, &AtomicBool::new(false), |_, _| {
+            reported += 1
+        });
+        assert_eq!(reported, 40);
+        assert_eq!(outcome.scanned, 40);
+        assert_eq!(outcome.threats.len(), 4);
+    }
+
+    #[test]
+    fn skips_files_on_kernel_pseudo_filesystems() {
+        let compiled = compile_tolerant(PACKAGE);
+        let file = PathBuf::from("/proc/self/status");
+        if !file.is_file() {
+            return;
+        }
+        let outcome = scan_files(&compiled.rules, &[file], &AtomicBool::new(false), |_, _| {});
+        assert_eq!(outcome.skipped_virtual, 1);
+        assert_eq!(outcome.scanned, 0);
+    }
+
+    #[test]
+    fn a_second_rule_update_waits_for_the_first() {
+        let dir = tempfile::tempdir().unwrap();
+        let ctx = Context::with_paths(crate::common::Paths {
+            home: dir.path().join("home"),
+            config_dir: dir.path().join("config"),
+            data_dir: dir.path().join("data"),
+        })
+        .unwrap();
+        let first = try_update_lock(&ctx).unwrap();
+        assert!(first.is_some());
+        assert!(try_update_lock(&ctx).unwrap().is_none());
+        drop(first);
+        assert!(try_update_lock(&ctx).unwrap().is_some());
     }
 
     #[test]

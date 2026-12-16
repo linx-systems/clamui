@@ -1522,6 +1522,7 @@ fn run_scheduled_inner(args: &[String], ctx: Context) -> AppResult<i32> {
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
+            .filter(|threat| !scanner::is_rule_match(threat))
         {
             let Some(path) = threat.get("file_path").and_then(Value::as_str) else {
                 continue;

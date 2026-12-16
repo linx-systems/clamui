@@ -2391,6 +2391,7 @@ fn regression_history_failure_preserves_scan_result_and_completion() {
     assert!(result["history_error"].is_string());
 }
 
+#[cfg(feature = "yara")]
 #[test]
 fn enabled_yara_rules_add_rule_matches_to_the_clamav_result() {
     let _environment = environment_lock();

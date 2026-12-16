@@ -349,13 +349,17 @@ fn print_root_help(ctx: Option<&Context>) {
     );
 }
 
-fn command_summaries() -> [(&'static str, &'static str); 7] {
+fn command_summaries() -> [(&'static str, &'static str); 8] {
     [
         ("scan", tr!("Scan files or directories for threats")),
         ("quarantine", tr!("Manage quarantined files")),
         ("profile", tr!("Manage scan profiles")),
         ("status", tr!("Show ClamAV and ClamUI status")),
         ("history", tr!("View scan history")),
+        (
+            "yara",
+            tr!("Update YARA-X rules and scan with them (optional engine)"),
+        ),
         (
             "install-privileged-helper",
             tr!("Install the polkit helper for saving system ClamAV configs (native host only)"),
@@ -471,6 +475,12 @@ fn command_examples(topic: &str) -> &'static [&'static str] {
             "clamui history",
             "clamui history --limit 50",
             "clamui history --type scan --json",
+        ],
+        "yara" => &[
+            "clamui yara status",
+            "clamui yara update --tier extended",
+            "clamui yara scan ~/Downloads",
+            "clamui yara scan --rules my-rules.yar --json file.bin",
         ],
         "install-privileged-helper" => &["sudo clamui install-privileged-helper"],
         "help" => &["clamui help", "clamui help scan"],
@@ -852,7 +862,10 @@ fn scan_errors(result: &Value) -> Vec<String> {
 fn quarantine_threats(ctx: &Context, threats: &[Value]) -> (u64, Vec<Value>) {
     let mut quarantined = 0;
     let mut failures = Vec::new();
-    for threat in threats {
+    for threat in threats
+        .iter()
+        .filter(|threat| !crate::scanner::is_rule_match(threat))
+    {
         let path = threat["file_path"].as_str().unwrap_or_default();
         let threat_name = threat["threat_name"].as_str().unwrap_or_default();
         match dispatch(ctx, "quarantine.quarantine", json!({ "path": path, "threat_name": threat_name })) {
@@ -1962,6 +1975,15 @@ fn run_yara(ctx: &Context, args: &[String]) -> i32 {
     }
 }
 
+#[cfg(not(feature = "yara"))]
+fn run_yara_scan(ctx: &Context, _args: &[String]) -> i32 {
+    operation_error(
+        ctx,
+        "This build of ClamUI does not include the YARA-X engine".into(),
+    )
+}
+
+#[cfg(feature = "yara")]
 fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
     let mut rules_file = None;
     let mut json_output = false;
@@ -2017,14 +2039,12 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
     }
     let cancelled = std::sync::atomic::AtomicBool::new(false);
     let scan_started = Instant::now();
-    let outcome = crate::yara::scan_files(&rules, &files, &cancelled, |_, threats| {
-        if !json_output {
-            for threat in threats {
-                println!(
-                    "{}: {} ({})",
-                    threat.file_path, threat.threat_name, threat.severity
-                );
-            }
+    let outcome = crate::yara::scan_files(&rules, &files, &cancelled, |_, threat| {
+        if let (false, Some(threat)) = (json_output, threat) {
+            println!(
+                "{}: {} ({})",
+                threat.file_path, threat.threat_name, threat.severity
+            );
         }
     });
     let scan_seconds = scan_started.elapsed().as_secs_f64();
@@ -2033,13 +2053,23 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
         "scanned": outcome.scanned,
         "errors": outcome.errors,
         "skipped_large": outcome.skipped_large,
+        "skipped_virtual": outcome.skipped_virtual,
         "matches": outcome.threats.len(),
         "load_seconds": load_seconds,
         "scan_seconds": scan_seconds,
         "compile": compile_report,
     });
     if json_output {
-        print_json(&json!({"summary": summary, "threats": outcome.threats}));
+        let rules_matched = outcome
+            .matches
+            .iter()
+            .map(|(file, rules)| json!({"file_path": file, "rules": rules}))
+            .collect::<Vec<_>>();
+        print_json(&json!({
+            "summary": summary,
+            "threats": outcome.threats,
+            "rules_matched": rules_matched,
+        }));
     } else {
         print_json(&summary);
     }

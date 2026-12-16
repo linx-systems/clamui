@@ -26,6 +26,10 @@ pub mod settings;
 pub mod threat;
 pub mod updater;
 pub mod virustotal;
+#[cfg(feature = "yara")]
+pub mod yara;
+#[cfg(not(feature = "yara"))]
+#[path = "yara_unavailable.rs"]
 pub mod yara;
 
 pub use common::{Context, Event, Job, Paths};

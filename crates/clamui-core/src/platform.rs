@@ -1344,6 +1344,8 @@ fn threat_details(result: &Value) -> Vec<Value> {
                 .into_iter()
                 .flatten()
         })
+        // YARA-X rule matches are never quarantined automatically.
+        .filter(|threat| !crate::scanner::is_rule_match(threat))
         .filter_map(|threat| {
             let path = threat.get("file_path").and_then(Value::as_str)?;
             let threat_name = threat.get("threat_name").and_then(Value::as_str)?;
