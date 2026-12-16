@@ -7032,3 +7032,23 @@ msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "{count} bizonytalan észlelési idejű fájl megmarad."
 msgstr[1] "{count} bizonytalan észlelési idejű fájl megmarad."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Indítás bejelentkezéskor"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "A ClamUI indítása a rendszertálcán bejelentkezéskor."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "A ClamUI indítása bejelentkezéskor."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Nem módosítható a bejelentkezéskori indítás: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "A bejelentkezéskori indítás módosult, de a beállítást nem sikerült menteni: {error}"
