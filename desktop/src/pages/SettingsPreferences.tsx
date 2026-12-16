@@ -222,7 +222,9 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
       setStartAtLoginBusy(status.busy === true);
     };
     void load().catch(() => {
-      if (current) setStartAtLogin(false);
+      if (!current) return;
+      setStartAtLogin(false);
+      setStartAtLoginBusy(false);
     });
     return () => {
       current = false;
