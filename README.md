@@ -51,6 +51,7 @@ Verify downloads with the [package-signing guide](https://clamui.com/docs/contri
 
 - [First scan](https://clamui.com/docs/getting-started/)
 - [User guides](https://clamui.com/docs/)
+- [Optional YARA-X rules](https://clamui.com/docs/guides/yara/) as a second engine next to ClamAV
 - [Troubleshooting](https://clamui.com/docs/troubleshooting/)
 - [Development and packaging](https://clamui.com/docs/contributing/development/) · [Contributing](CONTRIBUTING.md)
 

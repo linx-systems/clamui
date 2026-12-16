@@ -59,6 +59,7 @@ export default defineConfig({
             "docs/guides/scanning",
             "docs/guides/profiles",
             "docs/guides/quarantine",
+            "docs/guides/yara",
             "docs/guides/scheduling",
             "docs/guides/settings",
             "docs/guides/appearance",

@@ -30,6 +30,7 @@ clamui status --json
 | `profile` | List, show, export, or import [scan profiles](/docs/guides/profiles/) |
 | `status` | Check ClamAV and its signature database |
 | `history` | Read recent [activity](/docs/guides/history/) |
+| `yara` | Show the status of the [YARA-X rules](/docs/guides/yara/), update them, or scan with them |
 | `help` | Show usage for a specific command, for example `clamui help scan` |
 | `install-privileged-helper` | [Install the helper](/docs/contributing/development/#work-on-the-app) on a supported native or source installation |
 
