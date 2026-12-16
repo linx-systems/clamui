@@ -96,6 +96,6 @@ Store releases go through [flathub/io.github.linx_systems.ClamUI](https://github
 1. Set the broken release back to draft (`gh release edit vX.Y.Z --draft=true`). The latest release is then the previous one again; run `gh workflow run deploy-website.yml` so the website links follow. Keep the tag.
 2. If Flathub already ships it, open a Flathub pull request that restores the files from the previous release's `clamui-*-flathub-sources.tar.gz`.
 3. Do not sync `release`; it still holds the last good release.
-4. Ship the fix as a new patch version, never by moving a tag. If `master` holds changes that are not ready to ship, branch from `release`, apply the fix and follow this checklist on that branch; `release.yml` runs for a `v*` tag on any branch, as for v0.6.0. Bring the fix to `master` too.
+4. Ship the fix as a new patch version, never by moving a tag. If `master` holds changes that are not ready to ship, branch from `release`, apply the fix and follow this checklist on that branch; `release.yml` runs for a `v*` tag on any branch, as for v0.6.0. While `release` still holds v0.6.2, its `release.yml` uploads only the `.deb` and `.rpm` files and the SBOM: before tagging, copy `.github/workflows/release.yml`, `build-appimage.yml`, `build-flatpak.yml`, `build-snap.yml`, `scripts/generate-dependency-inventory.py` and `scripts/dependencies.txt.in` from `master` onto the hotfix branch. Bring the fix to `master` too.
 
 Arch Linux (`extra`) and other distribution packages are maintained outside this repository.

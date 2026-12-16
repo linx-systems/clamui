@@ -48,16 +48,13 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 ## Snap
 
-Release snaps are not signed by the Snap Store, which is why they install with `--dangerous`. Check them against the release's `SHA256SUMS` and their build provenance (releases after 0.6.2):
-
-<Versioned>
+Release snaps are not signed by the Snap Store, which is why they install with `--dangerous`. Releases after 0.6.2 include them. Check a snap against the release's `SHA256SUMS` and its build provenance:
 
 ```bash title="Check a snap"
-sha256sum --ignore-missing -c SHA256SUMS
-gh attestation verify clamui_@VERSION@_amd64.snap --repo linx-systems/clamui
+SNAP="$(ls clamui_*_"$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')".snap)"
+grep -F "  ${SNAP}" SHA256SUMS | sha256sum -c -
+gh attestation verify "$SNAP" --repo linx-systems/clamui
 ```
-
-</Versioned>
 
 ## Debian packages
 

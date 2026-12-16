@@ -228,19 +228,16 @@ AppImages exist for x86_64 and, in releases after 0.6.2, aarch64 (64-bit ARM).
 
 ClamUI is not in the Snap Store. Releases after 0.6.2 attach classic-confinement snaps for amd64 and arm64, built from `snap/snapcraft.yaml`. Classic confinement is needed because ClamUI runs host ClamAV, edits host configuration through pkexec, and manages user systemd timers.
 
-<Versioned>
-
-Download `clamui_@VERSION@_amd64.snap` or `clamui_@VERSION@_arm64.snap` and [`SHA256SUMS`](https://github.com/linx-systems/clamui/releases/download/v@VERSION@/SHA256SUMS) from the [v@VERSION@ release page](https://github.com/linx-systems/clamui/releases/tag/v@VERSION@), then install the snap from the same folder:
+Download the `.snap` for your architecture and `SHA256SUMS` from the same [release](https://github.com/linx-systems/clamui/releases) into an empty folder, then install it from there. The install only runs if the checksum of that exact file matches:
 
 ```bash title="Install a snap from a release"
 ARCH="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"   # amd64 or arm64
-sha256sum --ignore-missing -c SHA256SUMS
-sudo snap install --dangerous --classic "./clamui_@VERSION@_${ARCH}.snap"
+SNAP="$(ls clamui_*_"${ARCH}".snap)"
+grep -F "  ${SNAP}" SHA256SUMS | sha256sum -c - \
+  && sudo snap install --dangerous --classic "./${SNAP}"
 ```
 
-</Versioned>
-
-`--dangerous` is required because the file carries no Snap Store signature, so check it first. A snap installed from a file gets no automatic updates: install the next release's snap the same way.
+`--dangerous` is required because the file carries no Snap Store signature, which is why the checksum comes first. A snap installed from a file gets no automatic updates: install the next release's snap the same way.
 
 ```bash title="Build and install a snap yourself"
 snapcraft pack                      # from the repository root
