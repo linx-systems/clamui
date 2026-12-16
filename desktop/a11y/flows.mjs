@@ -652,6 +652,74 @@ describe("quarantine", () => {
     assert.equal(await app.page.getByRole("heading", { name: "Win.Test.EICAR_HDB-1" }).count(), 1);
     await app.close();
   });
+
+  test("deleting old items asks first with their count, then deletes them", async () => {
+    const app = await openApp(() => {
+      let cleaned = false;
+      const empty = { entries: [], totalSize: 0, entryCount: 0, matchedCount: 0, cursor: null, nextCursor: null };
+      window.__mockOverrides = {
+        "quarantine.count_old": () => ({ count: 3, ids: [4, 7, 9], unplaced: 1 }),
+        "quarantine.cleanup": () => { cleaned = true; return { removed: 3, failed: [] }; },
+        "quarantine.list": () => (cleaned ? empty : undefined),
+      };
+    });
+    await nav(app.page, "Quarantine");
+    await app.page.getByRole("button", { name: /Older Than 30 Days|Clear Old Items/ }).click();
+    const dialog = app.page.getByRole("dialog", { name: "Delete 3 Items Older Than 30 Days?" });
+    await dialog.waitFor({ timeout: 2_000 });
+    assert.deepEqual(await app.calls("quarantine.cleanup"), [], "nothing is deleted before the confirmation");
+    assert.match(await dialog.innerText(), /cannot be undone/);
+    assert.match(await dialog.innerText(), /1 file with an unclear detection time is kept\./);
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await app.page.getByText("Removed 3 old quarantine entries.").waitFor();
+    assert.deepEqual(await app.calls("quarantine.cleanup"), [{ ids: [4, 7, 9], days: 30 }], "the cleanup deletes the entries that were counted");
+    await app.close();
+  });
+
+  test("deleting old items reports entries that could not be deleted", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "quarantine.count_old": () => ({ count: 3, ids: [4, 7, 9], unplaced: 0 }),
+        "quarantine.cleanup": () => ({ removed: 1, failed: [7, 9] }),
+      };
+    });
+    await nav(app.page, "Quarantine");
+    await app.page.getByRole("button", { name: /Older Than 30 Days|Clear Old Items/ }).click();
+    await app.page.getByRole("dialog").getByRole("button", { name: "Delete", exact: true }).click();
+    await app.page.locator(".status-banner.error").getByText("2 old quarantine entries could not be deleted. They are still listed.").waitFor({ timeout: 2_000 });
+    await app.close();
+  });
+
+  test("a count that arrives after leaving Quarantine opens no dialog", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "quarantine.count_old": () => new Promise((resolve) => { window.__releaseCount = () => resolve({ count: 2, ids: [1, 2], unplaced: 0 }); }),
+      };
+    });
+    await nav(app.page, "Quarantine");
+    await app.page.getByRole("button", { name: /Older Than 30 Days|Clear Old Items/ }).click();
+    await app.page.waitForFunction(() => typeof window.__releaseCount === "function");
+    await nav(app.page, "Dashboard");
+    await app.page.evaluate(() => window.__releaseCount());
+    await app.page.waitForTimeout(200);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "no dialog over the Dashboard");
+    await nav(app.page, "Quarantine");
+    await app.page.waitForTimeout(200);
+    assert.equal(await app.page.getByRole("dialog").count(), 0, "the late count is dropped, not shown on return");
+    await app.close();
+  });
+
+  test("deleting old items with none older than 30 days says so and deletes nothing", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = { "quarantine.count_old": () => ({ count: 0, ids: [], unplaced: 0 }) };
+    });
+    await nav(app.page, "Quarantine");
+    await app.page.getByRole("button", { name: /Older Than 30 Days|Clear Old Items/ }).click();
+    await app.page.getByText("No quarantined files are older than 30 days.").waitFor({ timeout: 2_000 });
+    assert.equal(await app.page.getByRole("dialog").count(), 0);
+    assert.deepEqual(await app.calls("quarantine.cleanup"), []);
+    await app.close();
+  });
 });
 
 describe("database update", () => {

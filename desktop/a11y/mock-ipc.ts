@@ -195,6 +195,8 @@ const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
     cursor: null,
     nextCursor: null,
   }),
+  "quarantine.count_old": () => ({ count: 1, ids: [1], unplaced: 0 }),
+  "quarantine.cleanup": () => ({ removed: 1, failed: [] }),
   "audit.last": () => null,
   "audit.run": () => ({
     timestamp: Math.floor(NOW / 1000),

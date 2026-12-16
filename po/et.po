@@ -5032,10 +5032,6 @@ msgstr ""
 msgid "Detected threats isolated from your system."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr ""
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr ""
@@ -6611,3 +6607,29 @@ msgstr ""
 #: crates/clamui-core/src/scanner.rs:2411
 msgid "{program} was terminated by signal {signal}"
 msgstr ""
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Kustuta üle 30 päeva vanused kirjed"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Karantiinis pole üle 30 päeva vanuseid faile."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "Kas kustutada {count} üle 30 päeva vanune kirje?"
+msgstr[1] "Kas kustutada {count} üle 30 päeva vanust kirjet?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "Karantiinis olevad failid, mis tuvastati üle 30 päeva tagasi, kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "{count} vana karantiinikirjet ei õnnestunud kustutada. See on endiselt loendis."
+msgstr[1] "{count} vana karantiinikirjet ei õnnestunud kustutada. Need on endiselt loendis."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "{count} ebaselge tuvastusajaga fail jäetakse alles."
+msgstr[1] "{count} ebaselge tuvastusajaga faili jäetakse alles."

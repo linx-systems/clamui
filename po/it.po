@@ -5280,10 +5280,6 @@ msgstr "File in quarantena"
 msgid "Detected threats isolated from your system."
 msgstr "Minacce rilevate isolate dal sistema."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Elimina vecchi elementi"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Cerca per nome della minaccia o percorso"
@@ -7046,3 +7042,29 @@ msgstr "{signal} potrebbe aver terminato {program} per mancanza di memoria"
 #: crates/clamui-core/src/scanner.rs:2411
 msgid "{program} was terminated by signal {signal}"
 msgstr "Il segnale {signal} ha terminato {program}"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Elimina elementi più vecchi di 30 giorni"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Nessun file in quarantena è più vecchio di 30 giorni."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "Eliminare {count} elemento più vecchio di 30 giorni?"
+msgstr[1] "Eliminare {count} elementi più vecchi di 30 giorni?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "I file in quarantena rilevati più di 30 giorni fa verranno eliminati definitivamente. Questa azione non può essere annullata."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "Impossibile eliminare {count} vecchia voce di quarantena. È ancora nell'elenco."
+msgstr[1] "Impossibile eliminare {count} vecchie voci di quarantena. Sono ancora nell'elenco."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "{count} file con un orario di rilevamento incerto viene mantenuto."
+msgstr[1] "{count} file con un orario di rilevamento incerto vengono mantenuti."
