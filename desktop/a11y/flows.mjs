@@ -3,6 +3,7 @@
 // and which native requests it sends.
 // Usage: node --test a11y/flows.mjs   (from desktop/, after the a11y build)
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { after, before, describe, test } from "node:test";
 
@@ -28,7 +29,7 @@ after(async () => {
  * Open the app. `overrides` runs in the page before the app starts and may set
  * window.__mockOverrides; native failures are thrown as strings, like Tauri does.
  */
-async function openApp(overrides, arg, { clock = false } = {}) {
+async function openApp(overrides, arg, { clock = false, ready = "Dashboard" } = {}) {
   const context = await browser.newContext({ reducedMotion: "reduce", viewport: { width: 1100, height: 760 } });
   const page = await context.newPage();
   const consoleText = [];
@@ -38,7 +39,7 @@ async function openApp(overrides, arg, { clock = false } = {}) {
   if (overrides) await page.addInitScript(overrides, arg);
   if (clock) await page.clock.install();
   await page.goto(`${server.origin}/index.html`);
-  await page.getByRole("button", { name: "Dashboard", exact: true }).waitFor({ timeout: 15_000 });
+  await page.getByRole("button", { name: ready, exact: true }).waitFor({ timeout: 15_000 });
   const calls = (action) => page.evaluate((name) => (window.__ipcCalls ?? []).filter((call) => call.action === name).map((call) => call.args), action);
   const close = async () => {
     assert.deepEqual(pageErrors, [], "uncaught errors in the page");
@@ -47,7 +48,8 @@ async function openApp(overrides, arg, { clock = false } = {}) {
   return { page, calls, consoleText, close };
 }
 
-const nav = (page, name) => page.getByRole("button", { name, exact: true }).click();
+// Sidebar entries only: the header's scan button is also named "Scan" in a narrow window.
+const nav = (page, name) => page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
 
 async function startScan(page) {
   await nav(page, "Scan");
@@ -884,4 +886,96 @@ describe("quarantine page", () => {
     assert.equal(await search.getAttribute("placeholder"), null, "the visible label is not repeated as placeholder");
     await app.close();
   });
+});
+
+// The shipped catalogs in the shape the core sends (msgid -> forms), so a flow
+// can check a layout in every language.
+function poCatalog(language) {
+  const unquote = (line) => JSON.parse(line.slice(line.indexOf('"')));
+  const messages = {};
+  for (const block of readFileSync(resolve("..", "po", `${language}.po`), "utf8").split(/\n\n+/)) {
+    if (/^msgctxt /m.test(block)) continue;
+    let field = null;
+    const values = { msgid: "", msgstr: "" };
+    for (const line of block.split("\n")) {
+      const head = /^(msgid|msgstr(?:\[0\])?) /.exec(line);
+      if (head) { field = head[1].startsWith("msgstr") ? "msgstr" : "msgid"; values[field] = unquote(line); }
+      else if (line.startsWith('"') && field) values[field] += unquote(line);
+      else if (!line.startsWith("#")) field = null;
+    }
+    if (values.msgid && values.msgstr) messages[values.msgid] = [values.msgstr];
+  }
+  return { language, languages: [{ code: language, name: language }], messages, plural_rule: "nplurals=2; plural=(n != 1);" };
+}
+
+const shippedLanguages = ["en", ...readFileSync(resolve("..", "po", "LINGUAS"), "utf8").split("\n").map((line) => line.trim()).filter((line) => line && !line.startsWith("#"))];
+
+describe("action labels", () => {
+  test("the main scan actions show their names in the default 900 px window", async () => {
+    const app = await openApp();
+    await app.page.setViewportSize({ width: 900, height: 700 });
+    const header = app.page.locator(".header-actions");
+    assert.equal((await header.getByRole("button", { name: "Scan", exact: true }).innerText()).trim(), "Scan");
+    assert.equal((await header.getByRole("button", { name: "Quick Scan", exact: true }).innerText()).trim(), "Quick Scan");
+    await nav(app.page, "Scan");
+    await app.page.getByRole("button", { name: "Add Folders" }).click();
+    assert.equal((await app.page.getByRole("button", { name: "Start Scan" }).innerText()).trim(), "Start Scan");
+    await app.close();
+  });
+
+  test("an icon-only button shows its name while it has keyboard focus", async () => {
+    const app = await openApp();
+    await app.page.setViewportSize({ width: 760, height: 700 });
+    const button = app.page.locator(".header-actions").getByRole("button", { name: "Quick Scan", exact: true });
+    const labelWidth = () => button.evaluate((element) => element.querySelector(".header-action-name")?.getBoundingClientRect().width ?? 0);
+    assert.ok(await labelWidth() <= 1, "the label is hidden in a 760 px window");
+    await button.focus();
+    await app.page.keyboard.press("Shift+Tab");
+    await app.page.keyboard.press("Tab");
+    const bubble = await button.evaluate((element) => {
+      const label = element.querySelector(".header-action-name");
+      return label ? { text: label.textContent, width: label.getBoundingClientRect().width } : null;
+    });
+    assert.equal(bubble?.text, "Quick Scan");
+    assert.ok(bubble.width > 20, "the label shows as a bubble while focused");
+    await app.close();
+  });
+
+  for (const language of shippedLanguages) {
+    test(`header names contain the visible text and focus bubbles stay inside a 360 px window (${language})`, async () => {
+      const catalog = poCatalog(language);
+      const app = await openApp((messages) => { window.__mockOverrides = { "i18n.catalog": () => messages }; }, catalog, { ready: catalog.messages.Dashboard?.[0] ?? "Dashboard" });
+      const buttons = app.page.locator(".header-actions > .button, .header-actions > .application-menu > .button");
+      for (const width of [1280, 900, 760]) {
+        await app.page.setViewportSize({ width, height: 700 });
+        for (const button of await buttons.all()) {
+          const visible = (await button.innerText()).trim();
+          if (!visible) continue;
+          const name = /- button "(.*)"/.exec(await button.ariaSnapshot())?.[1] ?? "";
+          assert.ok(name.includes(visible), `${width} px: name "${name}" contains the visible "${visible}"`);
+        }
+      }
+      await app.page.setViewportSize({ width: 360, height: 640 });
+      for (const button of await buttons.all()) {
+        if (await button.isDisabled()) continue;
+        await button.focus();
+        await app.page.keyboard.press("Shift+Tab");
+        await app.page.keyboard.press("Tab");
+        const box = await button.evaluate((element) => {
+          const label = element.querySelector(".header-action-name");
+          if (label && getComputedStyle(label).position === "absolute" && label.getBoundingClientRect().width > 1) {
+            const rect = label.getBoundingClientRect();
+            return { text: label.textContent, left: rect.left, right: rect.right };
+          }
+          const after = getComputedStyle(element, "::after");
+          if (after.content === "none") return null;
+          const right = element.getBoundingClientRect().right;
+          return { text: after.content, left: right - parseFloat(after.width), right };
+        });
+        if (!box) continue;
+        assert.ok(box.left >= 0 && box.right <= 360, `bubble ${box.text} spans ${Math.round(box.left)} to ${Math.round(box.right)}`);
+      }
+      await app.close();
+    });
+  }
 });

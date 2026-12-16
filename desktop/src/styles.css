@@ -571,6 +571,10 @@ div.header-title > h1 {
   flex: 0 0 18px;
 }
 
+/* Between 800 and 1100 px a long header label gives way to its short form;
+   the button keeps its full name as aria-label. */
+.header-action-short-label { display: none; }
+
 .header-action-icon {
   inline-size: 20px;
   block-size: 20px;
@@ -1255,6 +1259,29 @@ button.destructive:hover:not(:disabled) { border-color: var(--danger-hover); bac
 }
 
 .icon-button .ui-icon { inline-size: 18px; block-size: 18px; }
+
+/* Icon-only buttons name themselves while focused from the keyboard; their
+   title tooltip only appears on pointer hover. */
+.icon-button[aria-label] { position: relative; }
+.icon-button[aria-label]:focus-visible::after { content: attr(aria-label); }
+.icon-button[aria-label]:focus-visible::after,
+.header-actions .button[aria-label]:focus-visible::after {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 20;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: var(--menu-shadow);
+  color: var(--fg);
+  font-size: var(--text-label);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
 .search-field {
   display: flex;
@@ -2386,9 +2413,56 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   border: 0;
 }
 
-@media (max-width: 1100px) {
-  .header-action-label { display: none; }
+@media (max-width: 800px) {
+  .header-actions .header-action-label { display: none; }
   .header-actions { flex-wrap: nowrap; }
+  .header-actions .button { position: relative; }
+  .header-actions .button[aria-label]:focus-visible::after { content: attr(aria-label); }
+  /* The label that names the button stays in the accessibility tree, hidden
+     until keyboard focus turns it into the same bubble as above. */
+  .header-actions .header-action-name {
+    display: inline;
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header-actions .button:focus-visible > .header-action-name {
+    /* Same look as the focus bubble of icon-only buttons. */
+    inset-block-start: calc(100% + 6px);
+    inset-inline-end: 0;
+    z-index: 20;
+    inline-size: max-content;
+    max-inline-size: calc(100vw - 24px);
+    block-size: auto;
+    padding: 4px 8px;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow: var(--menu-shadow);
+    color: var(--fg);
+    font-size: var(--text-label);
+    font-weight: 600;
+    line-height: 1.3;
+    pointer-events: none;
+  }
+  /* The first action sits furthest left, so its bubble opens towards the window's middle. */
+  .header-actions > :first-child .header-action-name,
+  .header-actions > .button:first-child .header-action-name {
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+  }
+}
+
+@media (max-width: 1100px) {
+  .header-actions { flex-wrap: nowrap; }
+  .header-action-long-label { display: none; }
+  .header-action-short-label { display: inline; }
   /* Below this width the header already shows a compact Quick Scan icon button
      top-right; the dashboard's own large card would otherwise add an extra row. */
   .status-hero .dashboard-quick-scan { display: none; }
