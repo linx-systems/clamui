@@ -7197,3 +7197,23 @@ msgstr[0] ""
 msgstr[1] ""
 "\n"
 "Lasciate al loro posto: {count} corrispondenze di regole YARA. Controllale prima di spostarle in quarantena."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Avvia all'accesso"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "Avvia ClamUI nel vassoio di sistema all'accesso."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "Avvia ClamUI all'accesso."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Impossibile modificare l'avvio all'accesso: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "L'avvio all'accesso è stato modificato, ma non è stato possibile salvare l'impostazione: {error}"

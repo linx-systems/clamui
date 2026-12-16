@@ -7126,3 +7126,23 @@ msgstr[0] ""
 msgstr[1] ""
 "\n"
 "Left in place: {count} YARA rule matches. Check them before you move them to quarantine."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Start at Login"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "Start ClamUI in the system tray when you log in."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "Start ClamUI when you log in."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Unable to change start at login: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "Start at login was changed, but the setting could not be saved: {error}"

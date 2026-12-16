@@ -109,6 +109,8 @@ The UI should look modern, calm, and consistent: a plain GNOME/libadwaita-style 
 
 Keep Flatpak builds for x86_64 and aarch64 on GNOME 51, x86_64 and aarch64 AppImages, and architecture-specific Debian application and privileged-helper packages. Native Tauri packages require the system GTK 3 and WebKitGTK 4.1 runtime. Debian application and helper packages must have matching version and architecture. Use checked-in package scripts and manifests rather than copying packaging logic.
 
+Every release follows [`RELEASING.md`](RELEASING.md) step by step: version bump, release notes, tag, draft release assets, Flathub, the `release` branch sync and the post-release checks. Update that file in the same pull request when the release process changes.
+
 Published documentation lives in `website/src/content/docs/docs/`. Start with:
 
 - [Installation](https://clamui.com/docs/installation/) for runtime and package requirements.

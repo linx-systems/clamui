@@ -6783,3 +6783,23 @@ msgid_plural ""
 msgstr[0] ""
 "\n"
 "保留原位：{count} 个 YARA 规则匹配。移入隔离区前请先检查。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "登录时启动"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "登录时在系统托盘中启动 ClamUI。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "登录时启动 ClamUI。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "无法更改登录时启动设置：{error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "已更改登录时启动，但无法保存该设置：{error}"

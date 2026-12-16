@@ -2,9 +2,8 @@ name: Build Flatpak
 
 on:
   # Pull requests and pushes to master are started by packages.yml, which only
-  # builds when package-relevant paths changed.
-  push:
-    tags: ['v*']
+  # builds when package-relevant paths changed. Release tags are built by
+  # release.yml, which uploads the result to the draft release.
   workflow_dispatch:
   workflow_call:
 

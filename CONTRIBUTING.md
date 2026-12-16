@@ -8,6 +8,7 @@ Read the canonical contributor guides before starting:
 - [Rust/Tauri architecture and tray design](https://clamui.com/docs/contributing/architecture/)
 - [Translation](https://clamui.com/docs/contributing/translating/), in the browser on [Weblate](https://hosted.weblate.org/engage/clamui/)
 - [Package signing](https://clamui.com/docs/contributing/signing/)
+- [Releasing](RELEASING.md), the checklist every release follows
 - [Security policy](https://clamui.com/docs/contributing/security/)
 - [Code of conduct](CODE_OF_CONDUCT.md)
 

@@ -3,6 +3,7 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod appearance;
 pub mod audit;
+pub mod autostart;
 pub mod cli;
 pub mod common;
 pub mod config;
@@ -67,6 +68,7 @@ pub fn dispatch(ctx: &Context, operation: &str, args: Value) -> AppResult<Value>
         "config" => instrument(ctx, "config", || config::dispatch(ctx, action, args)),
         "scheduler" => instrument(ctx, "scheduler", || scheduler::dispatch(ctx, action, args)),
         "platform" => instrument(ctx, "platform", || platform::dispatch(ctx, action, args)),
+        "autostart" => instrument(ctx, "autostart", || autostart::dispatch(ctx, action, args)),
         "i18n" => instrument(ctx, "i18n", || i18n::dispatch(ctx, action, args)),
         "yara" => instrument(ctx, "yara", || yara::dispatch(ctx, action, args)),
         "privileged" => instrument(ctx, "privileged", || {

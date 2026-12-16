@@ -48,6 +48,7 @@ jq '{scan_backend, language, schedule_frequency}' ~/.config/clamui/settings.json
 | `theme` | `"system"` | `system`, `light`, `dark`, `high-contrast`, `sepia`, or `user:NAME` for `themes/NAME.css`. See [appearance](/docs/guides/appearance/). |
 | `custom_css_enabled` | `false` | Load `custom.css` after the theme |
 | `start_minimized` | `false` | Start hidden when a tray is available and no scan target was passed |
+| `start_at_login` | `false` | Last value of **Start at Login**. Editing it does not add or remove the autostart entry; use the switch in Preferences |
 | `close_behavior` | `null` | What happens when the window closes: `minimize`, `quit`, or `ask` |
 | `show_live_progress` | `true` | Detailed scan progress |
 | `quarantine_directory` | `""` | Override for quarantined payloads |

@@ -7208,3 +7208,23 @@ msgstr[0] ""
 msgstr[1] ""
 "\n"
 "Nicht verschoben: {count} YARA-Regeltreffer. Prüfe sie, bevor du sie in die Quarantäne verschiebst."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Beim Anmelden starten"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "ClamUI beim Anmelden im Infobereich starten."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "ClamUI beim Anmelden starten."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Start beim Anmelden konnte nicht geändert werden: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "Start beim Anmelden wurde geändert, aber die Einstellung konnte nicht gespeichert werden: {error}"

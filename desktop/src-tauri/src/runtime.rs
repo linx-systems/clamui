@@ -15,6 +15,7 @@ use crate::{
 };
 use base64::{engine::general_purpose::STANDARD, Engine};
 use clamui_core::{
+    autostart::AUTOSTART_ARGUMENT,
     common::{path_from_wire, path_to_wire, sanitize_line, Context, Event},
     dispatch,
     i18n::{translate, translate_plural},
@@ -60,6 +61,9 @@ pub struct AppState {
     active_jobs: RunningJobs,
     scan_progress: Mutex<ScanProgressCoalescer>,
     start_minimized_pending: AtomicBool,
+    /// Started by the login autostart entry: goes to the tray like
+    /// "Start in System Tray", whatever that setting says.
+    autostart_launch: bool,
     /// The only record of a close under way; see [`close_step`].
     close_state: Mutex<CloseMachine>,
     /// The hidden main window still waits for its first show (see
@@ -358,6 +362,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
                 (WindowState::default(), true)
             }
         };
+    let autostart_launch = targets.autostart;
     let state = AppState {
         ctx: ctx.clone(),
         initial: Mutex::new(StartupState {
@@ -378,6 +383,7 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
         },
         scan_progress: Mutex::new(ScanProgressCoalescer::new(Duration::from_millis(50))),
         start_minimized_pending: AtomicBool::new(false),
+        autostart_launch,
         close_state: Mutex::new(CloseMachine::default()),
         startup_reveal_pending: AtomicBool::new(!restarted),
         reveal_deadline: OnceLock::new(),
@@ -393,14 +399,18 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
     };
 
     let single_instance = tauri_plugin_single_instance::init(move |app, args, cwd| {
-        if let SecondStart::Open(targets) = second_start(args, Path::new(&cwd)) {
-            let _ = app.emit(
-                "clamui-event",
-                json!({
-                    "event": "open-targets",
-                    "data": { "paths": targets.paths, "virustotal": targets.virustotal, "start": true }
-                }),
-            );
+        match second_start(args, Path::new(&cwd)) {
+            SecondStart::Ignore => return,
+            SecondStart::Open(targets) => {
+                let _ = app.emit(
+                    "clamui-event",
+                    json!({
+                        "event": "open-targets",
+                        "data": { "paths": targets.paths, "virustotal": targets.virustotal, "start": true }
+                    }),
+                );
+            }
+            SecondStart::Show => {}
         }
         let _ = show_window(app);
     });
@@ -664,7 +674,7 @@ fn initialize_runtime(
     state.start_minimized_pending.store(
         // After a restart the user is looking at the window that asked
         // for it; do not hide it in the tray.
-        start_minimized && startup.paths.is_empty() && !restarted,
+        (start_minimized || state.autostart_launch) && startup.paths.is_empty() && !restarted,
         Ordering::Release,
     );
     apply_start_minimize(app);
@@ -1532,17 +1542,20 @@ fn forwarded_instance_args(args: Vec<String>) -> Vec<String> {
     args.into_iter().skip(1).collect()
 }
 
-/// What a second start asks of the running instance. Every second start
-/// brings the window up; one with targets also opens them.
+/// What a second start asks of the running instance. A second start brings
+/// the window up and opens its targets; the login autostart entry finding
+/// ClamUI already running changes nothing.
 #[derive(Debug, PartialEq)]
 enum SecondStart {
     Show,
     Open(Targets),
+    Ignore,
 }
 
 fn second_start(args: Vec<String>, cwd: &Path) -> SecondStart {
     match parse_startup_targets(&forwarded_instance_args(args), cwd) {
         Ok(targets) if !targets.paths.is_empty() => SecondStart::Open(targets),
+        Ok(targets) if targets.autostart => SecondStart::Ignore,
         _ => SecondStart::Show,
     }
 }
@@ -1551,6 +1564,8 @@ fn second_start(args: Vec<String>, cwd: &Path) -> SecondStart {
 struct Targets {
     paths: Vec<String>,
     virustotal: bool,
+    /// Launched by the login autostart entry ([`AUTOSTART_ARGUMENT`]).
+    autostart: bool,
 }
 
 fn parse_startup_targets(args: &[String], cwd: &Path) -> Result<Targets, String> {
@@ -1559,6 +1574,10 @@ fn parse_startup_targets(args: &[String], cwd: &Path) -> Result<Targets, String>
     for (index, argument) in args.iter().enumerate() {
         if !positional_only && argument == "--virustotal" {
             targets.virustotal = true;
+            continue;
+        }
+        if !positional_only && argument == AUTOSTART_ARGUMENT {
+            targets.autostart = true;
             continue;
         }
         if !positional_only && (argument == "--" || (index == 0 && argument == "--open")) {
@@ -1796,8 +1815,38 @@ mod tests {
             SecondStart::Open(Targets {
                 paths: vec!["/a".into()],
                 virustotal: false,
+                autostart: false,
             })
         );
+    }
+
+    #[test]
+    fn autostart_launches_are_flagged_and_leave_a_running_instance_alone() {
+        let parsed = parse_startup_targets(&[AUTOSTART_ARGUMENT.into()], Path::new("/")).unwrap();
+        assert!(parsed.autostart);
+        assert!(parsed.paths.is_empty());
+        assert_eq!(
+            second_start(
+                vec!["clamui".into(), AUTOSTART_ARGUMENT.into()],
+                Path::new("/")
+            ),
+            SecondStart::Ignore
+        );
+        // Targets still open, and after "--" the flag is a file name.
+        assert!(matches!(
+            second_start(
+                vec!["clamui".into(), AUTOSTART_ARGUMENT.into(), "/a".into()],
+                Path::new("/")
+            ),
+            SecondStart::Open(_)
+        ));
+        let literal = parse_startup_targets(
+            &["--".into(), AUTOSTART_ARGUMENT.into()],
+            Path::new("/owned"),
+        )
+        .unwrap();
+        assert!(!literal.autostart);
+        assert_eq!(literal.paths, vec!["/owned/--autostart"]);
     }
 
     #[test]

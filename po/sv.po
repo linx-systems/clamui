@@ -7211,3 +7211,23 @@ msgstr[0] ""
 msgstr[1] ""
 "\n"
 "Lämnade kvar: {count} YARA-regelträffar. Kontrollera dem innan du flyttar dem till karantän."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Starta vid inloggning"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "Starta ClamUI i systemfältet när du loggar in."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "Starta ClamUI när du loggar in."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Det gick inte att ändra start vid inloggning: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "Start vid inloggning ändrades, men inställningen kunde inte sparas: {error}"
