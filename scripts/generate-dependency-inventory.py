@@ -42,27 +42,52 @@ def package_name(name: str, spec: object, workspace_deps: dict) -> str:
     return name
 
 
-def is_path_dependency(name: str, spec: object, workspace_deps: dict) -> bool:
+def resolve_spec(name: str, spec: object, workspace_deps: dict) -> object:
     if isinstance(spec, dict) and spec.get("workspace"):
-        spec = workspace_deps[name]
-    return isinstance(spec, dict) and "path" in spec
+        return workspace_deps[name]
+    return spec
 
 
-def direct_dependencies(manifest: dict, section: str, workspace_deps: dict) -> set[str]:
+def direct_dependencies(
+    manifest: dict, section: str, workspace_deps: dict
+) -> dict[str, list[str]]:
+    """Map each direct registry dependency to its version requirements."""
     tables = [manifest.get(section, {})]
     if section == "dependencies":
         for target in manifest.get("target", {}).values():
             tables.append(target.get(section, {}))
-    names = set()
+    deps: dict[str, list[str]] = {}
     for table in tables:
-        for name, spec in table.items():
-            if not is_path_dependency(name, spec, workspace_deps):
-                names.add(package_name(name, spec, workspace_deps))
-    return names
+        for key, spec in table.items():
+            spec = resolve_spec(key, spec, workspace_deps)
+            if isinstance(spec, dict) and "path" in spec:
+                continue
+            name = package_name(key, spec, workspace_deps)
+            requirement = spec if isinstance(spec, str) else spec.get("version", "*")
+            deps.setdefault(name, []).append(requirement)
+    return deps
 
 
-def lock_versions(lock: dict, member: str, names: set[str]) -> dict[str, str]:
-    """Resolve each direct dependency of a workspace member to its locked version."""
+def compatible(requirement: str, version: str) -> bool:
+    """Cargo default (caret) compatibility, enough to tell majors apart."""
+    requirement = requirement.lstrip("^=~ ")
+    if requirement in ("", "*"):
+        return True
+    wanted = requirement.split(".")
+    have = version.split(".")
+    significant = 1
+    for part in wanted:
+        if part != "0":
+            break
+        significant += 1
+    significant = min(significant, len(wanted))
+    return have[:significant] == wanted[:significant]
+
+
+def lock_versions(
+    lock: dict, member: str, deps: dict[str, list[str]]
+) -> dict[str, list[str]]:
+    """Resolve each direct dependency of a workspace member to its locked versions."""
     packages = lock["package"]
     by_name: dict[str, list[str]] = {}
     for package in packages:
@@ -70,21 +95,26 @@ def lock_versions(lock: dict, member: str, names: set[str]) -> dict[str, str]:
     entry = next((p for p in packages if p["name"] == member and "source" not in p), None)
     if entry is None:
         sys.exit(f"Cargo.lock has no workspace entry for {member}")
-    listed = {}
+    listed: dict[str, list[str]] = {}
     for item in entry.get("dependencies", []):
         parts = item.split(" ")
-        listed[parts[0]] = parts[1] if len(parts) > 1 else None
+        if len(parts) > 1:
+            listed.setdefault(parts[0], []).append(parts[1])
+        else:
+            candidates = by_name.get(parts[0], [])
+            if len(candidates) != 1:
+                sys.exit(f"{member}: cannot resolve the {parts[0]} version in Cargo.lock")
+            listed.setdefault(parts[0], []).append(candidates[0])
     versions = {}
-    for name in names:
+    for name, requirements in deps.items():
         if name not in listed:
             sys.exit(f"{member}: {name} is not in the Cargo.lock entry")
-        version = listed[name]
-        if version is None:
-            candidates = by_name.get(name, [])
-            if len(candidates) != 1:
-                sys.exit(f"{member}: cannot resolve the {name} version in Cargo.lock")
-            version = candidates[0]
-        versions[name] = version
+        matches = sorted(
+            {v for v in listed[name] if any(compatible(r, v) for r in requirements)}
+        )
+        if not matches:
+            sys.exit(f"{member}: no locked {name} version matches {', '.join(requirements)}")
+        versions[name] = matches
     return versions
 
 
@@ -122,12 +152,13 @@ def rust_section(version: str) -> str:
     desktop_build = direct_dependencies(desktop, "build-dependencies", workspace_deps)
 
     core_versions = lock_versions(lock, core_name, core_deps)
-    desktop_versions = lock_versions(lock, desktop_name, desktop_deps | desktop_build)
+    desktop_versions = lock_versions(lock, desktop_name, desktop_deps)
+    build_versions = lock_versions(lock, desktop_name, desktop_build)
 
-    def listing(names: set[str], versions: dict[str, str]) -> list[str]:
-        return columns([f"{name} {versions[name]}" for name in sorted(names)])
+    def entries(versions: dict[str, list[str]]) -> list[str]:
+        return [f"{name} {v}" for name in sorted(versions) for v in versions[name]]
 
-    also_dev = sorted(core_deps & core_dev)
+    also_dev = sorted(core_deps.keys() & core_dev.keys())
     core_heading = f"{core_name} runtime/direct"
     if also_dev:
         verb = "is" if len(also_dev) == 1 else "are"
@@ -136,14 +167,15 @@ def rust_section(version: str) -> str:
 
     lines = underline("Direct Rust dependencies - resolved Cargo.lock versions")
     lines.append(f"{core_heading}:")
-    lines += listing(core_deps, core_versions)
+    lines += columns(entries(core_versions))
     lines.append("")
     lines.append(
         f"clamui desktop runtime/direct (in addition to local {core_name} {version}):"
     )
-    lines += listing(desktop_deps, desktop_versions)
-    build = ", ".join(f"{name} {desktop_versions[name]}" for name in sorted(desktop_build))
-    noun = "dependency" if len(desktop_build) == 1 else "dependencies"
+    lines += columns(entries(desktop_versions))
+    build_entries = entries(build_versions)
+    build = ", ".join(build_entries)
+    noun = "dependency" if len(build_entries) == 1 else "dependencies"
     lines.append(f"Desktop build {noun}: {build}.")
     return "\n".join(lines)
 
