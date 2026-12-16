@@ -1057,7 +1057,6 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
                 className="button"
                 type="button"
                 ref={targetMenuButtonRef}
-                aria-label={_("Scan File or Folder")}
                 title={_("Scan File or Folder")}
                 aria-haspopup="menu"
                 aria-expanded={openMenu === "targets"}
@@ -1072,7 +1071,8 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
                 disabled={scanJobId !== null}
               >
                 <Icon name="folder" className="header-action-icon" />
-                <span className="header-action-label">{_("Scan File or Folder")}</span>
+                <span className="header-action-label header-action-long-label">{_("Scan File or Folder")}</span>
+                <span className="header-action-label header-action-short-label header-action-name">{_("Scan")}</span>
               </button>
               {openMenu === "targets" ? (
                 <div
@@ -1098,9 +1098,11 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
                 </div>
               ) : null}
             </div>
-            <button className="button primary" type="button" title={_("Scan System (Quick Scan)")} aria-label={_("Scan System (Quick Scan)")} onClick={quickScan} disabled={scanJobId !== null}>
+            {/* These header buttons take their accessible name from the label that is
+                shown, so the name always contains the visible text in every language. */}
+            <button className="button primary" type="button" title={_("Scan System (Quick Scan)")} onClick={quickScan} disabled={scanJobId !== null}>
               <Icon name="bolt" className="header-action-icon" />
-              <span className="header-action-label">{_("Scan System (Quick Scan)")}</span>
+              <span className="header-action-label header-action-name">{_("Quick Scan")}</span>
             </button>
             <button
               className="button icon-button"
