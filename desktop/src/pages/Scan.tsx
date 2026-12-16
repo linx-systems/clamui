@@ -37,7 +37,7 @@ function threatList(value: unknown): Threat[] | undefined {
   return value.flatMap((item) => {
     const record = eventRecord(item);
     return record && typeof record.file_path === "string" && typeof record.threat_name === "string"
-      ? [{ file_path: record.file_path, threat_name: record.threat_name, category: typeof record.category === "string" ? record.category : undefined, severity: typeof record.severity === "string" ? record.severity : undefined }]
+      ? [{ file_path: record.file_path, threat_name: record.threat_name, category: typeof record.category === "string" ? record.category : undefined, severity: typeof record.severity === "string" ? record.severity : undefined, engine: typeof record.engine === "string" ? record.engine : undefined }]
       : [];
   });
 }
@@ -60,6 +60,8 @@ function progressEvent(value: unknown): ProgressEvent | null {
     files_total: typeof record.files_total === "number" ? record.files_total : null,
     total_files: typeof record.total_files === "number" ? record.total_files : null,
     infected_count: typeof record.infected_count === "number" ? record.infected_count : undefined,
+    yara_files_scanned: typeof record.yara_files_scanned === "number" ? record.yara_files_scanned : undefined,
+    yara_files_total: typeof record.yara_files_total === "number" ? record.yara_files_total : undefined,
     new_threats: threatList(record.new_threats),
     bytes_scanned: typeof record.bytes_scanned === "number" ? record.bytes_scanned : undefined,
     estimate_exceeded: record.estimate_exceeded === true,

@@ -557,6 +557,8 @@ function DeviceScanPage({ settings, saveSetting }: { settings: Settings; saveSet
 }
 
 type YaraStatus = {
+  available?: boolean;
+  engine_version?: string;
   installed: boolean;
   update_due: boolean;
   state: {
@@ -570,8 +572,8 @@ type YaraStatus = {
 
 const YARA_TIERS = [
   { id: "core", label: () => _("Core"), detail: () => _("High-confidence rules with the fewest false positives.") },
-  { id: "extended", label: () => _("Extended"), detail: () => _("More rules, including some with a higher false-positive rate.") },
-  { id: "full", label: () => _("Full"), detail: () => _("All rules, including noisy ones. Expect false positives.") },
+  { id: "extended", label: () => _("Extended"), detail: () => _("More rules, including some with a higher false-positive rate. Check every match before you act on it.") },
+  { id: "full", label: () => _("Full"), detail: () => _("All rules, including noisy ones. Expect false positives on ordinary files and check every match before you act on it.") },
 ];
 
 function YaraPage({ settings, saveSetting }: { settings: Settings; saveSetting: SaveSetting }) {
@@ -607,25 +609,31 @@ function YaraPage({ settings, saveSetting }: { settings: Settings; saveSetting: 
   const state = status?.state;
   const checked = state?.checked_at ? new Date(state.checked_at * 1000).toLocaleString() : null;
   const statusText = busy
-    ? _("Downloading and compiling rules...")
+    ? _("Downloading and compiling rules…")
     : status?.installed && state?.release
       ? ngettext("Release {release}, {count} rule", "Release {release}, {count} rules", state.rules_compiled ?? 0, { release: state.release, count: String(state.rules_compiled ?? 0) })
       : _("Not downloaded");
 
+  const unavailable = status?.available === false;
+
   return <div className="settings-preferences">
-    <Section title={_("YARA-X")} description={_("Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches.")}>
-      <Field label={_("Enable YARA-X Rules")} detail={_("The selected rule package is downloaded when you turn this on.")}><input type="checkbox" checked={enabled} disabled={busy} onChange={(event) => void toggle(event.target.checked)} /></Field>
-      <Field label={_("Rule Package")} detail={tierInfo.detail()}><select value={tier} disabled={busy} onChange={(event) => void selectTier(event.target.value)}>{YARA_TIERS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label()}</option>)}</select></Field>
+    <Section title={_("YARA-X")} description={_("Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches and are never moved to quarantine automatically.")}>
+      {unavailable && <p className="notice warning">{_("This build of ClamUI does not include the YARA-X engine.")}</p>}
+      <Field label={_("Enable YARA-X Rules")} detail={_("The selected rule package is downloaded when you turn this on.")}><input type="checkbox" checked={enabled} disabled={busy || unavailable} onChange={(event) => void toggle(event.target.checked)} /></Field>
+      <Field label={_("Rule Package")} detail={tierInfo.detail()}><select value={tier} disabled={busy || unavailable} onChange={(event) => void selectTier(event.target.value)}>{YARA_TIERS.map((entry) => <option key={entry.id} value={entry.id}>{entry.label()}</option>)}</select></Field>
+      <p className="muted">{_("Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use ClamAV only.")}</p>
     </Section>
     <Section title={_("Rules")} description={_("Rules are checked for updates once a week while ClamUI runs.")}>
       <Field label={_("Status")} detail={checked ? _("Last checked {date}", { date: checked }) : undefined}><span>{statusText}</span></Field>
       {state?.skipped_total ? <p>{ngettext("{count} rule could not be compiled and is skipped.", "{count} rules could not be compiled and are skipped.", state.skipped_total, { count: String(state.skipped_total) })}</p> : null}
       {status?.installed && state?.digest_verified === false ? <p>{_("The release did not publish a checksum, so the download could not be verified.")}</p> : null}
-      <div className="button-row"><button type="button" disabled={busy} onClick={() => void update(tier, true)}>{_("Update Rules Now")}</button></div>
+      <div className="button-row"><button type="button" disabled={busy || unavailable} onClick={() => void update(tier, true)}>{_("Update Rules Now")}</button></div>
     </Section>
     <Section title={_("Information")}>
-      <p>{_("Rule packages come from the YARA Forge project and are checked against the SHA-256 checksum published with each release. Each rule keeps the license of its author; they are not part of ClamUI.")}</p>
-      <div className="button-row"><button type="button" onClick={() => void openExternal("https://yarahq.github.io/")}>{_("About YARA Forge")}</button></div>
+      <p>{_("Rule packages come from the YARA Forge project, which collects rules from many public repositories. ClamUI downloads them from the YARA Forge releases on GitHub and checks them against the SHA-256 checksum published with each release; they are not part of ClamUI.")}</p>
+      <p>{_("Each rule keeps the license of its source, for example the Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package names every source with its license, and every rule names its author. If you share rules or matches, credit the authors as their license requires.")}</p>
+      {status?.engine_version && <p className="muted">{_("Engine: YARA-X {version}", { version: status.engine_version })}</p>}
+      <div className="button-row"><button type="button" onClick={() => void openExternal("https://yarahq.github.io/")}>{_("About YARA Forge")}</button><button type="button" onClick={() => void openExternal("https://github.com/SigmaHQ/Detection-Rule-License")}>{_("Detection Rule License 1.1")}</button></div>
     </Section>
   </div>;
 }

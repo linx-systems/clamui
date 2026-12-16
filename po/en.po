@@ -6997,3 +6997,118 @@ msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "{count} file with an unclear detection time is kept."
 msgstr[1] "{count} files with an unclear detection time are kept."
+
+msgid "Update YARA-X rules and scan with them (optional engine)"
+msgstr "Update YARA-X rules and scan with them (optional engine)"
+
+#. Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
+msgid ""
+"Usage: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
+msgstr ""
+"Usage: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
+
+msgid "Checking YARA rules: {done} of {total} files"
+msgstr "Checking YARA rules: {done} of {total} files"
+
+msgid "Rule match (YARA)"
+msgstr "Rule match (YARA)"
+
+msgid "YARA-X"
+msgstr "YARA-X"
+
+msgid "{count} file matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgid_plural "{count} files matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgstr[0] "{count} file matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgstr[1] "{count} files matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+
+msgid "Core"
+msgstr "Core"
+
+msgid "High-confidence rules with the fewest false positives."
+msgstr "High-confidence rules with the fewest false positives."
+
+msgid "Extended"
+msgstr "Extended"
+
+msgid "More rules, including some with a higher false-positive rate. Check every match before you act on it."
+msgstr "More rules, including some with a higher false-positive rate. Check every match before you act on it."
+
+msgid "Full"
+msgstr "Full"
+
+msgid "All rules, including noisy ones. Expect false positives on ordinary files and check every match before you act on it."
+msgstr "All rules, including noisy ones. Expect false positives on ordinary files and check every match before you act on it."
+
+msgid "YARA rules are up to date"
+msgstr "YARA rules are up to date"
+
+msgid "Could not update YARA rules: {error}"
+msgstr "Could not update YARA rules: {error}"
+
+msgid "Downloading and compiling rules…"
+msgstr "Downloading and compiling rules…"
+
+msgid "Release {release}, {count} rule"
+msgid_plural "Release {release}, {count} rules"
+msgstr[0] "Release {release}, {count} rule"
+msgstr[1] "Release {release}, {count} rules"
+
+msgid "Not downloaded"
+msgstr "Not downloaded"
+
+msgid "Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches and are never moved to quarantine automatically."
+msgstr "Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches and are never moved to quarantine automatically."
+
+msgid "This build of ClamUI does not include the YARA-X engine."
+msgstr "This build of ClamUI does not include the YARA-X engine."
+
+msgid "Enable YARA-X Rules"
+msgstr "Enable YARA-X Rules"
+
+msgid "The selected rule package is downloaded when you turn this on."
+msgstr "The selected rule package is downloaded when you turn this on."
+
+msgid "Rule Package"
+msgstr "Rule Package"
+
+msgid "Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use ClamAV only."
+msgstr "Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use ClamAV only."
+
+msgid "Rules"
+msgstr "Rules"
+
+msgid "Rules are checked for updates once a week while ClamUI runs."
+msgstr "Rules are checked for updates once a week while ClamUI runs."
+
+msgid "Last checked {date}"
+msgstr "Last checked {date}"
+
+msgid "{count} rule could not be compiled and is skipped."
+msgid_plural "{count} rules could not be compiled and are skipped."
+msgstr[0] "{count} rule could not be compiled and is skipped."
+msgstr[1] "{count} rules could not be compiled and are skipped."
+
+msgid "The release did not publish a checksum, so the download could not be verified."
+msgstr "The release did not publish a checksum, so the download could not be verified."
+
+msgid "Update Rules Now"
+msgstr "Update Rules Now"
+
+msgid "Rule packages come from the YARA Forge project, which collects rules from many public repositories. ClamUI downloads them from the YARA Forge releases on GitHub and checks them against the SHA-256 checksum published with each release; they are not part of ClamUI."
+msgstr "Rule packages come from the YARA Forge project, which collects rules from many public repositories. ClamUI downloads them from the YARA Forge releases on GitHub and checks them against the SHA-256 checksum published with each release; they are not part of ClamUI."
+
+msgid "Each rule keeps the license of its source, for example the Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package names every source with its license, and every rule names its author. If you share rules or matches, credit the authors as their license requires."
+msgstr "Each rule keeps the license of its source, for example the Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package names every source with its license, and every rule names its author. If you share rules or matches, credit the authors as their license requires."
+
+msgid "Engine: YARA-X {version}"
+msgstr "Engine: YARA-X {version}"
+
+msgid "About YARA Forge"
+msgstr "About YARA Forge"
+
+msgid "Detection Rule License 1.1"
+msgstr "Detection Rule License 1.1"

@@ -100,6 +100,9 @@ function ScanResultPanel({ result }: { result: ScanResult }) {
   const [fullscreen, setFullscreen] = useState(false);
   const outputCache = useRef<{ result: ScanResult; output: string } | null>(null);
   const threats = result.threat_details ?? [];
+  // YARA-X rule matches need a review first, so "Quarantine All" leaves them out.
+  const clamavThreats = threats.filter((threat) => threat.engine !== "yara");
+  const ruleMatches = threats.length - clamavThreats.length;
   const visibleThreats = threats.slice(0, shown);
   const logChunks = useMemo(() => scanLogChunks(result), [result]);
   const threatCount = result.infected_count ?? threats.length;
@@ -169,7 +172,7 @@ function ScanResultPanel({ result }: { result: ScanResult }) {
         </div>
         <div className="actions">
           {logChunks.length === 0 && <button className="button" onClick={handleCopyOrExport}><Icon name="copy" />{_("Copy or Export")}</button>}
-          {threats.length > 0 && <button className="button primary" disabled={busy || threats.every((threat) => quarantined.has(threat.file_path))} onClick={() => setConfirmation({ kind: "all", threats: threats.filter((threat) => !quarantined.has(threat.file_path)) })}>{_("Quarantine All")}</button>}
+          {clamavThreats.length > 0 && <button className="button primary" disabled={busy || clamavThreats.every((threat) => quarantined.has(threat.file_path))} onClick={() => setConfirmation({ kind: "all", threats: clamavThreats.filter((threat) => !quarantined.has(threat.file_path)) })}>{_("Quarantine All")}</button>}
         </div>
       </div>
       <dl className="result-metrics">
@@ -184,7 +187,7 @@ function ScanResultPanel({ result }: { result: ScanResult }) {
     </section>
     {error && <pre className="notice error" role="alert">{error}</pre>}
 
-    {threats.length > 0 && <section className="threats-panel" aria-labelledby="detected-threats-title"><header className="section-header"><div><h2 id="detected-threats-title">{_("Detected Threats")}</h2>{threats.length > PAGE_SIZE && <p className="notice warning">{_("Large result set: displaying threats in batches.")}</p>}</div></header><div className="grouped-list">{visibleThreats.map((threat, index) => {
+    {threats.length > 0 && <section className="threats-panel" aria-labelledby="detected-threats-title"><header className="section-header"><div><h2 id="detected-threats-title">{_("Detected Threats")}</h2>{ruleMatches > 0 && <p className="notice warning">{ngettext("{count} file matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out.", "{count} files matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out.", ruleMatches, { count: ruleMatches })}</p>}{threats.length > PAGE_SIZE && <p className="notice warning">{_("Large result set: displaying threats in batches.")}</p>}</div></header><div className="grouped-list">{visibleThreats.map((threat, index) => {
       const key = `${threat.file_path}-${index}`;
       const moved = quarantined.has(threat.file_path);
       const excluded = quarantined.has(`excluded:${threat.file_path}`);
