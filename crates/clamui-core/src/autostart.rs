@@ -10,7 +10,7 @@ use std::{
     env, fs,
     io::ErrorKind,
     path::{Path, PathBuf},
-    sync::{mpsc, Arc, Mutex, MutexGuard, TryLockError},
+    sync::{atomic::Ordering, mpsc, Arc, Mutex, MutexGuard, TryLockError},
     thread,
     time::Duration,
 };
@@ -29,6 +29,10 @@ const REQUEST_INTERFACE: &str = "org.freedesktop.portal.Request";
 /// later as a signal and is waited for without a limit (see
 /// [`request_background`]).
 const CALL_TIMEOUT: Duration = Duration::from_secs(25);
+/// How often a waiting portal request checks whether ClamUI is shutting down.
+const SHUTDOWN_POLL: Duration = Duration::from_millis(200);
+/// Registered as a job so the native shutdown cancels the wait.
+const PORTAL_JOB: &str = "autostart-portal";
 
 /// Per ClamUI instance: one change at a time, because a second change while
 /// the portal dialog is open would race the first; and the last answer the
@@ -225,7 +229,7 @@ fn set(ctx: &Context, install: &Install, enabled: bool) -> AppResult<Value> {
         Method::DesktopEntry => remove_entry(&install.entry_path())?,
         Method::Portal => {
             let reason = i18n::translate(ctx, "Start ClamUI in the system tray when you log in.");
-            request_background(enabled, &reason)?;
+            request_background(ctx, enabled, &reason)?;
             *changes
                 .portal_confirmed
                 .lock()
@@ -314,31 +318,47 @@ fn exec_argument(argument: &str) -> AppResult<String> {
 type PortalAnswer = AppResult<(u32, HashMap<String, OwnedValue>)>;
 
 /// Asks the Background portal to add or remove the autostart entry and waits
-/// for its answer. Responses are subscribed to before the call, whatever
-/// request path the portal picks.
+/// for its answer.
 ///
 /// There is no timeout: xdg-desktop-portal writes the entry under the same
 /// lock as its dialog, so closing an unanswered request cannot stop a later
 /// "Allow" from taking effect. Waiting for the real answer keeps the switch
-/// truthful; it shows as busy meanwhile. Only the portal leaving the bus ends
-/// the wait early, and then no answer can come any more.
-fn request_background(autostart: bool, reason: &str) -> AppResult<()> {
-    use zbus5::blocking::{connection, MessageIterator};
+/// truthful; it shows as busy meanwhile. The wait ends early only when the
+/// portal leaves the bus, or when ClamUI shuts down (then the outcome is
+/// unknown and the setting keeps its old value).
+fn request_background(ctx: &Context, autostart: bool, reason: &str) -> AppResult<()> {
+    use zbus5::blocking::{connection, fdo::DBusProxy, MessageIterator};
     use zbus5::{message::Type, MatchRule};
 
+    let job = ctx.job(PORTAL_JOB)?;
     let dbus = |error: zbus5::Error| format!("background portal is unavailable: {error}");
     let connection = connection::Builder::session()
         .map_err(dbus)?
         .method_timeout(CALL_TIMEOUT)
         .build()
         .map_err(dbus)?;
-    let rule = MatchRule::builder()
+    // One stream for the answer and the portal leaving, so both are seen in
+    // the order the bus delivered them. It exists before any rule or call.
+    let incoming = MessageIterator::from(&connection);
+    let bus = DBusProxy::new(&connection).map_err(dbus)?;
+    let answers = MatchRule::builder()
         .msg_type(Type::Signal)
         .interface(REQUEST_INTERFACE)
         .and_then(|rule| rule.member("Response"))
         .map_err(dbus)?
         .build();
-    let responses = MessageIterator::for_match_rule(rule, &connection, Some(16)).map_err(dbus)?;
+    let departures = MatchRule::builder()
+        .msg_type(Type::Signal)
+        .sender("org.freedesktop.DBus")
+        .and_then(|rule| rule.interface("org.freedesktop.DBus"))
+        .and_then(|rule| rule.member("NameOwnerChanged"))
+        .and_then(|rule| rule.arg(0, PORTAL_NAME))
+        .map_err(dbus)?
+        .build();
+    bus.add_match_rule(answers)
+        .map_err(|error| dbus(error.into()))?;
+    bus.add_match_rule(departures)
+        .map_err(|error| dbus(error.into()))?;
 
     let token = format!("clamui_{}", uuid::Uuid::new_v4().simple());
     let mut options: HashMap<&str, DbusValue<'_>> = HashMap::new();
@@ -369,81 +389,60 @@ fn request_background(autostart: bool, reason: &str) -> AppResult<()> {
         .sender()
         .map(|sender| sender.to_string())
         .ok_or_else(|| "background portal sent an answer without a sender".to_owned())?;
-    let gone_rule = MatchRule::builder()
-        .msg_type(Type::Signal)
-        .sender("org.freedesktop.DBus")
-        .and_then(|rule| rule.interface("org.freedesktop.DBus"))
-        .and_then(|rule| rule.member("NameOwnerChanged"))
-        .and_then(|rule| rule.arg(0, portal.as_str()))
-        .map_err(dbus)?
-        .build();
-    let departures =
-        MessageIterator::for_match_rule(gone_rule, &connection, Some(4)).map_err(dbus)?;
 
     let (sender, receiver) = mpsc::channel::<PortalAnswer>();
-    let answers = sender.clone();
-    spawn_worker(move || {
-        for message in responses.flatten() {
-            let header = message.header();
-            let ours = header.path().map(|path| path.as_str()) == Some(handle.as_str())
-                && header.sender().map(|name| name.as_str()) == Some(portal.as_str());
-            if ours {
-                let _ = answers.send(response_body(&message));
-                return;
+    thread::Builder::new()
+        .name("clamui-autostart".into())
+        .spawn(move || {
+            for message in incoming.flatten() {
+                if let Some(answer) = portal_event(&message, &handle, &portal) {
+                    let _ = sender.send(answer);
+                    return;
+                }
+            }
+        })
+        .map_err(|error| format!("could not start the portal request: {error}"))?;
+
+    let answer = loop {
+        match receiver.recv_timeout(SHUTDOWN_POLL) {
+            Ok(answer) => break answer,
+            Err(mpsc::RecvTimeoutError::Timeout) if !job.cancelled.load(Ordering::Acquire) => {}
+            Err(mpsc::RecvTimeoutError::Timeout) => {
+                break Err("ClamUI closed before the desktop answered".to_owned());
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                break Err("background portal closed the request".to_owned());
             }
         }
-    })?;
-    spawn_worker(move || {
-        for message in departures.flatten() {
-            let gone = message
-                .body()
-                .deserialize::<(String, String, String)>()
-                .is_ok_and(|(_, _, new_owner)| new_owner.is_empty());
-            if gone {
-                let _ = sender.send(Err(
-                    "the background portal stopped before it answered".to_owned()
-                ));
-                return;
-            }
-        }
-    })?;
-    // The portal may also have left between the call and the subscription.
-    let still_there = connection
-        .call_method(
-            Some("org.freedesktop.DBus"),
-            "/org/freedesktop/DBus",
-            Some("org.freedesktop.DBus"),
-            "NameHasOwner",
-            &(reply
-                .header()
-                .sender()
-                .map(|name| name.as_str())
-                .unwrap_or_default()),
-        )
-        .ok()
-        .and_then(|reply| reply.body().deserialize::<bool>().ok())
-        .unwrap_or(true);
-    let answer = if still_there {
-        receiver
-            .recv()
-            .unwrap_or_else(|_| Err("background portal closed the request".to_owned()))
-    } else {
-        receiver
-            .try_recv()
-            .unwrap_or_else(|_| Err("the background portal stopped before it answered".to_owned()))
     };
-    // Ends both workers' waits.
+    // Ends the worker's wait as well.
     let _ = connection.close();
     let (code, results) = answer?;
     portal_outcome(autostart, code, &results)
 }
 
-fn spawn_worker(work: impl FnOnce() + Send + 'static) -> AppResult<()> {
-    thread::Builder::new()
-        .name("clamui-autostart".into())
-        .spawn(work)
-        .map(drop)
-        .map_err(|error| format!("could not start the portal request: {error}"))
+/// The portal's answer to our request, or the portal leaving the bus, which
+/// means no answer can come any more. Anything else is not ours.
+fn portal_event(message: &zbus5::Message, handle: &str, portal: &str) -> Option<PortalAnswer> {
+    let header = message.header();
+    let member = header.member()?.as_str();
+    let sender = header.sender()?.as_str();
+    match member {
+        "Response"
+            if sender == portal && header.path().map(|path| path.as_str()) == Some(handle) =>
+        {
+            Some(response_body(message))
+        }
+        "NameOwnerChanged" if sender == "org.freedesktop.DBus" => {
+            let (name, old_owner, _new_owner) = message
+                .body()
+                .deserialize::<(String, String, String)>()
+                .ok()?;
+            (name == PORTAL_NAME && old_owner == portal)
+                .then(|| Err("the background portal stopped before it answered".to_owned()))
+        }
+        _ => None,
+    }
 }
 
 fn response_body(message: &zbus5::Message) -> PortalAnswer {
@@ -657,5 +656,40 @@ mod tests {
         let ctx = context(root.path());
         assert!(dispatch(&ctx, "set", json!({ "enabled": "yes" })).is_err());
         assert!(dispatch(&ctx, "remove", json!({})).is_err());
+    }
+
+    #[test]
+    fn only_our_portal_answers_or_departure_count() {
+        use zbus5::Message;
+        let handle = "/org/freedesktop/portal/desktop/request/1_7/clamui_x";
+        let response = |path: &str, sender: &str| {
+            Message::signal(path, REQUEST_INTERFACE, "Response")
+                .and_then(|builder| builder.sender(sender))
+                .and_then(|builder| builder.build(&(0u32, HashMap::<String, OwnedValue>::new())))
+                .unwrap()
+        };
+        let owner_changed = |name: &str, old: &str| {
+            Message::signal(
+                "/org/freedesktop/DBus",
+                "org.freedesktop.DBus",
+                "NameOwnerChanged",
+            )
+            .and_then(|builder| builder.sender("org.freedesktop.DBus"))
+            .and_then(|builder| builder.build(&(name, old, "")))
+            .unwrap()
+        };
+
+        assert!(matches!(
+            portal_event(&response(handle, ":1.3"), handle, ":1.3"),
+            Some(Ok((0, _)))
+        ));
+        assert!(portal_event(&response(handle, ":1.9"), handle, ":1.3").is_none());
+        assert!(portal_event(&response("/other", ":1.3"), handle, ":1.3").is_none());
+        assert!(matches!(
+            portal_event(&owner_changed(PORTAL_NAME, ":1.3"), handle, ":1.3"),
+            Some(Err(_))
+        ));
+        assert!(portal_event(&owner_changed(PORTAL_NAME, ":1.4"), handle, ":1.3").is_none());
+        assert!(portal_event(&owner_changed("org.example", ":1.3"), handle, ":1.3").is_none());
     }
 }
