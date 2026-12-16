@@ -6633,3 +6633,11 @@ msgstr "在 NixOS 上，特权辅助程序及其 polkit 策略来自 ClamUI 的 
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "用于计划扫描的 AppImage 缺失或无法运行。"
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} 可能已被 {signal} 终止，原因可能是内存不足"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} 已被信号 {signal} 终止"

@@ -687,8 +687,8 @@ fn run_scan(ctx: &Context, args: &[impl AsRef<OsStr>]) -> i32 {
         .as_u64()
         .unwrap_or(threats.len() as u64);
     let missing_targets = !path_errors.is_empty();
-    let has_errors = missing_targets || scan_has_errors(&result);
     path_errors.extend(scan_errors(&result));
+    let has_errors = !path_errors.is_empty() || scan_has_errors(&result);
     let cancelled = scan_is_cancelled(&result);
     let infected = infected_count > 0 || scan_is_infected(&result);
 
@@ -840,7 +840,7 @@ fn scan_errors(result: &Value) -> Vec<String> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|target| target["status"].as_str() == Some("error"))
+        .filter(|target| matches!(target["status"].as_str(), Some("error" | "infected")))
         .filter_map(|target| target["error_message"].as_str().map(ToOwned::to_owned))
         .collect()
 }
@@ -939,21 +939,19 @@ fn print_scan_text(
                 }
             }
         }
-    } else {
-        if infected {
-            println!("{}", tr(Some(ctx), "Threats Detected"));
-            if let Some(warning) = result["warning_message"].as_str() {
-                println!("{}", sanitize_line(warning));
-            }
+    } else if infected {
+        println!("{}", tr(Some(ctx), "Threats Detected"));
+        if let Some(warning) = result["warning_message"].as_str() {
+            println!("{}", sanitize_line(warning));
         }
-        if let Some(errors) = errors {
-            println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
-            for error in errors {
-                println!("  {}", sanitize_line(error));
-            }
-        } else if !infected && !cancelled {
-            println!("{}", tr(Some(ctx), "No threats found."));
+    }
+    if let Some(errors) = errors {
+        println!("{}", tr(Some(ctx), "\nScan completed with errors:"));
+        for error in errors {
+            println!("  {}", sanitize_line(error));
         }
+    } else if !infected && !cancelled && threats.is_empty() {
+        println!("{}", tr(Some(ctx), "No threats found."));
     }
 }
 

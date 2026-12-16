@@ -7002,3 +7002,11 @@ msgstr "NixOS alatt a jogosultsággal futó segédprogram és a polkit-szabályz
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "Az ütemezett vizsgálatokhoz szükséges AppImage hiányzik vagy nem futtatható."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "Lehet, hogy a(z) {signal} jel leállította a(z) {program} folyamatot, esetleg memóriahiány miatt"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "A(z) {signal} jel leállította a(z) {program} folyamatot"

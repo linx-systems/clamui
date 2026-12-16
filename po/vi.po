@@ -6869,3 +6869,11 @@ msgstr "Trên NixOS, trình trợ giúp đặc quyền và chính sách polkit c
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "Tệp AppImage dùng để quét theo lịch bị thiếu hoặc không thể chạy."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} có thể đã bị dừng bởi {signal} do thiếu bộ nhớ"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} đã bị dừng bởi tín hiệu {signal}"
