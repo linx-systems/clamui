@@ -6,9 +6,9 @@ use std::env;
 use std::ffi::OsStr;
 use std::fs;
 use std::io::{self, Write};
-use std::os::unix::fs::PermissionsExt;
+use std::os::unix::fs::{symlink, PermissionsExt};
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
+use std::process::{Output, Stdio};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -236,7 +236,7 @@ pub fn apply(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<Value> {
     }
     let result = match backend {
         SchedulerBackend::Systemd => enable_systemd_and_remove_cron(ctx, schedule),
-        SchedulerBackend::Cron => disable_systemd(ctx).and_then(|()| enable_cron(schedule)),
+        SchedulerBackend::Cron => enable_cron_and_remove_systemd(ctx, schedule),
         SchedulerBackend::None => unreachable!(),
     };
     match result {
@@ -338,10 +338,30 @@ fn enable_systemd_and_remove_cron(ctx: &Context, schedule: &ScheduleConfig) -> A
     Ok(())
 }
 
+fn enable_cron_and_remove_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
+    let timer = format!("{TIMER_NAME}.timer");
+    let (units, link) = systemd_schedule_paths(ctx, &timer);
+    if !has_owned_systemd_schedule(&units, &link)? {
+        return enable_cron(schedule);
+    }
+
+    let previous = SystemdTimerSnapshot::read(ctx, &timer)?;
+    let result = disable_systemd(ctx).and_then(|()| enable_cron(schedule));
+    if let (Err(error), Some(snapshot)) = (&result, previous) {
+        if let Err(rollback) = snapshot.restore(&timer) {
+            return Err(format!(
+                "{error}; failed to roll back systemd timer: {rollback}"
+            ));
+        }
+    }
+    result
+}
+
 struct SystemdTimerSnapshot {
     was_active: bool,
     units: Vec<(PathBuf, Option<Vec<u8>>)>,
-    new_enablement_link: Option<PathBuf>,
+    enablement_link: Option<PathBuf>,
+    enablement_target: Option<PathBuf>,
 }
 
 impl SystemdTimerSnapshot {
@@ -358,9 +378,9 @@ impl SystemdTimerSnapshot {
                 ))
             }
         };
-        let dir = systemd_dir(ctx);
+        let (paths, enablement_path) = systemd_schedule_paths(ctx, timer);
         let mut units = Vec::new();
-        for path in [dir.join(format!("{SERVICE_NAME}.service")), dir.join(timer)] {
+        for path in paths {
             let contents = match fs::read(&path) {
                 Ok(contents) => Some(contents),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => None,
@@ -368,10 +388,21 @@ impl SystemdTimerSnapshot {
             };
             units.push((path, contents));
         }
-        let link = dir.join("timers.target.wants").join(timer);
-        let new_enablement_link = match fs::symlink_metadata(&link) {
-            Ok(_) => None,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Some(link),
+        let (enablement_link, enablement_target) = match fs::read_link(&enablement_path) {
+            Ok(target) => (Some(enablement_path), Some(target)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => (Some(enablement_path), None),
+            Err(error) if error.kind() == io::ErrorKind::InvalidInput => {
+                let metadata = fs::symlink_metadata(&enablement_path).map_err(|error| {
+                    format!("Error inspecting systemd timer enablement: {error}")
+                })?;
+                if !metadata.is_file() {
+                    return Err("Systemd timer enablement is not a regular file or symlink".into());
+                }
+                let contents = fs::read(&enablement_path)
+                    .map_err(|error| format!("Error reading systemd timer enablement: {error}"))?;
+                units.push((enablement_path, Some(contents)));
+                (None, None)
+            }
             Err(error) => {
                 return Err(format!(
                     "Error inspecting systemd timer enablement: {error}"
@@ -379,7 +410,7 @@ impl SystemdTimerSnapshot {
             }
         };
         if !was_active
-            && new_enablement_link.is_some()
+            && enablement_target.is_none()
             && units.iter().all(|(_, bytes)| bytes.is_none())
         {
             return Ok(None);
@@ -387,20 +418,35 @@ impl SystemdTimerSnapshot {
         Ok(Some(Self {
             was_active,
             units,
-            new_enablement_link,
+            enablement_link,
+            enablement_target,
         }))
     }
 
     fn restore(self, timer: &str) -> AppResult<()> {
         for (path, contents) in self.units {
             match contents {
-                Some(contents) => fs::write(path, contents)
-                    .map_err(|error| format!("Error restoring previous systemd files: {error}"))?,
+                Some(contents) => {
+                    fs::create_dir_all(path.parent().expect("unit parent"))
+                        .and_then(|()| fs::write(path, contents))
+                        .map_err(|error| {
+                            format!("Error restoring previous systemd files: {error}")
+                        })?;
+                }
                 None => remove_systemd_file(&path)?,
             }
         }
-        if let Some(link) = self.new_enablement_link {
-            remove_systemd_file(&link)?;
+        match (self.enablement_link, self.enablement_target) {
+            (Some(link), Some(target)) if fs::read_link(&link).as_ref().ok() != Some(&target) => {
+                remove_systemd_file(&link)?;
+                let result = fs::create_dir_all(link.parent().expect("link parent"))
+                    .and_then(|()| symlink(target, &link));
+                result.map_err(|error| {
+                    format!("Error restoring systemd timer enablement: {error}")
+                })?;
+            }
+            (Some(link), None) => remove_systemd_file(&link)?,
+            _ => {}
         }
         let restore_state = if self.was_active { "restart" } else { "stop" };
         for args in [
@@ -464,23 +510,30 @@ fn enable_systemd(ctx: &Context, schedule: &ScheduleConfig) -> AppResult<()> {
     }
 }
 
-fn disable_systemd(ctx: &Context) -> AppResult<()> {
-    let timer = format!("{TIMER_NAME}.timer");
+fn systemd_schedule_paths(ctx: &Context, timer: &str) -> ([PathBuf; 2], PathBuf) {
     let dir = systemd_dir(ctx);
-    let files = [
-        dir.join(format!("{SERVICE_NAME}.service")),
-        dir.join(&timer),
-    ];
-    let enabled_link = dir.join("timers.target.wants").join(&timer);
+    (
+        [dir.join(format!("{SERVICE_NAME}.service")), dir.join(timer)],
+        dir.join("timers.target.wants").join(timer),
+    )
+}
+
+fn has_owned_systemd_schedule(units: &[PathBuf; 2], enablement_link: &Path) -> AppResult<bool> {
     let mut owned_schedule = false;
-    for path in files.iter().chain([&enabled_link]) {
+    for path in units.iter().map(PathBuf::as_path).chain([enablement_link]) {
         match fs::symlink_metadata(path) {
             Ok(_) => owned_schedule = true,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) => return Err(format!("Error inspecting systemd files: {error}")),
         }
     }
-    if !owned_schedule {
+    Ok(owned_schedule)
+}
+
+fn disable_systemd(ctx: &Context) -> AppResult<()> {
+    let timer = format!("{TIMER_NAME}.timer");
+    let (files, enablement_link) = systemd_schedule_paths(ctx, &timer);
+    if !has_owned_systemd_schedule(&files, &enablement_link)? {
         return Ok(());
     }
 
@@ -712,8 +765,7 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
     let command = launcher_command()
         .ok_or_else(|| "Could not find clamui-scheduled-scan command".to_string())?;
     let existing = read_crontab()?.unwrap_or_default();
-    let mut lines = remove_our_cron_lines(&existing);
-    lines.push(CRON_MARKER.to_owned());
+    let lines = remove_our_cron_lines(&existing);
     let entry = format!(
         "{} {}",
         cron_expression(
@@ -724,8 +776,72 @@ fn enable_cron(schedule: &ScheduleConfig) -> AppResult<()> {
         ),
         cron_command(&command, schedule)
     );
-    lines.push(entry.clone());
-    install_crontab(&format!("{}\n", lines.join("\n")), Some(&entry))
+    let written_block = format!("{CRON_MARKER}\n{entry}\n");
+    let mut updated = lines.join("\n");
+    if !lines.is_empty() {
+        updated.push('\n');
+    }
+    updated.push_str(&written_block);
+    let output = write_crontab(&updated)?;
+    let installed = read_crontab().map(Option::unwrap_or_default);
+    let verification = match &installed {
+        Ok(installed) => verify_crontab(&output, installed, Some(&entry)),
+        Err(error) => Err(error.clone()),
+    };
+    if let Err(error) = verification {
+        if installed
+            .as_ref()
+            .is_ok_and(|installed| installed == &existing)
+        {
+            return Err(error);
+        }
+        let rollback = restore_clamui_crontab(&existing, &written_block);
+        if let Err(rollback) = rollback {
+            return Err(format!("{error}; failed to roll back crontab: {rollback}"));
+        }
+        return Err(error);
+    }
+    Ok(())
+}
+
+fn restore_clamui_crontab(previous: &str, written_block: &str) -> AppResult<()> {
+    const CONCURRENT_EDIT: &str = "Crontab changed concurrently. Check the ClamUI block manually.";
+
+    let current = read_crontab()?;
+    let current_parts = split_crontab(current.as_deref().unwrap_or_default());
+    if current_parts.managed != written_block {
+        return Err(CONCURRENT_EDIT.into());
+    }
+    let previous_parts = split_crontab(previous);
+    let restored = if let Some((original_end, other_end)) = previous_parts.last_block_end {
+        // The original prefix includes the environment of every restored job.
+        // Leave the rollback to the user if that prefix can no longer be located.
+        let suffix = current_parts
+            .other
+            .strip_prefix(&previous_parts.other[..other_end])
+            .ok_or(CONCURRENT_EDIT)?;
+        let mut restored = previous[..original_end].to_owned();
+        if !suffix.is_empty() && !restored.ends_with('\n') {
+            restored.push('\n');
+        }
+        restored.push_str(suffix);
+        restored
+    } else {
+        current_parts.other
+    };
+    if restored == current.as_deref().unwrap_or_default() {
+        return Ok(());
+    }
+
+    // crontab has no atomic compare-and-swap. Check for edits as late as possible.
+    if read_crontab()? != current {
+        return Err(CONCURRENT_EDIT.into());
+    }
+    write_crontab(&restored)?;
+    if read_crontab()?.unwrap_or_default() != restored {
+        return Err("Failed to verify restored ClamUI crontab entries".into());
+    }
+    Ok(())
 }
 
 fn disable_cron() -> AppResult<()> {
@@ -745,10 +861,11 @@ fn disable_cron() -> AppResult<()> {
     }
     let lines = remove_our_cron_lines(&existing);
     // Never invoke `crontab -r`: an unrelated/user-owned crontab must not be deleted.
-    install_crontab(&format!("{}\n", lines.join("\n")), None)
+    let output = write_crontab(&format!("{}\n", lines.join("\n")))?;
+    verify_crontab(&output, &read_crontab()?.unwrap_or_default(), None)
 }
 
-fn install_crontab(content: &str, expected_entry: Option<&str>) -> AppResult<()> {
+fn write_crontab(content: &str) -> AppResult<Output> {
     let owned: Vec<String> = vec!["-".to_owned()];
     let output = host_command("crontab", &owned)
         .stdin(Stdio::piped())
@@ -773,8 +890,11 @@ fn install_crontab(content: &str, expected_entry: Option<&str>) -> AppResult<()>
         ));
     }
 
+    Ok(output)
+}
+
+fn verify_crontab(output: &Output, installed: &str, expected_entry: Option<&str>) -> AppResult<()> {
     // Some crontab implementations report a write error but still exit successfully.
-    let installed = read_crontab()?.unwrap_or_default();
     let mut lines = installed.lines();
     let marker = lines.find(|line| line.trim() == CRON_MARKER);
     let matches = match expected_entry {
@@ -785,7 +905,7 @@ fn install_crontab(content: &str, expected_entry: Option<&str>) -> AppResult<()>
         return Ok(());
     }
 
-    let diagnostic = output_message(&output);
+    let diagnostic = output_message(output);
     if diagnostic.is_empty() {
         Err("Failed to verify the ClamUI entry after updating crontab".into())
     } else {
@@ -953,23 +1073,46 @@ fn cron_quote(word: &str) -> String {
 }
 
 pub fn remove_our_cron_lines(existing: &str) -> Vec<String> {
-    let mut lines = Vec::new();
-    let mut next_is_paired = false;
-    for line in existing.lines() {
-        if next_is_paired {
-            next_is_paired = false;
-            if !is_clamui_cron_command(line) {
-                lines.push(line.to_owned());
-            }
+    split_crontab(existing)
+        .other
+        .lines()
+        .map(str::to_owned)
+        .collect()
+}
+
+// The last owned block's end in the original and the corresponding position
+// with owned lines removed let rollback recover every block in its original place.
+struct CrontabParts {
+    other: String,
+    managed: String,
+    last_block_end: Option<(usize, usize)>,
+}
+
+fn split_crontab(existing: &str) -> CrontabParts {
+    let mut other = String::new();
+    let mut managed = String::new();
+    let mut last_block_end = None;
+    let mut marker = false;
+    let mut offset = 0;
+    for line in existing.split_inclusive('\n') {
+        offset += line.len();
+        if line.trim() == CRON_MARKER {
+            managed.push_str(line);
+            marker = true;
             continue;
         }
-        if line.trim() == CRON_MARKER {
-            next_is_paired = true;
+        if std::mem::take(&mut marker) && is_clamui_cron_command(line) {
+            managed.push_str(line);
+            last_block_end = Some((offset, other.len()));
         } else {
-            lines.push(line.to_owned());
+            other.push_str(line);
         }
     }
-    lines
+    CrontabParts {
+        other,
+        managed,
+        last_block_end,
+    }
 }
 
 pub fn is_clamui_cron_command(line: &str) -> bool {

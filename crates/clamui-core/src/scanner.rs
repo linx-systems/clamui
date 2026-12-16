@@ -14,9 +14,9 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{BufReader, Read, Write};
 use std::os::unix::ffi::{OsStrExt, OsStringExt};
 use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
-use std::os::unix::process::CommandExt;
+use std::os::unix::process::{CommandExt, ExitStatusExt};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Stdio};
+use std::process::{Child, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{LazyLock, Mutex};
@@ -255,7 +255,28 @@ struct CapturedOutput {
     stderr: String,
     exit_code: i32,
     cancelled: bool,
+    termination_diagnostic: String,
     evidence: StreamEvidence,
+}
+
+impl CapturedOutput {
+    fn finish(self, backend: BackendEvidence, path: &str, counts: (u64, u64)) -> ScanResult {
+        let stdout = display_stdout(&self);
+        let mut result =
+            self.evidence
+                .finish(backend, path, stdout, self.stderr, self.exit_code, counts);
+        if self.cancelled {
+            result.status = ScanStatus::Cancelled;
+            result.error_message = Some("Scan cancelled by user".into());
+        } else if !self.termination_diagnostic.is_empty() {
+            let mut diagnostic = self.termination_diagnostic;
+            if let Some(error) = result.error_message.take() {
+                append_bounded_text(&mut diagnostic, &error);
+            }
+            result.error_message = Some(diagnostic);
+        }
+        result
+    }
 }
 
 struct DaemonPhase<'a> {
@@ -829,7 +850,7 @@ fn scan_target(
     let command = "clamscan".to_owned();
     let args = clamscan_arguments(ctx, &path, recursive, flatpak_clamscan, exclusions);
     let mut progress = ProgressState::default();
-    let output = execute(&command, &args, None, &job.cancelled, |line| {
+    let output = execute(ctx, &command, &args, None, &job.cancelled, |line| {
         update_progress(line, backend, None, &mut progress, total, |event| {
             reporter.emit(event);
         });
@@ -842,20 +863,7 @@ fn scan_target(
 }
 
 fn finalize_clamscan(raw_path: &str, output: CapturedOutput, scanned_files: u64) -> ScanResult {
-    let stdout = display_stdout(&output);
-    let mut result = output.evidence.finish(
-        BackendEvidence::Clamscan,
-        raw_path,
-        stdout,
-        output.stderr,
-        output.exit_code,
-        (scanned_files, 0),
-    );
-    if output.cancelled {
-        result.status = ScanStatus::Cancelled;
-        result.error_message = Some("Scan cancelled by user".into());
-    }
-    result
+    output.finish(BackendEvidence::Clamscan, raw_path, (scanned_files, 0))
 }
 
 fn scan_daemon_target(
@@ -1406,7 +1414,7 @@ fn run_daemon_file_lists(
             .map(|(index, arguments)| {
                 let sender = sender.clone();
                 scope.spawn(move || {
-                    execute("clamdscan", arguments, None, cancelled, |line| {
+                    execute(ctx, "clamdscan", arguments, None, cancelled, |line| {
                         let _ = sender.send((index, line.to_vec()));
                     })
                 })
@@ -1551,6 +1559,7 @@ fn merge_daemon_worker_outputs(outputs: Vec<CapturedOutput>, elapsed: Duration) 
     let mut stdout = Vec::new();
     let mut truncated = false;
     let mut stderr = String::new();
+    let mut termination_diagnostic = String::new();
     let mut evidence: Option<StreamEvidence> = None;
     let mut summary = ClamdscanSummary::default();
     let mut saw_summary = false;
@@ -1572,6 +1581,7 @@ fn merge_daemon_worker_outputs(outputs: Vec<CapturedOutput>, elapsed: Duration) 
             saw_summary = true;
         }
         append_bounded_text(&mut stderr, output.stderr.trim_end_matches('\n'));
+        append_bounded_text(&mut termination_diagnostic, &output.termination_diagnostic);
         match &mut evidence {
             Some(evidence) => evidence.absorb_shard(output.evidence),
             None => evidence = Some(output.evidence),
@@ -1595,6 +1605,7 @@ fn merge_daemon_worker_outputs(outputs: Vec<CapturedOutput>, elapsed: Duration) 
         stderr,
         exit_code: combined_clamdscan_exit_code(&exit_codes),
         cancelled,
+        termination_diagnostic,
         evidence: evidence.unwrap_or_else(|| StreamEvidence::new(true)),
     }
 }
@@ -1640,27 +1651,34 @@ fn run_daemon_phase_with_reply(
     } = phase;
     let before_files = progress.files_scanned;
     let mut held: Option<ScanProgress> = None;
-    let output = execute("clamdscan", arguments, stdin, &job.cancelled, |line| {
-        update_progress(
-            line,
-            "daemon",
-            stdin_path,
-            progress,
-            Some(total),
-            |mut event| {
-                if !defer_progress {
-                    reporter.emit(event);
-                    return;
-                }
-                if let Some(previous) = held.take() {
-                    let mut threats = previous.new_threats;
-                    threats.append(&mut event.new_threats);
-                    event.new_threats = threats;
-                }
-                held = Some(event);
-            },
-        );
-    });
+    let output = execute(
+        reporter.ctx,
+        "clamdscan",
+        arguments,
+        stdin,
+        &job.cancelled,
+        |line| {
+            update_progress(
+                line,
+                "daemon",
+                stdin_path,
+                progress,
+                Some(total),
+                |mut event| {
+                    if !defer_progress {
+                        reporter.emit(event);
+                        return;
+                    }
+                    if let Some(previous) = held.take() {
+                        let mut threats = previous.new_threats;
+                        threats.append(&mut event.new_threats);
+                        event.new_threats = threats;
+                    }
+                    held = Some(event);
+                },
+            );
+        },
+    );
     let output = match output {
         Ok(output) => output,
         Err(error) => return (ScanResult::error(raw_path, error, "daemon"), false, None),
@@ -1690,28 +1708,18 @@ fn finalize_daemon_phase(raw_path: &str, evidence: DaemonPhaseEvidence<'_>) -> S
     if let Some(path) = stdin_path {
         output.evidence.attribute_anonymous_errors(path);
     }
-    let stdout = display_stdout(&output);
-    let mut result = output.evidence.finish(
+    let counts = if output.cancelled {
+        (scanned_files, 0)
+    } else {
+        (files, directories)
+    };
+    let mut result = output.finish(
         BackendEvidence::Daemon { precounted: true },
         raw_path,
-        stdout,
-        output.stderr,
-        output.exit_code,
-        (
-            if output.cancelled {
-                scanned_files
-            } else {
-                files
-            },
-            if output.cancelled { 0 } else { directories },
-        ),
+        counts,
     );
     if let Some(path) = stdin_path {
         restore_stdin_paths(&mut result, path);
-    }
-    if output.cancelled {
-        result.status = ScanStatus::Cancelled;
-        result.error_message = Some("Scan cancelled by user".into());
     }
     result
 }
@@ -1932,14 +1940,25 @@ fn requires_daemon_stdin(path: &Path) -> bool {
 /// process in a sandbox has the same PID, so the name also carries the time,
 /// and a name another scan already holds is skipped, never reused or removed.
 fn create_private_scan_file(ctx: &Context, extension: &str) -> std::io::Result<(PathBuf, File)> {
-    fs::create_dir_all(&ctx.paths.data_dir)?;
-    let mut attempts = 0;
-    loop {
+    create_private_scan_file_with(ctx, extension, || {
         let sequence = REQUEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
             .as_nanos();
+        (nanos, sequence)
+    })
+}
+
+fn create_private_scan_file_with(
+    ctx: &Context,
+    extension: &str,
+    mut next_candidate: impl FnMut() -> (u128, u64),
+) -> std::io::Result<(PathBuf, File)> {
+    fs::create_dir_all(&ctx.paths.data_dir)?;
+    let mut attempts = 0;
+    loop {
+        let (nanos, sequence) = next_candidate();
         let path = ctx.paths.data_dir.join(format!(
             ".clamui-clamdscan-{}-{nanos:x}-{sequence}.{extension}",
             std::process::id()
@@ -2322,6 +2341,7 @@ fn update_progress(
 }
 
 fn execute(
+    ctx: &Context,
     program: &str,
     args: &[impl AsRef<OsStr>],
     stdin: Option<File>,
@@ -2351,7 +2371,8 @@ fn execute(
     let (sender, receiver) = mpsc::sync_channel(128);
     let stdout_reader = spawn_reader(stdout, true, program == "clamdscan", sender.clone());
     let stderr_reader = spawn_reader(stderr, false, program == "clamdscan", sender);
-    let cancelled_process = wait_with_cancel(&mut child, cancelled, &receiver, &mut line)?;
+    let (status, cancelled_process) =
+        wait_with_cancel(&mut child, cancelled, &receiver, &mut line)?;
     while !stdout_reader.is_finished() || !stderr_reader.is_finished() {
         if let Ok(value) = receiver.recv_timeout(Duration::from_millis(10)) {
             line(&value);
@@ -2370,6 +2391,11 @@ fn execute(
     if stderr.truncated {
         stderr_text.push_str("\n[stderr truncated at 67108864 bytes]\n");
     }
+    let termination_diagnostic = if cancelled_process {
+        String::new()
+    } else {
+        scanner_termination_diagnostic(ctx, program, status)
+    };
     Ok(CapturedOutput {
         stdout_bytes: stdout.bytes,
         stdout_truncated: stdout.truncated,
@@ -2379,14 +2405,68 @@ fn execute(
             evidence.merge_stderr(stderr.evidence);
             evidence
         },
-        exit_code: child
-            .try_wait()
-            .ok()
-            .flatten()
-            .and_then(|status| status.code())
-            .unwrap_or(-1),
+        exit_code: status.code().unwrap_or(-1),
         cancelled: cancelled_process,
+        termination_diagnostic,
     })
+}
+
+fn scanner_termination_diagnostic(ctx: &Context, program: &str, status: ExitStatus) -> String {
+    // Process wrappers may report SIGKILL as exit code 128 + SIGKILL.
+    let signal = match status.signal() {
+        Some(signal) => signal,
+        None if status.code() == Some(128 + libc::SIGKILL) => libc::SIGKILL,
+        None => return String::new(),
+    };
+    let message = if signal == libc::SIGKILL {
+        crate::i18n::translate(
+            ctx,
+            "{program} may have been killed by {signal}, possibly out of memory",
+        )
+    } else {
+        crate::i18n::translate(ctx, "{program} was terminated by signal {signal}")
+    };
+    message
+        .replace("{program}", program)
+        .replace("{signal}", &format_signal(signal))
+}
+
+fn format_signal(signal: i32) -> String {
+    let name = match signal {
+        libc::SIGHUP => "SIGHUP",
+        libc::SIGINT => "SIGINT",
+        libc::SIGQUIT => "SIGQUIT",
+        libc::SIGILL => "SIGILL",
+        libc::SIGTRAP => "SIGTRAP",
+        libc::SIGABRT => "SIGABRT",
+        libc::SIGBUS => "SIGBUS",
+        libc::SIGFPE => "SIGFPE",
+        libc::SIGKILL => "SIGKILL",
+        libc::SIGUSR1 => "SIGUSR1",
+        libc::SIGSEGV => "SIGSEGV",
+        libc::SIGUSR2 => "SIGUSR2",
+        libc::SIGPIPE => "SIGPIPE",
+        libc::SIGALRM => "SIGALRM",
+        libc::SIGTERM => "SIGTERM",
+        libc::SIGSTKFLT => "SIGSTKFLT",
+        libc::SIGCHLD => "SIGCHLD",
+        libc::SIGCONT => "SIGCONT",
+        libc::SIGSTOP => "SIGSTOP",
+        libc::SIGTSTP => "SIGTSTP",
+        libc::SIGTTIN => "SIGTTIN",
+        libc::SIGTTOU => "SIGTTOU",
+        libc::SIGURG => "SIGURG",
+        libc::SIGXCPU => "SIGXCPU",
+        libc::SIGXFSZ => "SIGXFSZ",
+        libc::SIGVTALRM => "SIGVTALRM",
+        libc::SIGPROF => "SIGPROF",
+        libc::SIGWINCH => "SIGWINCH",
+        libc::SIGIO => "SIGIO",
+        libc::SIGPWR => "SIGPWR",
+        libc::SIGSYS => "SIGSYS",
+        _ => return signal.to_string(),
+    };
+    format!("{name} ({signal})")
 }
 
 fn spawn_reader<R: Read + Send + 'static>(
@@ -2466,7 +2546,7 @@ fn wait_with_cancel(
     cancelled: &AtomicBool,
     receiver: &Receiver<Vec<u8>>,
     line: &mut impl FnMut(&[u8]),
-) -> AppResult<bool> {
+) -> AppResult<(ExitStatus, bool)> {
     let mut terminated = false;
     loop {
         let mut received = false;
@@ -2479,12 +2559,11 @@ fn wait_with_cancel(
                 Err(_) => break,
             }
         }
-        if child
+        if let Some(status) = child
             .try_wait()
             .map_err(|error| format!("Unable to wait for scanner: {error}"))?
-            .is_some()
         {
-            return Ok(terminated);
+            return Ok((status, terminated));
         }
         if cancelled.load(Ordering::Acquire) && !terminated {
             terminate_group(child);
@@ -3382,6 +3461,7 @@ mod tests {
             stderr: String::new(),
             exit_code,
             cancelled: false,
+            termination_diagnostic: String::new(),
             evidence,
         }
     }
@@ -3647,6 +3727,7 @@ mod tests {
                 stderr: stderr_text,
                 exit_code,
                 cancelled,
+                termination_diagnostic: String::new(),
                 evidence,
             },
             progress,
@@ -4275,8 +4356,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn private_scan_files_leave_names_held_by_another_scan_alone() {
+    fn private_scan_file_context() -> (tempfile::TempDir, Context) {
         let directory = tempfile::tempdir().expect("tempdir");
         let ctx = Context::with_paths(crate::common::Paths {
             home: directory.path().to_path_buf(),
@@ -4285,31 +4365,93 @@ mod tests {
         })
         .expect("context");
         fs::create_dir_all(&ctx.paths.data_dir).expect("data dir");
-        // In a Flatpak every ClamUI process has the same PID and counts from
-        // the same start, so another scan can hold the next names.
-        let next = REQUEST_SEQUENCE.load(Ordering::Relaxed);
-        let mut held = Vec::new();
-        for sequence in next..next + 256 {
-            for extension in ["list", "conf"] {
-                let path = ctx.paths.data_dir.join(format!(
-                    ".clamui-clamdscan-{}-{sequence}.{extension}",
-                    std::process::id()
-                ));
-                fs::write(&path, b"other scan\n").expect("held file");
-                held.push(path);
-            }
+        (directory, ctx)
+    }
+
+    #[test]
+    fn private_scan_files_leave_names_held_by_another_scan_alone() {
+        let (_directory, ctx) = private_scan_file_context();
+        let pid = std::process::id();
+        let held = ctx
+            .paths
+            .data_dir
+            .join(format!(".clamui-clamdscan-{pid}-ab-7.list"));
+        let expected = ctx
+            .paths
+            .data_dir
+            .join(format!(".clamui-clamdscan-{pid}-ab-8.list"));
+        fs::write(&held, b"other scan\n").expect("held file");
+
+        let mut candidates = [(0xab, 7), (0xab, 8)].into_iter();
+        let (path, mut file) = create_private_scan_file_with(&ctx, "list", || {
+            candidates.next().expect("at most two candidates")
+        })
+        .expect("retry with the second candidate");
+        file.write_all(b"/srv/scan\n").expect("file list");
+
+        assert_eq!(path, expected);
+        assert_eq!(fs::read(path).expect("list"), b"/srv/scan\n");
+        assert_eq!(fs::read(held).expect("held file kept"), b"other scan\n");
+    }
+
+    #[test]
+    fn private_scan_file_returns_already_exists_after_sixteen_retries() {
+        let (_directory, ctx) = private_scan_file_context();
+        let pid = std::process::id();
+        let held: Vec<_> = (0..=16)
+            .map(|sequence| {
+                ctx.paths
+                    .data_dir
+                    .join(format!(".clamui-clamdscan-{pid}-ab-{sequence}.list"))
+            })
+            .collect();
+        for path in &held {
+            fs::write(path, b"other scan\n").expect("held file");
         }
 
+        let mut candidates = (0..=16).map(|sequence| (0xab, sequence));
+        let error = create_private_scan_file_with(&ctx, "list", || {
+            candidates
+                .next()
+                .expect("initial attempt and at most sixteen retries")
+        })
+        .expect_err("every candidate is held");
+
+        assert_eq!(error.kind(), std::io::ErrorKind::AlreadyExists);
+        assert!(candidates.next().is_none(), "must use all sixteen retries");
+        for path in held {
+            assert_eq!(fs::read(path).expect("held file kept"), b"other scan\n");
+        }
+    }
+
+    #[test]
+    fn production_private_scan_writers_use_timestamped_sequence_names() {
+        let (_directory, ctx) = private_scan_file_context();
+        let start = REQUEST_SEQUENCE.load(Ordering::Relaxed);
         let target = PathBuf::from("/srv/scan");
         let list = write_private_file_list(&ctx, [&target]).expect("file list");
         let conf = write_private_scan_file(&ctx, "conf", |file| file.write_all(b"LogVerbose no\n"))
             .expect("scan file");
+        let end = REQUEST_SEQUENCE.load(Ordering::Relaxed);
+        let prefix = format!(".clamui-clamdscan-{}-", std::process::id());
+        let sequence = |path: &Path, extension: &str| {
+            assert_eq!(path.parent(), Some(ctx.paths.data_dir.as_path()));
+            assert_eq!(path.extension().and_then(OsStr::to_str), Some(extension));
+            let (nanos, sequence) = path
+                .file_stem()
+                .and_then(OsStr::to_str)
+                .and_then(|name| name.strip_prefix(&prefix))
+                .and_then(|name| name.split_once('-'))
+                .expect("process prefix, timestamp and sequence");
+            assert!(u128::from_str_radix(nanos, 16).expect("hex nanoseconds") > 0);
+            let sequence = sequence.parse::<u64>().expect("decimal sequence");
+            assert!((start..end).contains(&sequence));
+            sequence
+        };
 
-        assert_eq!(fs::read(&list).expect("list"), b"/srv/scan\n");
-        assert_eq!(fs::read(&conf).expect("conf"), b"LogVerbose no\n");
-        for path in &held {
-            assert_eq!(fs::read(path).expect("held file kept"), b"other scan\n");
-        }
+        assert!(sequence(&list, "list") < sequence(&conf, "conf"));
+        assert_eq!(fs::read(list).expect("list"), b"/srv/scan\n");
+        assert_eq!(fs::read(conf).expect("conf"), b"LogVerbose no\n");
     }
 }
 

@@ -74,7 +74,7 @@ try {
     await page.getByRole("button", { name: "Dashboard", exact: true }).waitFor({ timeout: 15_000 });
 
     for (const name of pages) {
-      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
       await settle(page);
       await check(page, `${name} (${scheme})`);
     }
@@ -89,7 +89,7 @@ try {
     }
 
     // States behind a click: a finished scan, its results, and dialogs.
-    await page.getByRole("button", { name: "Scan", exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "Scan", exact: true }).click();
     await page.getByRole("button", { name: "Add Folders" }).click();
     await page.getByRole("button", { name: "Start Scan" }).click();
     await page.locator("#latest-scan-title").waitFor();
@@ -99,7 +99,7 @@ try {
     await settle(page);
     await check(page, `Results with a threat (${scheme})`);
 
-    await page.getByRole("button", { name: "Profiles", exact: true }).click();
+    await page.getByRole("navigation").getByRole("button", { name: "Profiles", exact: true }).click();
     await page.getByRole("button", { name: "New Profile" }).click();
     await settle(page);
     await check(page, `New Profile dialog (${scheme})`);
@@ -152,7 +152,7 @@ try {
     await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme.id);
 
     for (const name of pages) {
-      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
       await settle(page);
       await check(page, `${name} (theme ${theme.id})`);
     }

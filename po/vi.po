@@ -5159,10 +5159,6 @@ msgstr "Tệp đã cách ly"
 msgid "Detected threats isolated from your system."
 msgstr "Các mối đe dọa đã phát hiện và được cách ly khỏi hệ thống."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Xóa các mục cũ"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Tìm theo tên mối đe dọa hoặc đường dẫn"
@@ -6869,3 +6865,34 @@ msgstr "Trên NixOS, trình trợ giúp đặc quyền và chính sách polkit c
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "Tệp AppImage dùng để quét theo lịch bị thiếu hoặc không thể chạy."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} có thể đã bị dừng bởi {signal} do thiếu bộ nhớ"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} đã bị dừng bởi tín hiệu {signal}"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Xóa các mục cũ hơn 30 ngày"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Không có tệp nào trong vùng cách ly cũ hơn 30 ngày."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "Xóa {count} mục cũ hơn 30 ngày?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "Các tệp trong vùng cách ly được phát hiện hơn 30 ngày trước sẽ bị xóa vĩnh viễn. Không thể hoàn tác thao tác này."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "Không thể xóa {count} mục cũ trong khu cách ly. Các mục này vẫn còn trong danh sách."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "Giữ lại {count} tệp có thời điểm phát hiện không rõ ràng."

@@ -147,7 +147,7 @@ fn validation_rejects_only_cron_and_path_injection_controls() {
 #[test]
 fn cron_cleanup_removes_only_a_marker_with_a_recognized_clamui_command() {
     let cron = format!(
-        "0 1 * * * /usr/bin/backup\n{CRON_MARKER}\n0 2 * * * /usr/bin/clamui-scheduled-scan --target /home\n{CRON_MARKER}\n0 3 * * * /usr/bin/user-task\n# {CRON_MARKER}\n"
+        "0 1 * * * /usr/bin/backup\n{CRON_MARKER}\n{CRON_MARKER}\n0 2 * * * /usr/bin/clamui-scheduled-scan --target /home\n{CRON_MARKER}\n0 3 * * * /usr/bin/user-task\n# {CRON_MARKER}\n"
     );
     assert!(is_clamui_cron_command(
         "0 2 * * * /usr/bin/clamui-scheduled-scan --target /home"
@@ -324,6 +324,19 @@ fn busybox_crontab_fixture(test_name: &str, retain_write: bool) -> Option<std::p
             "crontab",
             r#"case "$1" in
 -l)
+    if [ -f "$CLAMUI_CRON_FIXTURE/fail-next-read" ]; then
+        /bin/rm "$CLAMUI_CRON_FIXTURE/fail-next-read"
+        : > "$CLAMUI_CRON_FIXTURE/rollback-read"
+        echo "crontab read failed" >&2
+        exit 1
+    fi
+    if [ -f "$CLAMUI_CRON_FIXTURE/rollback-read" ] &&
+       [ -f "$CLAMUI_CRON_FIXTURE/concurrent-edit" ]; then
+        /bin/cat "$CLAMUI_CRON_FIXTURE/installed"
+        /bin/cat "$CLAMUI_CRON_FIXTURE/concurrent-edit" >> "$CLAMUI_CRON_FIXTURE/installed"
+        /bin/rm "$CLAMUI_CRON_FIXTURE/concurrent-edit"
+        exit 0
+    fi
     if [ -f "$CLAMUI_CRON_FIXTURE/installed" ]; then
         exec /bin/cat "$CLAMUI_CRON_FIXTURE/installed"
     fi
@@ -333,7 +346,15 @@ fn busybox_crontab_fixture(test_name: &str, retain_write: bool) -> Option<std::p
 -)
     /bin/cat > "$CLAMUI_CRON_FIXTURE/write" || exit 1
     if [ "$CLAMUI_CRON_RETAIN_WRITE" = yes ]; then
-        exec /bin/cp "$CLAMUI_CRON_FIXTURE/write" "$CLAMUI_CRON_FIXTURE/installed"
+        /bin/cp "$CLAMUI_CRON_FIXTURE/write" "$CLAMUI_CRON_FIXTURE/installed" || exit 1
+        if [ -f "$CLAMUI_CRON_FIXTURE/replace-installed" ]; then
+            /bin/mv "$CLAMUI_CRON_FIXTURE/replace-installed" "$CLAMUI_CRON_FIXTURE/installed"
+        fi
+        if [ -f "$CLAMUI_CRON_FIXTURE/fail-verification" ]; then
+            /bin/rm "$CLAMUI_CRON_FIXTURE/fail-verification"
+            : > "$CLAMUI_CRON_FIXTURE/fail-next-read"
+        fi
+        exit 0
     fi
     echo "crontab: cannot save crontab" >&2
     exit 0
@@ -426,6 +447,72 @@ fn regression_scheduler_checks_crontab_after_install() {
 }
 
 #[test]
+fn cron_rollback_refuses_concurrent_edit() {
+    let Some(path) = busybox_crontab_fixture("cron_rollback_refuses_concurrent_edit", true) else {
+        return;
+    };
+    let (ctx, schedule) = busybox_schedule(&path);
+    let installed = path.join("installed");
+    let foreign = "0 1 * * * /usr/bin/backup\n";
+    fs::write(&installed, "").unwrap();
+    fs::write(path.join("fail-verification"), "").unwrap();
+    fs::write(path.join("concurrent-edit"), foreign).unwrap();
+
+    let failed = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    let current = fs::read_to_string(&installed).unwrap();
+    assert!(current.ends_with(foreign), "{current:?}");
+    assert!(current.contains(CRON_MARKER), "{current:?}");
+    assert_eq!(failed["success"], false, "{failed}");
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("Crontab changed concurrently. Check the ClamUI block manually."));
+}
+
+#[test]
+fn cron_rollback_preserves_clamui_block_edited_before_verification() {
+    let Some(path) = busybox_crontab_fixture(
+        "cron_rollback_preserves_clamui_block_edited_before_verification",
+        true,
+    ) else {
+        return;
+    };
+    let (ctx, schedule) = busybox_schedule(&path);
+    let installed = path.join("installed");
+    let foreign = "0 1 * * * /usr/bin/backup\n";
+    let edited = format!("{foreign}{CRON_MARKER}\n0 4 * * * clamui-scheduled-scan\n");
+    fs::write(&installed, foreign).unwrap();
+    fs::write(path.join("replace-installed"), &edited).unwrap();
+
+    let failed = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    assert_eq!(failed["success"], false, "{failed}");
+    assert_eq!(fs::read_to_string(&installed).unwrap(), edited);
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("Crontab changed concurrently. Check the ClamUI block manually."));
+}
+
+#[test]
+fn cron_rollback_preserves_environment_order() {
+    let Some(path) = busybox_crontab_fixture("cron_rollback_preserves_environment_order", true)
+    else {
+        return;
+    };
+    let (ctx, schedule) = busybox_schedule(&path);
+    let installed = path.join("installed");
+    let previous = format!(
+        "PATH=/opt/clamui/bin\n{CRON_MARKER}\n0 0 * * * clamui-scheduled-scan\nPATH=/usr/bin\n0 1 * * * backup\n"
+    );
+    fs::write(&installed, &previous).unwrap();
+    fs::write(path.join("fail-verification"), "").unwrap();
+
+    let failed = clamui_core::scheduler::apply(&ctx, &schedule).unwrap();
+    assert_eq!(failed["success"], false, "{failed}");
+    assert_eq!(fs::read_to_string(&installed).unwrap(), previous);
+}
+
+#[test]
 fn switching_backends_and_disabling_remove_stale_schedules() {
     use std::os::unix::fs::PermissionsExt;
 
@@ -474,14 +561,26 @@ esac"#,
             (
                 "crontab",
                 r#"case "$1" in
--l) exec /bin/cat "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
+-l)
+    if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-next-read"; then
+        /bin/rm "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-next-read"
+        echo "crontab read failed" >&2
+        exit 1
+    fi
+    exec /bin/cat "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
 -)
     if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-crontab"; then
         /bin/cat > /dev/null
         echo "crontab write failed" >&2
         exit 1
     fi
-    /bin/cat > "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed";;
+    /bin/cat > "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed"
+    if test -e "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-verification"; then
+        /bin/rm "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-verification"
+        printf '%s\n' '15 2 * * * /usr/bin/other-job' >> "$CLAMUI_BACKEND_SWITCH_FIXTURE/installed"
+    : > "$CLAMUI_BACKEND_SWITCH_FIXTURE/fail-next-read"
+    fi
+    exit 0;;
 *) exit 1;;
 esac"#,
             ),
@@ -627,11 +726,62 @@ esac"#,
     assert!(!enablement.is_symlink());
     fs::remove_file(fail_crontab).unwrap();
 
+    // Switching in the other direction must also preserve the previous timer.
+    assert_eq!(apply(&schedule)["success"], true);
+    fs::remove_file(path.join("systemd-online")).unwrap();
+    let fail_crontab = path.join("fail-crontab");
+    fs::write(&fail_crontab, "").unwrap();
+    let failed = apply(&schedule);
+    assert_eq!(failed["backend"], "cron", "{failed}");
+    assert_eq!(failed["success"], false, "{failed}");
+    assert_eq!(failed["durable"], false);
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("crontab write failed"));
+    assert_eq!(fs::read(&timer).unwrap(), old_timer);
+    assert_eq!(fs::read(&service).unwrap(), old_service);
+    assert_eq!(fs::read_link(&enablement).unwrap(), link_target);
+    assert!(path.join("timer-active").exists());
+    fs::remove_file(fail_crontab).unwrap();
+
+    fs::write(path.join("fail-verification"), "").unwrap();
+    let failed = apply(&schedule);
+    assert_eq!(failed["backend"], "cron", "{failed}");
+    assert_eq!(failed["success"], false, "{failed}");
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("crontab read failed"));
+    let with_other_job = format!("{user_entry}15 2 * * * /usr/bin/other-job\n");
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_other_job);
+    assert_eq!(fs::read(&timer).unwrap(), old_timer);
+    assert_eq!(fs::read(&service).unwrap(), old_service);
+    assert_eq!(fs::read_link(&enablement).unwrap(), link_target);
+    assert!(path.join("timer-active").exists());
+
+    fs::remove_file(&enablement).unwrap();
+    fs::write(&enablement, "regular enablement file").unwrap();
+    let fail_crontab = path.join("fail-crontab");
+    fs::write(&fail_crontab, "").unwrap();
+    let failed = apply(&schedule);
+    assert_eq!(failed["success"], false, "{failed}");
+    assert!(failed["error"]
+        .as_str()
+        .unwrap()
+        .contains("crontab write failed"));
+    assert_eq!(
+        fs::read_to_string(&enablement).unwrap(),
+        "regular enablement file"
+    );
+    assert!(path.join("timer-active").exists());
+    fs::remove_file(fail_crontab).unwrap();
+
     schedule.enabled = false;
     let disabled = apply(&schedule);
     assert_eq!(disabled["success"], true, "{disabled}");
     assert!(!path.join("timer-active").exists());
-    assert_eq!(fs::read_to_string(&installed).unwrap(), user_entry);
+    assert_eq!(fs::read_to_string(&installed).unwrap(), with_other_job);
 }
 
 #[test]

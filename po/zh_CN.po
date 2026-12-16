@@ -4966,10 +4966,6 @@ msgstr "已隔离的文件"
 msgid "Detected threats isolated from your system."
 msgstr "检测到的威胁已与您的系统隔离。"
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "清理旧项目"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "按威胁名称或路径搜索"
@@ -6633,3 +6629,34 @@ msgstr "在 NixOS 上，特权辅助程序及其 polkit 策略来自 ClamUI 的 
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "用于计划扫描的 AppImage 缺失或无法运行。"
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} 可能已被 {signal} 终止，原因可能是内存不足"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} 已被信号 {signal} 终止"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "删除超过 30 天的项目"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "没有超过 30 天的隔离文件。"
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "删除 {count} 个超过 30 天的项目？"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "30 天前检测到的隔离文件将被永久删除。此操作无法撤销。"
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "有 {count} 个旧隔离项无法删除，仍保留在列表中。"
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "保留 {count} 个检测时间不明确的文件。"

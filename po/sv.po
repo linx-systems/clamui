@@ -5316,10 +5316,6 @@ msgstr "Filer i karantän"
 msgid "Detected threats isolated from your system."
 msgstr "Upptäckta hot som isolerats från systemet."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Rensa gamla objekt"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Sök efter hotnamn eller sökväg"
@@ -7052,3 +7048,37 @@ msgstr "På NixOS kommer det privilegierade hjälpprogrammet och dess polkit-pol
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "AppImage-filen för schemalagda genomsökningar saknas eller går inte att köra."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} kan ha avslutats av {signal}, möjligen på grund av minnesbrist"
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} avslutades av signal {signal}"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Ta bort objekt äldre än 30 dagar"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Inga filer i karantän är äldre än 30 dagar."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "Ta bort {count} objekt äldre än 30 dagar?"
+msgstr[1] "Ta bort {count} objekt äldre än 30 dagar?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "Filer i karantän som upptäcktes för mer än 30 dagar sedan tas bort permanent. Åtgärden kan inte ångras."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "{count} gammal karantänpost kunde inte tas bort. Den finns kvar i listan."
+msgstr[1] "{count} gamla karantänposter kunde inte tas bort. De finns kvar i listan."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "{count} fil med oklar upptäcktstid behålls."
+msgstr[1] "{count} filer med oklar upptäcktstid behålls."

@@ -5304,10 +5304,6 @@ msgstr "Dateien in Quarantäne"
 msgid "Detected threats isolated from your system."
 msgstr "Erkannte Bedrohungen werden von Ihrem System isoliert."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Alte Einträge löschen"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Nach Bedrohungsname oder Pfad suchen"
@@ -7049,3 +7045,37 @@ msgstr "Unter NixOS stammen der privilegierte Helfer und seine polkit-Richtlinie
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "Das AppImage für geplante Scans fehlt oder kann nicht ausgeführt werden."
+
+#: crates/clamui-core/src/scanner.rs:2406
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr "{program} wurde möglicherweise durch {signal} beendet. Eine mögliche Ursache ist Speichermangel."
+
+#: crates/clamui-core/src/scanner.rs:2411
+msgid "{program} was terminated by signal {signal}"
+msgstr "{program} wurde durch Signal {signal} beendet"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Einträge älter als 30 Tage löschen"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "Keine Dateien in Quarantäne sind älter als 30 Tage."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "{count} Eintrag älter als 30 Tage löschen?"
+msgstr[1] "{count} Einträge älter als 30 Tage löschen?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "Dateien in Quarantäne, die vor mehr als 30 Tagen erkannt wurden, werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "{count} alter Quarantäneeintrag konnte nicht gelöscht werden. Er wird weiterhin angezeigt."
+msgstr[1] "{count} alte Quarantäneeinträge konnten nicht gelöscht werden. Sie werden weiterhin angezeigt."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "{count} Datei mit unklarem Erkennungszeitpunkt wird behalten."
+msgstr[1] "{count} Dateien mit unklarem Erkennungszeitpunkt werden behalten."

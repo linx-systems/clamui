@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-14 12:52+0100\n"
+"POT-Creation-Date: 2026-12-16 17:25+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -748,9 +748,9 @@ msgstr ""
 #: crates/clamui-core/src/cli.rs:131 crates/clamui-core/src/cli.rs:388
 #: crates/clamui-core/src/cli.rs:580 crates/clamui-core/src/cli.rs:589
 #: crates/clamui-core/src/cli.rs:609 crates/clamui-core/src/cli.rs:641
-#: crates/clamui-core/src/cli.rs:680 crates/clamui-core/src/cli.rs:1351
-#: crates/clamui-core/src/cli.rs:1377 crates/clamui-core/src/cli.rs:1910
-#: crates/clamui-core/src/cli.rs:1915
+#: crates/clamui-core/src/cli.rs:680 crates/clamui-core/src/cli.rs:1353
+#: crates/clamui-core/src/cli.rs:1379 crates/clamui-core/src/cli.rs:1912
+#: crates/clamui-core/src/cli.rs:1917
 msgid "error"
 msgstr ""
 
@@ -889,7 +889,7 @@ msgid ""
 "Run 'clamui {name} --help' for full option reference."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:545 crates/clamui-core/src/cli.rs:1769
+#: crates/clamui-core/src/cli.rs:545 crates/clamui-core/src/cli.rs:1771
 msgid "unrecognized argument: {argument}"
 msgstr ""
 
@@ -941,7 +941,11 @@ msgid_plural "Scanned {count} files in {duration:.1f}s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:893
+#: crates/clamui-core/src/cli.rs:890 crates/clamui-core/src/scanner.rs:2842
+msgid "Scan cancelled by user"
+msgstr ""
+
+#: crates/clamui-core/src/cli.rs:897
 msgid ""
 "\n"
 "Threat found: {count}"
@@ -951,7 +955,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:918
+#: crates/clamui-core/src/cli.rs:922
 msgid ""
 "\n"
 "Quarantined: {count} file"
@@ -961,320 +965,320 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:928
+#: crates/clamui-core/src/cli.rs:932
 msgid ""
 "\n"
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:940 crates/clamui-core/src/logs.rs:1562
+#: crates/clamui-core/src/cli.rs:943 crates/clamui-core/src/logs.rs:1562
 msgid "Threats Detected"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:946
+#: crates/clamui-core/src/cli.rs:949
 msgid ""
 "\n"
 "Scan completed with errors:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:951
+#: crates/clamui-core/src/cli.rs:954
 msgid "No threats found."
 msgstr ""
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:960 crates/clamui-core/src/cli.rs:982
+#: crates/clamui-core/src/cli.rs:962 crates/clamui-core/src/cli.rs:984
 msgid "Usage: clamui quarantine <list|restore|delete> [args]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:970
+#: crates/clamui-core/src/cli.rs:972
 msgid "Usage: clamui quarantine list [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `restore`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:974
+#: crates/clamui-core/src/cli.rs:976
 msgid "Usage: clamui quarantine restore ID"
 msgstr ""
 
 #. Translators: Keep `clamui`, `delete`, and `ID` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:978
+#: crates/clamui-core/src/cli.rs:980
 msgid "Usage: clamui quarantine delete ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1010
+#: crates/clamui-core/src/cli.rs:1012
 msgid "No quarantined files."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1027 crates/clamui-core/src/logs.rs:1246
+#: crates/clamui-core/src/cli.rs:1029 crates/clamui-core/src/logs.rs:1246
 msgid "ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1028
+#: crates/clamui-core/src/cli.rs:1030
 msgid "File"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1029
+#: crates/clamui-core/src/cli.rs:1031
 msgid "Threat"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1030 crates/clamui-core/src/cli.rs:1825
+#: crates/clamui-core/src/cli.rs:1032 crates/clamui-core/src/cli.rs:1827
 msgid "Date"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1031
+#: crates/clamui-core/src/cli.rs:1033
 msgid "Size"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1046
+#: crates/clamui-core/src/cli.rs:1048
 msgid "{count} entry ({size} total)"
 msgid_plural "{count} entries ({size} total)"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `quarantine`, command-valued `{action}`, and `ID` unchanged.
-#: crates/clamui-core/src/cli.rs:1064 crates/clamui-core/src/cli.rs:1078
+#: crates/clamui-core/src/cli.rs:1066 crates/clamui-core/src/cli.rs:1080
 msgid "quarantine {action} requires ID"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1117
+#: crates/clamui-core/src/cli.rs:1119
 msgid "Restored"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1119
+#: crates/clamui-core/src/cli.rs:1121
 msgid "Deleted"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1124
+#: crates/clamui-core/src/cli.rs:1126
 msgid "{verb}: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1134
+#: crates/clamui-core/src/cli.rs:1136
 msgid "Restore failed"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1136
+#: crates/clamui-core/src/cli.rs:1138
 msgid "Delete failed"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1143
+#: crates/clamui-core/src/cli.rs:1145
 msgid "{prefix}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1220 crates/clamui-core/src/quarantine.rs:483
-#: crates/clamui-core/src/quarantine.rs:520
+#: crates/clamui-core/src/cli.rs:1222 crates/clamui-core/src/quarantine.rs:485
+#: crates/clamui-core/src/quarantine.rs:522
 msgid "Quarantine entry not found: {id}"
 msgstr ""
 
 #. Translators: Keep `clamui`, angle-bracket choices, and `[args]` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1233 crates/clamui-core/src/cli.rs:1259
+#: crates/clamui-core/src/cli.rs:1235 crates/clamui-core/src/cli.rs:1261
 msgid "Usage: clamui profile <list|show|export|import> [args]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `list`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1243
+#: crates/clamui-core/src/cli.rs:1245
 msgid "Usage: clamui profile list [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `show`, `NAME`, and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1247
+#: crates/clamui-core/src/cli.rs:1249
 msgid "Usage: clamui profile show NAME [--json]"
 msgstr ""
 
 #. Translators: Keep `clamui`, `export`, `NAME`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1251
+#: crates/clamui-core/src/cli.rs:1253
 msgid "Usage: clamui profile export NAME FILE"
 msgstr ""
 
 #. Translators: Keep `clamui`, `import`, and `FILE` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1255
+#: crates/clamui-core/src/cli.rs:1257
 msgid "Usage: clamui profile import FILE"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1286
+#: crates/clamui-core/src/cli.rs:1288
 msgid "No scan profiles configured."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1302
+#: crates/clamui-core/src/cli.rs:1304
 msgid " (+{n} more)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1307
+#: crates/clamui-core/src/cli.rs:1309
 msgid "(none)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1312 crates/clamui-core/src/cli.rs:1482
+#: crates/clamui-core/src/cli.rs:1314 crates/clamui-core/src/cli.rs:1484
 msgid "yes"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1314 crates/clamui-core/src/cli.rs:1484
+#: crates/clamui-core/src/cli.rs:1316 crates/clamui-core/src/cli.rs:1486
 msgid "no"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1322
+#: crates/clamui-core/src/cli.rs:1324
 msgid "Name"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1323
+#: crates/clamui-core/src/cli.rs:1325
 msgid "Targets"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1324
+#: crates/clamui-core/src/cli.rs:1326
 msgid "Default"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1325
+#: crates/clamui-core/src/cli.rs:1327
 msgid "Updated"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1333
+#: crates/clamui-core/src/cli.rs:1335
 msgid "{count} profile"
 msgid_plural "{count} profiles"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Preserve `{name}` as the profile name and `{path}` as its destination; quotation marks may be localized.
-#: crates/clamui-core/src/cli.rs:1392
+#: crates/clamui-core/src/cli.rs:1394
 msgid "Exported '{name}' to {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1421
+#: crates/clamui-core/src/cli.rs:1423
 msgid "Imported profile: {name}"
 msgstr ""
 
 #. Translators: Preserve command-valued `{usage}`, `NAME`, and the `--json` CLI flag.
-#: crates/clamui-core/src/cli.rs:1441 crates/clamui-core/src/cli.rs:1454
+#: crates/clamui-core/src/cli.rs:1443 crates/clamui-core/src/cli.rs:1456
 msgid "{usage} requires NAME and optional --json"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1477
+#: crates/clamui-core/src/cli.rs:1479
 msgid "Name:        {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1480
+#: crates/clamui-core/src/cli.rs:1482
 msgid "ID:          {id}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1488
+#: crates/clamui-core/src/cli.rs:1490
 msgid "Default:     {value}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1497
+#: crates/clamui-core/src/cli.rs:1499
 msgid "Description: {description}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1507
+#: crates/clamui-core/src/cli.rs:1509
 msgid "Created:     {created}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1516
+#: crates/clamui-core/src/cli.rs:1518
 msgid "Updated:     {updated}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1522
+#: crates/clamui-core/src/cli.rs:1524
 msgid "Targets:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1531
+#: crates/clamui-core/src/cli.rs:1533
 msgid "  (none)"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1542
+#: crates/clamui-core/src/cli.rs:1544
 msgid "Exclusions:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1547
+#: crates/clamui-core/src/cli.rs:1549
 msgid "  path:    {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1554
+#: crates/clamui-core/src/cli.rs:1556
 msgid "  pattern: {pattern}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1566
+#: crates/clamui-core/src/cli.rs:1568
 msgid "Options:"
 msgstr ""
 
 #. Translators: Keep `clamui` and `--json` unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1580
+#: crates/clamui-core/src/cli.rs:1582
 msgid "Usage: clamui status [--json]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1635
+#: crates/clamui-core/src/cli.rs:1637
 msgid "ClamAV"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1640
+#: crates/clamui-core/src/cli.rs:1642
 msgid "  Version:  {version}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1647
+#: crates/clamui-core/src/cli.rs:1649
 msgid "  Status:   not available"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1651
+#: crates/clamui-core/src/cli.rs:1653
 msgid "  Error:    {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1657
+#: crates/clamui-core/src/cli.rs:1659
 msgid "  Backend:  {backend}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1666
+#: crates/clamui-core/src/cli.rs:1668
 msgid "  Daemon:   {daemon}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1668
+#: crates/clamui-core/src/cli.rs:1670
 msgid "Quarantine"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1672 crates/clamui-core/src/cli.rs:1691
+#: crates/clamui-core/src/cli.rs:1674 crates/clamui-core/src/cli.rs:1693
 msgid "  Entries:  {count}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1681
+#: crates/clamui-core/src/cli.rs:1683
 msgid "  Size:     {size}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1683
+#: crates/clamui-core/src/cli.rs:1685
 msgid "Scan History"
 msgstr ""
 
 #. Translators: Keep `clamui`, all `--` flags, `N`, and type choices unchanged; they are CLI syntax.
-#: crates/clamui-core/src/cli.rs:1704
+#: crates/clamui-core/src/cli.rs:1706
 msgid ""
 "Usage: clamui history [--limit N] [--type scan|update|virustotal] [--json]"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1788
+#: crates/clamui-core/src/cli.rs:1790
 msgid "Failed to load history: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1803
+#: crates/clamui-core/src/cli.rs:1805
 msgid "No scan history found."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1826 crates/clamui-core/src/logs.rs:1256
+#: crates/clamui-core/src/cli.rs:1828 crates/clamui-core/src/logs.rs:1256
 msgid "Type"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1827 crates/clamui-core/src/logs.rs:1261
+#: crates/clamui-core/src/cli.rs:1829 crates/clamui-core/src/logs.rs:1261
 msgid "Status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1828 crates/clamui-core/src/logs.rs:1280
+#: crates/clamui-core/src/cli.rs:1830 crates/clamui-core/src/logs.rs:1280
 msgid "Summary"
 msgstr ""
 
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
 #. Translators: Preserve `{shown}` and `{total}` as counts and keep the `--limit` CLI flag unchanged.
-#: crates/clamui-core/src/cli.rs:1842
+#: crates/clamui-core/src/cli.rs:1844
 msgid "Showing {shown} of {total} entry. Use --limit to see more."
 msgid_plural "Showing {shown} of {total} entries. Use --limit to see more."
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `clamui install-privileged-helper` unchanged; it is the CLI command.
-#: crates/clamui-core/src/cli.rs:1877
+#: crates/clamui-core/src/cli.rs:1879
 msgid "Usage: clamui install-privileged-helper"
 msgstr ""
 
@@ -1740,90 +1744,94 @@ msgstr ""
 msgid "Could not generate unique name for '{name}'"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:435
+#: crates/clamui-core/src/quarantine.rs:437
 msgid "Quarantine metadata was written but could not be read"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:457
+#: crates/clamui-core/src/quarantine.rs:459
 msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
-#: crates/clamui-core/src/quarantine.rs:460
+#: crates/clamui-core/src/quarantine.rs:462
 msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:508
+#: crates/clamui-core/src/quarantine.rs:510
 msgid ""
 "File restored successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
-#: crates/clamui-core/src/quarantine.rs:544
+#: crates/clamui-core/src/quarantine.rs:546
 msgid ""
 "File deleted successfully, but the database entry could not be removed. It "
 "may still appear in the list until cleaned up."
 msgstr ""
 
 #. Translators: Preserve `{path}` as a user-provided file path and `{error}` as the filesystem diagnostic.
-#: crates/clamui-core/src/quarantine.rs:1717
+#: crates/clamui-core/src/quarantine.rs:1865
 msgid "Cannot quarantine {path}: {error}"
 msgstr ""
 
 #. Translators: The em dash separates the integrity failure from its consequence.
-#: crates/clamui-core/src/quarantine.rs:1735
+#: crates/clamui-core/src/quarantine.rs:1883
 msgid "File hash mismatch — file may be corrupted"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:521
+#: crates/clamui-core/src/scanner.rs:542
 msgid "No ClamAV database files were found in standard host locations"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:811 crates/clamui-core/src/scanner.rs:2827
+#: crates/clamui-core/src/scanner.rs:832 crates/clamui-core/src/scanner.rs:2906
 msgid "{count} file could not be accessed"
 msgid_plural "{count} files could not be accessed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2763
-msgid "Scan cancelled by user"
+#: crates/clamui-core/src/scanner.rs:2422
+msgid "{program} may have been killed by {signal}, possibly out of memory"
+msgstr ""
+
+#: crates/clamui-core/src/scanner.rs:2427
+msgid "{program} was terminated by signal {signal}"
 msgstr ""
 
 #. Translators: Keep the Linux group name 'clamav' unchanged.
-#: crates/clamui-core/src/scanner.rs:2770
+#: crates/clamui-core/src/scanner.rs:2849
 msgid ""
 "ClamAV could not read its virus database. Check that the database files "
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2783
+#: crates/clamui-core/src/scanner.rs:2862
 msgid "No files could be scanned"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2789
+#: crates/clamui-core/src/scanner.rs:2868
 msgid "Scan target does not exist or contains an invalid NUL byte"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2796
+#: crates/clamui-core/src/scanner.rs:2875
 msgid "Scan target is not a regular file or directory"
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2815
+#: crates/clamui-core/src/scanner.rs:2894
 msgid "Threats were detected, but details are unavailable."
 msgstr ""
 
-#: crates/clamui-core/src/scanner.rs:2840
+#: crates/clamui-core/src/scanner.rs:2919
 msgid "{count} file could not be read"
 msgid_plural "{count} files could not be read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2859
+#: crates/clamui-core/src/scanner.rs:2938
 msgid ""
 "{count} non-fatal warning during scan; some files may have been only "
 "partially scanned"
@@ -1833,168 +1841,168 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scanner.rs:2877
+#: crates/clamui-core/src/scanner.rs:2956
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:525
+#: crates/clamui-core/src/scheduler.rs:578
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1190
+#: crates/clamui-core/src/scheduler.rs:1333
 msgid "Scheduled scan cancelled"
 msgstr ""
 
 #. Translators: Keep `clamui-scheduled-scan`, flags, `PATH`, and command syntax unchanged; translate the `Usage:` label.
-#: crates/clamui-core/src/scheduler.rs:1210
+#: crates/clamui-core/src/scheduler.rs:1353
 msgid ""
 "Usage: clamui-scheduled-scan [--skip-on-battery] [--auto-quarantine] [--"
 "target PATH] [--dry-run] [--verbose|-v]"
 msgstr ""
 
 #. Translators: The ellipsis indicates that the scheduled scan is starting.
-#: crates/clamui-core/src/scheduler.rs:1251
+#: crates/clamui-core/src/scheduler.rs:1394
 msgid "ClamUI scheduled scan starting…"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1260
+#: crates/clamui-core/src/scheduler.rs:1403
 msgid "Scheduled scan skipped (on battery power)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1277
+#: crates/clamui-core/src/scheduler.rs:1420
 msgid "Warning: Target does not exist: {target}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1289
+#: crates/clamui-core/src/scheduler.rs:1432
 msgid "Error: No valid scan targets found"
 msgstr ""
 
 #. Translators: The em dash separates the dry-run state from its consequence.
-#: crates/clamui-core/src/scheduler.rs:1293
+#: crates/clamui-core/src/scheduler.rs:1436
 msgid "Dry run mode — scan not executed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1301
+#: crates/clamui-core/src/scheduler.rs:1444
 msgid "  Skip on battery: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1306
+#: crates/clamui-core/src/scheduler.rs:1449
 msgid "  Auto quarantine: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1314
+#: crates/clamui-core/src/scheduler.rs:1457
 msgid "  {count} target: {targets:?}"
 msgid_plural "  {count} targets: {targets:?}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1338
+#: crates/clamui-core/src/scheduler.rs:1481
 msgid "Scheduled scan failed: ClamAV not available"
 msgstr ""
 
 #. Translators: The em dash separates the unavailable component from `{error}`; preserve the raw diagnostic placeholder.
-#: crates/clamui-core/src/scheduler.rs:1348
+#: crates/clamui-core/src/scheduler.rs:1491
 msgid "Error: ClamAV not available — {error}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1357
-#: crates/clamui-core/src/scheduler.rs:1523
+#: crates/clamui-core/src/scheduler.rs:1500
+#: crates/clamui-core/src/scheduler.rs:1666
 msgid "Scheduled Scan Failed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1358
+#: crates/clamui-core/src/scheduler.rs:1501
 msgid "ClamAV is not available. Please install ClamAV."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1413
+#: crates/clamui-core/src/scheduler.rs:1556
 msgid "Scheduled scan found {infected} threat, {quarantined} quarantined"
 msgid_plural ""
 "Scheduled scan found {infected} threats, {quarantined} quarantined"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1424
+#: crates/clamui-core/src/scheduler.rs:1567
 msgid "Scheduled scan found {count} threat"
 msgid_plural "Scheduled scan found {count} threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1433
+#: crates/clamui-core/src/scheduler.rs:1576
 msgid "Scheduled scan completed with errors"
 msgstr ""
 
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
 #. Translators: The em dash separates the summary from the count; preserve `{count}`.
-#: crates/clamui-core/src/scheduler.rs:1436
+#: crates/clamui-core/src/scheduler.rs:1579
 msgid "Scheduled scan completed — {count} file scanned, no threats"
 msgid_plural "Scheduled scan completed — {count} files scanned, no threats"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1451
+#: crates/clamui-core/src/scheduler.rs:1594
 msgid "Scan Duration: {duration:.1f} seconds"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1453
+#: crates/clamui-core/src/scheduler.rs:1596
 msgid "Files Scanned: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1454
+#: crates/clamui-core/src/scheduler.rs:1597
 msgid "Threats Found: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1455
+#: crates/clamui-core/src/scheduler.rs:1598
 msgid "Targets: {targets}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1459
+#: crates/clamui-core/src/scheduler.rs:1602
 msgid "Quarantined: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1464
+#: crates/clamui-core/src/scheduler.rs:1607
 msgid "Quarantine Failed: {count}"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1517
+#: crates/clamui-core/src/scheduler.rs:1660
 msgid "Scheduled Scan: Threats Detected!"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1529
+#: crates/clamui-core/src/scheduler.rs:1672
 msgid "Scheduled Scan Completed"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1530
+#: crates/clamui-core/src/scheduler.rs:1673
 msgid "Scan completed with some errors. Check logs for details."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1538
+#: crates/clamui-core/src/scheduler.rs:1681
 msgid "Scheduled Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1550
+#: crates/clamui-core/src/scheduler.rs:1693
 msgid "Failed to quarantine: {count} file"
 msgid_plural "Failed to quarantine: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/scheduler.rs:1577
+#: crates/clamui-core/src/scheduler.rs:1720
 msgid ""
 "Battery level: {percent:.0f}%\n"
 "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1582
+#: crates/clamui-core/src/scheduler.rs:1725
 msgid "Scan skipped due to battery-aware settings."
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1588
+#: crates/clamui-core/src/scheduler.rs:1731
 msgid "Skipping scan: running on battery power ({percent:.0f}%)"
 msgstr ""
 
-#: crates/clamui-core/src/scheduler.rs:1593
+#: crates/clamui-core/src/scheduler.rs:1736
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
@@ -2380,7 +2388,8 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
-#: desktop/src/App.tsx:124 desktop/src/pages/Scan.tsx:682
+#: desktop/src/App.tsx:124 desktop/src/App.tsx:1075
+#: desktop/src/pages/Scan.tsx:682
 msgid "Scan"
 msgstr ""
 
@@ -2390,7 +2399,7 @@ msgid "Database"
 msgstr ""
 
 #: desktop/src/App.tsx:128 desktop/src/pages/Logs.tsx:392
-#: desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/ScanOverview.tsx:78
 msgid "Logs"
 msgstr ""
 
@@ -2474,7 +2483,7 @@ msgstr ""
 msgid "Overview"
 msgstr ""
 
-#: desktop/src/App.tsx:1060 desktop/src/App.tsx:1061 desktop/src/App.tsx:1075
+#: desktop/src/App.tsx:1060 desktop/src/App.tsx:1074
 msgid "Scan File or Folder"
 msgstr ""
 
@@ -2490,160 +2499,160 @@ msgstr ""
 msgid "Scan Folders"
 msgstr ""
 
-#: desktop/src/App.tsx:1101 desktop/src/App.tsx:1103
+#: desktop/src/App.tsx:1103
 msgid "Scan System (Quick Scan)"
 msgstr ""
 
-#: desktop/src/App.tsx:1108 desktop/src/App.tsx:1109
+#: desktop/src/App.tsx:1110 desktop/src/App.tsx:1111
 msgid "About"
 msgstr ""
 
-#: desktop/src/App.tsx:1118
+#: desktop/src/App.tsx:1120
 msgid "Main navigation"
 msgstr ""
 
-#: desktop/src/App.tsx:1120
+#: desktop/src/App.tsx:1122
 msgid "Views"
 msgstr ""
 
-#: desktop/src/App.tsx:1137
+#: desktop/src/App.tsx:1139
 msgid "Menu"
 msgstr ""
 
-#: desktop/src/App.tsx:1149 desktop/src/App.tsx:1158
+#: desktop/src/App.tsx:1151 desktop/src/App.tsx:1160
 #: desktop/src/HelperUnavailableNotice.tsx:35
-#: desktop/src/pages/Quarantine.tsx:280
+#: desktop/src/pages/Quarantine.tsx:321
 msgid "Dismiss"
 msgstr ""
 
-#: desktop/src/App.tsx:1178
+#: desktop/src/App.tsx:1180
 msgid "About ClamUI"
 msgstr ""
 
-#: desktop/src/App.tsx:1179
+#: desktop/src/App.tsx:1181
 msgid "A native desktop interface for ClamAV."
 msgstr ""
 
-#: desktop/src/App.tsx:1181
+#: desktop/src/App.tsx:1183
 msgid "Version"
 msgstr ""
 
-#: desktop/src/App.tsx:1182 desktop/src/pages/SettingsPreferences.tsx:246
+#: desktop/src/App.tsx:1184 desktop/src/pages/SettingsPreferences.tsx:246
 #: desktop/src/pages/SettingsPreferences.tsx:247
 msgid "Language"
 msgstr ""
 
-#: desktop/src/App.tsx:1183
+#: desktop/src/App.tsx:1185
 msgid "License"
 msgstr ""
 
-#: desktop/src/App.tsx:1186
+#: desktop/src/App.tsx:1188
 msgid "Project website"
 msgstr ""
 
-#: desktop/src/App.tsx:1187
+#: desktop/src/App.tsx:1189
 msgid "Issue tracker"
 msgstr ""
 
-#: desktop/src/App.tsx:1189
+#: desktop/src/App.tsx:1191
 msgid "Could not load contributor credits: {error}"
 msgstr ""
 
-#: desktop/src/App.tsx:1194
+#: desktop/src/App.tsx:1196
 msgid "Contributors"
 msgstr ""
 
-#: desktop/src/App.tsx:1203
+#: desktop/src/App.tsx:1205
 msgid "Translator credits"
 msgstr ""
 
-#: desktop/src/App.tsx:1206
+#: desktop/src/App.tsx:1208
 msgid "Loading contributor credits…"
 msgstr ""
 
-#: desktop/src/App.tsx:1208
+#: desktop/src/App.tsx:1210
 msgid "Close ClamUI?"
 msgstr ""
 
-#: desktop/src/App.tsx:1209
+#: desktop/src/App.tsx:1211
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr ""
 
-#: desktop/src/App.tsx:1210 desktop/src/pages/Scan.tsx:290
+#: desktop/src/App.tsx:1212 desktop/src/pages/Scan.tsx:290
 msgid "Remember my choice"
 msgstr ""
 
-#: desktop/src/App.tsx:1211 desktop/src/App.tsx:1215
+#: desktop/src/App.tsx:1213 desktop/src/App.tsx:1217
 #: desktop/src/ScanProgressPanel.tsx:53 desktop/src/pages/Database.tsx:334
 #: desktop/src/pages/Database.tsx:366 desktop/src/pages/Logs.tsx:446
 #: desktop/src/pages/Network.tsx:460 desktop/src/pages/Profiles.tsx:245
-#: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:317
-#: desktop/src/pages/Results.tsx:201 desktop/src/pages/Scan.tsx:276
-#: desktop/src/pages/Scan.tsx:282 desktop/src/pages/Scan.tsx:712
-#: desktop/src/pages/SettingsPreferences.tsx:462
+#: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:358
+#: desktop/src/pages/Quarantine.tsx:371 desktop/src/pages/Results.tsx:201
+#: desktop/src/pages/Scan.tsx:276 desktop/src/pages/Scan.tsx:282
+#: desktop/src/pages/Scan.tsx:712 desktop/src/pages/SettingsPreferences.tsx:462
 #: desktop/src/pages/SettingsPreferences.tsx:578
 #: desktop/src/pages/SettingsPreferences.tsx:667
 msgid "Cancel"
 msgstr ""
 
-#: desktop/src/App.tsx:1211
+#: desktop/src/App.tsx:1213
 msgid "Minimize to tray"
 msgstr ""
 
-#: desktop/src/App.tsx:1213 desktop/src/pages/ScanOverview.tsx:63
+#: desktop/src/App.tsx:1215 desktop/src/pages/ScanOverview.tsx:63
 msgid "Scan in Progress"
 msgstr ""
 
-#: desktop/src/App.tsx:1214
+#: desktop/src/App.tsx:1216
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr ""
 
-#: desktop/src/App.tsx:1215
+#: desktop/src/App.tsx:1217
 msgid "Keep Scanning"
 msgstr ""
 
-#: desktop/src/App.tsx:1215
+#: desktop/src/App.tsx:1217
 msgid "Cancel Scan and Quit"
 msgstr ""
 
-#: desktop/src/App.tsx:1215
+#: desktop/src/App.tsx:1217
 msgid "Cancel Scan and Close"
 msgstr ""
 
-#: desktop/src/App.tsx:1217
+#: desktop/src/App.tsx:1219
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1219 desktop/src/HelperTrustErrorDialog.tsx:100
+#: desktop/src/App.tsx:1221 desktop/src/HelperTrustErrorDialog.tsx:100
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1220 desktop/src/HelperTrustErrorDialog.tsx:101
+#: desktop/src/App.tsx:1222 desktop/src/HelperTrustErrorDialog.tsx:101
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1224 desktop/src/HelperTrustErrorDialog.tsx:124
+#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:124
 msgid "Installing privileged helper…"
 msgstr ""
 
-#: desktop/src/App.tsx:1226
+#: desktop/src/App.tsx:1228
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:81
+#: desktop/src/App.tsx:1228 desktop/src/HelperTrustErrorDialog.tsx:81
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:83
+#: desktop/src/App.tsx:1228 desktop/src/HelperTrustErrorDialog.tsx:83
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/HelperTrustErrorDialog.tsx:79
+#: desktop/src/App.tsx:1228 desktop/src/HelperTrustErrorDialog.tsx:79
 msgid "Install Helper"
 msgstr ""
 
@@ -4295,7 +4304,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: desktop/src/pages/Logs.tsx:92 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Quarantine.tsx:302
+#: desktop/src/pages/Quarantine.tsx:343
 msgid "Path"
 msgstr ""
 
@@ -4429,7 +4438,7 @@ msgid "Previous scan and update operations"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:401 desktop/src/pages/Logs.tsx:434
-#: desktop/src/pages/Network.tsx:400 desktop/src/pages/Quarantine.tsx:294
+#: desktop/src/pages/Network.tsx:400 desktop/src/pages/Quarantine.tsx:335
 #: desktop/src/pages/SettingsPreferences.tsx:578
 #: desktop/src/pages/SettingsPreferences.tsx:660
 #: desktop/src/pages/Statistics.tsx:231
@@ -4925,7 +4934,8 @@ msgid "Duplicate"
 msgstr ""
 
 #: desktop/src/pages/Profiles.tsx:237 desktop/src/pages/Profiles.tsx:245
-#: desktop/src/pages/Quarantine.tsx:305 desktop/src/pages/Quarantine.tsx:317
+#: desktop/src/pages/Quarantine.tsx:346 desktop/src/pages/Quarantine.tsx:358
+#: desktop/src/pages/Quarantine.tsx:371
 #: desktop/src/pages/SettingsPreferences.tsx:578
 msgid "Delete"
 msgstr ""
@@ -4957,181 +4967,213 @@ msgstr ""
 msgid "Restoring…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:125 desktop/src/pages/Quarantine.tsx:163
+#: desktop/src/pages/Quarantine.tsx:131 desktop/src/pages/Quarantine.tsx:169
 msgid "ClamUI returned invalid quarantine data."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:133 desktop/src/pages/Quarantine.tsx:170
+#: desktop/src/pages/Quarantine.tsx:139 desktop/src/pages/Quarantine.tsx:176
 msgid "Failed to load quarantine: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:199
+#: desktop/src/pages/Quarantine.tsx:205
 msgid "Quarantine updates are unavailable: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:221
+#: desktop/src/pages/Quarantine.tsx:226
+msgid "Failed to clear old items: {error}"
+msgstr ""
+
+#: desktop/src/pages/Quarantine.tsx:227
+msgid "Failed to clear old quarantine items: {error}"
+msgstr ""
+
+#: desktop/src/pages/Quarantine.tsx:237 desktop/src/pages/Quarantine.tsx:253
 msgid "ClamUI returned an invalid cleanup result."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:226
+#: desktop/src/pages/Quarantine.tsx:240
+msgid "No quarantined files are older than 30 days."
+msgstr ""
+
+#. Translators: {count} is the number of old quarantined files that could not be deleted.
+#: desktop/src/pages/Quarantine.tsx:256
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural ""
+"{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/pages/Quarantine.tsx:268
 msgid "Removed {count} old quarantine entry."
 msgid_plural "Removed {count} old quarantine entries."
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Quarantine.tsx:232
+#: desktop/src/pages/Quarantine.tsx:274
 msgid "No old entries found to remove."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:238
-msgid "Failed to clear old items: {error}"
-msgstr ""
-
-#: desktop/src/pages/Quarantine.tsx:239
-msgid "Failed to clear old quarantine items: {error}"
-msgstr ""
-
-#: desktop/src/pages/Quarantine.tsx:249
+#: desktop/src/pages/Quarantine.tsx:290
 msgid "ClamUI returned an invalid quarantine result."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:252
+#: desktop/src/pages/Quarantine.tsx:293
 msgid "File restored successfully."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:252
+#: desktop/src/pages/Quarantine.tsx:293
 msgid "File deleted successfully."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:257
+#: desktop/src/pages/Quarantine.tsx:298
 msgid "File restored, but the database entry could not be removed."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:257
+#: desktop/src/pages/Quarantine.tsx:298
 msgid "File deleted, but the database entry could not be removed."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:261
+#: desktop/src/pages/Quarantine.tsx:302
 msgid "Failed to restore quarantined file ({status})."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:261
+#: desktop/src/pages/Quarantine.tsx:302
 msgid "Failed to delete quarantined file ({status})."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:265
+#: desktop/src/pages/Quarantine.tsx:306
 msgid "Failed to restore quarantined file: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:266
+#: desktop/src/pages/Quarantine.tsx:307
 msgid "Failed to delete quarantined file: {error}"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:277
+#: desktop/src/pages/Quarantine.tsx:318
 msgid "Secure storage for isolated threats."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:282
+#: desktop/src/pages/Quarantine.tsx:323
 msgid "Quarantine Storage"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:284
+#: desktop/src/pages/Quarantine.tsx:325
 msgid "Total Size"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:284
+#: desktop/src/pages/Quarantine.tsx:325
 msgid "Calculating…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:285
+#: desktop/src/pages/Quarantine.tsx:326
 msgid "Items"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:286
+#: desktop/src/pages/Quarantine.tsx:327
 msgid "{filtered} of {total} item"
 msgid_plural "{filtered} of {total} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Quarantine.tsx:287
+#: desktop/src/pages/Quarantine.tsx:328
 msgid "{count} item"
 msgid_plural "{count} items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Quarantine.tsx:292
+#: desktop/src/pages/Quarantine.tsx:333
 msgid "Quarantined Files"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:292
+#: desktop/src/pages/Quarantine.tsx:333
 msgid "Detected threats isolated from your system."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:295
-msgid "Clear Old Items"
+#: desktop/src/pages/Quarantine.tsx:336
+msgid "Delete Items Older Than 30 Days"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:298
+#: desktop/src/pages/Quarantine.tsx:339
 msgid "Search by threat name or path"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:299
+#: desktop/src/pages/Quarantine.tsx:340
 msgid "Loading quarantine entries…"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:299
+#: desktop/src/pages/Quarantine.tsx:340
 msgid ""
 "No Quarantined Files. Detected threats will be isolated here for review."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:299
+#: desktop/src/pages/Quarantine.tsx:340
 msgid "No matching entries. Try a different search term."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:299
+#: desktop/src/pages/Quarantine.tsx:340
 msgid "No entries on this page."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:301 desktop/src/pages/Quarantine.tsx:312
-#: desktop/src/pages/Quarantine.tsx:316
+#: desktop/src/pages/Quarantine.tsx:342 desktop/src/pages/Quarantine.tsx:353
+#: desktop/src/pages/Quarantine.tsx:357
 msgid "Unknown Threat"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:303 desktop/src/pages/Results.tsx:191
+#: desktop/src/pages/Quarantine.tsx:344 desktop/src/pages/Results.tsx:191
 msgid "Quarantined"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:307
+#: desktop/src/pages/Quarantine.tsx:348
 msgid "Previous"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:307
+#: desktop/src/pages/Quarantine.tsx:348
 msgid "Next"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:309
+#: desktop/src/pages/Quarantine.tsx:350
 msgid "Restore Quarantined File?"
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:309
+#: desktop/src/pages/Quarantine.tsx:350
 msgid "Permanently Delete File?"
 msgstr ""
 
 #. Translators: Preserve the {threat} and {path} placeholders; they are runtime threat and file-path values. Use quotation marks appropriate for your language.
-#: desktop/src/pages/Quarantine.tsx:309
+#: desktop/src/pages/Quarantine.tsx:350
 msgid "This file was detected as '{threat}'. It will be restored to {path}."
 msgstr ""
 
 #. Translators: Preserve the {path} and {threat} placeholders; they are runtime file-path and threat values. Use quotation marks appropriate for your language.
-#: desktop/src/pages/Quarantine.tsx:313
+#: desktop/src/pages/Quarantine.tsx:354
 msgid ""
 "The quarantined file from {path} ('{threat}') will be permanently deleted. "
 "This action cannot be undone."
 msgstr ""
 
-#: desktop/src/pages/Quarantine.tsx:317
+#: desktop/src/pages/Quarantine.tsx:358
 msgid "Restore Anyway"
 msgstr ""
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+#: desktop/src/pages/Quarantine.tsx:359
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: desktop/src/pages/Quarantine.tsx:365
+msgid ""
+"Quarantined files detected more than 30 days ago will be permanently "
+"deleted. This action cannot be undone."
+msgstr ""
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+#: desktop/src/pages/Quarantine.tsx:365
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] ""
+msgstr[1] ""
 
 #: desktop/src/pages/Results.tsx:39
 msgid "Critical"
@@ -5274,7 +5316,7 @@ msgstr ""
 msgid "Quarantine All"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:176 desktop/src/pages/ScanOverview.tsx:70
+#: desktop/src/pages/Results.tsx:176 desktop/src/pages/ScanOverview.tsx:71
 msgid "Files scanned"
 msgstr ""
 
@@ -5282,7 +5324,7 @@ msgstr ""
 msgid "Directories"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:178 desktop/src/pages/ScanOverview.tsx:71
+#: desktop/src/pages/Results.tsx:178 desktop/src/pages/ScanOverview.tsx:72
 msgid "Threats found"
 msgstr ""
 
@@ -5358,7 +5400,7 @@ msgstr ""
 msgid "Detections"
 msgstr ""
 
-#: desktop/src/pages/Results.tsx:234 desktop/src/pages/ScanOverview.tsx:69
+#: desktop/src/pages/Results.tsx:234 desktop/src/pages/ScanOverview.tsx:70
 msgid "Last scanned"
 msgstr ""
 
@@ -5580,11 +5622,11 @@ msgstr ""
 msgid "Select one file before using VirusTotal"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:74
+#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:75
 msgid "Latest scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:77
+#: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:78
 msgid "View Results"
 msgstr ""
 
