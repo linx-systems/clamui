@@ -25,13 +25,30 @@ jobs:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
+  build-appimage:
+    uses: $/.github/workflows/build-appimage.yml
+    with:
+      sign: true
+    secrets:
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
+  # The tag build also proves that the checked-in Flathub sidecars
+  # (cargo-sources.json, bun-sources.json) match the lockfiles, because it
+  # builds offline from them. The release job packs the same files below.
+  build-flatpak:
+    uses: $/.github/workflows/build-flatpak.yml
+
+  build-snap:
+    uses: $/.github/workflows/build-snap.yml
+
   build-sbom:
     uses: $/.github/workflows/build-sbom.yml
 
   release:
-    needs: [build-deb, build-rpm, build-sbom]
+    needs: [build-deb, build-rpm, build-appimage, build-flatpak, build-snap, build-sbom]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: write
       id-token: write
@@ -42,19 +59,52 @@ jobs:
         with:
           persist-credentials: false
 
+      # Asset names and the Flathub archive use the version from Cargo.toml;
+      # a tag that does not match it would publish mislabelled files.
+      - name: Check that the tag matches the version
+        run: |
+          version="$(python3 -I -c 'import tomllib; print(tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')"
+          if [ "$GITHUB_REF_NAME" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match Cargo.toml version ${version}"
+            exit 1
+          fi
+
       - name: Download Debian package artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: debian-packages-*
           merge-multiple: true
-          path: debs
+          path: assets
 
       - name: Download RPM helper package artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: rpm-package-*
           merge-multiple: true
-          path: rpms
+          path: assets
+
+      - name: Download AppImage artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: appimage-package-*
+          merge-multiple: true
+          path: assets
+
+      - name: Download Flatpak bundle artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: flatpak-bundle-*
+          merge-multiple: true
+          path: assets
+
+      # Snap Store publishing is not set up; the snaps are release assets that
+      # install with `snap install --dangerous --classic` and do not auto-update.
+      - name: Download Snap artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: snap-*
+          merge-multiple: true
+          path: assets
 
       # Workspace SBOM generated from the lockfiles. It is published as a release
       # asset only and is not attested against individual packages.
@@ -62,7 +112,41 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: sbom
-          path: sbom
+          path: assets
+
+      - name: Generate dependency inventory
+        run: |
+          python3 -I scripts/tests/test_dependency_inventory.py
+          python3 -I scripts/generate-dependency-inventory.py --output assets/dependencies.txt
+
+      # Same layout as the hand-made archives of v0.6.1 and v0.6.2: the Flathub
+      # manifest pinned to the tagged commit, the checked-in sidecars and the
+      # release notes. Owner, mode and mtime are fixed so the archive is
+      # reproducible from the tag.
+      - name: Pack Flathub sources
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          stage="${RUNNER_TEMP}/flathub-sources"
+          mkdir -p "$stage"
+          awk -v url=https://github.com/linx-systems/clamui.git -v commit="$GITHUB_SHA" \
+            -f scripts/flatpak-release-source.awk \
+            < flathub/io.github.linx_systems.ClamUI.yml \
+            > "$stage/io.github.linx_systems.ClamUI.yml"
+          cp flathub/cargo-sources.json flathub/bun-sources.json RELEASE_NOTES.md "$stage/"
+          tar --create --format=gnu --owner=0 --group=0 --numeric-owner --mode=0644 \
+            --mtime="@$(git log -1 --format=%ct)" --directory="$stage" \
+            io.github.linx_systems.ClamUI.yml cargo-sources.json bun-sources.json RELEASE_NOTES.md \
+            | gzip -9 -n > "assets/clamui-${version}-flathub-sources.tar.gz"
+
+      # Last step before attesting and uploading, so the list covers every asset.
+      - name: Write SHA256SUMS
+        working-directory: assets
+        run: |
+          export LC_ALL=C
+          sha256sum -- * > "${RUNNER_TEMP}/SHA256SUMS"
+          mv "${RUNNER_TEMP}/SHA256SUMS" SHA256SUMS
+          cat SHA256SUMS
 
       - name: Read release notes
         id: notes
@@ -73,35 +157,79 @@ jobs:
             printf '\nEOF\n'
           } >> "$GITHUB_OUTPUT"
 
-      # Signed SLSA build provenance for the packages and their signatures that are
-      # uploaded below (not the SBOM), stored in the GitHub attestation store. Verify
-      # a download with:
+      # Signed SLSA build provenance for every uploaded asset except the SBOM,
+      # stored in the GitHub attestation store. Verify a download with:
       #   gh attestation verify <file> --repo linx-systems/clamui
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            debs/clamui_*_amd64.deb
-            debs/clamui-privileged-helper_*_amd64.deb
-            debs/clamui_*_arm64.deb
-            debs/clamui-privileged-helper_*_arm64.deb
-            rpms/clamui-privileged-helper-*.rpm
-            rpms/clamui-privileged-helper-*.rpm.asc
+            assets/clamui_*_amd64.deb
+            assets/clamui-privileged-helper_*_amd64.deb
+            assets/clamui_*_arm64.deb
+            assets/clamui-privileged-helper_*_arm64.deb
+            assets/clamui-privileged-helper-*.x86_64.rpm
+            assets/clamui-privileged-helper-*.x86_64.rpm.asc
+            assets/clamui-privileged-helper-*.aarch64.rpm
+            assets/clamui-privileged-helper-*.aarch64.rpm.asc
+            assets/ClamUI-*-x86_64.AppImage
+            assets/ClamUI-*-x86_64.AppImage.zsync
+            assets/ClamUI-*-aarch64.AppImage
+            assets/ClamUI-*-aarch64.AppImage.zsync
+            assets/clamui-x86_64.flatpak
+            assets/clamui-aarch64.flatpak
+            assets/clamui_*_amd64.snap
+            assets/clamui_*_arm64.snap
+            assets/clamui-*-flathub-sources.tar.gz
+            assets/dependencies.txt
+            assets/SHA256SUMS
+
+      # A rerun must never replace the assets of a published release: the upload
+      # action below updates an existing release and overwrites same-named files.
+      # The check runs right before the upload to keep the window small;
+      # RELEASING.md says to publish only after this run has finished.
+      - name: Refuse to change a published release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if state="$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>"${RUNNER_TEMP}/release-view.err")"; then
+            if [ "$state" != "true" ]; then
+              echo "::error::Release ${GITHUB_REF_NAME} is already published; tag a new version instead"
+              exit 1
+            fi
+          elif ! grep -q "release not found" "${RUNNER_TEMP}/release-view.err"; then
+            cat "${RUNNER_TEMP}/release-view.err"
+            exit 1
+          fi
 
       # softprops/action-gh-release creates the draft release and uploads the
-      # globbed assets in one step; switching to `gh release` is a separate change.
+      # assets in one step; switching to `gh release` is a separate change.
       - name: Create draft release # zizmor: ignore[superfluous-actions]
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           draft: true
+          fail_on_unmatched_files: true
           body: ${{ steps.notes.outputs.notes }}
           files: |
-            debs/clamui_*_amd64.deb
-            debs/clamui-privileged-helper_*_amd64.deb
-            debs/clamui_*_arm64.deb
-            debs/clamui-privileged-helper_*_arm64.deb
-            rpms/clamui-privileged-helper-*.rpm
-            rpms/clamui-privileged-helper-*.rpm.asc
-            sbom/clamui.cdx.json
+            assets/clamui_*_amd64.deb
+            assets/clamui-privileged-helper_*_amd64.deb
+            assets/clamui_*_arm64.deb
+            assets/clamui-privileged-helper_*_arm64.deb
+            assets/clamui-privileged-helper-*.x86_64.rpm
+            assets/clamui-privileged-helper-*.x86_64.rpm.asc
+            assets/clamui-privileged-helper-*.aarch64.rpm
+            assets/clamui-privileged-helper-*.aarch64.rpm.asc
+            assets/ClamUI-*-x86_64.AppImage
+            assets/ClamUI-*-x86_64.AppImage.zsync
+            assets/ClamUI-*-aarch64.AppImage
+            assets/ClamUI-*-aarch64.AppImage.zsync
+            assets/clamui-x86_64.flatpak
+            assets/clamui-aarch64.flatpak
+            assets/clamui_*_amd64.snap
+            assets/clamui_*_arm64.snap
+            assets/clamui.cdx.json
+            assets/clamui-*-flathub-sources.tar.gz
+            assets/dependencies.txt
+            assets/SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
