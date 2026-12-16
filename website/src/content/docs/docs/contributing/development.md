@@ -240,7 +240,7 @@ flatpak-builder --user --arch="$(flatpak --default-arch)" \
 ```
 </details>
 
-A local build proves only your architecture. Before submitting, validate offline builds for both `x86_64` and `aarch64`. Store releases go through the separate [Flathub repository](https://github.com/flathub/io.github.linx_systems.ClamUI); GitHub release bundles do not update Flathub. Inspect payloads for the right architecture, command names, helper and policy paths, and no Python runtime.
+A local build proves only your architecture. Before submitting, validate offline builds for both `x86_64` and `aarch64`. Store releases go through the separate [Flathub repository](https://github.com/flathub/io.github.linx_systems.ClamUI); GitHub release bundles do not update Flathub. The full release order, including Flathub, is in [`RELEASING.md`](https://github.com/linx-systems/clamui/blob/master/RELEASING.md). Inspect payloads for the right architecture, command names, helper and policy paths, and no Python runtime.
 
 ## Write documentation
 

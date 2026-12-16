@@ -15,6 +15,7 @@ Download only from the [GitHub releases page](https://github.com/linx-systems/cl
 | `.deb` pair | GPG (`dpkg-sig`) + build provenance | [Debian](#debian-packages) |
 | Helper `.rpm` | Detached GPG + RPM signature + build provenance | [Fedora](#fedora-rpm-packages) |
 | AppImage | Embedded GPG signature | [AppImage](#appimage) |
+| Snap from a release | `SHA256SUMS` + build provenance | [Snap](#snap) |
 
 All GPG checks pin the ClamUI signing key fingerprint:
 
@@ -24,7 +25,7 @@ All GPG checks pin the ClamUI signing key fingerprint:
 
 ## Quick check: build provenance
 
-Release `.deb` and `.rpm` assets carry [GitHub artifact attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds). They prove the file was built by this repository's workflow. Needs [GitHub CLI](https://cli.github.com/) 2.49 or newer:
+Release `.deb` and `.rpm` assets carry [GitHub artifact attestations](https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds). They prove the file was built by this repository's workflow. In releases after 0.6.2, every other release file except the SBOM (`clamui.cdx.json`) carries one too. Needs [GitHub CLI](https://cli.github.com/) 2.49 or newer:
 
 <Versioned>
 
@@ -43,6 +44,16 @@ Flathub signs every Flatpak it publishes, so installing from Flathub needs no ex
 
 ```bash title="Check a Flatpak bundle"
 sha256sum --ignore-missing -c SHA256SUMS
+```
+
+## Snap
+
+Release snaps are not signed by the Snap Store, which is why they install with `--dangerous`. Releases after 0.6.2 include them. Check a snap against the release's `SHA256SUMS` and its build provenance:
+
+```bash title="Check a snap"
+SNAP="$(ls clamui_*_"$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')".snap)"
+grep -F "  ${SNAP}" SHA256SUMS | sha256sum -c -
+gh attestation verify "$SNAP" --repo linx-systems/clamui
 ```
 
 ## Debian packages
