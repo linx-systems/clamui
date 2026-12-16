@@ -1980,8 +1980,16 @@ fn run_yara(ctx: &Context, args: &[String]) -> i32 {
                 }
                 index += 1;
             }
-            match dispatch(ctx, "yara.update", request) {
+            match dispatch(ctx, "yara.update", request.clone()) {
                 Ok(value) => {
+                    // Only one tier is installed at a time; select the one just
+                    // downloaded, as the Preferences page does, so scans and the
+                    // weekly update use it.
+                    if let Some(tier) = request.get("tier") {
+                        if let Err(error) = ctx.update_settings(json!({ "yara_tier": tier })) {
+                            return operation_error(ctx, error);
+                        }
+                    }
                     print_json(&value);
                     0
                 }
@@ -2080,6 +2088,7 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
         Err(error) => return scan_failure(ctx, error),
     };
     let mut path_errors = Vec::new();
+    let mut walk_errors = Vec::new();
     let mut files = Vec::new();
     for path in &paths {
         let expanded = expand_path(path);
@@ -2094,7 +2103,7 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
             path_errors.push(error);
             continue;
         }
-        crate::yara::collect_files(path, true, &job.cancelled, &mut files);
+        crate::yara::collect_files(path, true, &job.cancelled, &mut files, &mut walk_errors);
     }
     if path_errors.len() == paths.len() {
         return scan_failure(ctx, tr(Some(ctx), "No valid paths to scan"));
@@ -2113,6 +2122,7 @@ fn run_yara_scan(ctx: &Context, args: &[String]) -> i32 {
     let scan_seconds = scan_started.elapsed().as_secs_f64();
     let cancelled = job.cancelled.load(std::sync::atomic::Ordering::Acquire);
     let mut errors = path_errors;
+    errors.extend(walk_errors);
     errors.extend(
         outcome
             .failures

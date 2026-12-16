@@ -26,7 +26,7 @@ The rules live in the data folder:
 - Scans you start in ClamUI and device scans run YARA-X after ClamAV on the same files, with the same exclusions.
 - Scheduled scans use ClamAV only. They do not load YARA rules and do not update them.
 - Files larger than 64 MiB and files on kernel pseudo filesystems such as `/proc` and `/sys` are skipped, so a scan of `/` does not hang on them.
-- Each file is checked for at most 30 seconds.
+- Matching the rules against one file stops after 30 seconds. Reading the file before that has no separate limit; the 64 MiB cap keeps it short.
 
 ## Rule matches
 
@@ -50,7 +50,7 @@ clamui yara scan ~/Downloads
 clamui yara scan --rules my-rules.yar --json file.bin
 ```
 
-`clamui yara scan` uses the installed package, or the file given with `--rules`. It exits with 0 when nothing matched, 1 when a file matched, 2 when it could not check everything (no usable rules, a missing path, an unreadable file) and 130 when it was cancelled. See the [CLI reference](/docs/reference/cli/).
+`clamui yara update --tier` also makes that tier the selected one, as choosing it in Preferences does. `clamui yara scan` uses the installed package, or the file given with `--rules`. It exits with 0 when nothing matched, 1 when a file matched, 2 when it could not check everything (no usable rules, a missing path, an unreadable file or folder) and 130 when it was cancelled. See the [CLI reference](/docs/reference/cli/).
 
 ## Builds without YARA-X
 

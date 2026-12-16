@@ -680,17 +680,25 @@ pub fn installed_rules(ctx: &Context, tier: Tier) -> AppResult<Arc<yara_x::Rules
 
 /// Regular files below `path` (or `path` itself), without following symlinks.
 /// Used by the CLI; the desktop scan reuses the ClamAV target walk instead.
+/// Directories that cannot be read land in `errors`, so a scan that could not
+/// look at them is not reported as clean. Entries that vanish during the walk
+/// and unreadable parts of kernel pseudo filesystems are not errors.
 pub fn collect_files(
     path: &Path,
     recursive: bool,
     cancelled: &AtomicBool,
     files: &mut Vec<PathBuf>,
+    errors: &mut Vec<String>,
 ) {
     if cancelled.load(Ordering::Acquire) {
         return;
     }
-    let Ok(metadata) = fs::symlink_metadata(path) else {
-        return;
+    let metadata = match fs::symlink_metadata(path) {
+        Ok(metadata) => metadata,
+        Err(error) => {
+            report_walk_error(path, &error, errors);
+            return;
+        }
     };
     if metadata.is_file() {
         files.push(path.to_path_buf());
@@ -699,19 +707,62 @@ pub fn collect_files(
     if !metadata.is_dir() {
         return;
     }
-    let Ok(entries) = fs::read_dir(path) else {
-        return;
+    let entries = match fs::read_dir(path) {
+        Ok(entries) => entries,
+        Err(error) => {
+            report_walk_error(path, &error, errors);
+            return;
+        }
     };
-    for entry in entries.flatten() {
-        let Ok(kind) = entry.file_type() else {
-            continue;
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(error) => {
+                report_walk_error(path, &error, errors);
+                continue;
+            }
+        };
+        let kind = match entry.file_type() {
+            Ok(kind) => kind,
+            Err(error) => {
+                report_walk_error(&entry.path(), &error, errors);
+                continue;
+            }
         };
         if kind.is_file() {
             files.push(entry.path());
         } else if kind.is_dir() && recursive {
-            collect_files(&entry.path(), recursive, cancelled, files);
+            collect_files(&entry.path(), recursive, cancelled, files, errors);
         }
     }
+}
+
+fn report_walk_error(path: &Path, error: &std::io::Error, errors: &mut Vec<String>) {
+    if error.kind() == std::io::ErrorKind::NotFound
+        || on_pseudo_fs(path)
+        || path.parent().is_some_and(on_pseudo_fs)
+    {
+        return;
+    }
+    if errors.len() < MAX_FAILURES_REPORTED {
+        errors.push(format!("{}: {error}", path_to_wire(path)));
+    }
+}
+
+fn on_pseudo_fs(path: &Path) -> bool {
+    let Ok(c_path) = std::ffi::CString::new(path.as_os_str().as_encoded_bytes()) else {
+        return false;
+    };
+    let mut buffer = std::mem::MaybeUninit::<libc::statfs>::zeroed();
+    // SAFETY: `c_path` is a valid NUL-terminated path and `buffer` is a
+    // writable `statfs` that is only read after success.
+    if unsafe { libc::statfs(c_path.as_ptr(), buffer.as_mut_ptr()) } != 0 {
+        return false;
+    }
+    // SAFETY: statfs returned 0, so the buffer is initialised.
+    let buffer = unsafe { buffer.assume_init() };
+    #[allow(clippy::unnecessary_cast, clippy::cast_sign_loss)]
+    PSEUDO_FS_MAGIC.contains(&(buffer.f_type as u64))
 }
 
 fn load_compiled(ctx: &Context, tier: Tier, generation: &str) -> AppResult<yara_x::Rules> {
@@ -784,7 +835,7 @@ enum FileResult {
 
 /// `statfs` magic numbers of kernel pseudo filesystems. Their files are
 /// generated on read (some never end, some block), so a root scan skips them.
-const PSEUDO_FS_MAGIC: [u64; 11] = [
+const PSEUDO_FS_MAGIC: [u64; 15] = [
     0x9fa0,      // proc
     0x6265_6572, // sysfs
     0x0027_e0eb, // cgroup
@@ -796,6 +847,10 @@ const PSEUDO_FS_MAGIC: [u64; 11] = [
     0x6165_676c, // pstore
     0xde5e_81e4, // efivarfs
     0x6265_6570, // configfs
+    0x4249_4e4d, // binfmt_misc
+    0x6573_5543, // fusectl
+    0x1cd1,      // devpts
+    0x1980_0202, // mqueue
 ];
 
 fn fstatfs_magic(file: &fs::File) -> Option<u64> {
@@ -827,6 +882,11 @@ fn scan_one(
         .open(path)
     {
         Ok(file) => file,
+        // Kernel pseudo filesystems hold files only root may open, and /proc
+        // entries vanish with their process; neither is a failed scan.
+        Err(_) if on_pseudo_fs(path) || path.parent().is_some_and(on_pseudo_fs) => {
+            return FileResult::Virtual;
+        }
         Err(error) => return FileResult::Failed(error.to_string()),
     };
     let metadata = match file.metadata() {
@@ -967,6 +1027,7 @@ fn record_matches(
 mod tests {
     use super::*;
     use std::io::Write;
+    use std::os::unix::fs::PermissionsExt;
 
     const PACKAGE: &str = r#"/*
  * YARA-Forge YARA Rule Package
@@ -1177,6 +1238,34 @@ rule NO_SCORE { strings: $a = "marker" condition: $a }
         assert_eq!(outcome.scanned, 0);
         assert_eq!(outcome.errors, 2);
         assert_eq!(outcome.failures.len(), 2);
+    }
+
+    #[test]
+    fn reports_directories_it_cannot_read() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("readable"), b"x").unwrap();
+        let locked = dir.path().join("locked");
+        fs::create_dir(&locked).unwrap();
+        fs::write(locked.join("hidden"), b"x").unwrap();
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o000)).unwrap();
+        let probe = fs::read_dir(&locked).is_ok();
+        let mut files = Vec::new();
+        let mut errors = Vec::new();
+        collect_files(
+            dir.path(),
+            true,
+            &AtomicBool::new(false),
+            &mut files,
+            &mut errors,
+        );
+        fs::set_permissions(&locked, fs::Permissions::from_mode(0o700)).unwrap();
+        if probe {
+            // Running as root: the directory stays readable.
+            return;
+        }
+        assert_eq!(files, vec![dir.path().join("readable")]);
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].contains("locked"));
     }
 
     #[test]
