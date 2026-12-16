@@ -6896,3 +6896,19 @@ msgstr[0] "Không thể xóa {count} mục cũ trong khu cách ly. Các mục n�
 msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "Giữ lại {count} tệp có thời điểm phát hiện không rõ ràng."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Khởi động khi đăng nhập"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "Khởi động ClamUI trong khay hệ thống khi bạn đăng nhập."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "Khởi động ClamUI khi bạn đăng nhập."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Không thể thay đổi tùy chọn khởi động khi đăng nhập: {error}"

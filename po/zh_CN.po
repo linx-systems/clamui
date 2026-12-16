@@ -6660,3 +6660,19 @@ msgstr[0] "有 {count} 个旧隔离项无法删除，仍保留在列表中。"
 msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "保留 {count} 个检测时间不明确的文件。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "登录时启动"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "登录时在系统托盘中启动 ClamUI。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "登录时启动 ClamUI。"
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "无法更改登录时启动设置：{error}"

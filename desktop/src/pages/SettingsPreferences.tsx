@@ -35,6 +35,7 @@ type KeyStatus = {
   masked?: string;
   message?: string;
 };
+type AutostartStatus = { enabled: boolean; method: "desktop-entry" | "portal" };
 type DebugInfo = { log_dir: string; total_bytes: number; file_count: number; files: string[]; level: string };
 type Exclusion = { pattern: string; type: "directory" | "file" | "pattern"; enabled: boolean };
 type SystemInfo = {
@@ -192,6 +193,8 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [busyManager, setBusyManager] = useState<string | null>(null);
   const [timeoutDraft, setTimeoutDraft] = useState<string | null>(null);
+  const [startAtLogin, setStartAtLogin] = useState<boolean | null>(null);
+  const [startAtLoginBusy, setStartAtLoginBusy] = useState(false);
   const configuredTimeout = valueNumber(settings, "update_inactivity_timeout_minutes", 10);
   const timeoutMinutes = Number.isInteger(configuredTimeout) && configuredTimeout >= 1 && configuredTimeout <= 1440 ? configuredTimeout : 10;
 
@@ -202,6 +205,24 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
       })
       .catch(() => undefined);
   }, []);
+
+  useEffect(() => {
+    void request<AutostartStatus>("autostart.status")
+      .then((status) => setStartAtLogin(status.enabled))
+      .catch(() => setStartAtLogin(false));
+  }, []);
+
+  const changeStartAtLogin = async (enabled: boolean) => {
+    setStartAtLoginBusy(true);
+    try {
+      const status = await request<AutostartStatus>("autostart.set", { enabled });
+      setStartAtLogin(status.enabled);
+    } catch (error) {
+      notify(_("Unable to change start at login: {error}", { error: errorMessage(error) }), "error");
+    } finally {
+      setStartAtLoginBusy(false);
+    }
+  };
 
   const refreshIntegrations = useCallback(async () => {
     try {
@@ -253,6 +274,7 @@ function BehaviorPage({ settings, saveSetting, trayAvailable, systemTitlebarDefa
       <Field label={_("Use System Title Bar")} detail={_("Show the title bar and window buttons of your desktop instead of the buttons in the ClamUI header.")}><input type="checkbox" checked={valueBoolean(settings, "system_titlebar", systemTitlebarDefault)} onChange={async (event) => {
         if (await saveSetting("system_titlebar", event.target.checked)) notify(_("Restart ClamUI to apply the title bar change"), "info", { label: _("Restart Now"), onClick: requestRestart });
       }} /></Field>
+      <Field label={_("Start at Login")} detail={trayAvailable ? _("Start ClamUI in the system tray when you log in.") : _("Start ClamUI when you log in.")}><input type="checkbox" checked={startAtLogin ?? false} disabled={startAtLogin === null || startAtLoginBusy} onChange={(event) => void changeStartAtLogin(event.target.checked)} /></Field>
       {trayAvailable ? <>
       <Field label={_("When closing window")}><select value={valueString(settings, "close_behavior", "ask")} onChange={(event) => void saveSetting("close_behavior", event.target.value)}>{CLOSE_BEHAVIOR.map((value) => <option key={value} value={value}>{_(value === "minimize" ? "Minimize to tray" : value === "quit" ? "Quit completely" : "Always ask")}</option>)}</select></Field>
       <Field label={_("Start in System Tray")} detail={_("Launch in the background and show only the tray icon.")}><input type="checkbox" checked={valueBoolean(settings, "start_minimized", false)} onChange={(event) => void saveSetting("start_minimized", event.target.checked)} /></Field>

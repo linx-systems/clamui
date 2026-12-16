@@ -122,6 +122,7 @@ pub fn default_settings() -> Value {
         "language": "auto",
         "notifications_enabled": true,
         "start_minimized": false,
+        "start_at_login": false,
         "close_behavior": null,
         "system_titlebar": null,
         "network_view": DEFAULT_NETWORK_VIEW,

@@ -7069,3 +7069,19 @@ msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "Se conserva {count} archivo con una hora de detección poco clara."
 msgstr[1] "Se conservan {count} archivos con una hora de detección poco clara."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Iniciar al iniciar sesión"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "Iniciar ClamUI en la bandeja del sistema al iniciar sesión."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "Iniciar ClamUI al iniciar sesión."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "No se pudo cambiar el inicio al iniciar sesión: {error}"
