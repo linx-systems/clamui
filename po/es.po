@@ -5289,10 +5289,6 @@ msgstr "Archivos en cuarentena"
 msgid "Detected threats isolated from your system."
 msgstr "Amenazas detectadas aisladas de su sistema."
 
-#: desktop/src/pages/Quarantine.tsx:297
-msgid "Clear Old Items"
-msgstr "Eliminar elementos antiguos"
-
 #: desktop/src/pages/Quarantine.tsx:300
 msgid "Search by threat name or path"
 msgstr "Buscar por nombre de amenaza o ruta"
@@ -7047,3 +7043,29 @@ msgstr "Es posible que {signal} haya terminado {program} por falta de memoria"
 #: crates/clamui-core/src/scanner.rs:2411
 msgid "{program} was terminated by signal {signal}"
 msgstr "La señal {signal} terminó {program}"
+
+msgid "Delete Items Older Than 30 Days"
+msgstr "Eliminar elementos de más de 30 días"
+
+msgid "No quarantined files are older than 30 days."
+msgstr "No hay archivos en cuarentena con más de 30 días."
+
+#. Translators: {count} is the number of quarantined files that will be deleted.
+msgid "Delete {count} Item Older Than 30 Days?"
+msgid_plural "Delete {count} Items Older Than 30 Days?"
+msgstr[0] "¿Eliminar {count} elemento de más de 30 días?"
+msgstr[1] "¿Eliminar {count} elementos de más de 30 días?"
+
+msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
+msgstr "Los archivos en cuarentena detectados hace más de 30 días se eliminarán de forma permanente. Esta acción no se puede deshacer."
+
+msgid "{count} old quarantine entry could not be deleted. It is still listed."
+msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
+msgstr[0] "No se pudo eliminar {count} entrada antigua de cuarentena. Sigue en la lista."
+msgstr[1] "No se pudieron eliminar {count} entradas antiguas de cuarentena. Siguen en la lista."
+
+#. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
+msgid "{count} file with an unclear detection time is kept."
+msgid_plural "{count} files with an unclear detection time are kept."
+msgstr[0] "Se conserva {count} archivo con una hora de detección poco clara."
+msgstr[1] "Se conservan {count} archivos con una hora de detección poco clara."

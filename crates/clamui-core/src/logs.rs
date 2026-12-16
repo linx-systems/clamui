@@ -1927,7 +1927,7 @@ fn required_debug_name(args: &Value) -> AppResult<&str> {
         Err("invalid debug log name".to_owned())
     }
 }
-fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> {
+pub(crate) fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> {
     let zone = &local_zone.zone;
     let rules = local_zone.transition_rules();
     if let Some(value) = parse_rfc3339(value) {
@@ -1981,6 +1981,20 @@ fn parse_time(value: &str, local_zone: &LocalTimeZone) -> Option<ZonedDateTime> 
         }
     }
     Some(instant.to_zoned_datetime(zone.clone()))
+}
+
+/// Whether `value` is a local clock time without an offset that the zone
+/// skipped. `parse_time` accepts the first second of such a gap, as Chrono
+/// did; a caller that must not act on a time that never happened checks this
+/// as well.
+pub(crate) fn is_skipped_local_time(value: &str, local_zone: &LocalTimeZone) -> bool {
+    parse_rfc3339(value).is_none()
+        && parse_legacy_local_time(value).is_some_and(|local| {
+            matches!(
+                local_zone.zone.to_ambiguous_timestamp(local).offset(),
+                AmbiguousOffset::Gap { .. }
+            )
+        })
 }
 
 fn parse_legacy_local_time(value: &str) -> Option<DateTime> {
