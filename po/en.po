@@ -6994,6 +6994,25 @@ msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "{count} file with an unclear detection time is kept."
 msgstr[1] "{count} files with an unclear detection time are kept."
 
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start at Login"
+msgstr "Start at Login"
+
+#: crates/clamui-core/src/autostart.rs:114
+msgid "Start ClamUI in the system tray when you log in."
+msgstr "Start ClamUI in the system tray when you log in."
+
+#: desktop/src/pages/SettingsPreferences.tsx:277
+msgid "Start ClamUI when you log in."
+msgstr "Start ClamUI when you log in."
+
+#: desktop/src/pages/SettingsPreferences.tsx:221
+msgid "Unable to change start at login: {error}"
+msgstr "Unable to change start at login: {error}"
+
+#: desktop/src/pages/SettingsPreferences.tsx:239
+msgid "Start at login was changed, but the setting could not be saved: {error}"
+msgstr "Start at login was changed, but the setting could not be saved: {error}"
 msgid "Add one file to scan it with VirusTotal."
 msgstr "Add one file to scan it with VirusTotal."
 

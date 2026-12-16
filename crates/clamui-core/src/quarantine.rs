@@ -10,7 +10,7 @@ use rusqlite::{params, Connection, OpenFlags, Row, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::ffi::{CStr, CString, OsString};
+use std::ffi::{CStr, CString, OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::fd::{AsRawFd, FromRawFd};
@@ -192,6 +192,7 @@ impl OperationResult {
 
 #[derive(Debug)]
 struct FileMove {
+    directory_id: Option<String>,
     destination: RawPath,
     file_size: u64,
     file_hash: String,
@@ -322,6 +323,22 @@ impl QuarantineManager {
                 "ALTER TABLE quarantine ADD COLUMN state TEXT NOT NULL DEFAULT 'active' CHECK (state IN ('active', 'restored', 'deleted'))",
             ).map_err(|error| format!("Unable to migrate quarantine state: {error}"))?;
         }
+        let migration = connection
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|error| error.to_string())?;
+        for table in ["quarantine", "quarantine_pending"] {
+            let exists: bool = migration.query_row(
+                "SELECT EXISTS(SELECT 1 FROM pragma_table_info(?1) WHERE name = 'directory_id')",
+                [table],
+                |row| row.get(0),
+            ).map_err(|error| error.to_string())?;
+            if !exists {
+                migration
+                    .execute_batch(&format!("ALTER TABLE {table} ADD COLUMN directory_id TEXT"))
+                    .map_err(|error| error.to_string())?;
+            }
+        }
+        migration.commit().map_err(|error| error.to_string())?;
         self.reconcile_pending(&mut connection)?;
         self.secure_database_files();
         *initialized = true;
@@ -390,7 +407,7 @@ impl QuarantineManager {
                 .transaction()
                 .map_err(|error| error.to_string())?;
             transaction.execute(
-                "INSERT INTO quarantine (original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                "INSERT INTO quarantine (original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions, directory_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
                 params![
                     source_path.as_os_str().as_bytes(),
                     &moved.destination.0,
@@ -399,6 +416,7 @@ impl QuarantineManager {
                     moved.file_size as i64,
                     &moved.file_hash,
                     (moved.original_permissions & 0o777) as i64,
+                    &moved.directory_id,
                 ],
             ).map_err(|error| error.to_string())?;
             let id = transaction.last_insert_rowid();
@@ -512,11 +530,10 @@ impl QuarantineManager {
         match self.delete_payload(&payload) {
             Ok(()) => {}
             // An explicit delete may drop an entry whose stored file is gone,
-            // but only when the quarantine folder itself is there: a missing
-            // folder may be an unmounted volume that still holds the file.
+            // but only after identifying the folder that held the payload.
             Err(error)
                 if error.kind() == io::ErrorKind::NotFound
-                    && self.payload_missing_from_present_root(&payload) => {}
+                    && self.payload_missing_from_verified_root(id, &payload) => {}
             Err(error) => {
                 return OperationResult::with_entry(file_status(&error), entry, error.to_string())
             }
@@ -766,7 +783,7 @@ impl QuarantineManager {
                 .unchecked_transaction()
                 .map_err(|error| error.to_string())?;
             transaction.execute(
-                "INSERT OR IGNORE INTO quarantine (original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7 WHERE EXISTS (SELECT 1 FROM quarantine_pending WHERE quarantine_path = ?2)",
+                "INSERT OR IGNORE INTO quarantine (original_path, quarantine_path, threat_name, detection_date, file_size, file_hash, original_permissions, directory_id) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, directory_id FROM quarantine_pending WHERE quarantine_path = ?2",
                 params![&original.0, &payload.0, threat, now_iso(), size, hash, permissions],
             ).map_err(|error| error.to_string())?;
             transaction
@@ -783,8 +800,8 @@ impl QuarantineManager {
     fn add_pending(&self, source: &Path, moved: &FileMove, threat_name: &str) -> AppResult<()> {
         let connection = self.connection()?;
         connection.execute(
-            "INSERT INTO quarantine_pending (quarantine_path, original_path, threat_name, file_size, file_hash, original_permissions) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-            params![&moved.destination.0, source.as_os_str().as_bytes(), threat_name, moved.file_size as i64, &moved.file_hash, moved.original_permissions as i64],
+            "INSERT INTO quarantine_pending (quarantine_path, original_path, threat_name, file_size, file_hash, original_permissions, directory_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![&moved.destination.0, source.as_os_str().as_bytes(), threat_name, moved.file_size as i64, &moved.file_hash, moved.original_permissions as i64, &moved.directory_id],
         ).map_err(|error| error.to_string())?;
         Ok(())
     }
@@ -852,6 +869,7 @@ impl QuarantineManager {
         }
         let destination = self.quarantine_dir.join(quarantine_name());
         let destination_parent = pin_parent(&destination)?;
+        let directory_id = ensure_directory_id(&destination_parent.directory)?;
         let mut destination_file = open_at(
             destination_parent.directory.as_raw_fd(),
             &destination_parent.name,
@@ -875,6 +893,7 @@ impl QuarantineManager {
         drop(destination_file);
         destination_parent.directory.sync_all()?;
         let moved = FileMove {
+            directory_id,
             destination: RawPath::from_path(&destination),
             file_size,
             file_hash: hash,
@@ -1000,15 +1019,32 @@ impl QuarantineManager {
         parent.directory.sync_all()
     }
 
-    /// True when `payload` would sit directly in the existing quarantine
-    /// folder and nothing is there under its name.
-    fn payload_missing_from_present_root(&self, payload: &Path) -> bool {
-        let (Ok(root), Some(parent)) = (self.quarantine_dir.canonicalize(), payload.parent())
-        else {
+    fn payload_missing_from_verified_root(&self, id: i64, payload: &Path) -> bool {
+        if payload.parent() != Some(self.quarantine_dir.as_path()) {
+            return false;
+        }
+        let expected = self.connection().and_then(|connection| {
+            connection
+                .query_row(
+                    "SELECT directory_id FROM quarantine WHERE id = ?1",
+                    [id],
+                    |row| row.get::<_, Option<String>>(0),
+                )
+                .map_err(|error| error.to_string())
+        });
+        let (Ok(Some(expected)), Ok(parent)) = (expected, pin_parent(payload)) else {
             return false;
         };
-        parent.canonicalize().is_ok_and(|parent| parent == root)
-            && matches!(fs::symlink_metadata(payload), Err(error) if error.kind() == io::ErrorKind::NotFound)
+        read_directory_id(&parent.directory).is_ok_and(|actual| actual == expected)
+            && matches!(
+                open_at(
+                    parent.directory.as_raw_fd(),
+                    &parent.name,
+                    libc::O_PATH | libc::O_NOFOLLOW,
+                    0,
+                ),
+                Err(error) if error.kind() == io::ErrorKind::NotFound
+            )
     }
 
     fn validate_quarantine_path(&self, payload: &Path) -> Result<(), io::Error> {
@@ -1520,6 +1556,133 @@ fn copy_hash(file: &mut File) -> io::Result<String> {
         hash.update(&buffer[..read]);
     }
     Ok(hex::encode(hash.finalize()))
+}
+
+const DIRECTORY_ID_FILE: &CStr = c".clamui-directory-id";
+
+fn read_directory_id(directory: &File) -> io::Result<String> {
+    let file = open_at(
+        directory.as_raw_fd(),
+        DIRECTORY_ID_FILE,
+        libc::O_RDONLY | libc::O_NOFOLLOW | libc::O_NONBLOCK,
+        0,
+    )?;
+    if !file.metadata()?.is_file() {
+        return Err(io::Error::other("Invalid quarantine directory marker"));
+    }
+    let mut id = String::new();
+    file.take(37).read_to_string(&mut id)?;
+    uuid::Uuid::try_parse(&id)
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    Ok(id)
+}
+
+/// Holds an exclusive `flock` on a quarantine directory until dropped.
+struct DirectoryLock<'a>(&'a File);
+
+impl<'a> DirectoryLock<'a> {
+    fn acquire(directory: &'a File) -> io::Result<Self> {
+        loop {
+            if unsafe { libc::flock(directory.as_raw_fd(), libc::LOCK_EX) } == 0 {
+                return Ok(Self(directory));
+            }
+            let error = io::Error::last_os_error();
+            if error.kind() != io::ErrorKind::Interrupted {
+                return Err(error);
+            }
+        }
+    }
+}
+
+impl Drop for DirectoryLock<'_> {
+    fn drop(&mut self) {
+        unsafe { libc::flock(self.0.as_raw_fd(), libc::LOCK_UN) };
+    }
+}
+
+/// Errors that mean a volume cannot provide what the marker needs. Entries
+/// stored there keep an unknown directory identity.
+fn unsupported_by_volume(error: &io::Error) -> bool {
+    matches!(
+        error.raw_os_error(),
+        Some(libc::EOPNOTSUPP | libc::ENOSYS | libc::EPERM | libc::EINVAL | libc::ENOLCK)
+    )
+}
+
+fn ensure_directory_id(directory: &File) -> io::Result<Option<String>> {
+    let marker_id = match read_directory_id(directory) {
+        Err(error)
+            if matches!(
+                error.kind(),
+                io::ErrorKind::NotFound | io::ErrorKind::InvalidData
+            ) =>
+        {
+            // Creation and repair run under a lock and look again, so two
+            // processes never publish different identities for one folder.
+            let _lock = match DirectoryLock::acquire(directory) {
+                Ok(lock) => lock,
+                Err(error) if unsupported_by_volume(&error) => return Ok(None),
+                Err(error) => return Err(error),
+            };
+            match read_directory_id(directory) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                    publish_directory_id(directory)
+                }
+                Err(error) if error.kind() == io::ErrorKind::InvalidData => {
+                    // A marker that is not a UUID identifies nothing. Keep its
+                    // content under another name and start a new identity.
+                    // Entries stored under the old identity keep their records.
+                    set_aside_invalid_marker(directory)
+                        .and_then(|()| publish_directory_id(directory))
+                }
+                result => result.map(Some),
+            }
+        }
+        result => result.map(Some),
+    };
+    match marker_id {
+        Ok(Some(id)) => {
+            directory.sync_all()?;
+            Ok(Some(id))
+        }
+        Ok(None) => Ok(None),
+        Err(error) if unsupported_by_volume(&error) => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+fn publish_directory_id(directory: &File) -> io::Result<Option<String>> {
+    let pinned = PathBuf::from(format!("/proc/self/fd/{}", directory.as_raw_fd()));
+    let mut marker = tempfile::NamedTempFile::new_in(&pinned)?;
+    marker.write_all(uuid::Uuid::new_v4().hyphenated().to_string().as_bytes())?;
+    marker.as_file().sync_all()?;
+    match marker.persist_noclobber(pinned.join(OsStr::from_bytes(DIRECTORY_ID_FILE.to_bytes()))) {
+        Ok(_) => {}
+        Err(error) if error.error.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error.error),
+    }
+    read_directory_id(directory).map(Some)
+}
+
+fn set_aside_invalid_marker(directory: &File) -> io::Result<()> {
+    let aside = CString::new(format!(
+        ".clamui-directory-id.invalid-{}",
+        uuid::Uuid::new_v4().simple()
+    ))
+    .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path contains a NUL byte"))?;
+    let renamed = unsafe {
+        libc::renameat2(
+            directory.as_raw_fd(),
+            DIRECTORY_ID_FILE.as_ptr(),
+            directory.as_raw_fd(),
+            aside.as_ptr(),
+            libc::RENAME_NOREPLACE,
+        )
+    };
+    if renamed != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 fn quarantine_name() -> String {
