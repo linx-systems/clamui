@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-16 16:11+0100\n"
+"POT-Creation-Date: 2026-12-16 16:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -750,8 +750,8 @@ msgstr ""
 #: crates/clamui-core/src/cli.rs:623 crates/clamui-core/src/cli.rs:655
 #: crates/clamui-core/src/cli.rs:694 crates/clamui-core/src/cli.rs:1388
 #: crates/clamui-core/src/cli.rs:1414 crates/clamui-core/src/cli.rs:2030
-#: crates/clamui-core/src/cli.rs:2093 crates/clamui-core/src/cli.rs:2195
-#: crates/clamui-core/src/cli.rs:2207 crates/clamui-core/src/cli.rs:2212
+#: crates/clamui-core/src/cli.rs:2094 crates/clamui-core/src/cli.rs:2197
+#: crates/clamui-core/src/cli.rs:2209 crates/clamui-core/src/cli.rs:2214
 msgid "error"
 msgstr ""
 
@@ -899,11 +899,11 @@ msgstr ""
 msgid "unrecognized argument: {argument}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:589 crates/clamui-core/src/cli.rs:2088
+#: crates/clamui-core/src/cli.rs:589 crates/clamui-core/src/cli.rs:2089
 msgid "Path not found: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:604 crates/clamui-core/src/cli.rs:2100
+#: crates/clamui-core/src/cli.rs:604 crates/clamui-core/src/cli.rs:2101
 msgid "No valid paths to scan"
 msgstr ""
 
@@ -941,13 +941,13 @@ msgstr ""
 msgid "Profile not found: {name}"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:897 crates/clamui-core/src/cli.rs:2160
+#: crates/clamui-core/src/cli.rs:897 crates/clamui-core/src/cli.rs:2162
 msgid "Scanned {count} file in {duration:.1f}s"
 msgid_plural "Scanned {count} files in {duration:.1f}s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/cli.rs:907 crates/clamui-core/src/cli.rs:2169
+#: crates/clamui-core/src/cli.rs:907 crates/clamui-core/src/cli.rs:2171
 #: crates/clamui-core/src/scanner.rs:3009
 msgid "Scan cancelled by user"
 msgstr ""
@@ -995,13 +995,13 @@ msgstr ""
 msgid "Threats Detected"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:984 crates/clamui-core/src/cli.rs:2172
+#: crates/clamui-core/src/cli.rs:984 crates/clamui-core/src/cli.rs:2174
 msgid ""
 "\n"
 "Scan completed with errors:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:989 crates/clamui-core/src/cli.rs:2177
+#: crates/clamui-core/src/cli.rs:989 crates/clamui-core/src/cli.rs:2179
 msgid "No threats found."
 msgstr ""
 
