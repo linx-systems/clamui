@@ -1,0 +1,95 @@
+name: Pull Request Checks
+
+on:
+  # Also on "edited", so a corrected title is checked again. Both jobs run on
+  # every event: a skipped run would replace an earlier failure on the same
+  # commit with a passing result.
+  pull_request:
+    branches: [master]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # The title of a squash-merged pull request becomes the commit subject on
+  # master. Allowed types are the Conventional Commits types the history
+  # already uses.
+  title:
+    name: PR title
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check Conventional Commits title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          set -euo pipefail
+          if [[ "$AUTHOR" == 'dependabot[bot]' ]]; then
+            echo 'Dependabot pull request; its titles come from .github/dependabot.yml.'
+            exit 0
+          fi
+          pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|i18n)(\([a-z0-9][a-z0-9._/+-]*\))?!?: [^[:space:]].*$'
+          if [[ "$TITLE" =~ $pattern ]]; then
+            echo 'Title follows the Conventional Commits format.'
+            exit 0
+          fi
+          {
+            echo '::error title=Pull request title::Use "type(scope): summary", for example "fix(scanner): report signal termination". Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore, revert, i18n. The scope is optional.'
+            echo "Title: $TITLE"
+          } >&2
+          exit 1
+
+  # Developer Certificate of Origin: every commit of an outside contribution
+  # carries a Signed-off-by line for its author's email address. Maintainers
+  # and Dependabot are exempt.
+  dco:
+    name: DCO sign-off
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check Signed-off-by lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          ASSOCIATION: ${{ github.event.pull_request.author_association }}
+        run: |
+          set -euo pipefail
+          case "$ASSOCIATION" in
+            OWNER | MEMBER | COLLABORATOR)
+              echo "Maintainer pull request ($ASSOCIATION); no sign-off required."
+              exit 0 ;;
+          esac
+          if [[ "$AUTHOR" == 'dependabot[bot]' ]]; then
+            echo 'Dependabot pull request; no sign-off required.'
+            exit 0
+          fi
+          # Merge commits are skipped. A commit passes when one Signed-off-by
+          # line names its author email (case-insensitive).
+          # shellcheck disable=SC2016 # $email is a jq variable
+          missing="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits?per_page=100" --jq '
+            .[] | select((.parents | length) < 2)
+            | (.commit.author.email | ascii_downcase) as $email
+            | select([.commit.message | scan("(?m)^Signed-off-by: [^<\n]*<([^>\n]+)>") | .[0] | ascii_downcase]
+                     | any(.[]; . == $email) | not)
+            | "\(.sha[0:12]) \(.commit.message | split("\n")[0])"')"
+          if [[ -z "$missing" ]]; then
+            echo 'Every commit is signed off.'
+            exit 0
+          fi
+          {
+            echo '::error title=DCO sign-off missing::Sign off each commit with "git commit -s" (the address must match the commit author). Fix existing commits with "git rebase --signoff origin/master" and push again. See CONTRIBUTING.md.'
+            echo 'Commits without a matching Signed-off-by line:'
+            printf '%s\n' "$missing"
+          } >&2
+          exit 1
