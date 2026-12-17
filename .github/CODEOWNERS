@@ -1,0 +1,28 @@
+# Changes to these paths need a review from a code owner before they can be
+# merged. They control CI, releases, package builds, signing and the
+# dependency tree, so a mistake here reaches every user.
+
+# CI, Dependabot and this file
+/.github/workflows/  @Pdzly
+/.github/dependabot.yml  @Pdzly
+/.github/CODEOWNERS  @Pdzly
+
+# Supply chain policy
+/deny.toml  @Pdzly
+/osv-scanner.toml  @Pdzly
+Cargo.toml  @Pdzly
+Cargo.lock  @Pdzly
+
+# Packaging
+/flathub/  @Pdzly
+/snap/  @Pdzly
+/rpm/  @Pdzly
+/debian/  @Pdzly
+/appimage/  @Pdzly
+/nix/  @Pdzly
+/flake.nix  @Pdzly
+/flake.lock  @Pdzly
+
+# Release signing and security policy
+/signing-key.asc  @Pdzly
+/SECURITY*  @Pdzly

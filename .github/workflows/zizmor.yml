@@ -8,13 +8,10 @@ on:
       - ".github/actions/**"
       - ".github/dependabot.yml"
       - ".github/zizmor.yml"
+  # Every pull request, without a path filter, so zizmor can be a required
+  # check (a filtered workflow never reports on the pull requests it skips).
   pull_request:
     branches: [master]
-    paths:
-      - ".github/workflows/**"
-      - ".github/actions/**"
-      - ".github/dependabot.yml"
-      - ".github/zizmor.yml"
   # Weekly run picks up new audits and online findings (for example newly
   # known-vulnerable actions) without a workflow change.
   schedule:
