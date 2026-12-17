@@ -98,18 +98,20 @@ function normalizedTimestamp(value: string): string {
   return value.replace(/(\.\d{3})\d+(?=(?:Z|[+-]\d{2}:?\d{2})?$)/, "$1");
 }
 
-function formatDateTime(value: string): string {
+const dateOptions: Intl.DateTimeFormatOptions = { year: "numeric", month: "2-digit", day: "2-digit" };
+const dateTimeOptions: Intl.DateTimeFormatOptions = { ...dateOptions, hour: "2-digit", minute: "2-digit", second: "2-digit" };
+
+export function formatDateTime(value: string): string {
   const date = new Date(normalizedTimestamp(value));
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(document.documentElement.lang, dateTimeOptions);
 }
 
-function formatDate(value: string): string {
+export function formatDate(value: string): string {
   const dateOnly = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (dateOnly) {
-    return new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3])).toLocaleDateString();
-  }
-  const date = new Date(normalizedTimestamp(value));
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(normalizedTimestamp(value));
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(document.documentElement.lang, dateOptions);
 }
 
 
@@ -218,10 +220,10 @@ export default function Statistics({ active }: { active: boolean }) {
 
   const protection = statistics?.protection ?? { level: "unknown", message: _("Checking protection status") };
   const cards = statistics ? [
-    [_("Total Scans"), statistics.totalScans.toLocaleString(), _("Number of scans performed")],
-    [_("Files Scanned"), statistics.filesScanned.toLocaleString(), _("Total files checked")],
-    [_("Threats Detected"), statistics.threatsDetected.toLocaleString(), _("Malware and suspicious files found")],
-    [_("Clean Scans"), statistics.cleanScans.toLocaleString(), _("Scans with no threats found")],
+    [_("Total Scans"), statistics.totalScans.toLocaleString(document.documentElement.lang), _("Number of scans performed")],
+    [_("Files Scanned"), statistics.filesScanned.toLocaleString(document.documentElement.lang), _("Total files checked")],
+    [_("Threats Detected"), statistics.threatsDetected.toLocaleString(document.documentElement.lang), _("Malware and suspicious files found")],
+    [_("Clean Scans"), statistics.cleanScans.toLocaleString(document.documentElement.lang), _("Scans with no threats found")],
     [_("Average Scan Duration"), formatDuration(statistics.averageDuration), _("Mean time per scan")],
   ] : [];
 

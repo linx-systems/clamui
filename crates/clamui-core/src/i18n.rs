@@ -78,7 +78,7 @@ fn locale_date_time_format(code: &str) -> Option<&'static str> {
         "es" | "fr" | "it" | "pt_BR" | "vi" => "%d/%m/%Y, %H:%M %:z",
         "hu" => "%Y.%m.%d. %H:%M %:z",
         "sv" => "%Y-%m-%d %H:%M %:z",
-        "zh_CN" => "%Y/%m/%d %H:%M %:z",
+        "ja" | "zh_CN" => "%Y/%m/%d %H:%M %:z",
         _ => return None,
     })
 }
@@ -390,6 +390,7 @@ mod tests {
     fn regional_locales_normalize_to_shipped_catalogs_and_unknowns_use_english() {
         assert_eq!(resolve_catalog_code("de_AT.UTF-8"), Some("de"));
         assert_eq!(resolve_catalog_code("fr_CA:de_DE"), Some("fr"));
+        assert_eq!(resolve_catalog_code("ja_JP.UTF-8"), Some("ja"));
         assert_eq!(resolve_catalog_code("pt-BR.UTF-8"), Some("pt_BR"));
         assert_eq!(resolve_catalog_code("zh-Hans"), Some("zh_CN"));
         assert_eq!(resolve_catalog_code("vi_VN.UTF-8"), Some("vi"));
@@ -415,6 +416,7 @@ mod tests {
             ("fr", "20/10/2026, 13:04 +02:00"),
             ("hu", "2026.10.20. 13:04 +02:00"),
             ("it", "20/10/2026, 13:04 +02:00"),
+            ("ja", "2026/10/20 13:04 +02:00"),
             ("nb", "20.10.2026, 13:04 +02:00"),
             ("pt_BR", "20/10/2026, 13:04 +02:00"),
             ("vi", "20/10/2026, 13:04 +02:00"),
@@ -457,6 +459,7 @@ mod tests {
             ("fr", [0, 0, 1]),
             ("hu", [1, 0, 1]),
             ("it", [1, 0, 1]),
+            ("ja", [0, 0, 0]),
             ("nb", [1, 0, 1]),
             ("pt_BR", [0, 0, 1]),
             ("vi", [0, 0, 0]),

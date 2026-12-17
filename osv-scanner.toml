@@ -7,12 +7,6 @@
 # pulls it in moves on. `cargo audit` in CI keeps reporting all of them as
 # warnings, so they stay visible.
 
-# chrono remains in Cargo.lock as an optional dependency of serde_with,
-# which tauri-utils pulls in. The workspace does not enable that feature.
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0543"
-reason = "Informational 'unmaintained' notice for chrono, no known vulnerability and no patched release. Present in Cargo.lock through serde_with via tauri-utils. The optional chrono feature is disabled in the workspace build."
-
 # zbus family: zvariant, zvariant_derive and zbus_names 5.x/4.x are marked
 # unmaintained because they were merged into zbus 6. The consumers still on
 # zbus 5.19 are ClamUI itself, ksni, secret-service, notify-rust and the Tauri

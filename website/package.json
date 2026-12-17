@@ -17,10 +17,10 @@
     "a11y": "node scripts/axe.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.2",
-    "astro": "^7.4.14",
+    "@astrojs/starlight": "0.43.3",
+    "astro": "^7.5.2",
     "giscus": "1.6.0",
-    "starlight-blog": "0.31.0"
+    "starlight-blog": "0.31.1"
   },
   "overrides": {
     "@pagefind/default-ui": "1.4.0",
@@ -32,13 +32,13 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "@astrojs/markdown-satteri": "0.4.10",
+    "@astrojs/markdown-satteri": "0.5.0",
     "@axe-core/playwright": "4.14.1",
-    "@lhci/cli": "0.16.1",
+    "@lhci/cli": "0.17.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "mermaid-isomorphic": "3.1.0",
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "satteri": "0.11.7",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
