@@ -31,7 +31,7 @@ Right-click the icon to:
 - show or hide the window
 - run **Quick Scan** or **Full Scan**, or pick a saved profile
 - update definitions
-- **Quit** (this cancels running scans; hiding the window does not)
+- **Quit**. While a scan runs, ClamUI asks first: **Cancel Scan and Quit** stops the scan and then quits. If the scan takes too long to stop, ClamUI stays open. Hiding the window does not stop a scan.
 
 The icon is ClamUI's own logo in every package format. Warning, scanning, and threat states use your desktop's status icons.
 
