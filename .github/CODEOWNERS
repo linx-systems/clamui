@@ -12,6 +12,13 @@
 /osv-scanner.toml  @Pdzly
 Cargo.toml  @Pdzly
 Cargo.lock  @Pdzly
+package.json  @Pdzly
+bun.lock  @Pdzly
+
+# Scripts that release or privileged workflows run
+/scripts/generate-dependency-inventory.py  @Pdzly
+/scripts/flatpak-release-source.awk  @Pdzly
+/scripts/refresh-dependabot-sources.sh  @Pdzly
 
 # Packaging
 /flathub/  @Pdzly
