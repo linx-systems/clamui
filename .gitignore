@@ -144,3 +144,6 @@ desktop/.vite/
 /TODO.md
 # Local agent knowledge base
 .knowledge/
+
+# cargo-mutants output
+/mutants.out*/
