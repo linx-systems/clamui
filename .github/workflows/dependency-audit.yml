@@ -126,8 +126,4 @@ jobs:
 
       - name: Audit website tooling
         working-directory: website
-        # GHSA-c6wh-w8c3-cv3g affects glob 7, which Lighthouse CI pulls in
-        # through chrome-launcher and rimraf 3. rimraf never passes the affected
-        # `ignore` option, and glob 7 has no patched release. Remove this
-        # exception when @lhci/cli no longer depends on rimraf 3.
-        run: bun audit --ignore GHSA-c6wh-w8c3-cv3g
+        run: bun audit
