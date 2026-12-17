@@ -58,9 +58,9 @@ jobs:
         with:
           toolchain: stable
 
-      # shared-key "core" restores the cache the Test workflow's core job saves
-      # on master (same toolchain, same "cargo test -p clamui-core" build), so
-      # only the changed crate is rebuilt. Pull requests never save a cache.
+      # shared-key "core" uses the key prefix of the cache the Test workflow's
+      # core job saves on master, so compiled dependencies are restored when
+      # the toolchain matches. Pull requests never save a cache.
       - name: Cache Rust build
         if: steps.diff.outputs.changed == 'true'
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
