@@ -87,7 +87,7 @@ jobs:
         run: |
           set +e
           timeout --kill-after=1m 25m \
-            cargo mutants --package clamui-core --in-place --in-diff "$RUNNER_TEMP/pr.diff" \
+            cargo mutants --package clamui-core --features yara --in-place --in-diff "$RUNNER_TEMP/pr.diff" \
               --no-shuffle --colors never --cargo-arg=--locked
           rc=$?
           echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
