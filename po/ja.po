@@ -5789,10 +5789,6 @@ msgstr "スキャンを開始"
 msgid "Run EICAR Test"
 msgstr "EICAR テストを実行"
 
-#: desktop/src/pages/Scan.tsx:708
-msgid "Select one file before using VirusTotal"
-msgstr "VirusTotal で調べるファイルを 1 つ選択してください"
-
 #: desktop/src/pages/Scan.tsx:710 desktop/src/pages/ScanOverview.tsx:75
 msgid "Latest scan"
 msgstr "最新のスキャン"
@@ -7067,3 +7063,12 @@ msgstr "YARA Forge について"
 
 msgid "Detection Rule License 1.1"
 msgstr "Detection Rule License 1.1"
+
+msgid "Add one file to scan it with VirusTotal."
+msgstr "VirusTotal でスキャンするファイルを 1 つ追加してください。"
+
+msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
+msgstr "VirusTotal は一度に 1 つのファイルだけをスキャンします。使用するには他の対象を削除してください。"
+
+msgid "VirusTotal scans files, not folders. Choose one file to use it."
+msgstr "VirusTotal はフォルダーではなくファイルをスキャンします。使用するにはファイルを 1 つ選択してください。"
