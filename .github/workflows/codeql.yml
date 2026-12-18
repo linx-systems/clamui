@@ -44,6 +44,13 @@ jobs:
       contents: read
       security-events: write
     steps:
+      # Records outbound network calls of the job (audit only, nothing is
+      # blocked yet) so an egress allowlist can be built from real runs.
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Verify dispatched commit
         if: inputs.expected_sha != ''
         env:
@@ -81,7 +88,7 @@ jobs:
           bun-version: "1.3.14"
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: rust,javascript-typescript
           build-mode: none
@@ -95,4 +102,4 @@ jobs:
         run: bun run build
 
       - name: Perform CodeQL analysis
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
