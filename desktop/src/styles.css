@@ -1850,6 +1850,14 @@ button.log-row:hover:not(:disabled),
 
 .scan-page .scan-actions { justify-content: flex-end; }
 
+/* Why VirusTotal is unavailable, shown beside the actions instead of only on hover. */
+.scan-actions-hint {
+  flex: 1 1 200px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-label);
+}
+
 .scan-page .scan-targets .target-row > .icon-button {
   flex: 0 0 32px;
   margin-inline-start: auto;

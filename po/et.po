@@ -5538,10 +5538,6 @@ msgstr ""
 msgid "Run EICAR Test"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:705
-msgid "Select one file before using VirusTotal"
-msgstr ""
-
 #: desktop/src/pages/Scan.tsx:707 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr ""
@@ -6653,3 +6649,12 @@ msgstr ""
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Start at login was changed, but the setting could not be saved: {error}"
 msgstr ""
+
+msgid "Add one file to scan it with VirusTotal."
+msgstr "Lisa üks fail, et seda VirusTotaliga skannida."
+
+msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
+msgstr "VirusTotal skannib korraga ühte faili. Selle kasutamiseks eemalda teised sihtmärgid."
+
+msgid "VirusTotal scans files, not folders. Choose one file to use it."
+msgstr "VirusTotal skannib faile, mitte kaustu. Selle kasutamiseks vali üks fail."

@@ -13,7 +13,7 @@ declare global {
     __a11yUnmocked?: string[];
     /** Every native request in order, for the UI flow checks (flows.mjs). */
     __ipcCalls?: Array<{ action: string; args: Record<string, unknown> }>;
-    /** Per-operation answers a flow check installs before the app starts; they win over the defaults below; an override that returns undefined falls back to them. `app_close` answers the close command. */
+    /** Per-operation answers a flow check installs before the app starts; they win over the defaults below; an override that returns undefined falls back to them. `app_close` answers the close command and `choose_paths` the file picker. */
     __mockOverrides?: Record<string, (args: Record<string, unknown>) => unknown>;
   }
 }
@@ -209,6 +209,7 @@ const operations: Record<string, (args: Record<string, unknown>) => unknown> = {
   }),
   "network.snapshot": () => rawSnapshot(),
   "virustotal.key_status": () => ({ present: false, backend: "none", status: "not_configured" }),
+  "virustotal.can_scan": (args) => ({ file: /\/[^/]+\.[^/]+$/.test(String(args.path)) }),
   "config.detect": (args) => ({ kind: args.kind, path: `/etc/clamav/${args.kind}.conf`, exists: true, readable: true }),
   "config.load": (args) => ({ kind: args.kind, path: `/etc/clamav/${args.kind}.conf`, readable: true, values: {} }),
   "config.needs_elevation": () => ({ needs_elevation: false }),
@@ -255,8 +256,11 @@ export async function mockInvoke(command: string, payload?: Payload): Promise<un
       (window.__ipcCalls ??= []).push({ action: "open_external", args });
       return null;
     }
-    case "choose_paths":
-      return { paths: ["/home/user/Downloads"] };
+    case "choose_paths": {
+      const options = payload && !Array.isArray(payload) && !(payload instanceof ArrayBuffer) && !(payload instanceof Uint8Array) ? payload : {};
+      const answer = await window.__mockOverrides?.choose_paths?.(options);
+      return answer ?? { paths: ["/home/user/Downloads"] };
+    }
     case "plugin:window|is_maximized":
     case "plugin:window|is_fullscreen":
       return false;

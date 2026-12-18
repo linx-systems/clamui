@@ -5470,10 +5470,6 @@ msgstr "开始扫描"
 msgid "Run EICAR Test"
 msgstr "运行 EICAR 测试"
 
-#: desktop/src/pages/Scan.tsx:681
-msgid "Select one file before using VirusTotal"
-msgstr "使用 VirusTotal 前请先选择一个文件"
-
 #: desktop/src/pages/Scan.tsx:683 desktop/src/pages/ScanOverview.tsx:77
 msgid "Latest scan"
 msgstr "最近一次扫描"
@@ -6680,3 +6676,12 @@ msgstr "无法更改登录时启动设置：{error}"
 #: desktop/src/pages/SettingsPreferences.tsx:239
 msgid "Start at login was changed, but the setting could not be saved: {error}"
 msgstr "已更改登录时启动，但无法保存该设置：{error}"
+
+msgid "Add one file to scan it with VirusTotal."
+msgstr "添加一个文件以使用 VirusTotal 扫描。"
+
+msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
+msgstr "VirusTotal 一次只扫描一个文件。请移除其他目标后再使用。"
+
+msgid "VirusTotal scans files, not folders. Choose one file to use it."
+msgstr "VirusTotal 只扫描文件，不扫描文件夹。请选择一个文件后再使用。"

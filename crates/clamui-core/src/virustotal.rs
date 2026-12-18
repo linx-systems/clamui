@@ -2023,6 +2023,25 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
             let id = required_string(&args, "id")?;
             Ok(json!({"cancelled": cancel_scan(ctx, id)?}))
         }
+        "can_scan" => {
+            // VirusTotal hashes and uploads one regular file; the Scan page asks
+            // before it offers the action, so a folder never reaches `scan`.
+            // The scan opens the file without following a final symlink, so the
+            // answer looks at the link itself. `file` is true for a regular
+            // file, false only for a confirmed folder, and null when the target
+            // is something else or cannot be read.
+            let path = required_string(&args, "path")?;
+            let file_type = path_from_wire(path)
+                .ok()
+                .and_then(|path| std::fs::symlink_metadata(path).ok())
+                .map(|metadata| metadata.file_type());
+            let file = match file_type {
+                Some(file_type) if file_type.is_file() => json!(true),
+                Some(file_type) if file_type.is_dir() => json!(false),
+                _ => Value::Null,
+            };
+            Ok(json!({"file": file}))
+        }
         _ => Err(format!("Unknown virustotal action: {action}")),
     }
 }
@@ -2681,7 +2700,7 @@ mod tests {
         );
     }
 
-    use crate::common::{Event, Paths};
+    use crate::common::{path_to_wire, Event, Paths};
 
     fn recording_context(directory: &tempfile::TempDir) -> (Context, Arc<Mutex<Vec<Event>>>) {
         let events = Arc::new(Mutex::new(Vec::new()));
@@ -2694,6 +2713,31 @@ mod tests {
         .expect("context")
         .with_emitter(move |event| sink.lock().expect("events").push(event));
         (context, events)
+    }
+
+    #[test]
+    fn can_scan_accepts_only_a_regular_file() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let (context, _) = recording_context(&directory);
+        let file = directory.path().join("sample.bin");
+        std::fs::write(&file, b"sample").expect("file");
+        let can_scan = |path: &std::path::Path| {
+            dispatch(&context, "can_scan", json!({"path": path_to_wire(path)})).expect("can_scan")
+                ["file"]
+                .clone()
+        };
+        assert_eq!(can_scan(&file), json!(true));
+        assert_eq!(can_scan(directory.path()), json!(false));
+        assert_eq!(can_scan(&directory.path().join("missing")), Value::Null);
+        #[cfg(unix)]
+        {
+            let link = directory.path().join("link.bin");
+            std::os::unix::fs::symlink(&file, &link).expect("file link");
+            assert_eq!(can_scan(&link), Value::Null);
+            let folder_link = directory.path().join("folder-link");
+            std::os::unix::fs::symlink(directory.path(), &folder_link).expect("folder link");
+            assert_eq!(can_scan(&folder_link), Value::Null);
+        }
     }
 
     fn clean_result() -> VTScanResult {
