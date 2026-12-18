@@ -76,19 +76,28 @@ jobs:
 
       # --in-place reuses the cached target directory instead of building a
       # copy of the tree from scratch; the checkout is thrown away afterwards.
+      # The run stops itself after 25 minutes and records its exit code, so the
+      # summary can tell a finished run from one that was cut short. The step
+      # timeout is only a backstop.
       - name: Run cargo-mutants on the diff
         id: mutants
         if: steps.diff.outputs.changed == 'true'
         timeout-minutes: 30
         continue-on-error: true
         run: |
-          cargo mutants --package clamui-core --in-place --in-diff "$RUNNER_TEMP/pr.diff" \
-            --no-shuffle --colors never --cargo-arg=--locked
+          set +e
+          timeout --kill-after=1m 25m \
+            cargo mutants --package clamui-core --in-place --in-diff "$RUNNER_TEMP/pr.diff" \
+              --no-shuffle --colors never --cargo-arg=--locked
+          rc=$?
+          echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
 
       - name: Summarize results
         if: always() && steps.diff.outputs.changed == 'true'
         env:
           OUTCOME: ${{ steps.mutants.outcome }}
+          EXIT_CODE: ${{ steps.mutants.outputs.exit-code }}
         run: |
           set -euo pipefail
           out=mutants.out
@@ -100,6 +109,19 @@ jobs:
               echo "cargo-mutants produced no results (step outcome: $OUTCOME). See the job log."
               exit 0
             fi
+            # cargo-mutants exits 0 (all caught), 2 (missed mutants) or
+            # 3 (mutants timed out) after testing every mutant. Anything else,
+            # including no exit code when the step itself was stopped, means
+            # the counts below cover only part of the mutants.
+            case "$EXIT_CODE" in
+              0 | 2 | 3) ;;
+              124 | 137)
+                echo '**Incomplete: the run timed out after 25 minutes. The counts below cover only the mutants tested before the timeout.**'
+                echo ;;
+              *)
+                echo "**Incomplete: cargo-mutants did not finish (exit code: ${EXIT_CODE:-none}, step outcome: $OUTCOME). The counts below may cover only part of the mutants.**"
+                echo ;;
+            esac
             echo "| Caught | Missed | Timeout | Unviable |"
             echo "| --- | --- | --- | --- |"
             echo "| $(count caught.txt) | $(count missed.txt) | $(count timeout.txt) | $(count unviable.txt) |"
