@@ -1,0 +1,143 @@
+name: Mutation Testing
+
+# Mutates only the clamui-core code a pull request changes and checks that
+# the tests notice. Informational for now: results go to the job summary and
+# the job never fails a pull request.
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - "crates/clamui-core/**/*.rs"
+      - ".github/workflows/mutants.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  mutants:
+    name: cargo-mutants (changed code)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      # Two commits of the merge ref: HEAD^1 is the base branch, so
+      # "git diff HEAD^1 HEAD" is exactly the pull request's change.
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Collect changed core code
+        id: diff
+        run: |
+          set -euo pipefail
+          git diff HEAD^1 HEAD -- 'crates/clamui-core/*.rs' > "$RUNNER_TEMP/pr.diff"
+          if [[ -s "$RUNNER_TEMP/pr.diff" ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'No clamui-core Rust code changed; nothing to mutate.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Install core build dependencies
+        if: steps.diff.outputs.changed == 'true'
+        run: sudo apt-get update && sudo apt-get install -y libglib2.0-dev pkg-config
+
+      - name: Install Rust
+        if: steps.diff.outputs.changed == 'true'
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: stable
+
+      # shared-key "core" uses the key prefix of the cache the Test workflow's
+      # core job saves on master, so compiled dependencies are restored when
+      # the toolchain matches. Pull requests never save a cache.
+      - name: Cache Rust build
+        if: steps.diff.outputs.changed == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: core
+          save-if: false
+
+      - name: Install cargo-mutants
+        if: steps.diff.outputs.changed == 'true'
+        uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-mutants@27.1.0
+
+      # --in-place reuses the cached target directory instead of building a
+      # copy of the tree from scratch; the checkout is thrown away afterwards.
+      # The run stops itself after 25 minutes and records its exit code, so the
+      # summary can tell a finished run from one that was cut short. The step
+      # timeout is only a backstop.
+      - name: Run cargo-mutants on the diff
+        id: mutants
+        if: steps.diff.outputs.changed == 'true'
+        timeout-minutes: 30
+        continue-on-error: true
+        run: |
+          set +e
+          timeout --kill-after=1m 25m \
+            cargo mutants --package clamui-core --in-place --in-diff "$RUNNER_TEMP/pr.diff" \
+              --no-shuffle --colors never --cargo-arg=--locked
+          rc=$?
+          echo "exit-code=$rc" >> "$GITHUB_OUTPUT"
+          exit "$rc"
+
+      - name: Summarize results
+        if: always() && steps.diff.outputs.changed == 'true'
+        env:
+          OUTCOME: ${{ steps.mutants.outcome }}
+          EXIT_CODE: ${{ steps.mutants.outputs.exit-code }}
+        run: |
+          set -euo pipefail
+          out=mutants.out
+          count() { if [[ -f "$out/$1" ]]; then grep -c . "$out/$1" || true; else echo 0; fi; }
+          {
+            echo '## Mutation testing (changed clamui-core code)'
+            echo
+            if [[ ! -d "$out" ]]; then
+              echo "cargo-mutants produced no results (step outcome: $OUTCOME). See the job log."
+              exit 0
+            fi
+            # cargo-mutants exits 0 (all caught), 2 (missed mutants) or
+            # 3 (mutants timed out) after testing every mutant. Anything else,
+            # including no exit code when the step itself was stopped, means
+            # the counts below cover only part of the mutants.
+            case "$EXIT_CODE" in
+              0 | 2 | 3) ;;
+              124 | 137)
+                echo '**Incomplete: the run timed out after 25 minutes. The counts below cover only the mutants tested before the timeout.**'
+                echo ;;
+              *)
+                echo "**Incomplete: cargo-mutants did not finish (exit code: ${EXIT_CODE:-none}, step outcome: $OUTCOME). The counts below may cover only part of the mutants.**"
+                echo ;;
+            esac
+            echo "| Caught | Missed | Timeout | Unviable |"
+            echo "| --- | --- | --- | --- |"
+            echo "| $(count caught.txt) | $(count missed.txt) | $(count timeout.txt) | $(count unviable.txt) |"
+            if [[ -s "$out/missed.txt" ]]; then
+              echo
+              echo 'Missed mutants (the tests still pass with this change):'
+              echo
+              echo '```'
+              cat "$out/missed.txt"
+              echo '```'
+            fi
+            if [[ "$OUTCOME" != success ]]; then
+              echo
+              echo "Informational only; this result does not block the pull request (step outcome: $OUTCOME)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [[ -s "$out/missed.txt" ]]; then
+            echo "::warning title=Mutation testing::$(count missed.txt) mutant(s) in changed code were not caught by the tests. See the job summary."
+          fi
