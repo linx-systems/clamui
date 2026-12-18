@@ -4,6 +4,8 @@
 
 # CI, Dependabot and this file
 /.github/workflows/  @Pdzly
+/.github/actions/  @Pdzly
+/.github/zizmor.yml  @Pdzly
 /.github/dependabot.yml  @Pdzly
 /.github/CODEOWNERS  @Pdzly
 
