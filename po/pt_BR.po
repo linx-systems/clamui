@@ -7033,6 +7033,135 @@ msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "{count} arquivo com horário de detecção incerto será mantido."
 msgstr[1] "{count} arquivos com horário de detecção incerto serão mantidos."
 
+msgid "Update YARA-X rules and scan with them (optional engine)"
+msgstr "Atualizar as regras do YARA-X e verificar com elas (mecanismo opcional)"
+
+#. Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
+msgid ""
+"Usage: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
+msgstr ""
+"Uso: clamui yara status\n"
+"     clamui yara update [--tier core|extended|full] [--force]\n"
+"     clamui yara scan [--rules FILE] [--json] PATH..."
+
+msgid "Checking YARA rules: {done} of {total} files"
+msgstr "Verificando regras YARA: {done} de {total} arquivos"
+
+msgid "Rule match (YARA)"
+msgstr "Correspondência de regra (YARA)"
+
+msgid "YARA-X"
+msgstr "YARA-X"
+
+msgid "{count} file matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgid_plural "{count} files matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgstr[0] "{count} arquivo correspondeu a uma regra YARA. Correspondências de regras são indícios, não malware confirmado, e podem ser falsos positivos. Verifique cada arquivo antes de colocá-lo em quarentena; \"Colocar tudo em quarentena\" os deixa de fora."
+msgstr[1] "{count} arquivos corresponderam a uma regra YARA. Correspondências de regras são indícios, não malware confirmado, e podem ser falsos positivos. Verifique cada arquivo antes de colocá-lo em quarentena; \"Colocar tudo em quarentena\" os deixa de fora."
+
+msgid "Core"
+msgstr "Essencial"
+
+msgid "High-confidence rules with the fewest false positives."
+msgstr "Regras de alta confiabilidade com o menor número de falsos positivos."
+
+msgid "Extended"
+msgstr "Estendido"
+
+msgid "More rules, including some with a higher false-positive rate. Check every match before you act on it."
+msgstr "Mais regras, incluindo algumas com taxa maior de falsos positivos. Verifique cada correspondência antes de agir."
+
+msgid "Full"
+msgstr "Completo"
+
+msgid "All rules, including noisy ones. Expect false positives on ordinary files and check every match before you act on it."
+msgstr "Todas as regras, incluindo as pouco confiáveis. Espere falsos positivos em arquivos comuns e verifique cada correspondência antes de agir."
+
+msgid "YARA rules are up to date"
+msgstr "As regras YARA estão atualizadas"
+
+msgid "Could not update YARA rules: {error}"
+msgstr "Não foi possível atualizar as regras YARA: {error}"
+
+msgid "Downloading and compiling rules…"
+msgstr "Baixando e compilando regras…"
+
+msgid "Release {release}, {count} rule"
+msgid_plural "Release {release}, {count} rules"
+msgstr[0] "Versão {release}, {count} regra"
+msgstr[1] "Versão {release}, {count} regras"
+
+msgid "Not downloaded"
+msgstr "Não baixado"
+
+msgid "Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches and are never moved to quarantine automatically."
+msgstr "Verificar também os arquivos com regras YARA da comunidade do YARA Forge. As correspondências aparecem na lista de ameaças como correspondências de regras e nunca são colocadas em quarentena automaticamente."
+
+msgid "This build of ClamUI does not include the YARA-X engine."
+msgstr "Esta compilação do ClamUI não inclui o mecanismo YARA-X."
+
+msgid "Enable YARA-X Rules"
+msgstr "Ativar regras YARA-X"
+
+msgid "The selected rule package is downloaded when you turn this on."
+msgstr "O pacote de regras selecionado é baixado quando você ativa esta opção."
+
+msgid "Rule Package"
+msgstr "Pacote de regras"
+
+msgid "Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use ClamAV only."
+msgstr "As verificações iniciadas no ClamUI e as verificações de dispositivos usam o YARA-X. As verificações agendadas usam apenas o ClamAV."
+
+msgid "Rules"
+msgstr "Regras"
+
+msgid "Rules are checked for updates once a week while ClamUI runs."
+msgstr "Enquanto o ClamUI está em execução, as atualizações de regras são verificadas uma vez por semana."
+
+msgid "Last checked {date}"
+msgstr "Última verificação: {date}"
+
+msgid "{count} rule could not be compiled and is skipped."
+msgid_plural "{count} rules could not be compiled and are skipped."
+msgstr[0] "{count} regra não pôde ser compilada e foi ignorada."
+msgstr[1] "{count} regras não puderam ser compiladas e foram ignoradas."
+
+msgid "The release did not publish a checksum, so the download could not be verified."
+msgstr "A versão não publicou uma soma de verificação, então o download não pôde ser verificado."
+
+msgid "Update Rules Now"
+msgstr "Atualizar regras agora"
+
+msgid "Rule packages come from the YARA Forge project, which collects rules from many public repositories. ClamUI downloads them from the YARA Forge releases on GitHub and checks them against the SHA-256 checksum published with each release; they are not part of ClamUI."
+msgstr "Os pacotes de regras vêm do projeto YARA Forge, que reúne regras de muitos repositórios públicos. O ClamUI os baixa das versões do YARA Forge no GitHub e os verifica com a soma SHA-256 publicada em cada versão; eles não fazem parte do ClamUI."
+
+msgid "Each rule keeps the license of its source, for example the Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package names every source with its license, and every rule names its author. If you share rules or matches, credit the authors as their license requires."
+msgstr "Cada regra mantém a licença de sua origem, por exemplo a Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD ou Apache 2.0. O pacote baixado indica cada origem com sua licença, e cada regra indica seu autor. Se você compartilhar regras ou correspondências, dê crédito aos autores conforme exigido pela licença."
+
+msgid "Engine: YARA-X {version}"
+msgstr "Mecanismo: YARA-X {version}"
+
+msgid "About YARA Forge"
+msgstr "Sobre o YARA Forge"
+
+msgid "Detection Rule License 1.1"
+msgstr "Detection Rule License 1.1"
+
+#. Translators: YARA is a product name; keep it unchanged.
+msgid ""
+"\n"
+"Left in place: {count} YARA rule match. Check it before you move it to quarantine."
+msgid_plural ""
+"\n"
+"Left in place: {count} YARA rule matches. Check them before you move them to quarantine."
+msgstr[0] ""
+"\n"
+"Mantida no lugar: {count} correspondência de regra YARA. Verifique-a antes de movê-la para a quarentena."
+msgstr[1] ""
+"\n"
+"Mantidas no lugar: {count} correspondências de regras YARA. Verifique-as antes de movê-las para a quarentena."
+
 #: desktop/src/pages/SettingsPreferences.tsx:277
 msgid "Start at Login"
 msgstr "Iniciar ao entrar"

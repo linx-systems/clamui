@@ -6893,6 +6893,129 @@ msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "Giữ lại {count} tệp có thời điểm phát hiện không rõ ràng."
 
+msgid "Update YARA-X rules and scan with them (optional engine)"
+msgstr "Cập nhật quy tắc YARA-X và quét bằng chúng (công cụ tùy chọn)"
+
+#. Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
+msgid ""
+"Usage: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
+msgstr ""
+"Cách dùng: clamui yara status\n"
+"           clamui yara update [--tier core|extended|full] [--force]\n"
+"           clamui yara scan [--rules FILE] [--json] PATH..."
+
+msgid "Checking YARA rules: {done} of {total} files"
+msgstr "Đang kiểm tra quy tắc YARA: {done}/{total} tệp"
+
+msgid "Rule match (YARA)"
+msgstr "Khớp quy tắc (YARA)"
+
+msgid "YARA-X"
+msgstr "YARA-X"
+
+msgid "{count} file matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgid_plural "{count} files matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgstr[0] "{count} tệp khớp với một quy tắc YARA. Kết quả khớp quy tắc chỉ là dấu hiệu, không phải phần mềm độc hại đã được xác nhận, và có thể là cảnh báo sai. Hãy kiểm tra từng tệp trước khi cách ly; \"Cách ly tất cả\" sẽ bỏ qua chúng."
+
+msgid "Core"
+msgstr "Cốt lõi"
+
+msgid "High-confidence rules with the fewest false positives."
+msgstr "Các quy tắc độ tin cậy cao, ít cảnh báo sai nhất."
+
+msgid "Extended"
+msgstr "Mở rộng"
+
+msgid "More rules, including some with a higher false-positive rate. Check every match before you act on it."
+msgstr "Nhiều quy tắc hơn, gồm một số quy tắc có tỷ lệ cảnh báo sai cao hơn. Hãy kiểm tra từng kết quả khớp trước khi xử lý."
+
+msgid "Full"
+msgstr "Đầy đủ"
+
+msgid "All rules, including noisy ones. Expect false positives on ordinary files and check every match before you act on it."
+msgstr "Tất cả quy tắc, kể cả các quy tắc kém tin cậy. Có thể gặp cảnh báo sai trên các tệp thông thường; hãy kiểm tra từng kết quả khớp trước khi xử lý."
+
+msgid "YARA rules are up to date"
+msgstr "Quy tắc YARA đã được cập nhật"
+
+msgid "Could not update YARA rules: {error}"
+msgstr "Không thể cập nhật quy tắc YARA: {error}"
+
+msgid "Downloading and compiling rules…"
+msgstr "Đang tải xuống và biên dịch quy tắc…"
+
+msgid "Release {release}, {count} rule"
+msgid_plural "Release {release}, {count} rules"
+msgstr[0] "Bản phát hành {release}, {count} quy tắc"
+
+msgid "Not downloaded"
+msgstr "Chưa tải xuống"
+
+msgid "Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches and are never moved to quarantine automatically."
+msgstr "Quét thêm tệp bằng các quy tắc YARA của cộng đồng từ YARA Forge. Kết quả khớp xuất hiện trong danh sách mối đe dọa dưới dạng khớp quy tắc và không bao giờ được cách ly tự động."
+
+msgid "This build of ClamUI does not include the YARA-X engine."
+msgstr "Bản dựng ClamUI này không bao gồm công cụ YARA-X."
+
+msgid "Enable YARA-X Rules"
+msgstr "Bật quy tắc YARA-X"
+
+msgid "The selected rule package is downloaded when you turn this on."
+msgstr "Gói quy tắc đã chọn sẽ được tải xuống khi bạn bật tùy chọn này."
+
+msgid "Rule Package"
+msgstr "Gói quy tắc"
+
+msgid "Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use ClamAV only."
+msgstr "Các lần quét bạn bắt đầu trong ClamUI và quét thiết bị sử dụng YARA-X. Quét theo lịch chỉ dùng ClamAV."
+
+msgid "Rules"
+msgstr "Quy tắc"
+
+msgid "Rules are checked for updates once a week while ClamUI runs."
+msgstr "Khi ClamUI đang chạy, quy tắc được kiểm tra cập nhật mỗi tuần một lần."
+
+msgid "Last checked {date}"
+msgstr "Kiểm tra lần cuối: {date}"
+
+msgid "{count} rule could not be compiled and is skipped."
+msgid_plural "{count} rules could not be compiled and are skipped."
+msgstr[0] "{count} quy tắc không biên dịch được và bị bỏ qua."
+
+msgid "The release did not publish a checksum, so the download could not be verified."
+msgstr "Bản phát hành không công bố mã kiểm tra, nên không thể xác minh bản tải xuống."
+
+msgid "Update Rules Now"
+msgstr "Cập nhật quy tắc ngay"
+
+msgid "Rule packages come from the YARA Forge project, which collects rules from many public repositories. ClamUI downloads them from the YARA Forge releases on GitHub and checks them against the SHA-256 checksum published with each release; they are not part of ClamUI."
+msgstr "Các gói quy tắc đến từ dự án YARA Forge, nơi tập hợp quy tắc từ nhiều kho công khai. ClamUI tải chúng từ các bản phát hành YARA Forge trên GitHub và kiểm tra bằng mã SHA-256 được công bố kèm mỗi bản phát hành; chúng không thuộc ClamUI."
+
+msgid "Each rule keeps the license of its source, for example the Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package names every source with its license, and every rule names its author. If you share rules or matches, credit the authors as their license requires."
+msgstr "Mỗi quy tắc giữ giấy phép của nguồn gốc, ví dụ Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD hoặc Apache 2.0. Gói đã tải xuống ghi rõ từng nguồn cùng giấy phép, và mỗi quy tắc ghi rõ tác giả. Nếu bạn chia sẻ quy tắc hoặc kết quả khớp, hãy ghi công tác giả theo yêu cầu của giấy phép."
+
+msgid "Engine: YARA-X {version}"
+msgstr "Công cụ: YARA-X {version}"
+
+msgid "About YARA Forge"
+msgstr "Giới thiệu về YARA Forge"
+
+msgid "Detection Rule License 1.1"
+msgstr "Detection Rule License 1.1"
+
+#. Translators: YARA is a product name; keep it unchanged.
+msgid ""
+"\n"
+"Left in place: {count} YARA rule match. Check it before you move it to quarantine."
+msgid_plural ""
+"\n"
+"Left in place: {count} YARA rule matches. Check them before you move them to quarantine."
+msgstr[0] ""
+"\n"
+"Để nguyên: {count} kết quả khớp quy tắc YARA. Hãy kiểm tra trước khi chuyển vào khu cách ly."
+
 #: desktop/src/pages/SettingsPreferences.tsx:277
 msgid "Start at Login"
 msgstr "Khởi động khi đăng nhập"

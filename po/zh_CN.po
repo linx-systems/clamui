@@ -6657,6 +6657,129 @@ msgid "{count} file with an unclear detection time is kept."
 msgid_plural "{count} files with an unclear detection time are kept."
 msgstr[0] "保留 {count} 个检测时间不明确的文件。"
 
+msgid "Update YARA-X rules and scan with them (optional engine)"
+msgstr "更新 YARA-X 规则并用其扫描（可选引擎）"
+
+#. Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
+msgid ""
+"Usage: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
+msgstr ""
+"用法：clamui yara status\n"
+"    clamui yara update [--tier core|extended|full] [--force]\n"
+"    clamui yara scan [--rules FILE] [--json] PATH..."
+
+msgid "Checking YARA rules: {done} of {total} files"
+msgstr "正在检查 YARA 规则：{done}/{total} 个文件"
+
+msgid "Rule match (YARA)"
+msgstr "规则匹配（YARA）"
+
+msgid "YARA-X"
+msgstr "YARA-X"
+
+msgid "{count} file matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgid_plural "{count} files matched a YARA rule. Rule matches are indicators, not confirmed malware, and can be false positives. Check each file before you move it to quarantine; Quarantine All leaves them out."
+msgstr[0] "{count} 个文件匹配了 YARA 规则。规则匹配只是迹象，并非已确认的恶意软件，可能是误报。请在隔离前逐一检查这些文件；“全部隔离”不会包含它们。"
+
+msgid "Core"
+msgstr "核心"
+
+msgid "High-confidence rules with the fewest false positives."
+msgstr "高可信度规则，误报最少。"
+
+msgid "Extended"
+msgstr "扩展"
+
+msgid "More rules, including some with a higher false-positive rate. Check every match before you act on it."
+msgstr "更多规则，其中部分误报率较高。请在采取措施前检查每个匹配。"
+
+msgid "Full"
+msgstr "完整"
+
+msgid "All rules, including noisy ones. Expect false positives on ordinary files and check every match before you act on it."
+msgstr "全部规则，包括不太可靠的规则。普通文件也可能出现误报，请在采取措施前检查每个匹配。"
+
+msgid "YARA rules are up to date"
+msgstr "YARA 规则已是最新"
+
+msgid "Could not update YARA rules: {error}"
+msgstr "无法更新 YARA 规则：{error}"
+
+msgid "Downloading and compiling rules…"
+msgstr "正在下载并编译规则…"
+
+msgid "Release {release}, {count} rule"
+msgid_plural "Release {release}, {count} rules"
+msgstr[0] "版本 {release}，{count} 条规则"
+
+msgid "Not downloaded"
+msgstr "未下载"
+
+msgid "Also scan files with community YARA rules from YARA Forge. Matches appear in the threat list as rule matches and are never moved to quarantine automatically."
+msgstr "同时使用 YARA Forge 的社区 YARA 规则扫描文件。匹配项会作为规则匹配显示在威胁列表中，且绝不会被自动隔离。"
+
+msgid "This build of ClamUI does not include the YARA-X engine."
+msgstr "此 ClamUI 版本不包含 YARA-X 引擎。"
+
+msgid "Enable YARA-X Rules"
+msgstr "启用 YARA-X 规则"
+
+msgid "The selected rule package is downloaded when you turn this on."
+msgstr "开启后将下载所选的规则包。"
+
+msgid "Rule Package"
+msgstr "规则包"
+
+msgid "Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use ClamAV only."
+msgstr "在 ClamUI 中启动的扫描和设备扫描会使用 YARA-X。计划扫描只使用 ClamAV。"
+
+msgid "Rules"
+msgstr "规则"
+
+msgid "Rules are checked for updates once a week while ClamUI runs."
+msgstr "ClamUI 运行期间每周检查一次规则更新。"
+
+msgid "Last checked {date}"
+msgstr "上次检查：{date}"
+
+msgid "{count} rule could not be compiled and is skipped."
+msgid_plural "{count} rules could not be compiled and are skipped."
+msgstr[0] "{count} 条规则无法编译，已跳过。"
+
+msgid "The release did not publish a checksum, so the download could not be verified."
+msgstr "该版本未发布校验和，因此无法验证下载内容。"
+
+msgid "Update Rules Now"
+msgstr "立即更新规则"
+
+msgid "Rule packages come from the YARA Forge project, which collects rules from many public repositories. ClamUI downloads them from the YARA Forge releases on GitHub and checks them against the SHA-256 checksum published with each release; they are not part of ClamUI."
+msgstr "规则包来自 YARA Forge 项目，该项目汇集了许多公共仓库中的规则。ClamUI 从 GitHub 上的 YARA Forge 发布版本下载规则包，并用每个版本公布的 SHA-256 校验和进行验证；它们不属于 ClamUI。"
+
+msgid "Each rule keeps the license of its source, for example the Detection Rule License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package names every source with its license, and every rule names its author. If you share rules or matches, credit the authors as their license requires."
+msgstr "每条规则保留其来源的许可证，例如 Detection Rule License (DRL) 1.1、CC BY-SA 4.0、BSD 或 Apache 2.0。下载的规则包会列出每个来源及其许可证，每条规则也会注明作者。如果你分享规则或匹配结果，请按照其许可证要求注明作者。"
+
+msgid "Engine: YARA-X {version}"
+msgstr "引擎：YARA-X {version}"
+
+msgid "About YARA Forge"
+msgstr "关于 YARA Forge"
+
+msgid "Detection Rule License 1.1"
+msgstr "Detection Rule License 1.1"
+
+#. Translators: YARA is a product name; keep it unchanged.
+msgid ""
+"\n"
+"Left in place: {count} YARA rule match. Check it before you move it to quarantine."
+msgid_plural ""
+"\n"
+"Left in place: {count} YARA rule matches. Check them before you move them to quarantine."
+msgstr[0] ""
+"\n"
+"保留原位：{count} 个 YARA 规则匹配。移入隔离区前请先检查。"
+
 #: desktop/src/pages/SettingsPreferences.tsx:277
 msgid "Start at Login"
 msgstr "登录时启动"

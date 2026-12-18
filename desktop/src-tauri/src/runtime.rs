@@ -1048,7 +1048,8 @@ fn power_off_after(app: AppHandle, plan: Plan, generation: u64, result: Value) {
     });
 }
 
-/// Quarantines every threat of a scan result. Returns (moved, failed).
+/// Quarantines every ClamAV threat of a scan result; YARA-X rule matches stay
+/// for review. Returns (moved, failed).
 fn quarantine_threats(ctx: &Context, result: &Value) -> (u64, u64) {
     let mut moved = 0;
     let mut failed = 0;
@@ -1057,6 +1058,7 @@ fn quarantine_threats(ctx: &Context, result: &Value) -> (u64, u64) {
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
+        .filter(|threat| !clamui_core::scanner::is_rule_match(threat))
     {
         let (Some(path), Some(threat_name)) = (
             threat.get("file_path").and_then(Value::as_str),

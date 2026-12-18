@@ -12,6 +12,10 @@ path = "src/lib.rs"
 
 [features]
 fuzzing = []
+# Optional YARA-X scan engine (#655), enabled by the desktop app. It stays off
+# for clamui-scheduled-scan so that binary does not carry the engine; builds
+# without it report the engine as unavailable.
+yara = ["dep:yara-x"]
 
 [dependencies]
 base64.workspace = true
@@ -37,6 +41,7 @@ sha2.workspace = true
 tempfile.workspace = true
 url.workspace = true
 uuid.workspace = true
+yara-x = { workspace = true, optional = true }
 zbus5.workspace = true
 zip.workspace = true
 

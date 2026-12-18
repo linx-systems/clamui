@@ -158,7 +158,9 @@ pub fn default_settings() -> Value {
         "device_auto_scan_max_size_gb": 32,
         "device_auto_scan_delay_seconds": 3,
         "device_auto_scan_auto_quarantine": false,
-        "device_auto_scan_skip_on_battery": true
+        "device_auto_scan_skip_on_battery": true,
+        "yara_enabled": false,
+        "yara_tier": "core"
     })
 }
 

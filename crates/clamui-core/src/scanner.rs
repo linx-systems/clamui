@@ -66,6 +66,26 @@ pub struct ThreatDetail {
     pub threat_name: String,
     pub category: String,
     pub severity: String,
+    /// `clamav` for ClamAV detections, `yara` for YARA-X rule matches. Only
+    /// non-ClamAV engines are serialized, so existing results stay unchanged.
+    #[serde(default = "default_engine", skip_serializing_if = "is_default_engine")]
+    pub engine: String,
+}
+
+fn default_engine() -> String {
+    "clamav".into()
+}
+
+fn is_default_engine(engine: &str) -> bool {
+    engine == "clamav"
+}
+
+/// Whether a serialized threat is a YARA-X rule match. Rule matches are
+/// indicators that need a person's review, so automatic quarantine (device
+/// scans, `clamui scan --quarantine`, quarantine before power off) leaves them
+/// in place; the Results page still offers manual quarantine per file.
+pub fn is_rule_match(threat: &Value) -> bool {
+    threat.get("engine").and_then(Value::as_str) == Some("yara")
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -90,6 +110,11 @@ pub struct ScanProgress {
     pub total_estimate: Option<u64>,
     #[serde(default)]
     pub estimate_approximate: bool,
+    /// Progress of the YARA-X pass that follows ClamAV, while it runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yara_files_scanned: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub yara_files_total: Option<u64>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -599,6 +624,13 @@ fn scan(ctx: &Context, mut request: ScanRequest, save_history: bool) -> AppResul
         return Err("backend_override must be auto, daemon, or clamscan".into());
     }
     let selected_backend = select_backend(ctx, &configured);
+    // The optional YARA-X pass (#655). A missing rule download is reported once
+    // and never fails the ClamAV scan.
+    #[cfg(feature = "yara")]
+    let (yara_rules, mut yara_warning) = match crate::yara::active_rules(ctx) {
+        Ok(rules) => (rules, None),
+        Err(error) => (None, Some(format!("YARA-X scan skipped: {error}"))),
+    };
     let mut results = Vec::with_capacity(request.paths.len());
     let mut completed_files = 0_u64;
     let mut completed_infected = 0_u64;
@@ -640,6 +672,8 @@ fn scan(ctx: &Context, mut request: ScanRequest, save_history: bool) -> AppResul
                 files_scanned_total: completed_files,
                 total_estimate: None,
                 estimate_approximate: true,
+                yara_files_scanned: None,
+                yara_files_total: None,
             },
         };
         reporter.snapshot();
@@ -649,6 +683,21 @@ fn scan(ctx: &Context, mut request: ScanRequest, save_history: bool) -> AppResul
             request.force_stream,
             &exclusions,
         );
+        #[cfg(feature = "yara")]
+        {
+            if let Some(rules) = &yara_rules {
+                run_yara_pass(
+                    &mut reporter,
+                    rules,
+                    request.recursive,
+                    &exclusions,
+                    &mut result,
+                );
+            }
+            if let Some(warning) = yara_warning.take() {
+                result.nonfatal_warnings.push(warning);
+            }
+        }
         // Summaries can account for files that never produced a live line.
         reporter.last.files_scanned = reporter.last.files_scanned.max(result.scanned_files);
         reporter.last.infected_count = reporter.last.infected_count.max(result.infected_count);
@@ -860,6 +909,121 @@ fn scan_target(
         Err(error) => return ScanResult::error(raw_path, error, backend),
     };
     finalize_clamscan(raw_path, output, progress.files_scanned)
+}
+
+/// How often the YARA-X pass reports progress without a new match.
+#[cfg(feature = "yara")]
+const YARA_PROGRESS_INTERVAL: Duration = Duration::from_millis(250);
+
+/// Scans the target's files with YARA-X after ClamAV and adds rule matches to
+/// `result` as threats with engine `yara`. Matches are streamed as live threats.
+#[cfg(feature = "yara")]
+fn run_yara_pass(
+    reporter: &mut ProgressReporter<'_>,
+    rules: &yara_x::Rules,
+    recursive: bool,
+    exclusions: &Exclusions,
+    result: &mut ScanResult,
+) {
+    if result.status == ScanStatus::Cancelled {
+        return;
+    }
+    let ctx = reporter.ctx;
+    let job = reporter.job;
+    let Ok(path) = scan_path_from_wire(ctx, reporter.path) else {
+        return;
+    };
+    let count = match count_targets(
+        &path,
+        exclusions,
+        &job.cancelled,
+        TraversalMode::CollectPaths,
+        recursive,
+    ) {
+        Ok(count) => count,
+        Err(error) => {
+            result
+                .nonfatal_warnings
+                .push(format!("YARA-X scan skipped: {error}"));
+            return;
+        }
+    };
+    let files = count
+        .file_paths
+        .into_iter()
+        .chain(count.stream_paths)
+        .collect::<Vec<_>>();
+    let total = files.len() as u64;
+    // Files ClamAV already flagged keep counting once.
+    let mut infected = result
+        .infected_files
+        .iter()
+        .cloned()
+        .collect::<HashSet<_>>();
+    let mut infected_count = reporter.last.infected_count.max(result.infected_count);
+    let mut done = 0_u64;
+    let mut last_emit = Instant::now();
+    let mut progress = reporter.last.clone();
+    progress.new_threats.clear();
+    progress.yara_files_scanned = Some(0);
+    progress.yara_files_total = Some(total);
+    reporter.emit(progress.clone());
+    let outcome = crate::yara::scan_files(rules, &files, &job.cancelled, |file, threat| {
+        done += 1;
+        let mut event = progress.clone();
+        event.yara_files_scanned = Some(done);
+        if let Some(threat) = threat {
+            if infected.insert(threat.file_path.clone()) {
+                infected_count = infected_count.saturating_add(1);
+            }
+            event.new_threats = vec![threat.clone()];
+        } else if last_emit.elapsed() < YARA_PROGRESS_INTERVAL && done < total {
+            return;
+        }
+        event.current_file = path_to_wire(file);
+        event.infected_count = infected_count;
+        last_emit = Instant::now();
+        reporter.emit(event);
+    });
+    // The YARA counters belong to this pass only.
+    reporter.last.yara_files_scanned = None;
+    reporter.last.yara_files_total = None;
+    reporter.last.current_file.clear();
+
+    result.stdout.push_str(&format!(
+        "\nYARA-X: {} files scanned, {} files matched\n",
+        outcome.scanned,
+        outcome.threats.len()
+    ));
+    for (file, matched) in &outcome.matches {
+        result
+            .stdout
+            .push_str(&format!("{file}: {}\n", matched.join(", ")));
+    }
+    if outcome.errors > 0 || outcome.skipped_large > 0 {
+        result.nonfatal_warnings.push(format!(
+            "YARA-X could not read {} files and skipped {} files larger than {} MiB",
+            outcome.errors,
+            outcome.skipped_large,
+            crate::yara::MAX_SCAN_FILE / (1024 * 1024)
+        ));
+    }
+    if job.cancelled.load(Ordering::Acquire) {
+        result.status = ScanStatus::Cancelled;
+    }
+    for threat in &outcome.threats {
+        if !result.infected_files.contains(&threat.file_path) {
+            result.infected_files.push(threat.file_path.clone());
+            result.infected_count = result.infected_count.saturating_add(1);
+        }
+    }
+    result.threat_details.extend(outcome.threats);
+    // A ClamAV error stays visible; the rule matches are still listed.
+    if result.infected_count > 0
+        && !matches!(result.status, ScanStatus::Cancelled | ScanStatus::Error)
+    {
+        result.status = ScanStatus::Infected;
+    }
 }
 
 fn finalize_clamscan(raw_path: &str, output: CapturedOutput, scanned_files: u64) -> ScanResult {
@@ -2337,6 +2501,8 @@ fn update_progress(
         files_scanned_total: 0,
         total_estimate: None,
         estimate_approximate: total.is_none_or(|total| total == 0) || estimate_exceeded,
+        yara_files_scanned: None,
+        yara_files_total: None,
     });
 }
 
@@ -2652,7 +2818,8 @@ fn aggregate_result(
         "status": status.as_str(),
         "scanned_files": results.iter().map(|result| result.scanned_files).sum::<u64>(),
         "scanned_dirs": results.iter().map(|result| result.scanned_dirs).sum::<u64>(),
-        "infected_count": threats.len(),
+        // One file can be flagged by ClamAV and YARA-X; count it once.
+        "infected_count": threats.iter().map(|threat| threat.file_path.as_str()).collect::<HashSet<_>>().len(),
         "threat_details": threats,
         "infected_files": results.iter().flat_map(|result| result.infected_files.clone()).collect::<Vec<_>>(),
         "stdout": results.iter().map(|result| result.stdout.as_str()).collect::<Vec<_>>().join("\n"),
@@ -3626,6 +3793,8 @@ mod tests {
                     files_scanned_total: 0,
                     total_estimate: None,
                     estimate_approximate: false,
+                    yara_files_scanned: None,
+                    yara_files_total: None,
                 },
             };
             reporter.snapshot();
@@ -4243,6 +4412,8 @@ mod tests {
                 files_scanned_total: 0,
                 total_estimate: None,
                 estimate_approximate: false,
+                yara_files_scanned: None,
+                yara_files_total: None,
             },
         }
     }

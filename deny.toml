@@ -10,6 +10,9 @@ ignore = [
 [licenses]
 allow = [
     "Apache-2.0",
+    # Wasmtime and Cranelift, which YARA-X compiles rules with (#655), and the
+    # target triple definitions.
+    "Apache-2.0 WITH LLVM-exception",
     "BSD-3-Clause",
     "ISC",
     "MIT",
@@ -23,8 +26,6 @@ exceptions = [
     { crate = "error-code", allow = ["BSL-1.0"] },
     # The Linux tray uses ksni, which declares the Unlicense.
     { crate = "ksni", allow = ["Unlicense"] },
-    # Target triple definitions carry the LLVM exception.
-    { crate = "target-lexicon", allow = ["Apache-2.0 WITH LLVM-exception"] },
     # Mozilla root certificates are distributed under CDLA Permissive 2.0.
     { crate = "webpki-roots", allow = ["CDLA-Permissive-2.0"] },
 ]

@@ -19,7 +19,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 base64 = "0.23"
-clamui-core = { path = "../../crates/clamui-core" }
+clamui-core = { path = "../../crates/clamui-core", features = ["yara"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 ksni = "0.3.6"
 open = "5"

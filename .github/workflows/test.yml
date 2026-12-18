@@ -60,7 +60,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/master' }}
 
       - name: Run headless core tests
-        run: cargo test -p clamui-core --locked
+        run: cargo test -p clamui-core --features yara --locked
 
   desktop:
     name: Tauri desktop build

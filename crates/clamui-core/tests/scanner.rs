@@ -2390,3 +2390,96 @@ fn regression_history_failure_preserves_scan_result_and_completion() {
         .any(|event| event.event == "scan-complete" && event.data["result"] == result));
     assert!(result["history_error"].is_string());
 }
+
+#[cfg(feature = "yara")]
+#[test]
+fn enabled_yara_rules_add_rule_matches_to_the_clamav_result() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let _path = install_daemon_fixture(&temp);
+    install_clamscan_progress_fixture(&temp);
+    let target = temp.path().join("scan");
+    fs::create_dir(&target).expect("scan directory");
+    fs::write(target.join("clamav.txt"), b"INFECTED").expect("ClamAV target");
+    fs::write(target.join("rule.txt"), b"EVILMARKER").expect("YARA target");
+    fs::write(target.join("clean.txt"), b"clean").expect("clean target");
+    context
+        .update_settings(json!({
+            "exclusion_patterns": disabled_default_exclusions(),
+            "yara_enabled": true,
+            "yara_tier": "core",
+        }))
+        .expect("settings");
+    clamui_core::yara::install_source(
+        &context,
+        clamui_core::yara::Tier::Core,
+        "fixture",
+        "rule Fixture_Marker { meta: score = 95 strings: $a = \"EVILMARKER\" condition: $a }\n",
+        "0".repeat(64),
+        true,
+    )
+    .expect("installed rules");
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"paths": [target], "backend_override": "clamscan"}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["infected_count"], 2);
+    let details = result["threat_details"].as_array().expect("threat details");
+    let yara = details
+        .iter()
+        .find(|detail| detail["engine"] == "yara")
+        .expect("YARA match");
+    assert_eq!(yara["threat_name"], "YARA.Fixture_Marker");
+    assert_eq!(yara["category"], "YARA");
+    assert_eq!(yara["severity"], "high");
+    assert!(yara["file_path"].as_str().unwrap().ends_with("rule.txt"));
+    let clamav = details
+        .iter()
+        .find(|detail| detail["threat_name"] == "Fixture.Signature")
+        .expect("ClamAV detection");
+    assert!(clamav.get("engine").is_none());
+}
+
+#[cfg(feature = "yara")]
+#[test]
+fn a_file_flagged_by_clamav_and_yara_counts_once() {
+    let _environment = environment_lock();
+    let (temp, context) = fixture_context();
+    let _path = install_daemon_fixture(&temp);
+    install_clamscan_progress_fixture(&temp);
+    let target = temp.path().join("scan");
+    fs::create_dir(&target).expect("scan directory");
+    fs::write(target.join("both.txt"), b"INFECTED EVILMARKER").expect("shared target");
+    context
+        .update_settings(json!({
+            "exclusion_patterns": disabled_default_exclusions(),
+            "yara_enabled": true,
+            "yara_tier": "core",
+        }))
+        .expect("settings");
+    clamui_core::yara::install_source(
+        &context,
+        clamui_core::yara::Tier::Core,
+        "fixture",
+        "rule Fixture_Marker { meta: score = 95 strings: $a = \"EVILMARKER\" condition: $a }\n",
+        "0".repeat(64),
+        true,
+    )
+    .expect("installed rules");
+
+    let result = scanner::dispatch(
+        &context,
+        "scan",
+        json!({"paths": [target], "backend_override": "clamscan"}),
+    )
+    .expect("scan result");
+
+    assert_eq!(result["status"], "infected");
+    assert_eq!(result["infected_count"], 1);
+    assert_eq!(result["threat_details"].as_array().unwrap().len(), 2);
+}

@@ -597,6 +597,17 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   useEffect(() => followColorScheme(undefined, (scheme) => appearance()?.schemeChanged(scheme)), []);
 
   useEffect(() => {
+    // YARA rule packages refresh weekly; the core skips the download when the
+    // engine is off or the last check is recent.
+    const check = async (): Promise<void> => {
+      try { await request("yara.auto_update"); } catch { /* retried on the next tick */ }
+    };
+    void check();
+    const timer = window.setInterval(() => void check(), 6 * 60 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     if (!helperTrustError || helperTrustError.status !== undefined || helperTrustFailure(helperTrustError.rawError) !== "missing") {
       return;
     }

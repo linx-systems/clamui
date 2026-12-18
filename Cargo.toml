@@ -40,3 +40,17 @@ tempfile = "3"
 url = "2"
 uuid = { version = "1", features = ["v4", "serde"] }
 zip = { version = "9.0.0", default-features = false, features = ["deflate"] }
+# Optional second scan engine for YARA Forge rule packages (#655). Only the
+# modules those packages import are enabled.
+yara-x = { version = "1.25", default-features = false, features = [
+    "constant-folding",
+    "exact-atoms",
+    "fast-regexp",
+    "console-module",
+    "dotnet-module",
+    "elf-module",
+    "hash-module",
+    "math-module",
+    "pe-module",
+    "string-module",
+] }
