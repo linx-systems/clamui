@@ -23,7 +23,7 @@ Translations are GNU gettext catalogs in [`po/`](https://github.com/linx-systems
 | `po/DRAFT_LINGUAS` | Translations in `po/LINGUAS` that do not ship yet because they are incomplete, one code per line |
 | `po/<LANG>.po` | One translation |
 
-Shipped languages: German (`de`), English (`en`), Spanish (`es`), French (`fr`), Hungarian (`hu`), Italian (`it`), Norwegian Bokmål (`nb`), Brazilian Portuguese (`pt_BR`), Vietnamese (`vi`), Simplified Chinese (`zh_CN`). The build compiles `po/en.po` and every catalog listed in `po/LINGUAS` but not in `po/DRAFT_LINGUAS` for the core and UI; do not commit `.mo` files or build output.
+Shipped languages: German (`de`), English (`en`), Spanish (`es`), French (`fr`), Hungarian (`hu`), Italian (`it`), Japanese (`ja`), Norwegian Bokmål (`nb`), Brazilian Portuguese (`pt_BR`), Swedish (`sv`), Vietnamese (`vi`), Simplified Chinese (`zh_CN`). The build compiles `po/en.po` and every catalog listed in `po/LINGUAS` but not in `po/DRAFT_LINGUAS` for the core and UI; do not commit `.mo` files or build output.
 
 ## Install gettext
 
@@ -60,10 +60,10 @@ sudo zypper install gettext-tools
    ./scripts/update-pot.sh
    ```
 
-2. Merge it into **every** active catalog, then translate the new and fuzzy entries:
+2. Merge it into **every** catalog in `po/LINGUAS` plus `po/en.po`, then translate the new and fuzzy entries. Drafts such as `et` only need the merge:
 
    ```bash
-   for language in de en es fr hu it nb pt_BR vi zh_CN; do
+   for language in de en es et fr hu it ja nb pt_BR sv vi zh_CN; do
      msgmerge --update "po/${language}.po" po/clamui.pot
    done
    ```
@@ -86,7 +86,7 @@ msginit --input=po/clamui.pot --output-file=po/<LANG>.po --locale=<LANG>
 
 Add `<LANG>` to both `po/LINGUAS` and `po/DRAFT_LINGUAS`. Weblate adds it to `po/LINGUAS` itself; a maintainer adds the draft entry. A draft language stays out of the language picker and the packages, and the checks only require its translated entries to be valid: a plural entry fills either every form or none, and fuzzy entries are ignored. Once every entry, including plural forms, is translated, the checks report it and a maintainer removes `<LANG>` from `po/DRAFT_LINGUAS`: from then on it ships and must stay complete.
 
-A language ClamUI has not shipped before also needs its display name in `crates/clamui-core/build.rs` and its date format in `crates/clamui-core/src/i18n.rs`; a maintainer adds both if you translate on Weblate. Prepared so far: Swedish (`sv`) and Estonian (`et`, draft).
+A language ClamUI has not shipped before also needs its display name in `crates/clamui-core/build.rs` and its date format in `crates/clamui-core/src/i18n.rs`; a maintainer adds both if you translate on Weblate. Prepared so far: Estonian (`et`, draft).
 
 ## Translation rules
 
@@ -102,9 +102,9 @@ The header is runtime data and must match the language:
 
 | Languages | Forms | Rule |
 | --- | --- | --- |
-| `de`, `en`, `es`, `hu`, `it`, `nb` | 2 | `n != 1` |
+| `de`, `en`, `es`, `hu`, `it`, `nb`, `sv` | 2 | `n != 1` |
 | `fr`, `pt_BR` | 2 | `n > 1` (0 and 1 are singular) |
-| `vi`, `zh_CN` | 1 | always form `0` |
+| `ja`, `vi`, `zh_CN` | 1 | always form `0` |
 </details>
 
 <details>
