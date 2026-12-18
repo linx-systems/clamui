@@ -44,6 +44,13 @@ jobs:
       contents: read
       security-events: write
     steps:
+      # Records outbound network calls of the job (audit only, nothing is
+      # blocked yet) so an egress allowlist can be built from real runs.
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Verify dispatched commit
         if: inputs.expected_sha != ''
         env:
