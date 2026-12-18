@@ -27,6 +27,13 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 20
     steps:
+      # Records outbound network calls of the job (audit only, nothing is
+      # blocked yet) so an egress allowlist can be built from real runs.
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Verify dispatched commit
         if: inputs.expected_sha != ''
         env:
@@ -60,6 +67,13 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
     steps:
+      # Records outbound network calls of the job (audit only, nothing is
+      # blocked yet) so an egress allowlist can be built from real runs.
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
       - name: Verify dispatched commit
         if: inputs.expected_sha != ''
         env:
