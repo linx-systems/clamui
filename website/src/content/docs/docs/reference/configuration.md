@@ -42,7 +42,7 @@ jq '{scan_backend, language, schedule_frequency}' ~/.config/clamui/settings.json
 
 | Key | Default | Values |
 | --- | --- | --- |
-| `language` | `"auto"` | `auto` or `de`, `en`, `es`, `fr`, `hu`, `it`, `nb`, `pt_BR`, `vi`, `zh_CN`. Unsupported locales fall back to English. |
+| `language` | `"auto"` | `auto` or `de`, `en`, `es`, `fr`, `hu`, `it`, `ja`, `nb`, `pt_BR`, `sv`, `vi`, `zh_CN`. Unsupported locales fall back to English. |
 | `notifications_enabled` | `true` | Desktop notifications |
 | `theme` | `"system"` | `system`, `light`, `dark`, `high-contrast`, `sepia`, or `user:NAME` for `themes/NAME.css`. See [appearance](/docs/guides/appearance/). |
 | `custom_css_enabled` | `false` | Load `custom.css` after the theme |
