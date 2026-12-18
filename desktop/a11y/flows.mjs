@@ -1104,4 +1104,25 @@ describe("VirusTotal button", () => {
     assert.equal(await unavailable(), true);
     await app.close();
   });
+
+  test("a target that is neither a file nor a folder keeps the folder hint away", async () => {
+    const app = await openApp(() => {
+      // A symlink, a missing path or an unreadable one has no confirmed type.
+      window.__mockOverrides = {
+        choose_paths: () => ({ paths: ["/home/user/link-to-report"] }),
+        "virustotal.can_scan": () => { window.__checked = true; return { file: null }; },
+      };
+    });
+    await nav(app.page, "Scan");
+    const button = app.page.getByRole("button", { name: "Scan with VirusTotal" });
+    await app.page.getByRole("button", { name: "Add Files" }).click();
+    await app.page.getByText("/home/user/link-to-report", { exact: true }).waitFor();
+    await app.page.waitForFunction(() => window.__checked === true);
+    await app.page.waitForTimeout(100);
+    assert.equal(await button.evaluate((element) => element.getAttribute("aria-disabled") === "true" || element.disabled), true);
+    assert.equal(await app.page.getByText("VirusTotal scans files, not folders. Choose one file to use it.", { exact: true }).count(), 0);
+    await button.press("Enter");
+    assert.equal(await app.page.getByRole("dialog").count(), 0);
+    await app.close();
+  });
 });

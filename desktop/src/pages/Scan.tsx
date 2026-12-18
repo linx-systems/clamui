@@ -338,7 +338,7 @@ export default function Scan() {
     if (onlyTarget === null) return;
     let current = true;
     const selection = paths;
-    request<{ file?: boolean }>("virustotal.can_scan", { path: onlyTarget })
+    request<{ file?: boolean | null }>("virustotal.can_scan", { path: onlyTarget })
       // An unknown answer keeps the button off without claiming the target is a folder.
       .then((answer) => typeof answer?.file === "boolean" ? answer.file : null, () => null)
       .then((file) => { if (current) setVtTarget({ selection, file }); });
