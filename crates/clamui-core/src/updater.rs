@@ -1187,9 +1187,11 @@ fn await_service_update(
     let Some(before) = before else {
         return result;
     };
-    let age_days = std::time::SystemTime::now()
-        .duration_since(before.built)
-        .map_or(0, |age| age.as_secs() / 86_400);
+    // A build time in the future (a wrong clock) leaves the age unknown.
+    let Ok(age) = std::time::SystemTime::now().duration_since(before.built) else {
+        return result;
+    };
+    let age_days = age.as_secs() / 86_400;
     if age_days <= STALE_DATABASE_DAYS {
         result.service_database_current = true;
         return result;
@@ -3272,9 +3274,12 @@ fi
         let current = tempfile::tempdir().unwrap();
         write_daily(current.path(), "daily.cvd", 27_408, 1);
         let unknown = tempfile::tempdir().unwrap();
+        let mut future = daily(current.path()).unwrap();
+        future.built = std::time::SystemTime::now() + Duration::from_secs(2 * 86_400);
         for (before, current) in [
             (daily(current.path()), true),
             (daily(unknown.path()), false),
+            (Some(future), false),
         ] {
             let started = Instant::now();
             let result = await_service_update(
