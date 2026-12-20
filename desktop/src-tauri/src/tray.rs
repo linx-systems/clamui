@@ -530,19 +530,11 @@ fn scan_outcome(data: &Value) -> TrayStatus {
 
 fn update_outcome(data: &Value) -> TrayStatus {
     let result = data.get("result").unwrap_or(data);
-    match (
-        result.get("status").and_then(Value::as_str),
-        result.get("update_method").and_then(Value::as_str),
-    ) {
-        // A service update is only requested until ClamUI saw the database change.
-        (Some("success"), Some("service_signal"))
-            if result.get("service_confirmed").and_then(Value::as_bool) == Some(true) =>
-        {
-            TrayStatus::Protected
-        }
-        (Some("success") | Some("up_to_date"), Some("service_signal")) => TrayStatus::Warning,
-        (Some("success") | Some("up_to_date"), _) => TrayStatus::Protected,
-        (Some("error") | Some("cancelled") | None, _) => TrayStatus::Warning,
+    // An unconfirmed service request only succeeds when the database was
+    // current or its age unknown; a stale one that stays unchanged arrives
+    // as "warning".
+    match result.get("status").and_then(Value::as_str) {
+        Some("success") | Some("up_to_date") => TrayStatus::Protected,
         _ => TrayStatus::Warning,
     }
 }
@@ -894,13 +886,8 @@ mod tests {
     }
 
     #[test]
-    fn update_outcome_keeps_existing_mapping() {
+    fn update_outcome_follows_the_result_status() {
         let mut activity = Activity::default();
-        activity.apply(
-            "update-complete",
-            &json!({ "result": { "status": "up_to_date", "update_method": "service_signal" } }),
-        );
-        assert_eq!(activity.status(), TrayStatus::Warning);
         activity.apply(
             "update-complete",
             &json!({ "result": { "status": "success", "update_method": "service_signal", "service_confirmed": true } }),
@@ -913,6 +900,59 @@ mod tests {
         assert_eq!(activity.status(), TrayStatus::Warning);
         activity.apply("update-complete", &json!({ "status": "success" }));
         assert_eq!(activity.status(), TrayStatus::Protected);
+        activity.apply(
+            "update-complete",
+            &json!({ "result": { "status": "cancelled", "update_method": "service_signal" } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Warning);
+    }
+
+    #[test]
+    fn an_unconfirmed_service_request_on_a_current_database_is_protected() {
+        for status in ["success", "up_to_date"] {
+            let mut activity = Activity::default();
+            activity.apply(
+                "update-complete",
+                &json!({ "result": { "status": "warning" } }),
+            );
+            assert_eq!(activity.status(), TrayStatus::Warning);
+            activity.apply(
+                "update-complete",
+                &json!({ "result": {
+                    "status": status,
+                    "update_method": "service_signal",
+                    "service_confirmed": false,
+                } }),
+            );
+            assert_eq!(activity.status(), TrayStatus::Protected, "{status}");
+        }
+    }
+
+    #[test]
+    fn a_service_update_that_stays_stale_is_a_warning() {
+        let mut activity = Activity::default();
+        activity.apply(
+            "update-complete",
+            &json!({ "result": {
+                "status": "warning",
+                "update_method": "service_signal",
+                "service_confirmed": false,
+            } }),
+        );
+        assert_eq!(activity.status(), TrayStatus::Warning);
+    }
+
+    #[test]
+    fn the_tray_reads_the_serialized_update_status() {
+        let status = |value| serde_json::to_value(value).unwrap();
+        assert_eq!(
+            status(clamui_core::updater::UpdateStatus::Warning),
+            json!("warning")
+        );
+        assert_eq!(
+            status(clamui_core::updater::UpdateStatus::UpToDate),
+            json!("up_to_date")
+        );
     }
 
     #[test]
