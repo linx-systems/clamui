@@ -433,7 +433,7 @@ impl Activity {
                     Some(id) => self.updates.retain(|update| update.id != id),
                     None => self.updates.clear(),
                 }
-                let outcome = update_outcome(data);
+                let outcome = update_outcome(data).unwrap_or(self.outcome);
                 let changed = count != self.updates.len() || self.outcome != outcome;
                 self.outcome = outcome;
                 changed
@@ -528,14 +528,23 @@ fn scan_outcome(data: &Value) -> TrayStatus {
     }
 }
 
-fn update_outcome(data: &Value) -> TrayStatus {
+/// `None` keeps the current status: an unconfirmed service request on a
+/// database of unknown age says nothing about protection. A stale database
+/// that the service leaves unchanged arrives as "warning".
+fn update_outcome(data: &Value) -> Option<TrayStatus> {
     let result = data.get("result").unwrap_or(data);
-    // An unconfirmed service request only succeeds when the database was
-    // current or its age unknown; a stale one that stays unchanged arrives
-    // as "warning".
+    let flag = |key| result.get(key).and_then(Value::as_bool).unwrap_or(false);
     match result.get("status").and_then(Value::as_str) {
-        Some("success") | Some("up_to_date") => TrayStatus::Protected,
-        _ => TrayStatus::Warning,
+        Some("success") | Some("up_to_date") => {
+            let service_request =
+                result.get("update_method").and_then(Value::as_str) == Some("service_signal");
+            if service_request && !flag("service_confirmed") && !flag("service_database_current") {
+                None
+            } else {
+                Some(TrayStatus::Protected)
+            }
+        }
+        _ => Some(TrayStatus::Warning),
     }
 }
 
@@ -916,16 +925,40 @@ mod tests {
                 &json!({ "result": { "status": "warning" } }),
             );
             assert_eq!(activity.status(), TrayStatus::Warning);
+            // Shape of the serialized core result: unset flags are omitted.
             activity.apply(
                 "update-complete",
                 &json!({ "result": {
                     "status": status,
                     "update_method": "service_signal",
-                    "service_confirmed": false,
+                    "service_database_current": true,
                 } }),
             );
             assert_eq!(activity.status(), TrayStatus::Protected, "{status}");
         }
+    }
+
+    #[test]
+    fn an_unconfirmed_service_request_of_unknown_age_keeps_the_status() {
+        let unknown = json!({ "result": {
+            "status": "success",
+            "update_method": "service_signal",
+        } });
+        let mut activity = Activity::default();
+        activity.apply(
+            "update-complete",
+            &json!({ "result": { "status": "warning" } }),
+        );
+        assert!(!activity.apply("update-complete", &unknown));
+        assert_eq!(activity.status(), TrayStatus::Warning);
+
+        let mut activity = Activity::default();
+        activity.apply(
+            "update-complete",
+            &json!({ "result": { "status": "success" } }),
+        );
+        activity.apply("update-complete", &unknown);
+        assert_eq!(activity.status(), TrayStatus::Protected);
     }
 
     #[test]
