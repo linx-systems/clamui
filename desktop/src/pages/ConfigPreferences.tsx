@@ -1,4 +1,4 @@
-import { forwardRef, type ReactNode, useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, type ReactNode, useCallback, useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 
 import { notify, openExternal, openPaths, request, errorMessage } from "../api";
 import { cloneValues, isConfigDirty, mergeAuthorizedConfig, type ConfigDocument, type ConfigValues, valuesEqual } from "../configAuthorize";
@@ -10,6 +10,7 @@ import { _ } from "../i18n";
 import { addNewestFirst, moveEntry, parseListDraft } from "../pathList";
 import { NumberStepper } from "../NumberStepper";
 import { type ConfigProposal, contentProposals, isDocumentPending, partitionByElevation, pendingProposals } from "../savePlan";
+import { scannerSummary, type ScannerStatus } from "../scannerSummary";
 
 type ConfigKind = ConfigDocument["kind"];
 
@@ -28,18 +29,6 @@ type DetectResult = {
   exists?: boolean;
   readable?: boolean;
   error?: string;
-};
-
-type ScannerStatus = {
-  available: boolean;
-  backend: "daemon" | "clamscan" | "unavailable";
-  configured_backend: "auto" | "daemon" | "clamscan";
-  daemon_status: {
-    available: boolean;
-    connected: boolean;
-    clamdscan_available: boolean;
-    message?: string;
-  };
 };
 
 type Schedule = {
@@ -846,13 +835,6 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
     onDirtyChange?.(dirty);
   }, [freshclam, clamd, schedule, scheduleBaseline, onDirtyChange]);
 
-  const scannerSummary = useMemo(() => {
-    if (!scanner) return _("Checking scanner status…");
-    return scanner.daemon_status.connected
-      ? _("Daemon connected")
-      : scanner.daemon_status.message || (scanner.available ? _("Scanner available") : _("Scanner unavailable"));
-  }, [scanner]);
-
   const freshclamValues = freshclam?.values ?? EMPTY_VALUES;
   const freshclamManaged = freshclam?.managedBy === "nixos";
   const clamdManaged = clamd?.managedBy === "nixos";
@@ -936,7 +918,7 @@ const ConfigPreferences = forwardRef<ConfigPreferencesHandle, ConfigPreferencesP
           // Translators: Keep clamscan unchanged; it is the scanner command name.
           "Standalone Scanner (clamscan)",
         )}</option></select></label>
-        <div className="setting-row"><span className="row-copy"><strong>{_("Daemon Status")}</strong><small className="muted">{scannerSummary}</small></span><button className="button" type="button" onClick={() => void refreshScanner()}>{_("Refresh Status")}</button></div>
+        <div className="setting-row"><span className="row-copy"><strong>{_("Daemon Status")}</strong><small className="muted">{scannerSummary(scanner)}</small></span><button className="button" type="button" onClick={() => void refreshScanner()}>{_("Refresh Status")}</button></div>
         <button className="button" type="button" onClick={() => void openReference("https://clamui.com/docs/reference/scan-backends/")}>{_("Documentation")}</button>
       </section>
       <ConfigLocation label={_(
