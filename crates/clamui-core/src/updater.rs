@@ -108,6 +108,10 @@ pub struct UpdateResult {
     /// restart request. Without it, a service update is only requested.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     service_confirmed: bool,
+    /// The daily database was readable and current when the service was
+    /// asked to update, so an unconfirmed request still leaves it protected.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    service_database_current: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -141,6 +145,7 @@ impl UpdateResult {
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
             service_confirmed: false,
+            service_database_current: false,
         }
     }
 
@@ -159,6 +164,7 @@ impl UpdateResult {
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
             service_confirmed: false,
+            service_database_current: false,
         }
     }
 
@@ -177,6 +183,7 @@ impl UpdateResult {
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
             service_confirmed: false,
+            service_database_current: false,
         }
     }
 
@@ -198,6 +205,7 @@ impl UpdateResult {
             other_rate_limits: Vec::new(),
             failed_custom_source: None,
             service_confirmed: false,
+            service_database_current: false,
         }
     }
 }
@@ -990,6 +998,7 @@ fn interpret_update_result(
             .collect(),
         failed_custom_source,
         service_confirmed: false,
+        service_database_current: false,
     }
 }
 
@@ -1178,10 +1187,13 @@ fn await_service_update(
     let Some(before) = before else {
         return result;
     };
-    let age_days = std::time::SystemTime::now()
-        .duration_since(before.built)
-        .map_or(0, |age| age.as_secs() / 86_400);
+    // A build time in the future (a wrong clock) leaves the age unknown.
+    let Ok(age) = std::time::SystemTime::now().duration_since(before.built) else {
+        return result;
+    };
+    let age_days = age.as_secs() / 86_400;
     if age_days <= STALE_DATABASE_DAYS {
+        result.service_database_current = true;
         return result;
     }
     let seconds = wait.timeout.as_secs().to_string();
@@ -3262,7 +3274,13 @@ fi
         let current = tempfile::tempdir().unwrap();
         write_daily(current.path(), "daily.cvd", 27_408, 1);
         let unknown = tempfile::tempdir().unwrap();
-        for before in [daily(current.path()), daily(unknown.path())] {
+        let mut future = daily(current.path()).unwrap();
+        future.built = std::time::SystemTime::now() + Duration::from_secs(2 * 86_400);
+        for (before, current) in [
+            (daily(current.path()), true),
+            (daily(unknown.path()), false),
+            (Some(future), false),
+        ] {
             let started = Instant::now();
             let result = await_service_update(
                 &ctx,
@@ -3276,6 +3294,12 @@ fi
             assert!(started.elapsed() < Duration::from_secs(1));
             assert_eq!(result.status, UpdateStatus::Success);
             assert!(!result.service_confirmed);
+            assert_eq!(result.service_database_current, current);
+            let value = serde_json::to_value(&result).unwrap();
+            assert_eq!(value["status"], "success");
+            assert_eq!(value["update_method"], "service_signal");
+            assert!(value.get("service_confirmed").is_none());
+            assert_eq!(value.get("service_database_current").is_some(), current);
             let summary = log_summary(&ctx, &result);
             assert_eq!(
                 summary,
