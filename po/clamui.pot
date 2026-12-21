@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-18 13:15+0100\n"
+"POT-Creation-Date: 2026-12-21 12:40+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2038,38 +2038,38 @@ msgstr ""
 msgid "Skipping scan: running on battery power"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:407
+#: crates/clamui-core/src/updater.rs:415
 msgid ""
 "FreshClam could not update a custom signature database from {origin}. It "
 "skipped the remaining custom sources."
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:417
+#: crates/clamui-core/src/updater.rs:425
 msgid "Update cancelled by user"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:422
+#: crates/clamui-core/src/updater.rs:430
 msgid ""
 "Update process output did not close after cleanup; result cannot be "
 "classified."
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{seconds}`.
-#: crates/clamui-core/src/updater.rs:1188
+#: crates/clamui-core/src/updater.rs:1200
 msgid ""
 "Waiting up to {seconds} seconds for the freshclam service to update the "
 "database…"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1222
+#: crates/clamui-core/src/updater.rs:1234
 #: desktop/src-tauri/src/notifications.rs:141
 msgid "The freshclam service updated the virus database."
 msgstr ""
 
 #. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
 #. Translators: Keep `freshclam` and `sudo journalctl -u clamav-freshclam -n 50` unchanged; preserve `{days}` and `{seconds}`.
-#: crates/clamui-core/src/updater.rs:1236
+#: crates/clamui-core/src/updater.rs:1248
 msgid ""
 "The freshclam service accepted the update request, but the virus database is "
 "still {days} day old after {seconds} seconds. The update may still be "
@@ -2084,80 +2084,80 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1279
+#: crates/clamui-core/src/updater.rs:1291
 msgid "Could not find the running freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged; preserve `{unit}` as the systemd service name.
-#: crates/clamui-core/src/updater.rs:1287
+#: crates/clamui-core/src/updater.rs:1299
 msgid "Restart requested for the freshclam service ({unit})"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:1297
+#: crates/clamui-core/src/updater.rs:1309
 msgid ""
 "Cancelled after requesting a restart. The freshclam service may already have "
 "been restarted."
 msgstr ""
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
-#: crates/clamui-core/src/updater.rs:1878
+#: crates/clamui-core/src/updater.rs:1890
 msgid ""
 "Another freshclam instance is running (PID {pid}). Stop it first: sudo "
 "systemctl stop clamav-freshclam"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:1912
+#: crates/clamui-core/src/updater.rs:1924
 msgid "Update timed out after {minutes} minute without output"
 msgid_plural "Update timed out after {minutes} minutes without output"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2051
+#: crates/clamui-core/src/updater.rs:2063
 msgid "Database update requested from the freshclam service, but not confirmed"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2059
+#: crates/clamui-core/src/updater.rs:2071
 msgid "Database updated by the freshclam service"
 msgstr ""
 
 #. Translators: Keep `freshclam` unchanged.
-#: crates/clamui-core/src/updater.rs:2065
+#: crates/clamui-core/src/updater.rs:2077
 msgid "Database update requested from the freshclam service"
 msgstr ""
 
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
 #. Translators: The em dash separates the completion state from the count; preserve `{count}`.
-#: crates/clamui-core/src/updater.rs:2074
+#: crates/clamui-core/src/updater.rs:2086
 msgid "Database update completed — {count} database updated"
 msgid_plural "Database update completed — {count} databases updated"
 msgstr[0] ""
 msgstr[1] ""
 
 #. Translators: The em dash separates the completion state from the result.
-#: crates/clamui-core/src/updater.rs:2084
+#: crates/clamui-core/src/updater.rs:2096
 msgid "Database update completed — Already up to date"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2090
+#: crates/clamui-core/src/updater.rs:2102
 #: desktop/src-tauri/src/notifications.rs:176
 msgid "Database update completed with rate limit warnings"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2182
+#: crates/clamui-core/src/updater.rs:2194
 msgid "Selected freshclam config does not exist: {path}"
 msgstr ""
 
 #. Translators: Keep `sudo systemctl restart clamav-freshclam` unchanged and preserve `{error}` as the raw diagnostic.
-#: crates/clamui-core/src/updater.rs:2259
+#: crates/clamui-core/src/updater.rs:2271
 msgid ""
 "Could not trigger freshclam service update. Try restarting the service: sudo "
 "systemctl restart clamav-freshclam ({error})"
 msgstr ""
 
-#: crates/clamui-core/src/updater.rs:2350
+#: crates/clamui-core/src/updater.rs:2362
 msgid "Cannot read the FreshClam configuration file."
 msgstr ""
 
@@ -2421,7 +2421,7 @@ msgid "Dashboard"
 msgstr ""
 
 #: desktop/src/App.tsx:124 desktop/src/App.tsx:1086
-#: desktop/src/pages/Scan.tsx:711
+#: desktop/src/pages/Scan.tsx:729
 msgid "Scan"
 msgstr ""
 
@@ -2435,7 +2435,7 @@ msgstr ""
 msgid "Logs"
 msgstr ""
 
-#: desktop/src/App.tsx:130
+#: desktop/src/App.tsx:130 desktop/src/pages/Scan.tsx:732
 msgid "Components"
 msgstr ""
 
@@ -2471,7 +2471,7 @@ msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
 #: desktop/src/App.tsx:487 desktop/src/App.tsx:502 desktop/src/App.tsx:520
-#: desktop/src/pages/Scan.tsx:482
+#: desktop/src/pages/Scan.tsx:500
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 
@@ -2623,7 +2623,7 @@ msgstr ""
 #: desktop/src/pages/Profiles.tsx:246 desktop/src/pages/Quarantine.tsx:358
 #: desktop/src/pages/Quarantine.tsx:371 desktop/src/pages/Results.tsx:204
 #: desktop/src/pages/Scan.tsx:278 desktop/src/pages/Scan.tsx:284
-#: desktop/src/pages/Scan.tsx:741 desktop/src/pages/SettingsPreferences.tsx:510
+#: desktop/src/pages/Scan.tsx:761 desktop/src/pages/SettingsPreferences.tsx:510
 #: desktop/src/pages/SettingsPreferences.tsx:708
 #: desktop/src/pages/SettingsPreferences.tsx:797
 msgid "Cancel"
@@ -2938,7 +2938,7 @@ msgid "Target {index}/{count}: {path}"
 msgstr ""
 
 #: desktop/src/ScanProgressPanel.tsx:39 desktop/src/pages/Results.tsx:114
-#: desktop/src/pages/Results.tsx:171 desktop/src/pages/Scan.tsx:689
+#: desktop/src/pages/Results.tsx:171 desktop/src/pages/Scan.tsx:707
 msgid "Scan target"
 msgstr ""
 
@@ -2960,7 +2960,7 @@ msgstr ""
 msgid "Scan progress"
 msgstr ""
 
-#: desktop/src/ScanProgressPanel.tsx:48 desktop/src/pages/Scan.tsx:739
+#: desktop/src/ScanProgressPanel.tsx:48 desktop/src/pages/Scan.tsx:759
 #: desktop/src/pages/Statistics.tsx:160
 msgid "{count} threat"
 msgid_plural "{count} threats"
@@ -3345,7 +3345,7 @@ msgstr ""
 
 #: desktop/src/pages/Audit.tsx:730 desktop/src/pages/Components.tsx:274
 #: desktop/src/pages/Logs.tsx:422 desktop/src/pages/Logs.tsx:447
-#: desktop/src/pages/Scan.tsx:739 desktop/src/pages/Scan.tsx:743
+#: desktop/src/pages/Scan.tsx:759 desktop/src/pages/Scan.tsx:763
 #: desktop/src/pages/SettingsPreferences.tsx:795
 msgid "Copy"
 msgstr ""
@@ -3464,7 +3464,7 @@ msgid "Checking…"
 msgstr ""
 
 #: desktop/src/pages/Components.tsx:205 desktop/src/pages/Database.tsx:288
-#: desktop/src/pages/Scan.tsx:716
+#: desktop/src/pages/Scan.tsx:736
 msgid "Refresh status"
 msgstr ""
 
@@ -3607,7 +3607,7 @@ msgstr ""
 #: desktop/src/pages/ConfigPreferences.tsx:345
 #: desktop/src/pages/ConfigPreferences.tsx:421
 #: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Profiles.tsx:103
-#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:732
+#: desktop/src/pages/Profiles.tsx:104 desktop/src/pages/Scan.tsx:752
 #: desktop/src/pages/SettingsPreferences.tsx:341
 msgid "Remove"
 msgstr ""
@@ -3702,7 +3702,7 @@ msgstr ""
 msgid "Scanner available"
 msgstr ""
 
-#: desktop/src/pages/ConfigPreferences.tsx:853
+#: desktop/src/pages/ConfigPreferences.tsx:853 desktop/src/pages/Scan.tsx:732
 #: desktop/src/pages/ScanOverview.tsx:63
 msgid "Scanner unavailable"
 msgstr ""
@@ -4076,7 +4076,7 @@ msgid "Used for monthly scans."
 msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:1015
-#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:731
+#: desktop/src/pages/Profiles.tsx:95 desktop/src/pages/Scan.tsx:751
 msgid "Scan Targets"
 msgstr ""
 
@@ -4495,7 +4495,7 @@ msgid "Export JSON"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:404 desktop/src/pages/Logs.tsx:446
-#: desktop/src/pages/Scan.tsx:731
+#: desktop/src/pages/Scan.tsx:751
 msgid "Clear All"
 msgstr ""
 
@@ -4530,7 +4530,7 @@ msgid "Export Text"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:426 desktop/src/pages/Logs.tsx:436
-#: desktop/src/pages/Results.tsx:198 desktop/src/pages/Scan.tsx:739
+#: desktop/src/pages/Results.tsx:198 desktop/src/pages/Scan.tsx:759
 msgid "Fullscreen"
 msgstr ""
 
@@ -4876,7 +4876,7 @@ msgstr ""
 msgid "Description"
 msgstr ""
 
-#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:732
+#: desktop/src/pages/Profiles.tsx:96 desktop/src/pages/Scan.tsx:752
 msgid "No targets added"
 msgstr ""
 
@@ -5418,7 +5418,7 @@ msgid "Additional inaccessible files are omitted from this view."
 msgstr ""
 
 #: desktop/src/pages/Results.tsx:198 desktop/src/pages/Results.tsx:199
-#: desktop/src/pages/Scan.tsx:739 desktop/src/pages/Scan.tsx:743
+#: desktop/src/pages/Scan.tsx:759 desktop/src/pages/Scan.tsx:763
 msgid "Scan details"
 msgstr ""
 
@@ -5522,7 +5522,7 @@ msgstr[1] ""
 msgid "Scan cancelled — partial results are available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:143 desktop/src/pages/Scan.tsx:691
+#: desktop/src/pages/Scan.tsx:143 desktop/src/pages/Scan.tsx:709
 msgid "Scan error"
 msgstr ""
 
@@ -5562,7 +5562,7 @@ msgstr ""
 msgid "API key available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:288 desktop/src/pages/Scan.tsx:737
+#: desktop/src/pages/Scan.tsx:288 desktop/src/pages/Scan.tsx:757
 msgid "Scan with VirusTotal"
 msgstr ""
 
@@ -5578,133 +5578,133 @@ msgstr ""
 msgid "Upload file manually"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:328
+#: desktop/src/pages/Scan.tsx:330
 msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:333
+#: desktop/src/pages/Scan.tsx:335
 msgid ""
 "No VirusTotal API key is configured. Add one in Preferences to scan files "
 "with VirusTotal."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:378
+#: desktop/src/pages/Scan.tsx:380
 msgid "Unable to load scan profiles"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:385
+#: desktop/src/pages/Scan.tsx:394
 msgid "Unable to check scanner status"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:415 desktop/src/pages/Scan.tsx:500
+#: desktop/src/pages/Scan.tsx:425 desktop/src/pages/Scan.tsx:518
 msgid "Please select a file or folder to scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:431
+#: desktop/src/pages/Scan.tsx:449
 msgid "Starting scan…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:500
+#: desktop/src/pages/Scan.tsx:518
 msgid "Quick Scan profile has no valid targets"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/pages/Scan.tsx:514 desktop/src/pages/Scan.tsx:617
-#: desktop/src/pages/Scan.tsx:675
+#: desktop/src/pages/Scan.tsx:532 desktop/src/pages/Scan.tsx:635
+#: desktop/src/pages/Scan.tsx:693
 msgid "Scan in progress — wait for it to finish before adding targets"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:534
+#: desktop/src/pages/Scan.tsx:552
 msgid "VirusTotal scans one file at a time; {count} selection was ignored."
 msgid_plural ""
 "VirusTotal scans one file at a time; {count} selections were ignored."
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src/pages/Scan.tsx:549 desktop/src/pages/Scan.tsx:684
+#: desktop/src/pages/Scan.tsx:567 desktop/src/pages/Scan.tsx:702
 msgid "Only local files and folders can be scanned"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:626
+#: desktop/src/pages/Scan.tsx:644
 msgid "Unable to choose scan targets"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:635
+#: desktop/src/pages/Scan.tsx:653
 msgid "Cancelling scan…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:639
+#: desktop/src/pages/Scan.tsx:657
 msgid "Unable to cancel scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:656
+#: desktop/src/pages/Scan.tsx:674
 msgid "Running EICAR test…"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:706
+#: desktop/src/pages/Scan.tsx:724
 msgid "Add one file to scan it with VirusTotal."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:708
+#: desktop/src/pages/Scan.tsx:726
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:709
+#: desktop/src/pages/Scan.tsx:727
 msgid ""
 "VirusTotal scans one file at a time. Remove the other targets to use it."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:712 desktop/src/pages/Scan.tsx:739
+#: desktop/src/pages/Scan.tsx:730 desktop/src/pages/Scan.tsx:759
 msgid "Details"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:715
+#: desktop/src/pages/Scan.tsx:735
 msgid "Backend"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:716
+#: desktop/src/pages/Scan.tsx:736
 msgid "Manage Profiles"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:721
+#: desktop/src/pages/Scan.tsx:741
 msgid "Profile"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:727
+#: desktop/src/pages/Scan.tsx:747
 msgid "No Profile (Manual)"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:731
+#: desktop/src/pages/Scan.tsx:751
 msgid "Drop local files or folders here, or add them below."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:737
+#: desktop/src/pages/Scan.tsx:757
 msgid "Start Scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:737
+#: desktop/src/pages/Scan.tsx:757
 msgid "Run EICAR Test"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:739 desktop/src/pages/ScanOverview.tsx:75
+#: desktop/src/pages/Scan.tsx:759 desktop/src/pages/ScanOverview.tsx:75
 msgid "Latest scan"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:739 desktop/src/pages/ScanOverview.tsx:78
+#: desktop/src/pages/Scan.tsx:759 desktop/src/pages/ScanOverview.tsx:78
 msgid "View Results"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:741
+#: desktop/src/pages/Scan.tsx:761
 msgid "Virus database is not available"
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:741 desktop/src/pages/ScanOverview.tsx:64
+#: desktop/src/pages/Scan.tsx:761 desktop/src/pages/ScanOverview.tsx:64
 msgid "Update the database before starting a scan."
 msgstr ""
 
-#: desktop/src/pages/Scan.tsx:741
+#: desktop/src/pages/Scan.tsx:761
 msgid "Open Database Updates"
 msgstr ""
 
@@ -6050,8 +6050,8 @@ msgstr ""
 #. Translators: Keep custom.css and custom.css.bak unchanged; they are file names.
 #: desktop/src/pages/SettingsPreferences.tsx:506
 msgid ""
-"Replace custom.css with the template? The current file is kept as custom.css."
-"bak."
+"Replace custom.css with the template? The current file is kept as "
+"custom.css.bak."
 msgstr ""
 
 #: desktop/src/pages/SettingsPreferences.tsx:534
