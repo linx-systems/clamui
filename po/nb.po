@@ -7160,3 +7160,7 @@ msgstr "VirusTotal skanner én fil om gangen. Fjern de andre målene for å bruk
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
 msgstr "VirusTotal skanner filer, ikke mapper. Velg én fil for å bruke det."
+
+#: desktop/src/scannerSummary.ts:22
+msgid "Using clamscan because the daemon is unavailable"
+msgstr "Bruker clamscan fordi daemonen ikke er tilgjengelig"

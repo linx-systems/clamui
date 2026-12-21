@@ -6808,3 +6808,7 @@ msgstr "VirusTotal 一次只扫描一个文件。请移除其他目标后再使�
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
 msgstr "VirusTotal 只扫描文件，不扫描文件夹。请选择一个文件后再使用。"
+
+#: desktop/src/scannerSummary.ts:22
+msgid "Using clamscan because the daemon is unavailable"
+msgstr "守护进程不可用,正在使用 clamscan"
