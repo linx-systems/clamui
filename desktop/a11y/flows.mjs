@@ -83,6 +83,79 @@ describe("scan", () => {
     await app.close();
   });
 
+  test("without ClamAV the page explains how to install it and starts no scan", async () => {
+    const app = await openApp(() => {
+      window.__clamavInstalled = false;
+      const hint = "clamscan is not installed. Please install it with: sudo apt install clamav clamav-daemon";
+      window.__mockOverrides = {
+        "scanner.status": () => ({
+          available: window.__clamavInstalled,
+          backend: "clamscan",
+          active_backend: "clamscan",
+          configured_backend: "auto",
+          database_available: window.__clamavInstalled,
+          error: window.__clamavInstalled ? null : "clamscan: No such file or directory (os error 2)",
+        }),
+        "components.status": () => ({ components: [{ id: "clamscan", name: "ClamAV Scanner", status: "missing", detail: hint }] }),
+      };
+    });
+    const { page } = app;
+    await nav(page, "Scan");
+    const missing = page.locator(".scanner-missing");
+    await missing.waitFor();
+    assert.match(await missing.innerText(), /sudo apt install clamav clamav-daemon/);
+    assert.doesNotMatch(await page.locator(".scan-page").innerText(), /os error/);
+    await page.getByRole("button", { name: "Add Folders" }).click();
+    await page.locator(".target-row").waitFor();
+    assert.equal(await page.getByRole("button", { name: "Start Scan" }).isDisabled(), true);
+    assert.equal(await page.getByRole("button", { name: "Run EICAR Test" }).isDisabled(), true);
+    // The tray and the keyboard shortcut reach the scan without the button.
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent("clamui-event", { detail: { event: "start-scan", data: null } })));
+    await page.waitForTimeout(200);
+    assert.deepEqual(await app.calls("scanner.scan"), []);
+
+    await page.evaluate(() => { window.__clamavInstalled = true; });
+    await page.getByRole("button", { name: "Refresh status" }).click();
+    await missing.waitFor({ state: "detached" });
+    await page.getByRole("button", { name: "Start Scan" }).click();
+    await page.locator("#latest-scan-title").waitFor();
+    await app.close();
+  });
+
+  test("a quick scan that starts with the page checks for ClamAV first", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "scanner.status": () => ({ available: false, configured_backend: "auto", database_available: true }),
+        "components.status": () => ({ components: [{ id: "clamscan", status: "missing", detail: "clamscan is not installed." }] }),
+      };
+    });
+    await nav(app.page, "Scan");
+    await app.page.evaluate(() => window.dispatchEvent(new CustomEvent("clamui-event", {
+      detail: { event: "open-targets", data: { paths: ["/home/user/a.txt"], start: true } },
+    })));
+    await app.page.locator(".scanner-missing").waitFor();
+    await app.page.locator(".target-row").waitFor();
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await app.calls("scanner.scan"), []);
+    await app.close();
+  });
+
+  test("a scan does not start when the missing component cannot be looked up", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "scanner.status": () => ({ available: false, configured_backend: "auto", database_available: true }),
+        "components.status": () => { throw "component check failed"; },
+      };
+    });
+    await startScan(app.page);
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await app.calls("scanner.scan"), []);
+    const notice = app.page.getByRole("alert");
+    assert.match(await notice.innerText(), /^Unable to check scanner status/);
+    assert.equal(await notice.locator("pre").textContent(), "component check failed");
+    await app.close();
+  });
+
   test("cancelling sends the running scan's id and reports the partial result", async () => {
     const app = await openApp(() => {
       let finish;

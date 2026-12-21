@@ -7,6 +7,7 @@ import { formatScanOutput } from "../scanOutput";
 import { scanLogChunks } from "../scanLog";
 import { ScanLogViewport } from "../ScanLogViewport";
 import { resultStore } from "../resultStore";
+import { missingScannerTool, type ScannerStatus } from "../scannerTool";
 import { runScanRequest } from "../scanClose";
 import { ScanProgressPanel } from "../ScanProgressPanel";
 import { refusalText, setPowerOffAfterScan, type PowerOffChoice, type PowerOffRefusal } from "../powerOff";
@@ -22,7 +23,6 @@ function scanEnded(id: string): void {
 
 type Profile = { id: string; name: string; targets: string[]; exclusions: { paths?: string[]; patterns?: string[] }; is_default: boolean; description: string; options: Record<string, unknown> };
 type ScanResult = { status: string; path?: string; stdout?: string; stderr?: string; exit_code?: number; scanned_files?: number; scanned_dirs?: number; infected_count?: number; infected_files?: string[]; threat_details?: Threat[]; skipped_files?: string[]; skipped_count?: number; warning_message?: string; nonfatal_warnings?: string[]; error_message?: string | null; per_target_results?: ScanResult[] };
-type ScannerStatus = { available?: boolean; backend?: string; active_backend?: string; database_available?: boolean; database_error?: string; error?: string };
 type StatusNotice = { kind: "success" | "warning" | "error" | "info"; message: string; detail?: string };
 type EventRecord = Record<string, unknown>;
 type ProgressEvent = ScanProgress & { id: string };
@@ -301,6 +301,8 @@ export default function Scan() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [profileId, setProfileId] = useState("");
   const [scanner, setScanner] = useState<ScannerStatus | null>(null);
+  // How to install the scanner; null while it is present or not checked yet.
+  const [scannerMissing, setScannerMissing] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeIdRef = useRef<string | null>(null);
   const startAfterTargets = useRef(false);
@@ -380,9 +382,17 @@ export default function Scan() {
   }, []);
   const refreshStatus = useCallback(async () => {
     try {
-      setScanner(await request<ScannerStatus>("scanner.status"));
+      const status = await request<ScannerStatus>("scanner.status");
+      setScanner(status);
+      const tool = status.available === false
+        ? missingScannerTool(status, (await request<{ components: Parameters<typeof missingScannerTool>[1] }>("components.status")).components)
+        : null;
+      const missing = tool ? tool.detail || status.error || tool.id : null;
+      setScannerMissing(missing);
+      return { status, missing };
     } catch (reason) {
       setNotice({ kind: "error", message: _("Unable to check scanner status"), detail: errorMessage(reason) });
+      return null;
     }
   }, []);
   const replacePaths = useCallback((incoming: string[]) => setPaths(uniquePaths(incoming)), []);
@@ -415,7 +425,16 @@ export default function Scan() {
       setNotice({ kind: "warning", message: _("Please select a file or folder to scan") });
       return;
     }
-    if (scanner?.database_available === false) {
+    // Quick scans and shortcuts can start before the first check has answered,
+    // or after the user has installed the missing scanner.
+    let status = scanner;
+    if (status?.available !== true) {
+      const checked = await refreshStatus();
+      // A failed check has already shown why.
+      if (activeIdRef.current || !checked || checked.missing) return;
+      status = checked.status;
+    }
+    if (status.database_available === false) {
       setMissingDatabase(true);
       return;
     }
@@ -446,7 +465,7 @@ export default function Scan() {
         if (activeIdRef.current === id) finish({ status: "error", error_message: errorMessage(reason), threat_details: [] });
       }
     }, scanEnded);
-  }, [finish, paths, refreshLiveProgress, scanner?.database_available, selectedProfile]);
+  }, [finish, paths, refreshLiveProgress, refreshStatus, scanner, selectedProfile]);
 
   const startScanRef = useRef(startScan);
   const startupConsumedRef = useRef(false);
@@ -711,6 +730,8 @@ export default function Scan() {
   return <section className="page scan-page" onDragOver={(event) => event.preventDefault()} onDrop={drop} aria-label={_("Scan")}>
     {notice && <div className={`notice ${notice.kind}`} role={notice.kind === "error" ? "alert" : "status"}><strong>{notice.message}</strong>{notice.detail && <details><summary>{_("Details")}</summary><pre className="monospace">{notice.detail}</pre></details>}</div>}
 
+    {scannerMissing !== null && <div className="notice warning scanner-missing" role="status"><div><strong>{_("Scanner unavailable")}</strong><p>{scannerMissing}</p></div><button className="button" onClick={() => navigate("components")}>{_("Components")}</button></div>}
+
     <header className="page-header">
       <div><p className="muted">{scanner?.active_backend || scanner?.backend ? `${_("Backend")}: ${scanner.active_backend ?? scanner.backend}` : ""}</p></div>
       <div className="actions"><button className="button" onClick={() => void refreshStatus()} disabled={scanning}>{_("Refresh status")}</button><button className="button" onClick={() => navigate("profiles")}>{_("Manage Profiles")}</button></div>
@@ -734,7 +755,7 @@ export default function Scan() {
 
     {scanning && <ScanProgressPanel progress={progress} liveThreats={liveThreats} showLiveProgress={showLiveProgress} multipleTargets={paths.length > 1} onCancel={() => void cancel()} powerOff={activeId?.startsWith("scan-") ? { choice: powerOff, busy: powerOffBusy, error: powerOffError, onChange: (next) => void changePowerOff(next) } : undefined} />}
 
-    <div className="actions scan-actions">{virusTotalHint && <p id="virustotal-hint" className="scan-actions-hint">{virusTotalHint}</p>}<button className="button primary" onClick={() => void startScan()} disabled={scanning || paths.length === 0}><Icon name="play" />{scanning ? _("Scanning…") : _("Start Scan")}</button><button className="button icon-button" title={_("Run EICAR Test")} aria-label={_("Run EICAR Test")} onClick={() => void runEicar()} disabled={scanning}><Icon name="shield" /></button><button className="button icon-button" title={_("Scan with VirusTotal")} aria-label={_("Scan with VirusTotal")} aria-describedby={virusTotalHint ? "virustotal-hint" : undefined} aria-disabled={!virusTotalReady} onClick={() => { if (virusTotalReady && singleTarget) void openVirusTotal(singleTarget); }} disabled={scanning}><Icon name="upload" /></button></div>
+    <div className="actions scan-actions">{virusTotalHint && <p id="virustotal-hint" className="scan-actions-hint">{virusTotalHint}</p>}<button className="button primary" onClick={() => void startScan()} disabled={scanning || scannerMissing !== null || paths.length === 0}><Icon name="play" />{scanning ? _("Scanning…") : _("Start Scan")}</button><button className="button icon-button" title={_("Run EICAR Test")} aria-label={_("Run EICAR Test")} onClick={() => void runEicar()} disabled={scanning || scannerMissing !== null}><Icon name="shield" /></button><button className="button icon-button" title={_("Scan with VirusTotal")} aria-label={_("Scan with VirusTotal")} aria-describedby={virusTotalHint ? "virustotal-hint" : undefined} aria-disabled={!virusTotalReady} onClick={() => { if (virusTotalReady && singleTarget) void openVirusTotal(singleTarget); }} disabled={scanning}><Icon name="upload" /></button></div>
 
     {result && <><section className="scan-result-summary grouped-list" aria-labelledby="latest-scan-title"><div className="group-row"><div className="row-copy"><div className="row"><strong id="latest-scan-title">{_("Latest scan")}</strong><span className={`status-badge ${resultStatus}`}>{scanStatusLabel(result.status)}</span></div><p className="row-description inline-metadata"><span className="metadata-item">{ngettext("{count} file scanned", "{count} files scanned", result.scanned_files ?? 0, { count: result.scanned_files ?? 0 })}</span><span className="metadata-item">{ngettext("{count} threat", "{count} threats", result.infected_count ?? result.threat_details?.length ?? 0, { count: result.infected_count ?? result.threat_details?.length ?? 0 })}</span></p></div><div className="actions"><button className="button" onClick={() => navigate("results", { result })}>{_("View Results")}</button></div></div></section>{detailChunks.length > 0 && <details className="scan-details" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}><summary>{_("Details")}</summary>{detailsOpen && <><div className="actions details-actions"><button className="button" onClick={() => void copyDetails(result)}><Icon name="copy" />{_("Copy")}</button><button className="button" onClick={() => setFullscreenDetails(true)}><Icon name="expand" />{_("Fullscreen")}</button></div><ScanLogViewport chunks={detailChunks} label={_("Scan details")} /></>}</details>}</>}
 

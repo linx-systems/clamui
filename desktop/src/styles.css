@@ -706,6 +706,15 @@ p.helper-install-error {
   font: 12px/1.45 var(--font-mono);
 }
 
+.scanner-missing p {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.scanner-missing .button { flex: none; }
+
 /* A <pre> banner keeps its line breaks but must not run past the window. */
 pre.notice {
   display: block;
