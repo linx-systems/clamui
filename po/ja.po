@@ -4688,8 +4688,8 @@ msgid "Checking daemon status…"
 msgstr "デーモンの状態を確認中…"
 
 #: desktop/src/pages/Logs.tsx:440
-msgid "Live refresh is active every 3 seconds."
-msgstr "3 秒ごとに自動更新しています。"
+msgid "Refresh in {seconds} s"
+msgstr "{seconds} 秒後に更新"
 
 #: desktop/src/pages/Logs.tsx:441
 msgid "Daemon logs will appear here after a successful read."

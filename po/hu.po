@@ -4693,8 +4693,8 @@ msgid "Checking daemon status…"
 msgstr "Démon állapotának ellenőrzése…"
 
 #: desktop/src/pages/Logs.tsx:416
-msgid "Live refresh is active every 3 seconds."
-msgstr "Az élő frissítés 3 másodpercenként aktív."
+msgid "Refresh in {seconds} s"
+msgstr "Frissítés {seconds} mp múlva"
 
 #: desktop/src/pages/Logs.tsx:417
 msgid "Daemon logs will appear here after a successful read."

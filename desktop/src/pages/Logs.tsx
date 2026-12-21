@@ -20,6 +20,7 @@ type LogEntry = {
 };
 
 type DaemonResult = { content?: string; error?: string; success?: boolean } | string;
+const LIVE_REFRESH_SECONDS = 3;
 type DaemonState = "running" | "stopped" | "not_installed" | "unknown";
 type ComponentsStatus = {
   components: Array<{ id: string; status: "installed" | "missing" | "not_installed" | "running" | "stopped" | "unknown"; detail: string | null }>;
@@ -178,6 +179,7 @@ export default function Logs({ active }: { active: boolean }) {
   const [daemonDetail, setDaemonDetail] = useState<string | null>(null);
   const [live, setLive] = useState(false);
   const [fullscreen, setFullscreen] = useState<{ title: string; content: string; kind: "detail" | "daemon" } | null>(null);
+  const [liveCountdown, setLiveCountdown] = useState(LIVE_REFRESH_SECONDS);
   const daemonInFlight = useRef(false);
   const detailRequest = useRef(createRequestGeneration());
 
@@ -289,7 +291,16 @@ export default function Logs({ active }: { active: boolean }) {
   useEffect(() => {
     if (!active || tab !== "daemon" || !live || (daemonState !== "running" && daemonState !== "stopped")) return;
     void refreshDaemon();
-    const timer = window.setInterval(() => void refreshDaemon(), 3000);
+    let remaining = LIVE_REFRESH_SECONDS;
+    setLiveCountdown(remaining);
+    const timer = window.setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        remaining = LIVE_REFRESH_SECONDS;
+        void refreshDaemon();
+      }
+      setLiveCountdown(remaining);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [active, daemonState, live, refreshDaemon, tab]);
 
@@ -436,8 +447,7 @@ export default function Logs({ active }: { active: boolean }) {
             <button className="button" type="button" onClick={() => setFullscreen({ title: _("Daemon Logs"), content: daemonDisplay, kind: "daemon" })} disabled={!daemonContent && !daemonError}><Icon name="expand" />{_("Fullscreen")}</button>
           </div></header>
           <div className="grouped-list">
-            <div className="group-row"><p className={`daemon-status ${daemonState}`}><StatusBadge status={daemonState} label={daemonStatusLabel(daemonState)} /> {daemonDetail ?? _("Checking daemon status…")}</p></div>
-            {live && <p className="notice">{_("Live refresh is active every 3 seconds.")}</p>}
+            <div className="group-row"><p className={`daemon-status ${daemonState}`}><StatusBadge status={daemonState} label={daemonStatusLabel(daemonState)} /> {daemonDetail ?? _("Checking daemon status…")}</p>{live && <span className="daemon-countdown" role="timer" aria-live="off">{_("Refresh in {seconds} s", { seconds: liveCountdown })}</span>}</div>
             {daemonContent || daemonError ? <pre className={`log-output ${daemonError ? "error-output" : ""}`}>{daemonDisplay}</pre> : <p className="empty-state">{_("Daemon logs will appear here after a successful read.")}</p>}
           </div>
         </section>
