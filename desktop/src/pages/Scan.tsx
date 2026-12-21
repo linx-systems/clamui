@@ -428,12 +428,13 @@ export default function Scan() {
     // Quick scans and shortcuts can start before the first check has answered,
     // or after the user has installed the missing scanner.
     let status = scanner;
-    if (!status || scannerMissing !== null) {
+    if (status?.available !== true) {
       const checked = await refreshStatus();
-      if (activeIdRef.current || checked?.missing) return;
-      status = checked?.status ?? status;
+      // A failed check has already shown why.
+      if (activeIdRef.current || !checked || checked.missing) return;
+      status = checked.status;
     }
-    if (status?.database_available === false) {
+    if (status.database_available === false) {
       setMissingDatabase(true);
       return;
     }
@@ -464,7 +465,7 @@ export default function Scan() {
         if (activeIdRef.current === id) finish({ status: "error", error_message: errorMessage(reason), threat_details: [] });
       }
     }, scanEnded);
-  }, [finish, paths, refreshLiveProgress, refreshStatus, scanner, scannerMissing, selectedProfile]);
+  }, [finish, paths, refreshLiveProgress, refreshStatus, scanner, selectedProfile]);
 
   const startScanRef = useRef(startScan);
   const startupConsumedRef = useRef(false);

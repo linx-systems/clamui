@@ -140,6 +140,22 @@ describe("scan", () => {
     await app.close();
   });
 
+  test("a scan does not start when the missing component cannot be looked up", async () => {
+    const app = await openApp(() => {
+      window.__mockOverrides = {
+        "scanner.status": () => ({ available: false, configured_backend: "auto", database_available: true }),
+        "components.status": () => { throw "component check failed"; },
+      };
+    });
+    await startScan(app.page);
+    await app.page.waitForTimeout(200);
+    assert.deepEqual(await app.calls("scanner.scan"), []);
+    const notice = app.page.getByRole("alert");
+    assert.match(await notice.innerText(), /^Unable to check scanner status/);
+    assert.equal(await notice.locator("pre").textContent(), "component check failed");
+    await app.close();
+  });
+
   test("cancelling sends the running scan's id and reports the partial result", async () => {
     const app = await openApp(() => {
       let finish;
