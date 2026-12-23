@@ -7186,3 +7186,7 @@ msgstr "A VirusTotal egyszerre egy fájlt vizsgál. A használatához távolíts
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
 msgstr "A VirusTotal fájlokat vizsgál, mappákat nem. A használatához válasszon egy fájlt."
+
+#: desktop/src/scannerSummary.ts:22
+msgid "Using clamscan because the daemon is unavailable"
+msgstr "A clamscan van használatban, mert a démon nem érhető el"

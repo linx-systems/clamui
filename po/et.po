@@ -6781,3 +6781,7 @@ msgstr "VirusTotal skannib korraga ühte faili. Selle kasutamiseks eemalda teise
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
 msgstr "VirusTotal skannib faile, mitte kaustu. Selle kasutamiseks vali üks fail."
+
+#: desktop/src/scannerSummary.ts:22
+msgid "Using clamscan because the daemon is unavailable"
+msgstr ""

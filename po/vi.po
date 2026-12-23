@@ -7044,3 +7044,7 @@ msgstr "VirusTotal quét từng tệp một. Hãy xóa các mục tiêu khác đ
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
 msgstr "VirusTotal quét tệp, không quét thư mục. Hãy chọn một tệp để sử dụng."
+
+#: desktop/src/scannerSummary.ts:22
+msgid "Using clamscan because the daemon is unavailable"
+msgstr "Đang dùng clamscan vì daemon không khả dụng"
