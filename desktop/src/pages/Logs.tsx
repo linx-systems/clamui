@@ -447,7 +447,7 @@ export default function Logs({ active }: { active: boolean }) {
             <button className="button" type="button" onClick={() => setFullscreen({ title: _("Daemon Logs"), content: daemonDisplay, kind: "daemon" })} disabled={!daemonContent && !daemonError}><Icon name="expand" />{_("Fullscreen")}</button>
           </div></header>
           <div className="grouped-list">
-            <div className="group-row"><p className={`daemon-status ${daemonState}`}><StatusBadge status={daemonState} label={daemonStatusLabel(daemonState)} /> {daemonDetail ?? _("Checking daemon status…")}</p>{live && <span className="daemon-countdown" role="timer" aria-live="off">{_("Refresh in {seconds} s", { seconds: liveCountdown })}</span>}</div>
+            <div className="group-row"><p className={`daemon-status ${daemonState}`}><StatusBadge status={daemonState} label={daemonStatusLabel(daemonState)} /> {daemonDetail ?? _("Checking daemon status…")}</p>{live && daemonLiveAvailable && <span className="daemon-countdown" role="timer" aria-live="off">{_("Refresh in {seconds} s", { seconds: liveCountdown })}</span>}</div>
             {daemonContent || daemonError ? <pre className={`log-output ${daemonError ? "error-output" : ""}`}>{daemonDisplay}</pre> : <p className="empty-state">{_("Daemon logs will appear here after a successful read.")}</p>}
           </div>
         </section>
