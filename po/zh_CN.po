@@ -4416,8 +4416,8 @@ msgid "Checking daemon status…"
 msgstr "正在检查守护进程状态…"
 
 #: desktop/src/pages/Logs.tsx:416
-msgid "Live refresh is active every 3 seconds."
-msgstr "已启用实时刷新，每 3 秒刷新一次。"
+msgid "Refresh in {seconds} s"
+msgstr "{seconds} 秒后刷新"
 
 #: desktop/src/pages/Logs.tsx:417
 msgid "Daemon logs will appear here after a successful read."

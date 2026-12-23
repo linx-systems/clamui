@@ -4479,8 +4479,8 @@ msgid "Checking daemon status…"
 msgstr ""
 
 #: desktop/src/pages/Logs.tsx:443
-msgid "Live refresh is active every 3 seconds."
-msgstr ""
+msgid "Refresh in {seconds} s"
+msgstr "Värskendus {seconds} s pärast"
 
 #: desktop/src/pages/Logs.tsx:444
 msgid "Daemon logs will appear here after a successful read."

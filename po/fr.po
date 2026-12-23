@@ -4740,8 +4740,8 @@ msgid "Checking daemon status…"
 msgstr "Vérification de l’état du démon…"
 
 #: desktop/src/pages/Logs.tsx:416
-msgid "Live refresh is active every 3 seconds."
-msgstr ""
+msgid "Refresh in {seconds} s"
+msgstr "Actualisation dans {seconds} s"
 "L’actualisation en direct est active et s’effectue toutes les 3 secondes."
 
 #: desktop/src/pages/Logs.tsx:417

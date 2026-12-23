@@ -3141,3 +3141,11 @@ dialog.modal-dialog.about-dialog { width: min(720px, calc(100vw - 32px)); }
   .helper-notice { flex-wrap: wrap; }
   .helper-notice-actions { flex-basis: 100%; justify-content: flex-end; }
 }
+
+.daemon-countdown {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
