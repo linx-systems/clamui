@@ -205,7 +205,7 @@ jobs:
       # softprops/action-gh-release creates the draft release and uploads the
       # assets in one step; switching to `gh release` is a separate change.
       - name: Create draft release # zizmor: ignore[superfluous-actions]
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           draft: true
           fail_on_unmatched_files: true
