@@ -10,14 +10,9 @@ on:
       - 'dependabot/cargo/**'
       - 'dependabot/bun/**'
       - 'dependabot/npm_and_yarn/**'
-    paths:
-      - Cargo.lock
-      - Cargo.toml
-      - 'crates/**/Cargo.toml'
-      - desktop/src-tauri/Cargo.toml
-      - desktop/package.json
-      - desktop/bun.lock
-      - desktop/yarn.lock
+    # No paths filter: a push filter compares old and new branch heads, so a
+    # rebase with unchanged lockfiles would skip the refresh. The changed PR
+    # files are checked below instead.
   workflow_dispatch:
     inputs:
       pr_number:
@@ -45,6 +40,7 @@ jobs:
       head: ${{ steps.pr.outputs.head }}
       base: ${{ steps.pr.outputs.base }}
       translations: ${{ steps.pr.outputs.translations }}
+      eligible: ${{ steps.pr.outputs.eligible }}
     steps:
       - name: Inspect and guard pull request
         id: pr
@@ -62,8 +58,9 @@ jobs:
             [[ "$EVENT_BRANCH" =~ ^dependabot/(cargo|bun|npm_and_yarn)/[A-Za-z0-9._/+~-]+$ ]] || { echo 'Ineligible branch.' >&2; exit 1; }
             # Dependabot pushes its branch before it opens or updates the pull request.
             for attempt in {1..12}; do
+              # A failed API call counts as not found yet and is retried.
               PR_NUMBER="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f base=master -f "head=${REPO%%/*}:$EVENT_BRANCH" |
-                jq -r --arg sha "$EVENT_SHA" '[.[] | select(.user.login == "dependabot[bot]" and .head.sha == $sha) | .number] | if length == 1 then .[0] else empty end')"
+                jq -r --arg sha "$EVENT_SHA" '[.[] | select(.user.login == "dependabot[bot]" and .head.sha == $sha) | .number] | if length == 1 then .[0] else empty end')" || PR_NUMBER=''
               [[ -n "$PR_NUMBER" ]] && break
               if (( attempt < 12 )); then sleep 10; fi
             done
@@ -91,6 +88,13 @@ jobs:
           [[ "$changed_count" =~ ^[1-9][0-9]*$ ]] && \
             jq -e --argjson count "$changed_count" '(add | length) == $count' <<<"$files" >/dev/null || \
             { echo 'Incomplete pull request file list; refusing refresh.' >&2; exit 1; }
+          if [[ "$EVENT_NAME" == push ]] && ! jq -e '
+            any(add[]; .filename | test("^(Cargo\\.lock|Cargo\\.toml|crates/[^/]+/Cargo\\.toml|desktop/src-tauri/Cargo\\.toml|desktop/package\\.json|desktop/bun\\.lock|desktop/yarn\\.lock)$"))
+          ' <<<"$files" >/dev/null; then
+            echo 'No Cargo or desktop dependency changes; nothing to refresh.'
+            echo 'eligible=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           jq -e '
             (add) as $files | ($files | length > 0) and
             all($files[]; .status == "modified" and
@@ -98,9 +102,10 @@ jobs:
             any($files[]; .filename | test("^(Cargo\\.lock|Cargo\\.toml|crates/[^/]+/Cargo\\.toml|desktop/src-tauri/Cargo\\.toml|desktop/package\\.json|desktop/bun\\.lock|desktop/yarn\\.lock)$"))
           ' <<<"$files" >/dev/null || { echo 'Unexpected or ineligible changed paths; refusing refresh.' >&2; exit 1; }
           translations="$(jq -r 'add | any(.[]; .filename == "desktop/package.json" or .filename == "desktop/bun.lock")' <<<"$files")"
-          printf 'number=%s\nbranch=%s\nhead=%s\nbase=%s\ntranslations=%s\n' "$PR_NUMBER" "$branch" "$head" "$base" "$translations" >> "$GITHUB_OUTPUT"
+          printf 'number=%s\nbranch=%s\nhead=%s\nbase=%s\ntranslations=%s\neligible=true\n' "$PR_NUMBER" "$branch" "$head" "$base" "$translations" >> "$GITHUB_OUTPUT"
 
       - name: Checkout trusted base
+        if: steps.pr.outputs.eligible == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.pr.outputs.base }}
@@ -109,6 +114,7 @@ jobs:
           path: repo
 
       - name: Snapshot only dependency data
+        if: steps.pr.outputs.eligible == 'true'
         working-directory: repo
         env:
           HEAD_SHA: ${{ steps.pr.outputs.head }}
@@ -130,6 +136,7 @@ jobs:
           done
 
       - name: Checkout pinned Flatpak generators
+        if: steps.pr.outputs.eligible == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: flatpak/flatpak-builder-tools
@@ -138,11 +145,13 @@ jobs:
           path: generators
 
       - name: Install Bun
+        if: steps.pr.outputs.eligible == 'true'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: '1.3.14'
 
       - name: Install generator prerequisites
+        if: steps.pr.outputs.eligible == 'true'
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/generator-venv"
@@ -150,6 +159,7 @@ jobs:
           "$RUNNER_TEMP/generator-venv/bin/pip" install --no-build-isolation --no-deps "$GITHUB_WORKSPACE/generators/node"
 
       - name: Generate from trusted scripts and snapshot data
+        if: steps.pr.outputs.eligible == 'true'
         working-directory: repo
         env:
           FLATPAK_CARGO_GENERATOR: ${{ github.workspace }}/generators/cargo/flatpak-cargo-generator.py
@@ -158,6 +168,7 @@ jobs:
         run: PATH="$RUNNER_TEMP/generator-venv/bin:$PATH" bash scripts/refresh-dependabot-sources.sh "$SNAPSHOT"
 
       - name: Save only generated files
+        if: steps.pr.outputs.eligible == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dependabot-generated-${{ github.run_id }}-${{ github.run_attempt }}
@@ -171,6 +182,7 @@ jobs:
 
   publish:
     needs: generate
+    if: needs.generate.outputs.eligible == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
