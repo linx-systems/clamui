@@ -41,6 +41,6 @@
     "playwright": "1.66.0",
     "satteri": "0.11.7",
     "tailwindcss": "^4.3.5",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   }
 }
