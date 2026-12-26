@@ -60,6 +60,11 @@ updates:
     directory: "/website"
     schedule:
       interval: "weekly"
+    ignore:
+      # astro check does not support TypeScript 7 yet ("install TypeScript 6
+      # instead"), so the website stays on 6.x until Astro supports it.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     groups:
       website-minor-patch:
         applies-to: version-updates
