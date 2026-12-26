@@ -1,11 +1,15 @@
 name: Refresh Dependabot sources
 
 on:
-  # Guarded: only Dependabot PRs, PR files are read as data from a snapshot
-  # and only trusted scripts from master run (see the steps below).
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, synchronize, reopened]
-    branches: [master]
+  # GitHub blocks pull_request_target on public repositories by default, so
+  # this runs on Dependabot's own pushes. Guarded: only pushes by Dependabot,
+  # PR files are read as data from a snapshot and only trusted scripts from
+  # master run (see the steps below).
+  push:
+    branches:
+      - 'dependabot/cargo/**'
+      - 'dependabot/bun/**'
+      - 'dependabot/npm_and_yarn/**'
     paths:
       - Cargo.lock
       - Cargo.toml
@@ -24,12 +28,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: dependabot-refresh-${{ github.event.pull_request.number || inputs.pr_number }}
+  group: dependabot-refresh-${{ github.event_name == 'push' && github.ref_name || inputs.pr_number }}
   cancel-in-progress: false
 
 jobs:
   generate:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.user.login == 'dependabot[bot]'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !github.event.deleted && github.event.sender.login == 'dependabot[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -49,10 +53,22 @@ jobs:
           REPO: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_REF: ${{ github.ref }}
-          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          EVENT_SHA: ${{ github.sha }}
+          EVENT_BRANCH: ${{ github.ref_name }}
+          PR_NUMBER: ${{ inputs.pr_number }}
         run: |
           set -euo pipefail
+          if [[ "$EVENT_NAME" == push ]]; then
+            [[ "$EVENT_BRANCH" =~ ^dependabot/(cargo|bun|npm_and_yarn)/[A-Za-z0-9._/+~-]+$ ]] || { echo 'Ineligible branch.' >&2; exit 1; }
+            # Dependabot pushes its branch before it opens or updates the pull request.
+            for attempt in {1..12}; do
+              PR_NUMBER="$(gh api -X GET "repos/$REPO/pulls" -f state=open -f base=master -f "head=${REPO%%/*}:$EVENT_BRANCH" |
+                jq -r --arg sha "$EVENT_SHA" '[.[] | select(.user.login == "dependabot[bot]" and .head.sha == $sha) | .number] | if length == 1 then .[0] else empty end')"
+              [[ -n "$PR_NUMBER" ]] && break
+              if (( attempt < 12 )); then sleep 10; fi
+            done
+            [[ -n "$PR_NUMBER" ]] || { echo 'No open Dependabot pull request at the pushed head.' >&2; exit 1; }
+          fi
           [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo 'Invalid pull request number' >&2; exit 1; }
           if [[ "$EVENT_NAME" == workflow_dispatch && "$EVENT_REF" != refs/heads/master ]]; then
             echo 'Run manual refresh from master, not the pull request branch.' >&2; exit 1
@@ -67,7 +83,7 @@ jobs:
           head="$(jq -r .head.sha <<<"$pr")"
           base="$(jq -r .base.sha <<<"$pr")"
           branch="$(jq -r .head.ref <<<"$pr")"
-          if [[ "$EVENT_NAME" == pull_request_target && "$head" != "$EVENT_HEAD" ]]; then
+          if [[ "$EVENT_NAME" == push && "$head" != "$EVENT_SHA" ]]; then
             echo 'Stale pull request event; a newer head already exists.' >&2; exit 1
           fi
           files="$(gh api --paginate --slurp "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100")"
