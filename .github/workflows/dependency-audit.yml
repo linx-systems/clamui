@@ -78,13 +78,15 @@ jobs:
       - name: Install cargo-audit
         run: cargo install cargo-audit --locked
 
+      # RUSTSEC-2026-0724 (zbus < 6.9) is accepted until the zbus 5 consumers
+      # move to zbus 6; see deny.toml and osv-scanner.toml (#494, #416).
       - name: Audit locked Rust dependencies
-        run: cargo audit
+        run: cargo audit --ignore RUSTSEC-2026-0724
 
       # The fuzz workspace has its own lockfile. cargo audit reads it as
       # committed, without resolving it again.
       - name: Audit fuzz dependencies
-        run: cargo audit --file fuzz/Cargo.lock
+        run: cargo audit --file fuzz/Cargo.lock --ignore RUSTSEC-2026-0724
 
       - name: Check Cargo dependencies against policy
         shell: bash
