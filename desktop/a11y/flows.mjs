@@ -49,7 +49,14 @@ async function openApp(overrides, arg, { clock = false, ready = "Dashboard" } = 
 }
 
 // Sidebar entries only: the header's scan button is also named "Scan" in a narrow window.
-const nav = (page, name) => page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+// Pages other than the main ones sit in the sidebar's "More" group, collapsed at start.
+async function nav(page, name) {
+  const entry = page.getByRole("navigation").getByRole("button", { name, exact: true });
+  if (!(await entry.isVisible())) {
+    await page.getByRole("button", { name: "More", exact: true, expanded: false }).click();
+  }
+  await entry.click();
+}
 
 async function startScan(page) {
   await nav(page, "Scan");
@@ -650,6 +657,46 @@ describe("privileged helper", () => {
     await dialog.getByRole("button", { name: "Open repair instructions" }).click();
     const [opened] = await app.calls("open_external");
     assert.equal(opened?.url, "https://clamui.com/docs/troubleshooting/#privileged-helper-is-not-trusted");
+    await app.close();
+  });
+});
+
+describe("sidebar", () => {
+  test("keeps the secondary pages in a collapsed More group", async () => {
+    const app = await openApp();
+    const sidebar = app.page.getByRole("navigation", { name: "Views" });
+    const more = sidebar.getByRole("button", { name: "More", exact: true });
+    assert.equal(await more.getAttribute("aria-expanded"), "false");
+    assert.equal(await sidebar.getByRole("button", { name: "Statistics", exact: true }).count(), 0, "Statistics shows while More is collapsed");
+    await more.focus();
+    await app.page.keyboard.press("Enter");
+    assert.equal(await more.getAttribute("aria-expanded"), "true");
+    await sidebar.getByRole("button", { name: "Statistics", exact: true }).click();
+    await more.click();
+    assert.equal(await more.getAttribute("aria-expanded"), "false");
+    await app.close();
+  });
+
+  test("a shortcut to a page in the More group opens the group", async () => {
+    const app = await openApp();
+    await app.page.keyboard.press("Control+7");
+    const entry = app.page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: "Statistics", exact: true });
+    await entry.waitFor();
+    assert.equal(await entry.getAttribute("aria-current"), "page");
+    // Collapsed on the same page, the shortcut opens the group again.
+    const more = app.page.getByRole("navigation", { name: "Views" }).getByRole("button", { name: "More", exact: true });
+    await more.click();
+    assert.equal(await more.getAttribute("aria-expanded"), "false");
+    await app.page.keyboard.press("Control+7");
+    assert.equal(await more.getAttribute("aria-expanded"), "true");
+    await app.close();
+  });
+
+  test("the Documentation button opens the documentation site", async () => {
+    const app = await openApp();
+    await app.page.getByRole("navigation", { name: "Menu" }).getByRole("button", { name: "Documentation", exact: true }).click();
+    const [opened] = await app.calls("open_external");
+    assert.equal(opened?.url, "https://clamui.com/docs/");
     await app.close();
   });
 });

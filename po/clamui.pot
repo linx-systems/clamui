@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-23 09:14+0100\n"
+"POT-Creation-Date: 2026-12-27 11:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2416,207 +2416,218 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: desktop/src/App.tsx:122 desktop/src/pages/Dashboard.tsx:35
+#: desktop/src/App.tsx:107 desktop/src/pages/Dashboard.tsx:35
 msgid "Dashboard"
 msgstr ""
 
-#: desktop/src/App.tsx:124 desktop/src/App.tsx:1086
+#: desktop/src/App.tsx:109 desktop/src/App.tsx:1095
 #: desktop/src/pages/Scan.tsx:730
 msgid "Scan"
 msgstr ""
 
-#: desktop/src/App.tsx:126 desktop/src/pages/Database.tsx:284
+#: desktop/src/App.tsx:111 desktop/src/pages/Database.tsx:284
 #: desktop/src/pages/Preferences.tsx:16
 msgid "Database"
 msgstr ""
 
-#: desktop/src/App.tsx:128 desktop/src/pages/Logs.tsx:403
+#: desktop/src/App.tsx:113 desktop/src/pages/Logs.tsx:403
 #: desktop/src/pages/ScanOverview.tsx:78
 msgid "Logs"
 msgstr ""
 
-#: desktop/src/App.tsx:130 desktop/src/pages/Scan.tsx:733
+#: desktop/src/App.tsx:115 desktop/src/pages/Scan.tsx:733
 msgid "Components"
 msgstr ""
 
-#: desktop/src/App.tsx:134 desktop/src/pages/Statistics.tsx:232
+#: desktop/src/App.tsx:119 desktop/src/pages/Statistics.tsx:232
 msgid "Statistics"
 msgstr ""
 
-#: desktop/src/App.tsx:136
+#: desktop/src/App.tsx:121
 msgid "Audit"
 msgstr ""
 
-#: desktop/src/App.tsx:138
+#: desktop/src/App.tsx:123
 msgid "Network"
 msgstr ""
 
-#: desktop/src/App.tsx:140 desktop/src/App.tsx:1052
+#: desktop/src/App.tsx:125 desktop/src/App.tsx:1061
 #: desktop/src/pages/Preferences.tsx:176
 msgid "Preferences"
 msgstr ""
 
-#: desktop/src/App.tsx:142
+#: desktop/src/App.tsx:127
 msgid "Profiles"
 msgstr ""
 
-#: desktop/src/App.tsx:144 desktop/src/pages/Results.tsx:293
+#: desktop/src/App.tsx:129 desktop/src/pages/Results.tsx:293
 #: desktop/src/pages/Results.tsx:294
 msgid "Results"
 msgstr ""
 
-#: desktop/src/App.tsx:407 desktop/src/pages/ConfigPreferences.tsx:616
+#: desktop/src/App.tsx:393 desktop/src/App.tsx:1027
+#: desktop/src/pages/ConfigPreferences.tsx:616
 msgid "Could not open link"
 msgstr ""
 
 #. Translators: The em dash separates the two clauses; use your language's usual dash and spacing.
-#: desktop/src/App.tsx:487 desktop/src/App.tsx:502 desktop/src/App.tsx:520
+#: desktop/src/App.tsx:476 desktop/src/App.tsx:491 desktop/src/App.tsx:509
 #: desktop/src/pages/Scan.tsx:501
 msgid "Scan in progress — wait for it to finish before changing targets"
 msgstr ""
 
-#: desktop/src/App.tsx:566
+#: desktop/src/App.tsx:555
 msgid "The privileged-helper installation returned an invalid status."
 msgstr ""
 
-#: desktop/src/App.tsx:573
+#: desktop/src/App.tsx:562
 msgid "The privileged helper was installed successfully."
 msgstr ""
 
-#: desktop/src/App.tsx:575
+#: desktop/src/App.tsx:564
 msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr ""
 
-#: desktop/src/App.tsx:779
+#: desktop/src/App.tsx:768
 msgid ""
 "The scan is still stopping, so ClamUI stays open. Close it again once the "
 "scan has ended."
 msgstr ""
 
-#: desktop/src/App.tsx:926
+#: desktop/src/App.tsx:915
 msgid "The privileged-helper status returned an invalid response."
 msgstr ""
 
-#: desktop/src/App.tsx:1050
+#: desktop/src/App.tsx:1059
 msgid "Back"
 msgstr ""
 
-#: desktop/src/App.tsx:1058 desktop/src/pages/Profiles.tsx:109
+#: desktop/src/App.tsx:1067 desktop/src/pages/Profiles.tsx:109
 #: desktop/src/pages/Scan.tsx:291
 msgid "Saving…"
 msgstr ""
 
-#: desktop/src/App.tsx:1058
+#: desktop/src/App.tsx:1067
 msgid "Save"
 msgstr ""
 
-#: desktop/src/App.tsx:1062
+#: desktop/src/App.tsx:1071
 msgid "Overview"
 msgstr ""
 
-#: desktop/src/App.tsx:1071 desktop/src/App.tsx:1085
+#: desktop/src/App.tsx:1080 desktop/src/App.tsx:1094
 msgid "Scan File or Folder"
 msgstr ""
 
-#: desktop/src/App.tsx:1093
+#: desktop/src/App.tsx:1102
 msgid "Choose scan targets"
 msgstr ""
 
-#: desktop/src/App.tsx:1103
+#: desktop/src/App.tsx:1112
 msgid "Scan Files"
 msgstr ""
 
-#: desktop/src/App.tsx:1107
+#: desktop/src/App.tsx:1116
 msgid "Scan Folders"
 msgstr ""
 
-#: desktop/src/App.tsx:1114
+#: desktop/src/App.tsx:1123
 msgid "Scan System (Quick Scan)"
 msgstr ""
 
-#: desktop/src/App.tsx:1121 desktop/src/App.tsx:1122
+#: desktop/src/App.tsx:1130 desktop/src/App.tsx:1131
 msgid "About"
 msgstr ""
 
-#: desktop/src/App.tsx:1131
+#: desktop/src/App.tsx:1140
 msgid "Main navigation"
 msgstr ""
 
-#: desktop/src/App.tsx:1133
+#: desktop/src/App.tsx:1142
 msgid "Views"
 msgstr ""
 
-#: desktop/src/App.tsx:1150
+#: desktop/src/App.tsx:1149 desktop/src/App.tsx:1150 desktop/src/App.tsx:1154
+#: desktop/src/App.tsx:1156
+msgid "More"
+msgstr ""
+
+#: desktop/src/App.tsx:1160
 msgid "Menu"
 msgstr ""
 
-#: desktop/src/App.tsx:1162 desktop/src/App.tsx:1171
+#: desktop/src/App.tsx:1161 desktop/src/App.tsx:1163
+#: desktop/src/pages/ConfigPreferences.tsx:922
+msgid "Documentation"
+msgstr ""
+
+#: desktop/src/App.tsx:1174 desktop/src/App.tsx:1183
 #: desktop/src/HelperUnavailableNotice.tsx:35
 #: desktop/src/pages/Quarantine.tsx:321
 msgid "Dismiss"
 msgstr ""
 
-#: desktop/src/App.tsx:1191
+#: desktop/src/App.tsx:1203
 msgid "About ClamUI"
 msgstr ""
 
-#: desktop/src/App.tsx:1192
+#: desktop/src/App.tsx:1204
 msgid "A native desktop interface for ClamAV."
 msgstr ""
 
-#: desktop/src/App.tsx:1194
+#: desktop/src/App.tsx:1206
 msgid "Version"
 msgstr ""
 
-#: desktop/src/App.tsx:1195 desktop/src/pages/SettingsPreferences.tsx:293
+#: desktop/src/App.tsx:1207 desktop/src/pages/SettingsPreferences.tsx:293
 #: desktop/src/pages/SettingsPreferences.tsx:294
 msgid "Language"
 msgstr ""
 
-#: desktop/src/App.tsx:1196
+#: desktop/src/App.tsx:1208
 msgid "License"
 msgstr ""
 
-#: desktop/src/App.tsx:1199
+#: desktop/src/App.tsx:1211
 msgid "Project website"
 msgstr ""
 
-#: desktop/src/App.tsx:1200
+#: desktop/src/App.tsx:1212
 msgid "Issue tracker"
 msgstr ""
 
-#: desktop/src/App.tsx:1202
+#: desktop/src/App.tsx:1214
 msgid "Could not load contributor credits: {error}"
 msgstr ""
 
-#: desktop/src/App.tsx:1207
+#: desktop/src/App.tsx:1219
 msgid "Contributors"
 msgstr ""
 
-#: desktop/src/App.tsx:1216
+#: desktop/src/App.tsx:1228
 msgid "Translator credits"
 msgstr ""
 
-#: desktop/src/App.tsx:1219
+#: desktop/src/App.tsx:1231
 msgid "Loading contributor credits…"
 msgstr ""
 
-#: desktop/src/App.tsx:1221
+#: desktop/src/App.tsx:1233
 msgid "Close ClamUI?"
 msgstr ""
 
-#: desktop/src/App.tsx:1222
+#: desktop/src/App.tsx:1234
 msgid ""
 "Choose whether to keep ClamUI available in the system tray or quit it "
 "completely."
 msgstr ""
 
-#: desktop/src/App.tsx:1223 desktop/src/pages/Scan.tsx:292
+#: desktop/src/App.tsx:1235 desktop/src/pages/Scan.tsx:292
 msgid "Remember my choice"
 msgstr ""
 
-#: desktop/src/App.tsx:1224 desktop/src/App.tsx:1228
+#: desktop/src/App.tsx:1236 desktop/src/App.tsx:1240
 #: desktop/src/ScanProgressPanel.tsx:55 desktop/src/pages/Database.tsx:334
 #: desktop/src/pages/Database.tsx:366 desktop/src/pages/Logs.tsx:456
 #: desktop/src/pages/Network.tsx:460 desktop/src/pages/Profiles.tsx:245
@@ -2629,62 +2640,62 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: desktop/src/App.tsx:1224
+#: desktop/src/App.tsx:1236
 msgid "Minimize to tray"
 msgstr ""
 
-#: desktop/src/App.tsx:1226 desktop/src/pages/ScanOverview.tsx:63
+#: desktop/src/App.tsx:1238 desktop/src/pages/ScanOverview.tsx:63
 msgid "Scan in Progress"
 msgstr ""
 
-#: desktop/src/App.tsx:1227
+#: desktop/src/App.tsx:1239
 msgid "A scan is still running. Cancelling it may leave partial results."
 msgstr ""
 
-#: desktop/src/App.tsx:1228
+#: desktop/src/App.tsx:1240
 msgid "Keep Scanning"
 msgstr ""
 
-#: desktop/src/App.tsx:1228
+#: desktop/src/App.tsx:1240
 msgid "Cancel Scan and Quit"
 msgstr ""
 
-#: desktop/src/App.tsx:1228
+#: desktop/src/App.tsx:1240
 msgid "Cancel Scan and Close"
 msgstr ""
 
-#: desktop/src/App.tsx:1230
+#: desktop/src/App.tsx:1242
 msgid "Install Privileged Helper"
 msgstr ""
 
-#: desktop/src/App.tsx:1232 desktop/src/HelperTrustErrorDialog.tsx:100
+#: desktop/src/App.tsx:1244 desktop/src/HelperTrustErrorDialog.tsx:100
 msgid "Installing the helper requires administrator authorization."
 msgstr ""
 
 #. Translators: Keep Fedora, DNF, and ClamUI unchanged; DNF is Fedora's package manager.
-#: desktop/src/App.tsx:1233 desktop/src/HelperTrustErrorDialog.tsx:101
+#: desktop/src/App.tsx:1245 desktop/src/HelperTrustErrorDialog.tsx:101
 msgid ""
 "On Fedora with DNF, installation also adds the ClamUI signing key to the "
 "system RPM keyring."
 msgstr ""
 
-#: desktop/src/App.tsx:1237 desktop/src/HelperTrustErrorDialog.tsx:124
+#: desktop/src/App.tsx:1249 desktop/src/HelperTrustErrorDialog.tsx:124
 msgid "Installing privileged helper…"
 msgstr ""
 
-#: desktop/src/App.tsx:1239
+#: desktop/src/App.tsx:1251
 msgid "Not now"
 msgstr ""
 
-#: desktop/src/App.tsx:1239 desktop/src/HelperTrustErrorDialog.tsx:81
+#: desktop/src/App.tsx:1251 desktop/src/HelperTrustErrorDialog.tsx:81
 msgid "Installing…"
 msgstr ""
 
-#: desktop/src/App.tsx:1239 desktop/src/HelperTrustErrorDialog.tsx:83
+#: desktop/src/App.tsx:1251 desktop/src/HelperTrustErrorDialog.tsx:83
 msgid "Try Again"
 msgstr ""
 
-#: desktop/src/App.tsx:1239 desktop/src/HelperTrustErrorDialog.tsx:79
+#: desktop/src/App.tsx:1251 desktop/src/HelperTrustErrorDialog.tsx:79
 msgid "Install Helper"
 msgstr ""
 
@@ -3859,10 +3870,6 @@ msgstr ""
 
 #: desktop/src/pages/ConfigPreferences.tsx:921
 msgid "Refresh Status"
-msgstr ""
-
-#: desktop/src/pages/ConfigPreferences.tsx:922
-msgid "Documentation"
 msgstr ""
 
 #. Translators: Keep clamd.conf unchanged; it is a configuration file name.
