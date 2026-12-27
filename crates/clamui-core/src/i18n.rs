@@ -74,7 +74,7 @@ fn locale_date_time_format(code: &str) -> Option<&'static str> {
     Some(match code {
         "de" | "nb" => "%d.%m.%Y, %H:%M %:z",
         "en" => "%Y-%m-%d, %H:%M %:z",
-        "et" => "%d.%m.%Y %H:%M %:z",
+        "et" | "tr" => "%d.%m.%Y %H:%M %:z",
         "es" | "fr" | "it" | "pt_BR" | "vi" => "%d/%m/%Y, %H:%M %:z",
         "hu" => "%Y.%m.%d. %H:%M %:z",
         "sv" => "%Y-%m-%d %H:%M %:z",
