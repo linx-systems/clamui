@@ -28,7 +28,9 @@
     "katex": "0.18.2",
     "dompurify": "^3.5.0",
     "css-what": "^8.1.0",
-    "semver": "^7.8.6"
+    "semver": "^7.8.6",
+    "domutils": "^4.0.3",
+    "es-toolkit": "^1.53.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",

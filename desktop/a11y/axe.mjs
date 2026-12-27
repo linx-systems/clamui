@@ -20,7 +20,7 @@ const root = resolve(process.argv[2] ?? ".a11y-dist");
 const exemptions = JSON.parse(await readFile(fileURLToPath(new URL("./axe-exemptions.json", import.meta.url)), "utf8"));
 validateExemptions(exemptions);
 
-// The sidebar button that opens each page. Results, Profiles and Preferences sit at the bottom.
+// The sidebar button that opens each page. Logs to Profiles sit in the "More" group, Preferences at the bottom.
 const pages = ["Dashboard", "Scan", "Database", "Logs", "Components", "Quarantine", "Statistics", "Audit", "Network", "Results", "Profiles", "Preferences"];
 const preferenceCategories = ["Behavior", "Exclusions", "Database", "Scanner", "Scheduled", "Device Scan", "On-Access", "VirusTotal", "Debug"];
 const schemes = ["light", "dark"];
@@ -32,6 +32,15 @@ const browser = await chromium.launch();
 let failed = 0;
 let runs = 0;
 const usedExemptions = new Set();
+
+// Pages other than the main ones sit in the sidebar's "More" group, collapsed at start.
+async function nav(page, name) {
+  const entry = page.getByRole("navigation").getByRole("button", { name, exact: true });
+  if (!(await entry.isVisible())) {
+    await page.getByRole("button", { name: "More", exact: true, expanded: false }).click();
+  }
+  await entry.click();
+}
 
 async function settle(page) {
   await page.mouse.move(1, 1);
@@ -74,7 +83,7 @@ try {
     await page.getByRole("button", { name: "Dashboard", exact: true }).waitFor({ timeout: 15_000 });
 
     for (const name of pages) {
-      await page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+      await nav(page, name);
       await settle(page);
       await check(page, `${name} (${scheme})`);
     }
@@ -99,7 +108,7 @@ try {
     await settle(page);
     await check(page, `Results with a threat (${scheme})`);
 
-    await page.getByRole("navigation").getByRole("button", { name: "Profiles", exact: true }).click();
+    await nav(page, "Profiles");
     await page.getByRole("button", { name: "New Profile" }).click();
     await settle(page);
     await check(page, `New Profile dialog (${scheme})`);
@@ -152,7 +161,7 @@ try {
     await page.waitForFunction((id) => document.documentElement.dataset.theme === id, theme.id);
 
     for (const name of pages) {
-      await page.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+      await nav(page, name);
       await settle(page);
       await check(page, `${name} (theme ${theme.id})`);
     }
