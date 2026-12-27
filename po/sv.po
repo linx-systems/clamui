@@ -7240,3 +7240,7 @@ msgstr "VirusTotal söker igenom filer, inte mappar. Välj en fil för att anvä
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
 msgstr "Använder clamscan eftersom daemonen inte är tillgänglig"
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "Mer"

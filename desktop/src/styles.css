@@ -479,6 +479,13 @@ div.header-title > h1 {
 
 .sidebar-footer { margin-top: auto; padding-top: 8px; }
 
+.navigation-more {
+  display: grid;
+  gap: 2px;
+}
+
+.navigation-more[hidden] { display: none; }
+
 .navigation-item,
 .menu-item,
 .preferences-navigation button {

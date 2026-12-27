@@ -7048,3 +7048,7 @@ msgstr "VirusTotal quét tệp, không quét thư mục. Hãy chọn một tệp
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
 msgstr "Đang dùng clamscan vì daemon không khả dụng"
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "Thêm"

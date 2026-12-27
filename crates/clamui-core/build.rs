@@ -365,6 +365,7 @@ fn language_name(code: &str) -> &'static str {
         "nb" => "Norsk bokmål",
         "pt_BR" => "Português (Brasil)",
         "sv" => "Svenska",
+        "tr" => "Türkçe",
         "vi" => "Tiếng Việt",
         "zh_CN" => "简体中文",
         _ => panic!("unsupported catalog language in po/LINGUAS: {code}"),
