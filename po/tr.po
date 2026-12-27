@@ -7329,3 +7329,7 @@ msgstr "VirusTotal analizi bekleniyor…"
 #: desktop/src/virusTotal.ts:137
 msgid "Starting VirusTotal scan…"
 msgstr "VirusTotal taraması başlatılıyor…"
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "Daha fazla"
