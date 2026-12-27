@@ -7076,3 +7076,7 @@ msgstr "VirusTotal はフォルダーではなくファイルをスキャンし�
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
 msgstr "デーモンが利用できないため clamscan を使用しています"
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "その他"

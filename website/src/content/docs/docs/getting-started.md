@@ -52,7 +52,7 @@ Read [quarantine](/docs/guides/quarantine/) and [false positives](/docs/guides/f
 
 ## Views and shortcuts
 
-ClamUI opens on the **Dashboard**.
+ClamUI opens on the **Dashboard**. The sidebar shows Dashboard, Scan, Database, and Quarantine; the other views sit under **More**, which opens by itself when you reach one of them by shortcut or link. **Documentation** at the bottom of the sidebar opens these docs in your browser.
 
 | Shortcut | View | Shortcut | View |
 | --- | --- | --- | --- |

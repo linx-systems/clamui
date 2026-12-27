@@ -7226,3 +7226,7 @@ msgstr "VirusTotal scansiona file, non cartelle. Scegli un file per usarlo."
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
 msgstr "Viene usato clamscan perché il daemon non è disponibile"
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "Altro"

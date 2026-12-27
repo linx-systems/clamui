@@ -6812,3 +6812,7 @@ msgstr "VirusTotal 只扫描文件，不扫描文件夹。请选择一个文件�
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
 msgstr "守护进程不可用,正在使用 clamscan"
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "更多"

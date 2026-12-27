@@ -34,11 +34,12 @@ import {
   type HelperSaveFailure,
   type HelperStatus,
 } from "./helperTrustError";
-import { Icon, type IconName } from "./Icon";
+import { Icon } from "./Icon";
 import { _, activeCatalog } from "./i18n";
 import { INITIAL_MOUNTED_PAGES } from "./initialMountedPages";
 import { Modal } from "./Modal";
 import { isRestartRefusal, restartFailureMessage } from "./restart";
+import { DOCUMENTATION_URL, destinationForShortcut, isMorePage, moreDestinations, primaryDestinations, type Destination } from "./sidebarNavigation";
 import { runToastAction, toastRequestFrom, toastTimeout, type ToastRequest } from "./toast";
 import type { PageId } from "./pageId";
 import Audit from "./pages/Audit";
@@ -73,22 +74,6 @@ const pageComponents: Record<Exclude<PageId, "database" | "dashboard" | "prefere
   profiles: Profiles,
   results: Results,
 };
-
-const destinations: Array<{
-  id: Exclude<PageId, "preferences" | "profiles" | "results">;
-  shortcut: string;
-  icon: IconName;
-}> = [
-  { id: "dashboard", shortcut: "Ctrl+1", icon: "home" },
-  { id: "scan", shortcut: "Ctrl+2", icon: "search" },
-  { id: "database", shortcut: "Ctrl+3", icon: "database" },
-  { id: "logs", shortcut: "Ctrl+4", icon: "logs" },
-  { id: "components", shortcut: "Ctrl+5", icon: "components" },
-  { id: "quarantine", shortcut: "Ctrl+6", icon: "shield" },
-  { id: "statistics", shortcut: "Ctrl+7", icon: "statistics" },
-  { id: "audit", shortcut: "Ctrl+8", icon: "audit" },
-  { id: "network", shortcut: "Ctrl+9", icon: "network" },
-];
 
 const PROJECT_URL = "https://github.com/linx-systems/clamui";
 const ISSUES_URL = "https://github.com/linx-systems/clamui/issues";
@@ -233,6 +218,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   const [recoveryConfigurations, setRecoveryConfigurations] = useState<readonly ManualConfiguration[] | null>(null);
   const [recoveryOpen, setRecoveryOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [moreExpanded, setMoreExpanded] = useState(false);
   const [aboutCredits, setAboutCredits] = useState<Credits | null>(null);
   const [aboutCreditsError, setAboutCreditsError] = useState<string | null>(null);
   const [closeOpen, setCloseOpen] = useState(false);
@@ -423,6 +409,9 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       return next;
     });
     setActivePage(page);
+    // A page from the "More" group can open through a shortcut or a link on
+    // another page; open the group then, also when it is that page already.
+    if (isMorePage(page)) setMoreExpanded(true);
     window.dispatchEvent(new CustomEvent("clamui-page-selected", { detail: { page, args } }));
     if (page === "scan" && args.quickScan === true) {
       window.dispatchEvent(new CustomEvent("clamui-quick-scan"));
@@ -966,7 +955,7 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
       }
       const key = event.key.toLowerCase();
 
-      const destination = destinations.find((item) => item.shortcut === `Ctrl+${key}`);
+      const destination = destinationForShortcut(`Ctrl+${key}`);
       if (destination) {
         event.preventDefault();
         selectPage(destination.id);
@@ -1033,6 +1022,26 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
   useEffect(() => {
     setContentScrolled((pageScrollRef.current?.scrollTop ?? 0) > 0);
   }, [activePage]);
+
+  const openDocumentation = useCallback((): void => {
+    void openExternal(DOCUMENTATION_URL).catch(() => notify(_("Could not open link"), "error"));
+  }, []);
+
+  const renderDestination = (destination: Destination): ReactNode => (
+    <button
+      className="navigation-item"
+      key={destination.id}
+      type="button"
+      aria-current={activePage === destination.id ? "page" : undefined}
+      aria-keyshortcuts={destination.shortcut?.replace("Ctrl", "Control")}
+      aria-label={pageLabel(destination.id)}
+      title={destination.shortcut ? `${pageLabel(destination.id)} (${destination.shortcut})` : pageLabel(destination.id)}
+      onClick={() => selectPage(destination.id)}
+    >
+      <Icon name={destination.icon} />
+      <span className="navigation-label">{pageLabel(destination.id)}</span>
+    </button>
+  );
   const onHeaderbarMouseDown = useHeaderbarDrag(systemTitlebar === false, reportWindowError);
   const onHeaderbarContextMenu = useHeaderbarContextMenu(systemTitlebar === false, reportWindowError);
 
@@ -1131,29 +1140,32 @@ export default function App({ initialSystemTitlebar = null }: { initialSystemTit
         <aside className="sidebar" aria-label={_("Main navigation")}>
           <div className="brand" aria-label="ClamUI"><img className="brand-mark" src={clamuiLogo} alt="" aria-hidden="true" /><span className="brand-name">ClamUI</span></div>
           <nav className="navigation" aria-label={_("Views")}>
-            {destinations.map((destination) => (
-              <button
-                className="navigation-item"
-                key={destination.id}
-                type="button"
-                aria-current={activePage === destination.id ? "page" : undefined}
-                aria-keyshortcuts={destination.shortcut.replace("Ctrl", "Control")}
-                aria-label={pageLabel(destination.id)}
-                title={`${pageLabel(destination.id)} (${destination.shortcut})`}
-                onClick={() => selectPage(destination.id)}
-              >
-                <Icon name={destination.icon} />
-                <span className="navigation-label">{pageLabel(destination.id)}</span>
-              </button>
-            ))}
+            {primaryDestinations.map(renderDestination)}
+            <button
+              className="navigation-item navigation-more-toggle"
+              type="button"
+              aria-expanded={moreExpanded}
+              aria-controls="sidebar-more-views"
+              aria-label={_("More")}
+              title={_("More")}
+              onClick={() => setMoreExpanded((expanded) => !expanded)}
+            >
+              <Icon name={moreExpanded ? "chevron-up" : "chevron-down"} />
+              <span className="navigation-label">{_("More")}</span>
+            </button>
+            <div className="navigation-more" id="sidebar-more-views" role="group" aria-label={_("More")} hidden={!moreExpanded}>
+              {moreDestinations.map(renderDestination)}
+            </div>
           </nav>
           <nav className="sidebar-footer" aria-label={_("Menu")}>
-            {(["results", "profiles", "preferences"] as const).map((page) => (
-              <button className="navigation-item" key={page} type="button" aria-current={activePage === page ? "page" : undefined} aria-label={pageLabel(page)} title={pageLabel(page)} onClick={() => selectPage(page)}>
-                <Icon name={page === "preferences" ? "settings" : page === "profiles" ? "folder" : "logs"} />
-                <span className="navigation-label">{pageLabel(page)}</span>
-              </button>
-            ))}
+            <button className="navigation-item" type="button" aria-label={_("Documentation")} title={_("Documentation")} onClick={openDocumentation}>
+              <Icon name="book" />
+              <span className="navigation-label">{_("Documentation")}</span>
+            </button>
+            <button className="navigation-item" type="button" aria-current={activePage === "preferences" ? "page" : undefined} aria-label={pageLabel("preferences")} title={pageLabel("preferences")} onClick={() => selectPage("preferences")}>
+              <Icon name="settings" />
+              <span className="navigation-label">{pageLabel("preferences")}</span>
+            </button>
           </nav>
         </aside>
       <ConfigurationRecoveryProvider actions={configurationRecoveryActions}>

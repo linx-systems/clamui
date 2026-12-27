@@ -6785,3 +6785,7 @@ msgstr "VirusTotal skannib faile, mitte kaustu. Selle kasutamiseks vali üks fai
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
 msgstr ""
+
+#: desktop/src/App.tsx:1152
+msgid "More"
+msgstr "Rohkem"
