@@ -59,7 +59,7 @@ Severity badges are derived from the signature name. They are a hint, not proof.
 
 - **Quarantine** moves the file to owner-only storage and records its SHA-256. See [quarantine](/docs/guides/quarantine/).
 - **Scan details** (**Fullscreen**) shows the full output; **Copy** puts it on the clipboard. `Escape` closes it.
-- With notifications on, a finished scan sends a desktop notification. **Show Scan** returns to the result.
+- With notifications on, a finished scan sends a desktop notification. Clicking it or its **Open** button returns to the result.
 
 ## Test with EICAR
 
