@@ -5,7 +5,8 @@
 # is an exploitable vulnerability with a patched release available for the
 # locked dependency graph. Remove an entry as soon as the dependency chain that
 # pulls it in moves on. `cargo audit` in CI keeps reporting all of them as
-# warnings, so they stay visible.
+# warnings, so they stay visible, except RUSTSEC-2026-0724: CI passes it to
+# `cargo audit --ignore` for both lockfiles (see dependency-audit.yml).
 
 # zbus family: zvariant, zvariant_derive and zbus_names 5.x/4.x are marked
 # unmaintained because they were merged into zbus 6. The consumers still on
