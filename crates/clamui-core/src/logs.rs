@@ -705,7 +705,12 @@ fn logs_dir(ctx: &Context) -> PathBuf {
     ctx.paths.data_dir.join("logs")
 }
 fn debug_dir(ctx: &Context) -> PathBuf {
-    ctx.paths.data_dir.join("debug")
+    debug_log_dir(&ctx.paths)
+}
+
+/// Folder of the debug log files that Preferences offers to open.
+pub fn debug_log_dir(paths: &crate::Paths) -> PathBuf {
+    paths.data_dir.join("debug")
 }
 
 fn load_entries(ctx: &Context, dir: &Path) -> AppResult<Vec<Value>> {

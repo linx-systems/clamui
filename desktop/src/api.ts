@@ -230,7 +230,7 @@ export async function openExternal(url: string): Promise<void> {
   await invoke<void>("open_external", { url: parsed.toString() });
 }
 
-/** Open a user-selected existing local file or folder in its native handler. */
+/** Open one of ClamUI's own folders or files (themes, custom.css, debug logs) in its native handler. */
 export async function openPath(path: string): Promise<void> {
   assertText(path, "path");
   if (!path.trim()) {
