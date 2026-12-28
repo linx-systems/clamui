@@ -694,7 +694,9 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
         let target = outcome
             .target
             .as_ref()
-            .map(|target| Value::String(target.to_string_lossy().into_owned()))
+            // A target that is not valid UTF-8 cannot be stored exactly, so none is.
+            .and_then(|target| target.to_str())
+            .map(|target| Value::String(target.to_owned()))
             .unwrap_or(Value::Null);
         successful_paths.insert(outcome.kind.target_settings_key().to_owned(), target);
     }
