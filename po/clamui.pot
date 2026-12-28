@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-27 18:58+0100\n"
+"POT-Creation-Date: 2026-12-28 22:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -995,7 +995,7 @@ msgid ""
 "Failed to quarantine:"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:978 crates/clamui-core/src/logs.rs:1562
+#: crates/clamui-core/src/cli.rs:978 crates/clamui-core/src/logs.rs:1567
 msgid "Threats Detected"
 msgstr ""
 
@@ -1033,7 +1033,7 @@ msgstr ""
 msgid "No quarantined files."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1064 crates/clamui-core/src/logs.rs:1246
+#: crates/clamui-core/src/cli.rs:1064 crates/clamui-core/src/logs.rs:1251
 msgid "ID"
 msgstr ""
 
@@ -1281,15 +1281,15 @@ msgstr ""
 msgid "No scan history found."
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1863 crates/clamui-core/src/logs.rs:1256
+#: crates/clamui-core/src/cli.rs:1863 crates/clamui-core/src/logs.rs:1261
 msgid "Type"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1864 crates/clamui-core/src/logs.rs:1261
+#: crates/clamui-core/src/cli.rs:1864 crates/clamui-core/src/logs.rs:1266
 msgid "Status"
 msgstr ""
 
-#: crates/clamui-core/src/cli.rs:1865 crates/clamui-core/src/logs.rs:1280
+#: crates/clamui-core/src/cli.rs:1865 crates/clamui-core/src/logs.rs:1285
 msgid "Summary"
 msgstr ""
 
@@ -1480,66 +1480,66 @@ msgid ""
 "start."
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1239
+#: crates/clamui-core/src/logs.rs:1244
 msgid "SCAN LOG"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1241
+#: crates/clamui-core/src/logs.rs:1246
 msgid "UPDATE LOG"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1251
+#: crates/clamui-core/src/logs.rs:1256
 msgid "Timestamp"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1266
+#: crates/clamui-core/src/logs.rs:1271
 msgid "Duration"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1274
+#: crates/clamui-core/src/logs.rs:1279
 msgid "Full Output"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1305
+#: crates/clamui-core/src/logs.rs:1310
 msgid "{count} second"
 msgid_plural "{count} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1549
+#: crates/clamui-core/src/logs.rs:1554
 #: desktop/src-tauri/src/notifications.rs:107
 msgid "Scan Complete"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1552
+#: crates/clamui-core/src/logs.rs:1557
 msgid "Found {count} threat{suffix}"
 msgid_plural "Found {count} threats{suffix}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1567
+#: crates/clamui-core/src/logs.rs:1572
 #: desktop/src-tauri/src/notifications.rs:109
 msgid "Scan Cancelled"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1570
+#: crates/clamui-core/src/logs.rs:1575
 #: desktop/src-tauri/src/notifications.rs:111
 msgid "Scan Error"
 msgstr ""
 
-#: crates/clamui-core/src/logs.rs:1581
+#: crates/clamui-core/src/logs.rs:1586
 msgid "Scanned: {count} file"
 msgid_plural "Scanned: {count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1588
+#: crates/clamui-core/src/logs.rs:1593
 msgid "{count} directory"
 msgid_plural "{count} directories"
 msgstr[0] ""
 msgstr[1] ""
 
-#: crates/clamui-core/src/logs.rs:1599
+#: crates/clamui-core/src/logs.rs:1604
 msgid "Threat found: {count}"
 msgid_plural "Threats found: {count}"
 msgstr[0] ""
@@ -2396,23 +2396,23 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1487
+#: desktop/src-tauri/src/runtime.rs:1509
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1488
+#: desktop/src-tauri/src/runtime.rs:1510
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1489
+#: desktop/src-tauri/src/runtime.rs:1511
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1490
+#: desktop/src-tauri/src/runtime.rs:1512
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1503
+#: desktop/src-tauri/src/runtime.rs:1525
 msgid "Open"
 msgstr ""
 
