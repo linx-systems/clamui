@@ -1,14 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" font-family="Inter, 'Noto Sans', system-ui, sans-serif">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0f1a27"/>
-      <stop offset="1" stop-color="#16324b"/>
-    </linearGradient>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
       <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
     </pattern>
   </defs>
-  <rect width="1200" height="400" fill="url(#bg)"/>
+  <rect width="1200" height="400" fill="#0f1a27"/>
   <rect width="1200" height="400" fill="url(#grid)"/>
   <!-- ClamUI logo -->
   <g transform="translate(64 96) scale(1.25)">

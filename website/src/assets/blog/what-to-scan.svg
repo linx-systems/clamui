@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400" font-family="Inter, 'Noto Sans', system-ui, sans-serif">
+  <rect width="1200" height="400" fill="#0f1a27"/>
+  <!-- ClamUI logo -->
+  <g transform="translate(64 96) scale(1.25)">
+    <rect x="8" y="8" width="112" height="112" rx="24" fill="#2c3e50"/>
+    <path fill="#ffffff" d="M30,30 L98,30 C102,30 108,50 105,70 C100,95 64,115 64,115 C64,115 28,95 23,70 C20,50 26,30 30,30 Z"/>
+    <g transform="translate(27 35) scale(0.7)">
+      <path fill="#3498db" d="M10,20 C10,20 0,45 10,70 C15,85 30,95 50,95 C75,95 95,75 100,55 C105,35 90,15 70,5 C50,-5 25,0 10,20 Z"/>
+      <g fill="none" stroke="#2980b9" stroke-width="4" stroke-linecap="round">
+        <path d="M25,15 C40,5 70,10 85,30"/>
+        <path d="M18,45 C30,40 60,40 90,55"/>
+        <path d="M20,75 C35,85 65,85 85,70"/>
+      </g>
+      <path fill="none" stroke="#2c3e50" stroke-width="3" stroke-linecap="round" d="M12,24 C8,45 8,55 12,70"/>
+    </g>
+  </g>
+  <text x="250" y="190" font-size="56" font-weight="700" fill="#ffffff">ClamUI</text>
+  <text x="252" y="232" font-size="24" fill="#9cc8ea" letter-spacing="4">BLOG</text>
+  <rect x="252" y="252" width="64" height="5" rx="2.5" fill="#3498db"/>
+  <!-- Scan targets: three worth scanning, two usually skipped -->
+  <g transform="translate(650 42)" font-size="22" font-weight="600">
+    <g fill="#e2edf6">
+      <g>
+        <rect width="440" height="54" rx="12" fill="#1b2a3a" stroke="#2c4256" stroke-width="2"/>
+        <circle cx="34" cy="27" r="14" fill="#3498db"/>
+        <path d="M27 27l5 5l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="66" y="35">Downloads</text>
+      </g>
+      <g transform="translate(0 66)">
+        <rect width="440" height="54" rx="12" fill="#1b2a3a" stroke="#2c4256" stroke-width="2"/>
+        <circle cx="34" cy="27" r="14" fill="#3498db"/>
+        <path d="M27 27l5 5l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="66" y="35">USB sticks and external disks</text>
+      </g>
+      <g transform="translate(0 132)">
+        <rect width="440" height="54" rx="12" fill="#1b2a3a" stroke="#2c4256" stroke-width="2"/>
+        <circle cx="34" cy="27" r="14" fill="#3498db"/>
+        <path d="M27 27l5 5l9 -10" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="66" y="35">Mail attachments</text>
+      </g>
+    </g>
+    <g fill="#5c7389">
+      <g transform="translate(0 198)">
+        <rect width="440" height="54" rx="12" fill="#0f1a27" stroke="#2c4256" stroke-width="2" stroke-dasharray="8 6"/>
+        <circle cx="34" cy="27" r="14" fill="none" stroke="#5c7389" stroke-width="3"/>
+        <path d="M27 27h14" stroke="#5c7389" stroke-width="3" stroke-linecap="round"/>
+        <text x="66" y="35">/proc, /sys, /dev</text>
+      </g>
+      <g transform="translate(0 264)">
+        <rect width="440" height="54" rx="12" fill="#0f1a27" stroke="#2c4256" stroke-width="2" stroke-dasharray="8 6"/>
+        <circle cx="34" cy="27" r="14" fill="none" stroke="#5c7389" stroke-width="3"/>
+        <path d="M27 27h14" stroke="#5c7389" stroke-width="3" stroke-linecap="round"/>
+        <text x="66" y="35">/usr from your packages</text>
+      </g>
+    </g>
+  </g>
+</svg>
