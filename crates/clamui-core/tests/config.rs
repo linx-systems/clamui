@@ -507,6 +507,10 @@ fn the_configured_path_stays_usable_without_a_new_dialog_choice() {
     assert!(fs::read_to_string(&path)
         .expect("saved")
         .contains("LogVerbose yes"));
+    assert_eq!(
+        fixture.context.settings().expect("settings")["clamd_conf_target"],
+        json!(fs::canonicalize(&path).expect("target"))
+    );
 }
 
 #[cfg(unix)]
@@ -575,4 +579,57 @@ fn a_stored_path_the_rules_refuse_is_shown_as_unreadable() {
     let detected = dispatch(&fixture.context, "detect", json!({"kind": "clamd"})).expect("detect");
     assert_eq!(detected["exists"], false);
     assert_eq!(detected["readable"], false);
+}
+
+#[cfg(unix)]
+#[test]
+fn a_stored_symlink_only_leads_where_it_led_when_saved() {
+    let fixture = TestContext::new();
+    let first = fixture.root.join("first");
+    let second = fixture.root.join("second");
+    fs::create_dir_all(&first).expect("first");
+    fs::create_dir_all(&second).expect("second");
+    fs::write(first.join("clamd.conf"), "LogVerbose no\n").expect("first file");
+    fs::write(second.join("clamd.conf"), "LogVerbose yes\n").expect("second file");
+    // Stored by an earlier save, as after a restart; never picked in this process.
+    let link = fixture.root.join("stored.conf");
+    std::os::unix::fs::symlink(first.join("clamd.conf"), &link).expect("link");
+    let saved_target = fs::canonicalize(first.join("clamd.conf")).expect("target");
+    fixture
+        .context
+        .update_settings(json!({"clamd_conf_path": link, "clamd_conf_target": saved_target}))
+        .expect("settings");
+
+    let loaded = dispatch(
+        &fixture.context,
+        "load",
+        json!({"kind": "clamd", "path": link}),
+    )
+    .expect("load the saved target");
+    assert_eq!(loaded["values"]["LogVerbose"], json!(["no"]));
+
+    fs::remove_file(&link).expect("unlink");
+    std::os::unix::fs::symlink(second.join("clamd.conf"), &link).expect("relink");
+    let refused = dispatch(
+        &fixture.context,
+        "load",
+        json!({"kind": "clamd", "path": link}),
+    )
+    .expect_err("a re-pointed link must be refused");
+    assert!(refused.contains("chosen in ClamUI"), "{refused}");
+    let implicit = dispatch(&fixture.context, "load", json!({"kind": "clamd"})).expect("load");
+    assert_eq!(implicit["readable"], false);
+    assert_eq!(implicit["values"], json!({}));
+
+    // Without a saved target a stored symlink is not trusted either.
+    fixture
+        .context
+        .update_settings(json!({"clamd_conf_target": null}))
+        .expect("settings");
+    assert!(dispatch(
+        &fixture.context,
+        "load",
+        json!({"kind": "clamd", "path": link})
+    )
+    .is_err());
 }

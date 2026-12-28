@@ -73,6 +73,14 @@ impl ConfigKind {
         }
     }
 
+    /// Where the configured path led when it was saved, after symlinks.
+    fn target_settings_key(self) -> &'static str {
+        match self {
+            Self::Freshclam => "freshclam_conf_target",
+            Self::Clamd | Self::Onaccess => "clamd_conf_target",
+        }
+    }
+
     fn resolved_kind(self) -> Self {
         match self {
             Self::Onaccess => Self::Clamd,
@@ -678,6 +686,12 @@ fn save(ctx: &Context, args: Value, apply_schedule: bool) -> AppResult<Value> {
         })
         .collect::<Map<String, Value>>();
     let config_path_keys = successful_paths.keys().cloned().collect::<Vec<_>>();
+    for outcome in outcomes.iter().filter(|outcome| outcome.error.is_none()) {
+        let target = real_location(&outcome.path)
+            .map(|target| Value::String(target.to_string_lossy().into_owned()))
+            .unwrap_or(Value::Null);
+        successful_paths.insert(outcome.kind.target_settings_key().to_owned(), target);
+    }
     if outcomes.iter().any(|outcome| {
         outcome.kind.resolved_kind() == ConfigKind::Clamd && outcome.changed && outcome.written
     }) {
@@ -1080,10 +1094,26 @@ fn is_allowed_config_path(ctx: &Context, path: &Path) -> bool {
     }
     // Inside Flatpak a system path is read on the host and written by the helper,
     // which checks the host file itself.
-    if (is_flatpak() && is_system_path(path)) || managed_by(path).is_some() {
+    if managed_by(path).is_some() {
         return true;
     }
-    real_location(path).is_some_and(|real| real == path || is_listed_config_path(ctx, &real))
+    real_location(path).is_some_and(|real| {
+        real == path || is_listed_config_path(ctx, &real) || is_saved_target(ctx, path, &real)
+    })
+}
+
+/// The configured path still leads where it led when it was saved.
+fn is_saved_target(ctx: &Context, path: &Path, real: &Path) -> bool {
+    let Ok(settings) = ctx.settings() else {
+        return false;
+    };
+    [ConfigKind::Clamd, ConfigKind::Freshclam]
+        .into_iter()
+        .any(|kind| {
+            let setting = |key: &str| settings.get(key).and_then(Value::as_str).map(Path::new);
+            setting(kind.settings_key()) == Some(path)
+                && setting(kind.target_settings_key()) == Some(real)
+        })
 }
 
 fn is_listed_config_path(ctx: &Context, path: &Path) -> bool {
@@ -1106,10 +1136,7 @@ fn is_listed_config_path(ctx: &Context, path: &Path) -> bool {
     if [ConfigKind::Clamd, ConfigKind::Freshclam]
         .into_iter()
         .filter_map(|kind| configured_path(ctx, kind).ok().flatten())
-        .map(PathBuf::from)
-        .any(|configured| {
-            configured == path || real_location(&configured).is_some_and(|real| real == path)
-        })
+        .any(|configured| path == Path::new(&configured))
     {
         return true;
     }
@@ -1120,8 +1147,20 @@ fn is_listed_config_path(ctx: &Context, path: &Path) -> bool {
 }
 
 /// The path with every symlink resolved. For a file that does not exist yet, its
-/// nearest existing folder is resolved and the rest appended.
+/// nearest existing folder is resolved and the rest appended. Inside Flatpak a
+/// system path is resolved on the host, where it is read and written.
 fn real_location(path: &Path) -> Option<PathBuf> {
+    if is_flatpak() && is_system_path(path) {
+        let output = host::run_host(
+            "readlink",
+            &["-f".to_owned(), path.to_string_lossy().into_owned()],
+            Some(10),
+        )
+        .ok()?;
+        let resolved = String::from_utf8(output.stdout).ok()?;
+        let resolved = PathBuf::from(resolved.trim_end_matches('\n'));
+        return (output.status.success() && resolved.is_absolute()).then_some(resolved);
+    }
     if let Ok(real) = fs::canonicalize(path) {
         return Some(real);
     }

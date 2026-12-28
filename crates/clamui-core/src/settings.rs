@@ -17,7 +17,12 @@ const SETTINGS_LOCK_FILE: &str = ".settings.lock";
 const RETIRED_TRAY_KEY: &str = "minimize_to_tray";
 const SECRET_SETTING_KEYS: &[&str] = &["virustotal_api_key", "portmaster_api_token"];
 // These change only through config.save, which checks the path first.
-const CONFIG_PATH_SETTING_KEYS: &[&str] = &["clamd_conf_path", "freshclam_conf_path"];
+const CONFIG_PATH_SETTING_KEYS: &[&str] = &[
+    "clamd_conf_path",
+    "freshclam_conf_path",
+    "clamd_conf_target",
+    "freshclam_conf_target",
+];
 const DEFAULT_UPDATE_INACTIVITY_TIMEOUT_MINUTES: u64 = 10;
 const NETWORK_VIEW_KEY: &str = "network_view";
 const DEFAULT_NETWORK_VIEW: &str = "table";
@@ -398,6 +403,7 @@ mod tests {
             json!({
                 "clamd_conf_path": "/home/user/.bashrc.conf",
                 "freshclam_conf_path": "/home/user/.profile.conf",
+                "clamd_conf_target": "/home/user/.bashrc.conf",
                 "virustotal_api_key": "secret",
                 "language": "de",
             }),
@@ -407,6 +413,7 @@ mod tests {
         let stored = context.settings().expect("settings");
         assert_eq!(stored["clamd_conf_path"], "");
         assert_eq!(stored["freshclam_conf_path"], "");
+        assert!(stored.get("clamd_conf_target").is_none());
         assert!(stored.get("virustotal_api_key").is_none_or(Value::is_null));
     }
 
