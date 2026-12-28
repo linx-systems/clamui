@@ -948,9 +948,9 @@ describe("VirusTotal key", () => {
     const app = await openApp(() => {
       let saved = false;
       window.__mockOverrides = {
-        "virustotal.key_save": () => { saved = true; return { present: true, masked: "0123…cdef", backend: "secret_service", status: "configured" }; },
+        "virustotal.key_save": () => { saved = true; return { present: true, masked: "0123...", backend: "secret_service", status: "configured" }; },
         "virustotal.key_status": () => (saved
-          ? { present: true, masked: "0123…cdef", backend: "secret_service", status: "configured" }
+          ? { present: true, masked: "0123...", backend: "secret_service", status: "configured" }
           : { present: false, backend: "none", status: "not_configured" }),
       };
     });
@@ -959,7 +959,7 @@ describe("VirusTotal key", () => {
     const input = app.page.getByRole("textbox", { name: /^API Key/ });
     await input.fill(KEY);
     await app.page.getByRole("button", { name: "Save Key" }).click();
-    await app.page.getByText("Configured (0123…cdef)", { exact: false }).waitFor();
+    await app.page.getByText("Configured (0123...)", { exact: false }).waitFor();
     assert.equal(await input.inputValue(), "");
     const leaks = await app.page.evaluate((key) => {
       const found = [];
