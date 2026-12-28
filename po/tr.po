@@ -8,15 +8,15 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-23 09:14+0100\n"
-"PO-Revision-Date: 2026-12-27 12:24+0300\n"
-"Last-Translator: umitsolmz\n"
-"Language-Team: Turkish\n"
+"PO-Revision-Date: 2026-12-28 21:55+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Turkish <https://hosted.weblate.org/projects/clamui/app/tr/>\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: Poedit 3.10\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:419
 msgid "Installed: {version}"
@@ -763,8 +763,7 @@ msgstr "OpenSnitch grafik arayüzü"
 msgid ""
 "The OpenSnitch graphical interface is available. Its connection status was "
 "not checked."
-msgstr ""
-"OpenSnitch grafik arayüzü kullanılabilir. Bağlantı durumu denetlenmedi."
+msgstr "OpenSnitch grafik arayüzü kullanılabilir. Bağlantı durumu denetlenmedi."
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:225
@@ -881,8 +880,7 @@ msgstr "Kullanım örnekleri için 'clamui help <command>' komutunu çalıştır
 #. Translators: Keep the quoted `clamui` command unchanged.
 #: crates/clamui-core/src/cli.rs:344
 msgid "Run 'clamui' without arguments to launch the GUI."
-msgstr ""
-"Grafik arayüzü başlatmak için 'clamui' komutunu değişkensiz çalıştırın."
+msgstr "Grafik arayüzü başlatmak için 'clamui' komutunu değişkensiz çalıştırın."
 
 #: crates/clamui-core/src/cli.rs:354
 msgid "Scan files or directories for threats"
@@ -1581,8 +1579,7 @@ msgstr "Yönetici komutu başarısız oldu veya durduruldu."
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."
-msgstr ""
-"Yönetici yetkilendirmesi iptal edildi veya sistem komutu başlatılamadı."
+msgstr "Yönetici yetkilendirmesi iptal edildi veya sistem komutu başlatılamadı."
 
 #: crates/clamui-core/src/logs.rs:1239
 msgid "SCAN LOG"
@@ -1679,8 +1676,7 @@ msgstr ""
 msgid ""
 "Some network socket rows could not be read, and the list was limited to 4096 "
 "rows."
-msgstr ""
-"Bazı ağ soketi satırları okunamadı ve liste 4096 satırla sınırlı kaldı."
+msgstr "Bazı ağ soketi satırları okunamadı ve liste 4096 satırla sınırlı kaldı."
 
 #: crates/clamui-core/src/network.rs:355
 msgid "Network socket list was limited to 4096 rows."
@@ -1920,8 +1916,8 @@ msgid ""
 "Failed to record quarantine entry in database. Rollback also failed: "
 "{error}. File may be orphaned at: {path}"
 msgstr ""
-"Karantina kaydı veritabanına yazılamadı. Geri alma da başarısız oldu: "
-"{error}. Dosya şu konumda sahipsiz kalmış olabilir: {path}"
+"Karantina kaydı veritabanına yazılamadı. Geri alma da başarısız oldu: {error}"
+". Dosya şu konumda sahipsiz kalmış olabilir: {path}"
 
 #: crates/clamui-core/src/quarantine.rs:510
 msgid ""
@@ -3823,8 +3819,7 @@ msgstr "NixOS tarafından yönetiliyor"
 #. Translators: Keep NixOS and {option} unchanged; {option} is a NixOS option name.
 #: desktop/src/pages/ConfigPreferences.tsx:197
 msgid "Generated from {option}. Change it there and rebuild."
-msgstr ""
-"{option} seçeneğinden üretiliyor. Orada değiştirin ve yeniden derleyin."
+msgstr "{option} seçeneğinden üretiliyor. Orada değiştirin ve yeniden derleyin."
 
 #: desktop/src/pages/ConfigPreferences.tsx:304
 #: desktop/src/pages/ConfigPreferences.tsx:421
@@ -6596,8 +6591,7 @@ msgstr[1] "{count} kural derlenemedi ve atlandı."
 msgid ""
 "The release did not publish a checksum, so the download could not be "
 "verified."
-msgstr ""
-"Sürüm bir sağlama toplamı yayımlamadı, bu yüzden indirme doğrulanamadı."
+msgstr "Sürüm bir sağlama toplamı yayımlamadı, bu yüzden indirme doğrulanamadı."
 
 #: desktop/src/pages/SettingsPreferences.tsx:677
 msgid "Update Rules Now"
