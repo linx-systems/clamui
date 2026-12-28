@@ -1094,6 +1094,7 @@ async fn choose_paths(
         multiple,
         directory,
         filters,
+        clamav_config,
     } = options;
     let directory = directory.unwrap_or(false);
     let multiple = multiple.unwrap_or(true);
@@ -1115,7 +1116,11 @@ async fn choose_paths(
             (false, true) => dialog.pick_files().unwrap_or_default(),
             (false, false) => dialog.pick_file().into_iter().collect(),
         };
-        clamui_core::config::remember_chosen_paths(paths.iter().map(std::path::PathBuf::as_path));
+        if clamav_config == Some(true) && !directory {
+            clamui_core::config::remember_chosen_paths(
+                paths.iter().map(std::path::PathBuf::as_path),
+            );
+        }
         Ok(ChosenPaths {
             paths: paths.into_iter().map(|path| path_to_wire(&path)).collect(),
         })

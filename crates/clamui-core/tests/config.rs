@@ -461,6 +461,10 @@ fn paths_not_chosen_in_clamui_are_refused_by_every_config_action() {
                 "save",
                 json!({"configs": [{"kind": "freshclam", "path": path, "values": {"Checks": ["24"]}}]}),
             ),
+            (
+                "apply",
+                json!({"configs": [{"kind": "freshclam", "path": path, "values": {"Checks": ["24"]}}]}),
+            ),
         ] {
             let refused = dispatch(&fixture.context, action, args)
                 .expect_err(&format!("{action} must refuse {path}"));
@@ -503,4 +507,72 @@ fn the_configured_path_stays_usable_without_a_new_dialog_choice() {
     assert!(fs::read_to_string(&path)
         .expect("saved")
         .contains("LogVerbose yes"));
+}
+
+#[cfg(unix)]
+#[test]
+fn a_chosen_path_must_not_lead_elsewhere_through_a_symlink() {
+    let fixture = TestContext::new();
+    let outside = fixture.root.join("outside");
+    fs::create_dir_all(&outside).expect("outside");
+    let target = outside.join("target.conf");
+    fs::write(&target, "Checks 12\n").expect("target");
+    // A chosen file that is a symlink to a file nobody picked.
+    let linked_file = fixture.config("linked.conf");
+    std::os::unix::fs::symlink(&target, &linked_file).expect("file link");
+    // A chosen file inside a folder that is a symlink to another folder.
+    let linked_folder = fixture.root.join("folder");
+    std::os::unix::fs::symlink(&outside, &linked_folder).expect("folder link");
+    let through_folder = linked_folder.join("freshclam.conf");
+    clamui_core::config::remember_chosen_paths([through_folder.as_path()]);
+    // As picked, for example with /home linked to /var/home, the file is usable.
+    dispatch(
+        &fixture.context,
+        "load",
+        json!({"kind": "freshclam", "path": through_folder}),
+    )
+    .expect("load through the folder link as chosen");
+    // Re-pointing the folder after the choice must not carry the choice along.
+    fs::remove_file(&linked_folder).expect("unlink");
+    let other = fixture.root.join("other");
+    fs::create_dir_all(&other).expect("other");
+    std::os::unix::fs::symlink(&other, &linked_folder).expect("relink");
+
+    for path in [&linked_file, &through_folder] {
+        for (action, args) in [
+            ("load", json!({"kind": "freshclam", "path": path})),
+            (
+                "apply",
+                json!({"configs": [{"kind": "freshclam", "path": path, "values": {"Checks": ["24"]}}]}),
+            ),
+        ] {
+            let refused = dispatch(&fixture.context, action, args)
+                .expect_err(&format!("{action} must refuse {}", path.display()));
+            assert!(refused.contains("chosen in ClamUI"), "{action}: {refused}");
+        }
+    }
+    assert_eq!(fs::read_to_string(&target).expect("target"), "Checks 12\n");
+    assert!(!other.join("freshclam.conf").exists());
+}
+
+#[test]
+fn a_stored_path_the_rules_refuse_is_shown_as_unreadable() {
+    let fixture = TestContext::new();
+    fs::create_dir_all(&fixture.root).expect("root");
+    let legacy = fixture.root.join("clamd.txt");
+    fs::write(&legacy, "LogVerbose no\n").expect("fixture");
+    fixture
+        .context
+        .update_settings(json!({"clamd_conf_path": legacy}))
+        .expect("settings");
+
+    let loaded = dispatch(&fixture.context, "load", json!({"kind": "clamd"})).expect("load");
+    assert_eq!(loaded["readable"], false);
+    assert_eq!(loaded["values"], json!({}));
+    assert!(loaded["error"]
+        .as_str()
+        .is_some_and(|error| error.contains("chosen in ClamUI")));
+    let detected = dispatch(&fixture.context, "detect", json!({"kind": "clamd"})).expect("detect");
+    assert_eq!(detected["exists"], false);
+    assert_eq!(detected["readable"], false);
 }

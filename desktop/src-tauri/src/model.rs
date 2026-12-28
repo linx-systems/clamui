@@ -23,6 +23,9 @@ pub struct ChoosePathsOptions {
     pub multiple: Option<bool>,
     pub directory: Option<bool>,
     pub filters: Option<Vec<FileFilter>>,
+    /// The person picks a ClamAV configuration file, which the config actions may
+    /// then read and write.
+    pub clamav_config: Option<bool>,
 }
 
 #[derive(Debug, Deserialize)]

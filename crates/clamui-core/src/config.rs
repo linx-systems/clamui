@@ -384,19 +384,28 @@ fn needs_elevation_check(ctx: &Context, args: Value) -> AppResult<Value> {
 fn detect(ctx: &Context, args: Value) -> AppResult<Value> {
     let object = object(args)?;
     let kind = ConfigKind::parse(required_string(&object, "kind")?.as_str())?;
-    let explicit_path = optional_string(&object, "path")?
-        .map(|path| config_path(ctx, &path))
-        .transpose()?
-        .map(|path| path.to_string_lossy().into_owned());
-    let path = explicit_path
-        .or_else(|| configured_path(ctx, kind).ok().flatten())
-        .or_else(|| detected_path(kind));
+    let path = match optional_string(&object, "path")? {
+        Some(path) => Some(config_path(ctx, &path)?),
+        None => configured_path(ctx, kind)
+            .ok()
+            .flatten()
+            .or_else(|| detected_path(kind))
+            .map(PathBuf::from),
+    };
     let Some(path) = path else {
         return Ok(
             json!({"kind": kind.as_str(), "path": Value::Null, "exists": false, "readable": false}),
         );
     };
-    let path = PathBuf::from(path);
+    if let Err(error) = config_path(ctx, &path.to_string_lossy()) {
+        return Ok(json!({
+            "kind": kind.as_str(),
+            "path": path,
+            "exists": false,
+            "readable": false,
+            "error": error,
+        }));
+    }
     let exists = host::config_file_exists(path.to_string_lossy().as_ref());
     let read = if exists {
         read_config_bytes(ctx, &path)
@@ -421,13 +430,27 @@ fn load(ctx: &Context, args: Value) -> AppResult<Value> {
             .ok()
             .flatten()
             .or_else(|| detected_path(kind))
-            .map(|path| absolute_path(&path))
-            .transpose()?,
+            .map(PathBuf::from),
     };
     let Some(path) = path else {
         return Ok(
             json!({"kind": kind.as_str(), "path": Value::Null, "values": {}, "readable": false, "needs_size_unit_migration": false, "error": crate::i18n::translate(ctx, "Configuration file not found")}),
         );
+    };
+    // A stored path the rules refuse is shown as unreadable, so the person can
+    // pick the file again or detect it.
+    let path = match config_path(ctx, &path.to_string_lossy()) {
+        Ok(path) => path,
+        Err(error) => {
+            return Ok(json!({
+                "kind": kind.as_str(),
+                "path": path,
+                "values": {},
+                "readable": false,
+                "needs_size_unit_migration": false,
+                "error": error,
+            }))
+        }
     };
     let managed = managed_by(&path);
     match read_config_bytes(ctx, &path) {
@@ -1018,14 +1041,13 @@ fn managed_by_on(path: &Path, nixos: bool) -> Option<&'static str> {
 }
 
 fn is_system_path(path: &Path) -> bool {
-    let rendered = path.to_string_lossy();
     SYSTEM_PATH_PREFIXES
         .iter()
-        .any(|prefix| rendered.starts_with(prefix))
+        .any(|prefix| path.starts_with(prefix))
 }
 
-/// Records `.conf` files the person picked in the native file dialog, so the
-/// config actions accept them later in this session.
+/// Records `.conf` files the person picked in the native file dialog for a ClamAV
+/// configuration, so the config actions accept them later in this session.
 pub fn remember_chosen_paths<'a>(paths: impl IntoIterator<Item = &'a Path>) {
     let Ok(mut chosen) = CHOSEN_CONFIG_PATHS.lock() else {
         return;
@@ -1033,14 +1055,18 @@ pub fn remember_chosen_paths<'a>(paths: impl IntoIterator<Item = &'a Path>) {
     for path in paths {
         if path.is_absolute() && has_conf_name(path) {
             chosen.insert(path.to_path_buf());
+            if let Some(real) = real_location(path) {
+                chosen.insert(real);
+            }
         }
     }
 }
 
 /// An absolute path the config actions may read or write: a known ClamAV
-/// location, the configured file, or one picked in the dialog.
+/// location, the configured file, or one picked in the dialog. Where it really
+/// leads, after symlinks, must be allowed too.
 fn config_path(ctx: &Context, raw: &str) -> AppResult<PathBuf> {
-    let path = absolute_path(raw)?;
+    let path: PathBuf = absolute_path(raw)?.components().collect();
     if is_allowed_config_path(ctx, &path) {
         Ok(path)
     } else {
@@ -1049,6 +1075,18 @@ fn config_path(ctx: &Context, raw: &str) -> AppResult<PathBuf> {
 }
 
 fn is_allowed_config_path(ctx: &Context, path: &Path) -> bool {
+    if !is_listed_config_path(ctx, path) {
+        return false;
+    }
+    // Inside Flatpak a system path is read on the host and written by the helper,
+    // which checks the host file itself.
+    if (is_flatpak() && is_system_path(path)) || managed_by(path).is_some() {
+        return true;
+    }
+    real_location(path).is_some_and(|real| real == path || is_listed_config_path(ctx, &real))
+}
+
+fn is_listed_config_path(ctx: &Context, path: &Path) -> bool {
     if !has_conf_name(path)
         || path
             .components()
@@ -1056,6 +1094,7 @@ fn is_allowed_config_path(ctx: &Context, path: &Path) -> bool {
     {
         return false;
     }
+    // Detected paths come from these known locations.
     if crate::privileged::is_clamav_config_destination(path)
         || host::CLAMD_CONFIGS
             .iter()
@@ -1064,11 +1103,13 @@ fn is_allowed_config_path(ctx: &Context, path: &Path) -> bool {
     {
         return true;
     }
-    // Detected paths come from the known locations above.
     if [ConfigKind::Clamd, ConfigKind::Freshclam]
         .into_iter()
         .filter_map(|kind| configured_path(ctx, kind).ok().flatten())
-        .any(|configured| path == Path::new(&configured))
+        .map(PathBuf::from)
+        .any(|configured| {
+            configured == path || real_location(&configured).is_some_and(|real| real == path)
+        })
     {
         return true;
     }
@@ -1076,6 +1117,35 @@ fn is_allowed_config_path(ctx: &Context, path: &Path) -> bool {
         .lock()
         .map(|chosen| chosen.contains(path))
         .unwrap_or(false)
+}
+
+/// The path with every symlink resolved. For a file that does not exist yet, its
+/// nearest existing folder is resolved and the rest appended.
+fn real_location(path: &Path) -> Option<PathBuf> {
+    if let Ok(real) = fs::canonicalize(path) {
+        return Some(real);
+    }
+    if fs::symlink_metadata(path).is_ok() {
+        // A dangling symlink leads nowhere ClamUI can check.
+        return None;
+    }
+    let mut missing = Vec::new();
+    let mut ancestor = path;
+    loop {
+        missing.push(ancestor.file_name()?);
+        ancestor = ancestor.parent()?;
+        if let Ok(real) = fs::canonicalize(ancestor) {
+            return Some(
+                missing
+                    .iter()
+                    .rev()
+                    .fold(real, |real, name| real.join(name)),
+            );
+        }
+        if fs::symlink_metadata(ancestor).is_ok() {
+            return None;
+        }
+    }
 }
 
 fn has_conf_name(path: &Path) -> bool {
@@ -1643,6 +1713,14 @@ mod tests {
                 "{refused}"
             );
         }
+    }
+
+    #[test]
+    fn system_paths_are_matched_by_component() {
+        assert!(is_system_path(Path::new("/etc//clamav/clamd.conf")));
+        assert!(is_system_path(Path::new("/usr/local/etc/freshclam.conf")));
+        assert!(!is_system_path(Path::new("/etcetera/clamd.conf")));
+        assert!(!is_system_path(Path::new("/home/user/clamd.conf")));
     }
 
     #[test]

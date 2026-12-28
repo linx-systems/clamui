@@ -1314,108 +1314,108 @@ msgid ""
 "       clamui yara scan [--rules FILE] [--json] PATH..."
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:404 crates/clamui-core/src/config.rs:429
+#: crates/clamui-core/src/config.rs:413 crates/clamui-core/src/config.rs:437
 msgid "Configuration file not found"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:499
+#: crates/clamui-core/src/config.rs:522
 msgid "Invalid scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:558 crates/clamui-core/src/config.rs:619
+#: crates/clamui-core/src/config.rs:581 crates/clamui-core/src/config.rs:642
 msgid "Not attempted because an earlier direct configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:598
+#: crates/clamui-core/src/config.rs:621
 msgid "Protected configuration write failed"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:674
+#: crates/clamui-core/src/config.rs:697
 msgid "Cannot save configuration paths: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:704 crates/clamui-core/src/config.rs:738
+#: crates/clamui-core/src/config.rs:727 crates/clamui-core/src/config.rs:761
 msgid "Cannot save scheduled scan preferences: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:717 crates/clamui-core/src/config.rs:726
+#: crates/clamui-core/src/config.rs:740 crates/clamui-core/src/config.rs:749
 msgid "Failed to apply scheduled scan configuration: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:801
+#: crates/clamui-core/src/config.rs:824
 msgid "Configuration path appears more than once: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:809
+#: crates/clamui-core/src/config.rs:832
 msgid "Configuration kinds sharing {setting} must use the same path"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:823
+#: crates/clamui-core/src/config.rs:846
 msgid "Cannot prepare {path}: {error}"
 msgstr ""
 
 #. Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
-#: crates/clamui-core/src/config.rs:860
+#: crates/clamui-core/src/config.rs:883
 msgid ""
 "NixOS manages {path}. Change services.clamav in the NixOS configuration "
 "instead."
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:945
+#: crates/clamui-core/src/config.rs:968
 msgid "Cannot read {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:955
+#: crates/clamui-core/src/config.rs:978
 msgid "Configuration is not a regular file: {path}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:961
+#: crates/clamui-core/src/config.rs:984
 msgid "Cannot create {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:970
+#: crates/clamui-core/src/config.rs:993
 msgid "Cannot write {path}: {error}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1150
+#: crates/clamui-core/src/config.rs:1220
 msgid ""
 "On-Access scanning requires at least one loop-prevention exclusion: Exclude "
 "Username, Exclude User ID, or Exclude Root User"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1181 crates/clamui-core/src/profiles.rs:658
+#: crates/clamui-core/src/config.rs:1251 crates/clamui-core/src/profiles.rs:658
 msgid "Invalid {kind}: contains invalid characters"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1189
+#: crates/clamui-core/src/config.rs:1259
 msgid "{key}: invalid boolean value: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1218
+#: crates/clamui-core/src/config.rs:1288
 msgid "{key}: value {value} is below minimum {minimum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1226
+#: crates/clamui-core/src/config.rs:1296
 msgid "{key}: value {value} exceeds maximum {maximum}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1235
+#: crates/clamui-core/src/config.rs:1305
 msgid "{key}: not a valid integer: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1244
+#: crates/clamui-core/src/config.rs:1314
 msgid "{key}: size must start with a number: {value}"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1261
+#: crates/clamui-core/src/config.rs:1331
 msgid "{key}: path cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1276
+#: crates/clamui-core/src/config.rs:1346
 msgid "{key}: string value cannot be empty"
 msgstr ""
 
-#: crates/clamui-core/src/config.rs:1287
+#: crates/clamui-core/src/config.rs:1357
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
 msgstr ""
 
@@ -2384,35 +2384,35 @@ msgid_plural "{count} files scanned"
 msgstr[0] ""
 msgstr[1] ""
 
-#: desktop/src-tauri/src/runtime.rs:1102
+#: desktop/src-tauri/src/runtime.rs:1103
 msgid "Add Folders"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1104
+#: desktop/src-tauri/src/runtime.rs:1105
 msgid "Add Files"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1149
+#: desktop/src-tauri/src/runtime.rs:1154
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1510
+#: desktop/src-tauri/src/runtime.rs:1515
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1511
+#: desktop/src-tauri/src/runtime.rs:1516
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1512
+#: desktop/src-tauri/src/runtime.rs:1517
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1513
+#: desktop/src-tauri/src/runtime.rs:1518
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1526
+#: desktop/src-tauri/src/runtime.rs:1531
 msgid "Open"
 msgstr ""
 
