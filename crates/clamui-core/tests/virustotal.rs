@@ -154,6 +154,7 @@ fn credential_attributes_and_key_format_match_python_keyring_records() {
     assert_eq!(mask_api_key(Some("abcdefgh")), "abcd...");
     assert_eq!(mask_api_key(Some("abcdefg")), "****");
     assert_eq!(mask_api_key(Some("short")), "****");
+    assert_eq!(mask_api_key(Some("")), "Not set");
     assert_eq!(mask_api_key(None), "Not set");
 }
 
