@@ -8,14 +8,16 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-17 20:37+0900\n"
-"PO-Revision-Date: 2026-12-17 20:47+0900\n"
-"Last-Translator: WhiteRaven777 <WhiteRaven777@users.noreply.github.com>\n"
-"Language-Team: Japanese\n"
+"PO-Revision-Date: 2026-12-28 21:55+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Japanese <https://hosted.weblate.org/projects/clamui/app/ja/>"
+"\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 #: crates/clamui-core/src/audit.rs:419
 msgid "Installed: {version}"
@@ -105,8 +107,7 @@ msgstr "このシステムではスケジュール機能を利用できません
 
 #: crates/clamui-core/src/audit.rs:664
 msgid "Scheduled scans require a systemd user session or cron"
-msgstr ""
-"スケジュールスキャンには systemd ユーザーセッションまたは cron が必要です"
+msgstr "スケジュールスキャンには systemd ユーザーセッションまたは cron が必要です"
 
 #: crates/clamui-core/src/audit.rs:875
 msgid "Open Ports"
@@ -244,8 +245,7 @@ msgstr "侵入検知システムが見つかりません"
 
 #: crates/clamui-core/src/audit.rs:1253
 msgid "Install fail2ban or CrowdSec to protect against attacks"
-msgstr ""
-"攻撃から保護するには fail2ban または CrowdSec をインストールしてください"
+msgstr "攻撃から保護するには fail2ban または CrowdSec をインストールしてください"
 
 #: crates/clamui-core/src/audit.rs:1280
 msgid "SSH server is not running (no remote attack surface)"
@@ -305,8 +305,7 @@ msgstr "Portmaster が稼働し、接続を保護しています"
 
 #: crates/clamui-core/src/audit.rs:1496
 msgid "Authorize ClamUI in Portmaster for per-module health"
-msgstr ""
-"モジュール別の状態を確認するには Portmaster で ClamUI を許可してください"
+msgstr "モジュール別の状態を確認するには Portmaster で ClamUI を許可してください"
 
 #: crates/clamui-core/src/audit.rs:1499
 msgid "Authorize"
@@ -324,8 +323,8 @@ msgstr "ネットワーク保護を有効にするには Portmaster サービス
 #: crates/clamui-core/src/audit.rs:1526
 msgid "Not detected — optional network monitor and application firewall"
 msgstr ""
-"未検出 — 任意で追加できるネットワークモニター兼アプリケーションファイアウォー"
-"ル"
+"未検出 — 任意で追加できるネットワークモニター兼"
+"アプリケーションファイアウォール"
 
 #: crates/clamui-core/src/audit.rs:1542
 msgid "Could not probe Portmaster: {error}"
@@ -407,8 +406,7 @@ msgstr "管理者権限での前回の確認（{date}）: {result}"
 msgid ""
 "This saved result does not count toward the current status until UFW is "
 "checked again with administrator access."
-msgstr ""
-"管理者権限で UFW を再確認するまで、保存結果は現在の状態に反映されません。"
+msgstr "管理者権限で UFW を再確認するまで、保存結果は現在の状態に反映されません。"
 
 #: crates/clamui-core/src/audit/firewall.rs:191
 msgid "Firewall manager overlap"
@@ -484,8 +482,7 @@ msgstr "UFW は有効ですが、既定の受信ポリシーを確認できま�
 msgid ""
 "UFW is inactive, but another firewall manager is active and protecting the "
 "system."
-msgstr ""
-"UFW は無効ですが、別のファイアウォール管理ツールがシステムを保護しています。"
+msgstr "UFW は無効ですが、別のファイアウォール管理ツールがシステムを保護しています。"
 
 #: crates/clamui-core/src/audit/firewall.rs:465
 msgid "UFW reports inactive."
@@ -536,16 +533,16 @@ msgid ""
 "No Firewalld D-Bus owner was observed; this does not establish kernel "
 "firewall policy."
 msgstr ""
-"Firewalld の D-Bus 名の所有者は見つかりませんでした。カーネルのファイアウォー"
-"ルポリシーは判断できません。"
+"Firewalld の D-Bus 名の所有者は見つかりませんでした。カーネルの"
+"ファイアウォールポリシーは判断できません。"
 
 #: crates/clamui-core/src/audit/firewall.rs:542
 msgid ""
 "Firewalld ownership could not be verified; readiness and firewall policy "
 "were not queried."
 msgstr ""
-"Firewalld が D-Bus 名を所有しているか確認できませんでした。起動状態とファイア"
-"ウォールのポリシーは未確認です。"
+"Firewalld が D-Bus 名を所有しているか確認できませんでした。起動状態と"
+"ファイアウォールのポリシーは未確認です。"
 
 #: crates/clamui-core/src/audit/firewall.rs:557
 msgid "firewall-cmd"
@@ -575,8 +572,7 @@ msgstr ""
 msgid ""
 "nftables reports a permissive default input policy; remaining coverage may "
 "be incomplete"
-msgstr ""
-"nftables は既定で受信を許可しているため、保護が不十分な可能性があります"
+msgstr "nftables は既定で受信を許可しているため、保護が不十分な可能性があります"
 
 #: crates/clamui-core/src/audit/firewall.rs:718
 msgid ""
@@ -634,8 +630,8 @@ msgid ""
 "UFW and Firewalld are both active; review which one is meant to control your "
 "firewall rules."
 msgstr ""
-"UFW と Firewalld がともに有効です。どちらでルールを管理するか確認してくださ"
-"い。"
+"UFW と Firewalld がともに有効です。どちらでルールを管理するか確認してください"
+"。"
 
 #: crates/clamui-core/src/audit/firewall.rs:851
 msgid "Firewalld is active and managing the firewall."
@@ -683,8 +679,7 @@ msgstr "ファイアウォール設定を利用できます。"
 msgid ""
 "Firewall Config was not confirmed; this optional inventory does not affect "
 "firewall policy analysis."
-msgstr ""
-"ファイアウォール設定を確認できませんでした。ポリシー分析に影響はありません。"
+msgstr "ファイアウォール設定を確認できませんでした。ポリシー分析に影響はありません。"
 
 #: crates/clamui-core/src/audit/firewall.rs:920
 msgid "Open Firewall Config"
@@ -696,13 +691,11 @@ msgstr "Plasma ファイアウォール"
 
 #: crates/clamui-core/src/audit/firewall.rs:964
 msgid "Plasma Firewall is installed; it manages an existing firewall backend."
-msgstr ""
-"Plasma ファイアウォールはインストール済みで、既存のバックエンドを管理します。"
+msgstr "Plasma ファイアウォールはインストール済みで、既存のバックエンドを管理します。"
 
 #: crates/clamui-core/src/audit/firewall.rs:974
 msgid "Plasma Firewall was not confirmed; it is only a management module."
-msgstr ""
-"Plasma ファイアウォールを確認できませんでした。管理専用のモジュールです。"
+msgstr "Plasma ファイアウォールを確認できませんでした。管理専用のモジュールです。"
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:188
@@ -732,8 +725,8 @@ msgid ""
 "No local OpenSnitch system service was detected. A manually started daemon "
 "was not checked."
 msgstr ""
-"このシステムに OpenSnitch サービスは見つかりませんでした。手動で起動したデー"
-"モンは確認していません。"
+"このシステムに OpenSnitch サービスは見つかりませんでした。手動で起動した"
+"デーモンは確認していません。"
 
 #. Translators: Keep the product name OpenSnitch unchanged.
 #: crates/clamui-core/src/audit/opensnitch.rs:206
@@ -892,8 +885,8 @@ msgstr "スキャン履歴を表示"
 msgid ""
 "Install the polkit helper for saving system ClamAV configs (native host only)"
 msgstr ""
-"システムの ClamAV 設定を保存する polkit ヘルパーをインストール（ネイティブホ"
-"ストのみ）"
+"システムの ClamAV 設定を保存する polkit ヘルパーをインストール（"
+"ネイティブホストのみ）"
 
 #: crates/clamui-core/src/cli.rs:359
 msgid "Show this help message"
@@ -1443,8 +1436,7 @@ msgstr "{key}: 空の文字列は指定できません"
 
 #: crates/clamui-core/src/config.rs:1214
 msgid "{key}: URL must start with http(s)://, ftp(s)://, or file://"
-msgstr ""
-"{key}: URL は http(s)://、ftp(s)://、file:// のいずれかで始めてください"
+msgstr "{key}: URL は http(s)://、ftp(s)://、file:// のいずれかで始めてください"
 
 #. Translators: The em dash separates the fallback state from its security warning.
 #: crates/clamui-core/src/credentials.rs:158
@@ -1487,8 +1479,8 @@ msgid ""
 "{binary} is not installed. Install the required ClamAV package for your "
 "distribution."
 msgstr ""
-"{binary} は未インストールです。お使いのディストリビューション用の ClamAV パッ"
-"ケージをインストールしてください。"
+"{binary} は未インストールです。お使いのディストリビューション用の ClamAV "
+"パッケージをインストールしてください。"
 
 #. Translators: Keep timeout, GNU coreutils and uutils coreutils unchanged.
 #: crates/clamui-core/src/host_probe.rs:200
@@ -1511,8 +1503,7 @@ msgstr "管理者コマンドが失敗または停止しました。"
 msgid ""
 "Administrator authorization was cancelled or the system command could not "
 "start."
-msgstr ""
-"管理者認証がキャンセルされたか、システムコマンドを起動できませんでした。"
+msgstr "管理者認証がキャンセルされたか、システムコマンドを起動できませんでした。"
 
 #: crates/clamui-core/src/logs.rs:1239
 msgid "SCAN LOG"
@@ -1665,8 +1656,7 @@ msgstr ""
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
 #: crates/clamui-core/src/privileged.rs:1501
 msgid "The privileged helper failed while {operation} (exit {code}): {detail}."
-msgstr ""
-"{operation}中に特権ヘルパーが失敗しました（終了コード {code}）: {detail}。"
+msgstr "{operation}中に特権ヘルパーが失敗しました（終了コード {code}）: {detail}。"
 
 #. Translators: keep the {operation} and numeric {code} placeholders.
 #: crates/clamui-core/src/privileged.rs:1509
@@ -1830,8 +1820,8 @@ msgid ""
 "Failed to record quarantine entry in database. File has been restored to "
 "original location."
 msgstr ""
-"隔離情報をデータベースに記録できなかったため、ファイルを元の場所に戻しまし"
-"た。"
+"隔離情報をデータベースに記録できなかったため、ファイルを元の場所に戻しました"
+"。"
 
 #. Translators: Preserve `{error}` as a localized failure description and `{path}` as a user-provided file path.
 #: crates/clamui-core/src/quarantine.rs:462
@@ -1892,9 +1882,9 @@ msgid ""
 "exist and that you have read access (for example, through the 'clamav' "
 "group), or use the ClamAV daemon backend."
 msgstr ""
-"ClamAV がウイルスデータベースを読み取れません。ファイルの存在と読み取り権限"
-"（「clamav」グループへの所属など）を確認するか、ClamAV デーモンを使用してくだ"
-"さい。"
+"ClamAV がウイルスデータベースを読み取れません。ファイルの存在と読み取り権限（"
+"「clamav」グループへの所属など）を確認するか、ClamAV デーモンを使用してくださ"
+"い。"
 
 #: crates/clamui-core/src/scanner.rs:2862
 msgid "No files could be scanned"
@@ -1932,8 +1922,7 @@ msgstr[0] ""
 msgid "{count} file was too large to stream to clamd and was not scanned"
 msgid_plural ""
 "{count} files were too large to stream to clamd and were not scanned"
-msgstr[0] ""
-"{count} 件のファイルは大きすぎて clamd に送信できず、スキャンしていません"
+msgstr[0] "{count} 件のファイルは大きすぎて clamd に送信できず、スキャンしていません"
 
 #: crates/clamui-core/src/scheduler.rs:578
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
@@ -2305,8 +2294,8 @@ msgstr "どの VirusTotal エンジンからも有効な結果が得られませ
 #: crates/clamui-core/src/virustotal.rs:1705
 msgid "VirusTotal received the file. Check its analysis status on VirusTotal."
 msgstr ""
-"VirusTotal がファイルを受信しました。解析状況は VirusTotal で確認してくださ"
-"い。"
+"VirusTotal がファイルを受信しました。解析状況は VirusTotal で確認してください"
+"。"
 
 #: crates/clamui-core/src/virustotal.rs:1717
 #: desktop/src-tauri/src/notifications.rs:202
@@ -2559,8 +2548,8 @@ msgstr "特権ヘルパーをインストールしました。"
 msgid ""
 "The privileged helper is still unavailable. Try again or install it manually."
 msgstr ""
-"特権ヘルパーをまだ利用できません。再試行するか手動でインストールしてくださ"
-"い。"
+"特権ヘルパーをまだ利用できません。再試行するか手動でインストールしてください"
+"。"
 
 #: desktop/src/App.tsx:768
 msgid ""
@@ -2781,8 +2770,7 @@ msgstr ""
 msgid ""
 "Configuration contents may include sensitive values. Copy and store them "
 "carefully."
-msgstr ""
-"設定に機密情報が含まれる場合があります。コピーや保存にはご注意ください。"
+msgstr "設定に機密情報が含まれる場合があります。コピーや保存にはご注意ください。"
 
 #: desktop/src/ConfigurationRecovery.tsx:80
 msgid "Configuration path copied to clipboard"
@@ -2821,8 +2809,7 @@ msgstr "ドキュメントを開けませんでした: {error}"
 msgid ""
 "ClamUI needs its system helper to save protected ClamAV settings, but the "
 "helper is not installed."
-msgstr ""
-"保護された ClamAV 設定の保存に必要なシステムヘルパーが未インストールです。"
+msgstr "保護された ClamAV 設定の保存に必要なシステムヘルパーが未インストールです。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:41
 msgid ""
@@ -2839,8 +2826,7 @@ msgstr "システム設定の保存には、この ClamUI に対応する特権�
 
 #: desktop/src/HelperTrustErrorDialog.tsx:72
 msgid "The installed privileged helper does not match this ClamUI release."
-msgstr ""
-"インストール済みの特権ヘルパーがこの ClamUI のバージョンに対応していません。"
+msgstr "インストール済みの特権ヘルパーがこの ClamUI のバージョンに対応していません。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:74
 msgid ""
@@ -2883,8 +2869,8 @@ msgid ""
 "The helper must be an executable file owned by root, not a symbolic link, "
 "and other users must not be able to change it."
 msgstr ""
-"ヘルパーには root が所有し、他のユーザーが変更できない実行ファイルが必要で"
-"す。シンボリックリンクは使えません。"
+"ヘルパーには root が所有し、他のユーザーが変更できない実行ファイルが必要です"
+"。シンボリックリンクは使えません。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:111
 msgid "How to fix it"
@@ -2893,8 +2879,8 @@ msgstr "解決方法"
 #: desktop/src/HelperTrustErrorDialog.tsx:114
 msgid "Install the matching helper from the same trusted ClamUI release."
 msgstr ""
-"同じ信頼できる ClamUI リリースから対応するヘルパーをインストールしてくださ"
-"い。"
+"同じ信頼できる ClamUI リリースから対応するヘルパーをインストールしてください"
+"。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:115
 msgid "Reinstall the matching helper from the same trusted ClamUI release."
@@ -2909,8 +2895,7 @@ msgstr "その後「設定」に戻り、操作をやり直してください。
 #: desktop/src/HelperTrustErrorDialog.tsx:118
 msgid ""
 "Do not change the permissions of an unknown executable to bypass this check."
-msgstr ""
-"この確認を回避するために、不明な実行ファイルの権限を変更しないでください。"
+msgstr "この確認を回避するために、不明な実行ファイルの権限を変更しないでください。"
 
 #: desktop/src/HelperTrustErrorDialog.tsx:120
 #: desktop/src/pages/Preferences.tsx:193
@@ -2932,8 +2917,8 @@ msgid ""
 "Without the helper, Preferences cannot change the host's Database, Scanner "
 "and On-Access settings. Everything else in ClamUI works."
 msgstr ""
-"ヘルパーがないと、ホストの「データベース」「スキャナー」「アクセス時スキャ"
-"ン」の設定を変更できません。他の機能は利用できます。"
+"ヘルパーがないと、ホストの「データベース」「スキャナー」「アクセス時スキャン"
+"」の設定を変更できません。他の機能は利用できます。"
 
 #: desktop/src/HelperUnavailableNotice.tsx:31
 msgid ""
@@ -3025,8 +3010,8 @@ msgid ""
 "A cancelled or failed scan does not shut down the computer. You can still "
 "cancel during a one-minute countdown."
 msgstr ""
-"スキャンのキャンセル時や失敗時はシャットダウンしません。1 分間のカウントダウ"
-"ン中もキャンセルできます。"
+"スキャンのキャンセル時や失敗時はシャットダウンしません。1 分間の"
+"カウントダウン中もキャンセルできます。"
 
 #: desktop/src/ScanProgressPanel.tsx:38
 msgid "Target {index}/{count}: {path}"
@@ -3554,8 +3539,8 @@ msgstr "ClamAV コンポーネント"
 msgid ""
 "Check host-side ClamAV tools and copy distribution-specific setup commands."
 msgstr ""
-"ホストの ClamAV ツールを確認し、ディストリビューション別の設定コマンドをコ"
-"ピーできます。"
+"ホストの ClamAV ツールを確認し、ディストリビューション別の設定コマンドを"
+"コピーできます。"
 
 #: desktop/src/pages/Components.tsx:205 desktop/src/pages/Components.tsx:228
 #: desktop/src/pages/Database.tsx:288 desktop/src/pages/Database.tsx:310
@@ -3935,8 +3920,8 @@ msgstr ""
 #: desktop/src/pages/ConfigPreferences.tsx:916
 msgid "Community hash, web-shell, and general malware signature databases."
 msgstr ""
-"コミュニティ提供のハッシュ、Web シェル、一般的なマルウェアのシグネチャデータ"
-"ベースです。"
+"コミュニティ提供のハッシュ、Web シェル、一般的なマルウェアの"
+"シグネチャデータベースです。"
 
 #: desktop/src/pages/ConfigPreferences.tsx:920
 msgid "Proxy Settings"
@@ -4204,8 +4189,8 @@ msgid ""
 "No targets are configured. The scheduled scan will use your home directory "
 "without saving it as an explicit target."
 msgstr ""
-"対象が未設定のためホームディレクトリをスキャンしますが、対象には登録しませ"
-"ん。"
+"対象が未設定のためホームディレクトリをスキャンしますが、対象には登録しません"
+"。"
 
 #: desktop/src/pages/ConfigPreferences.tsx:1017
 #: desktop/src/pages/SettingsPreferences.tsx:600
@@ -4412,8 +4397,9 @@ msgid ""
 "force update bypasses the service and stages replacements before promoting "
 "them, restoring prior databases if that replacement fails."
 msgstr ""
-"通常は稼働中の freshclam サービスがあれば更新を依頼します。強制更新ではサービ"
-"スを使わず、新しいデータベースを準備してから置換し、失敗時は元に戻します。"
+"通常は稼働中の freshclam サービスがあれば更新を依頼します。強制更新では"
+"サービスを使わず、新しいデータベースを準備してから置換し、失敗時は元に戻しま"
+"す。"
 
 #: desktop/src/pages/Database.tsx:333 desktop/src/pages/Database.tsx:367
 msgid "Force update"
@@ -4543,8 +4529,7 @@ msgstr "ログのエクスポートに失敗しました"
 msgid ""
 "Log details are too large for the clipboard. Choose an export destination "
 "instead."
-msgstr ""
-"ログの詳細が大きすぎてコピーできません。エクスポート先を選択してください。"
+msgstr "ログの詳細が大きすぎてコピーできません。エクスポート先を選択してください。"
 
 #: desktop/src/pages/Logs.tsx:343
 msgid "Log details copied to clipboard"
@@ -5461,8 +5446,7 @@ msgstr "スキャン失敗"
 #: desktop/src/pages/Results.tsx:89
 msgid ""
 "The scan could not finish. Open the scan details below for more information."
-msgstr ""
-"スキャンを完了できませんでした。下の「スキャンの詳細」を確認してください。"
+msgstr "スキャンを完了できませんでした。下の「スキャンの詳細」を確認してください。"
 
 #: desktop/src/pages/Results.tsx:117
 msgid "No scan output is available"
@@ -5658,8 +5642,7 @@ msgstr "VirusTotal に未登録のファイルです。アップロードしま�
 
 #: desktop/src/pages/Scan.tsx:279
 msgid "VirusTotal may share uploaded files with its premium customers."
-msgstr ""
-"VirusTotal はアップロードされたファイルを有料会員と共有する場合があります。"
+msgstr "VirusTotal はアップロードされたファイルを有料会員と共有する場合があります。"
 
 #: desktop/src/pages/Scan.tsx:281
 msgid "Upload"
@@ -5690,8 +5673,8 @@ msgid ""
 "No VirusTotal API key is configured. The VirusTotal website was opened for a "
 "manual upload."
 msgstr ""
-"VirusTotal の API キーが未設定のため、手動アップロード用に VirusTotal のサイ"
-"トを開きました。"
+"VirusTotal の API キーが未設定のため、手動アップロード用に VirusTotal の"
+"サイトを開きました。"
 
 #: desktop/src/pages/Scan.tsx:328
 msgid ""
@@ -5778,8 +5761,8 @@ msgstr "プロファイルなし（手動）"
 #: desktop/src/pages/Scan.tsx:702
 msgid "Drop local files or folders here, or add them below."
 msgstr ""
-"ローカルのファイルやフォルダーをここにドロップするか、下から追加してくださ"
-"い。"
+"ローカルのファイルやフォルダーをここにドロップするか、下から追加してください"
+"。"
 
 #: desktop/src/pages/Scan.tsx:708
 msgid "Start Scan"
@@ -5884,8 +5867,7 @@ msgstr[0] "{count} バイト"
 
 #: desktop/src/pages/SettingsPreferences.tsx:241
 msgid "Start at login was changed, but the setting could not be saved: {error}"
-msgstr ""
-"ログイン時の自動起動を変更しましたが、設定を保存できませんでした: {error}"
+msgstr "ログイン時の自動起動を変更しましたが、設定を保存できませんでした: {error}"
 
 #: desktop/src/pages/SettingsPreferences.tsx:243
 msgid "Unable to change start at login: {error}"
@@ -5946,8 +5928,8 @@ msgid ""
 "Show the title bar and window buttons of your desktop instead of the buttons "
 "in the ClamUI header."
 msgstr ""
-"ClamUI のヘッダーボタンをデスクトップ標準のタイトルバーとボタンに切り替えま"
-"す。"
+"ClamUI のヘッダーボタンをデスクトップ標準のタイトルバーとボタンに切り替えます"
+"。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:298
 msgid "Restart ClamUI to apply the title bar change"
@@ -6094,8 +6076,7 @@ msgstr "外観"
 #. Translators: Keep CLAMUI_NO_CUSTOM_CSS unchanged; it is an environment variable.
 #: desktop/src/pages/SettingsPreferences.tsx:467
 msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
-msgstr ""
-"CLAMUI_NO_CUSTOM_CSS の設定により、カスタム CSS と独自テーマは無効です。"
+msgstr "CLAMUI_NO_CUSTOM_CSS の設定により、カスタム CSS と独自テーマは無効です。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:471
 msgid "Theme"
@@ -6282,8 +6263,8 @@ msgid ""
 "Keys are stored in the operating system keyring or the explicitly enabled "
 "compatibility fallback; they are never returned to the interface."
 msgstr ""
-"キーは OS のキーリングか、明示的に有効にした互換用の代替保存先に保存されま"
-"す。キー自体が画面に表示されることはありません。"
+"キーは OS のキーリングか、明示的に有効にした互換用の代替保存先に保存されます"
+"。キー自体が画面に表示されることはありません。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:623
 msgid "Configured ({masked}) using {backend}"
@@ -6346,8 +6327,8 @@ msgid ""
 "The defaults match the free tier. Raise them if your API key allows more "
 "requests; 0 turns a limit off and leaves throttling to VirusTotal."
 msgstr ""
-"既定値は無料プラン向けです。API キーの利用枠に応じて上限を増やせます。0 でア"
-"プリの制限を解除し、VirusTotal 側の制限に従います。"
+"既定値は無料プラン向けです。API キーの利用枠に応じて上限を増やせます。0 で"
+"アプリの制限を解除し、VirusTotal 側の制限に従います。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:623
 msgid "Requests per Minute"
@@ -6490,8 +6471,7 @@ msgstr "ログ管理"
 #: desktop/src/pages/SettingsPreferences.tsx:704
 msgid ""
 "Export a ZIP archive for support or permanently clear the application logs."
-msgstr ""
-"サポート用の ZIP をエクスポートするか、アプリのログを完全に消去します。"
+msgstr "サポート用の ZIP をエクスポートするか、アプリのログを完全に消去します。"
 
 #: desktop/src/pages/SettingsPreferences.tsx:705
 msgid "Current Log Size"
@@ -6848,8 +6828,7 @@ msgstr "ウイルス定義を更新中です。完了後に ClamUI を再起動�
 msgid ""
 "The privileged helper is being installed. Restart ClamUI after the "
 "installation has finished."
-msgstr ""
-"特権ヘルパーをインストール中です。完了後に ClamUI を再起動してください。"
+msgstr "特権ヘルパーをインストール中です。完了後に ClamUI を再起動してください。"
 
 #: desktop/src/restart.ts:36
 msgid "ClamUI is still working. Try restarting again in a moment."
@@ -6931,14 +6910,19 @@ msgid_plural ""
 "\n"
 "Left in place: {count} YARA rule matches. Check them before you move them to "
 "quarantine."
-msgstr[0] "\nそのまま残した YARA ルールの一致: {count} 件。隔離する前に確認してください。"
+msgstr[0] ""
+"\n"
+"そのまま残した YARA ルールの一致: {count} 件。隔離する前に確認してください。"
 
 #. Translators: Keep `clamui yara`, the subcommands and the options unchanged; they are CLI syntax.
 msgid ""
 "Usage: clamui yara status\n"
 "       clamui yara update [--tier core|extended|full] [--force]\n"
 "       clamui yara scan [--rules FILE] [--json] PATH..."
-msgstr "使い方: clamui yara status\n       clamui yara update [--tier core|extended|full] [--force]\n       clamui yara scan [--rules FILE] [--json] PATH..."
+msgstr ""
+"使い方: clamui yara status\n"
+"       clamui yara update [--tier core|extended|full] [--force]\n"
+"       clamui yara scan [--rules FILE] [--json] PATH..."
 
 msgid "Checking YARA rules: {done} of {total} files"
 msgstr "YARA ルールを確認中: {total} 件中 {done} 件のファイル"
@@ -6957,7 +6941,10 @@ msgid_plural ""
 "{count} files matched a YARA rule. Rule matches are indicators, not "
 "confirmed malware, and can be false positives. Check each file before you "
 "move it to quarantine; Quarantine All leaves them out."
-msgstr[0] "{count} 件のファイルが YARA ルールに一致しました。ルールの一致は手がかりであり、確認済みのマルウェアではなく、誤検知の可能性があります。隔離する前に各ファイルを確認してください。「すべて隔離」ではこれらのファイルは対象外です。"
+msgstr[0] ""
+"{count} 件のファイルが YARA ルールに一致しました。ルールの一致は手がかりであ"
+"り、確認済みのマルウェアではなく、誤検知の可能性があります。隔離する前に各"
+"ファイルを確認してください。「すべて隔離」ではこれらのファイルは対象外です。"
 
 msgid "Core"
 msgstr "コア"
@@ -6971,7 +6958,9 @@ msgstr "拡張"
 msgid ""
 "More rules, including some with a higher false-positive rate. Check every "
 "match before you act on it."
-msgstr "誤検知率の高いものを含む、より多くのルール。対処する前にすべての一致を確認してください。"
+msgstr ""
+"誤検知率の高いものを含む、より多くのルール。対処する前にすべての一致を確認し"
+"てください。"
 
 msgid "Full"
 msgstr "フル"
@@ -6979,7 +6968,9 @@ msgstr "フル"
 msgid ""
 "All rules, including noisy ones. Expect false positives on ordinary files "
 "and check every match before you act on it."
-msgstr "誤検知の多いものを含むすべてのルール。通常のファイルでも誤検知が起こるため、対処する前にすべての一致を確認してください。"
+msgstr ""
+"誤検知の多いものを含むすべてのルール。通常のファイルでも誤検知が起こるため、"
+"対処する前にすべての一致を確認してください。"
 
 msgid "YARA rules are up to date"
 msgstr "YARA ルールは最新です"
@@ -7001,7 +6992,9 @@ msgid ""
 "Also scan files with community YARA rules from YARA Forge. Matches appear in "
 "the threat list as rule matches and are never moved to quarantine "
 "automatically."
-msgstr "YARA Forge のコミュニティ YARA ルールでもファイルをスキャンします。一致したものは脅威一覧にルール一致として表示され、自動で隔離されることはありません。"
+msgstr ""
+"YARA Forge のコミュニティ YARA ルールでもファイルをスキャンします。一致したも"
+"のは脅威一覧にルール一致として表示され、自動で隔離されることはありません。"
 
 msgid "This build of ClamUI does not include the YARA-X engine."
 msgstr "この ClamUI ビルドには YARA-X エンジンが含まれていません。"
@@ -7018,7 +7011,9 @@ msgstr "ルールパッケージ"
 msgid ""
 "Scans you start in ClamUI and device scans use YARA-X. Scheduled scans use "
 "ClamAV only."
-msgstr "ClamUI で開始したスキャンとデバイススキャンでは YARA-X を使用します。スケジュールスキャンは ClamAV のみを使用します。"
+msgstr ""
+"ClamUI で開始したスキャンとデバイススキャンでは YARA-X を使用します。"
+"スケジュールスキャンは ClamAV のみを使用します。"
 
 msgid "Rules"
 msgstr "ルール"
@@ -7036,7 +7031,9 @@ msgstr[0] "{count} 件のルールをコンパイルできなかったため、�
 msgid ""
 "The release did not publish a checksum, so the download could not be "
 "verified."
-msgstr "このリリースにはチェックサムが公開されていないため、ダウンロードを検証できませんでした。"
+msgstr ""
+"このリリースにはチェックサムが公開されていないため、ダウンロードを検証できま"
+"せんでした。"
 
 msgid "Update Rules Now"
 msgstr "今すぐルールを更新"
@@ -7046,14 +7043,23 @@ msgid ""
 "many public repositories. ClamUI downloads them from the YARA Forge releases "
 "on GitHub and checks them against the SHA-256 checksum published with each "
 "release; they are not part of ClamUI."
-msgstr "ルールパッケージは、多くの公開リポジトリからルールを集めている YARA Forge プロジェクトのものです。ClamUI は GitHub 上の YARA Forge のリリースからダウンロードし、各リリースで公開される SHA-256 チェックサムと照合します。これらは ClamUI の一部ではありません。"
+msgstr ""
+"ルールパッケージは、多くの公開リポジトリからルールを集めている YARA Forge "
+"プロジェクトのものです。ClamUI は GitHub 上の YARA Forge のリリースから"
+"ダウンロードし、各リリースで公開される SHA-256 チェックサムと照合します。これ"
+"らは ClamUI の一部ではありません。"
 
 msgid ""
 "Each rule keeps the license of its source, for example the Detection Rule "
 "License (DRL) 1.1, CC BY-SA 4.0, BSD or Apache 2.0. The downloaded package "
 "names every source with its license, and every rule names its author. If you "
 "share rules or matches, credit the authors as their license requires."
-msgstr "各ルールには、Detection Rule License (DRL) 1.1、CC BY-SA 4.0、BSD、Apache 2.0 など、その出典のライセンスが適用されます。ダウンロードしたパッケージにはすべての出典とそのライセンスが記載され、各ルールには作成者が記載されています。ルールや一致結果を共有する場合は、ライセンスの定めに従って作成者を表示してください。"
+msgstr ""
+"各ルールには、Detection Rule License (DRL) 1.1、CC BY-SA 4.0、BSD、Apache "
+"2.0 など、その出典のライセンスが適用されます。ダウンロードしたパッケージには"
+"すべての出典とそのライセンスが記載され、各ルールには作成者が記載されています"
+"。ルールや一致結果を共有する場合は、ライセンスの定めに従って作成者を表示して"
+"ください。"
 
 msgid "Engine: YARA-X {version}"
 msgstr "エンジン: YARA-X {version}"
@@ -7068,10 +7074,14 @@ msgid "Add one file to scan it with VirusTotal."
 msgstr "VirusTotal でスキャンするファイルを 1 つ追加してください。"
 
 msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
-msgstr "VirusTotal は一度に 1 つのファイルだけをスキャンします。使用するには他の対象を削除してください。"
+msgstr ""
+"VirusTotal は一度に 1 つのファイルだけをスキャンします。使用するには他の対象"
+"を削除してください。"
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
-msgstr "VirusTotal はフォルダーではなくファイルをスキャンします。使用するにはファイルを 1 つ選択してください。"
+msgstr ""
+"VirusTotal はフォルダーではなくファイルをスキャンします。使用するにはファイル"
+"を 1 つ選択してください。"
 
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
