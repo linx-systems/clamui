@@ -364,7 +364,10 @@ fn path_substitution_is_rejected_before_upload() {
 fn fake_http_large_file_requests_one_time_url_before_streaming_upload() {
     let fake = Arc::new(FakeHttp::scripted(vec![
         json_response(404, "{}"),
-        json_response(200, r#"{"data":"http://fake/_ah/upload/once"}"#),
+        json_response(
+            200,
+            r#"{"data":"https://www.virustotal.com/_ah/upload/once"}"#,
+        ),
         json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
         json_response(
             200,
@@ -389,7 +392,10 @@ fn fake_http_large_file_requests_one_time_url_before_streaming_upload() {
     let requests = fake.requests();
     assert_eq!(requests.len(), 4);
     assert!(requests[1].url.ends_with("/files/upload_url"));
-    assert_eq!(requests[2].url, "http://fake/_ah/upload/once");
+    assert_eq!(
+        requests[2].url,
+        "https://www.virustotal.com/_ah/upload/once"
+    );
     assert!(
         matches!(requests[2].body, HttpBody::File { ref upload, .. } if upload.len() > 32 * 1024 * 1024)
     );

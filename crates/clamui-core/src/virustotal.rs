@@ -1125,7 +1125,7 @@ impl VirusTotalClient {
                 .ok()
                 .and_then(|value| value.get("data").and_then(Value::as_str).map(str::to_owned))
             {
-                Some(url) if self.is_upload_url(&url) => url,
+                Some(url) if Self::is_upload_url(&url) => url,
                 _ => {
                     return VTScanResult::error(
                         file_path,
@@ -1338,15 +1338,13 @@ impl VirusTotalClient {
     }
 
     /// The one-time upload URL comes from the API response and receives the key and
-    /// the file, so it must stay on the API origin, carry no credentials, query or
-    /// fragment, and point at the upload path.
-    fn is_upload_url(&self, raw: &str) -> bool {
+    /// the file, so it must stay on the VirusTotal origin, carry no credentials, query
+    /// or fragment, and point at the upload path.
+    fn is_upload_url(raw: &str) -> bool {
         let Ok(url) = reqwest::Url::parse(raw) else {
             return false;
         };
-        let origin = url_origin(raw);
-        origin.is_some()
-            && origin == url_origin(&self.base_url)
+        url_origin(raw).as_deref() == Some(VT_ORIGIN)
             && url.username().is_empty()
             && url.password().is_none()
             && url.query().is_none()
