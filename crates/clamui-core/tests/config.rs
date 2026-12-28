@@ -1,5 +1,5 @@
 use clamui_core::common::{Context, Paths};
-use clamui_core::config::dispatch;
+use clamui_core::config::{dispatch, remember_chosen_paths};
 use serde_json::json;
 use std::fs;
 use std::path::PathBuf;
@@ -24,8 +24,11 @@ impl TestContext {
         }
     }
 
+    /// A config file the person picked in the file dialog.
     fn config(&self, name: &str) -> PathBuf {
-        self.root.join(name)
+        let path = self.root.join(name);
+        remember_chosen_paths([path.as_path()]);
+        path
     }
 }
 
@@ -430,4 +433,74 @@ fn save_preserves_latin1_and_each_existing_line_ending() {
         fs::read(&path).unwrap(),
         b"# Keep \xff\r\n\r\nLocalSocket /run/caf\xe9\r\nLogTime yes\n# last\r\n\r\nLogFile /tmp/caf\xe9.log\r\n"
     );
+}
+
+#[test]
+fn paths_not_chosen_in_clamui_are_refused_by_every_config_action() {
+    let fixture = TestContext::new();
+    fs::create_dir_all(&fixture.root).expect("root");
+    let outside = fixture.root.join("outside.conf");
+    let original = "Checks 12\n";
+    fs::write(&outside, original).expect("fixture");
+    let not_a_config = fixture.root.join("notes.txt");
+    fs::write(&not_a_config, original).expect("fixture");
+    remember_chosen_paths([not_a_config.as_path()]);
+    let chosen = fixture.config("freshclam.conf");
+    let traversal = format!("{}/../{}", chosen.display(), "outside.conf");
+
+    for path in [
+        outside.to_string_lossy().into_owned(),
+        not_a_config.to_string_lossy().into_owned(),
+        traversal,
+    ] {
+        for (action, args) in [
+            ("load", json!({"kind": "freshclam", "path": path})),
+            ("detect", json!({"kind": "freshclam", "path": path})),
+            ("needs_elevation", json!({"path": path})),
+            (
+                "save",
+                json!({"configs": [{"kind": "freshclam", "path": path, "values": {"Checks": ["24"]}}]}),
+            ),
+        ] {
+            let refused = dispatch(&fixture.context, action, args)
+                .expect_err(&format!("{action} must refuse {path}"));
+            assert!(refused.contains("chosen in ClamUI"), "{action}: {refused}");
+        }
+    }
+    assert_eq!(fs::read_to_string(&outside).expect("outside"), original);
+    assert_eq!(fs::read_to_string(&not_a_config).expect("notes"), original);
+    assert!(!chosen.exists());
+    let settings = fixture.context.settings().expect("settings");
+    assert_eq!(settings["freshclam_conf_path"], "");
+}
+
+#[test]
+fn the_configured_path_stays_usable_without_a_new_dialog_choice() {
+    let fixture = TestContext::new();
+    fs::create_dir_all(&fixture.root).expect("root");
+    // Stored by an earlier save, as after a restart; never picked in this process.
+    let path = fixture.root.join("configured.conf");
+    fs::write(&path, "LogVerbose no\n").expect("fixture");
+    fixture
+        .context
+        .update_settings(json!({"clamd_conf_path": path}))
+        .expect("settings");
+
+    let loaded = dispatch(
+        &fixture.context,
+        "load",
+        json!({"kind": "clamd", "path": path}),
+    )
+    .expect("load configured path");
+    assert_eq!(loaded["values"]["LogVerbose"], json!(["no"]));
+    let saved = dispatch(
+        &fixture.context,
+        "save",
+        json!({"configs": [{"kind": "clamd", "path": path, "values": {"LogVerbose": ["yes"]}}]}),
+    )
+    .expect("save configured path");
+    assert_eq!(saved["status"], "applied");
+    assert!(fs::read_to_string(&path)
+        .expect("saved")
+        .contains("LogVerbose yes"));
 }

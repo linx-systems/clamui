@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 const DATABASE_SUFFIXES: [&str; 3] = ["cvd", "cld", "cud"];
 const DEFAULT_DATABASE_DIRS: [&str; 2] = ["/var/lib/clamav", "/usr/local/share/clamav"];
-const CLAMD_CONFIGS: [&str; 3] = [
+pub(crate) const CLAMD_CONFIGS: [&str; 3] = [
     "/etc/clamav/clamd.conf",
     "/etc/clamd.d/scan.conf",
     "/etc/clamd.conf",

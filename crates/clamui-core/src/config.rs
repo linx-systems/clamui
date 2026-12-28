@@ -3,7 +3,7 @@ use crate::{host, AppResult};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex};
 
 const SYSTEM_PATH_PREFIXES: [&str; 4] = ["/etc/", "/usr/", "/var/", "/opt/"];
@@ -11,6 +11,9 @@ const CLAMD_SIZE_DIRECTIVES: [&str; 3] = ["MaxFileSize", "MaxScanSize", "OnAcces
 
 static AUTHORIZED_DOCUMENTS: LazyLock<Mutex<BTreeMap<PathBuf, ConfigDocument>>> =
     LazyLock::new(|| Mutex::new(BTreeMap::new()));
+// `.conf` files picked in the native file dialog during this session.
+static CHOSEN_CONFIG_PATHS: LazyLock<Mutex<BTreeSet<PathBuf>>> =
+    LazyLock::new(|| Mutex::new(BTreeSet::new()));
 const BOOLEAN_DIRECTIVES: &[&str] = &[
     "LogVerbose",
     "LogSyslog",
@@ -372,16 +375,19 @@ pub fn dispatch(ctx: &Context, action: &str, args: Value) -> AppResult<Value> {
 /// prompt for authorization to an explicit batched apply (Save button or
 /// closing Preferences) so navigating between sections never triggers an
 /// unexpected authorization prompt. Performs no write of its own.
-fn needs_elevation_check(_ctx: &Context, args: Value) -> AppResult<Value> {
+fn needs_elevation_check(ctx: &Context, args: Value) -> AppResult<Value> {
     let object = object(args)?;
-    let path = absolute_path(&required_string(&object, "path")?)?;
+    let path = config_path(ctx, &required_string(&object, "path")?)?;
     Ok(json!({ "needs_elevation": needs_elevation(&path) }))
 }
 
 fn detect(ctx: &Context, args: Value) -> AppResult<Value> {
     let object = object(args)?;
     let kind = ConfigKind::parse(required_string(&object, "kind")?.as_str())?;
-    let explicit_path = optional_string(&object, "path")?;
+    let explicit_path = optional_string(&object, "path")?
+        .map(|path| config_path(ctx, &path))
+        .transpose()?
+        .map(|path| path.to_string_lossy().into_owned());
     let path = explicit_path
         .or_else(|| configured_path(ctx, kind).ok().flatten())
         .or_else(|| detected_path(kind));
@@ -409,15 +415,20 @@ fn detect(ctx: &Context, args: Value) -> AppResult<Value> {
 fn load(ctx: &Context, args: Value) -> AppResult<Value> {
     let object = object(args)?;
     let kind = ConfigKind::parse(required_string(&object, "kind")?.as_str())?;
-    let path = optional_string(&object, "path")?
-        .or_else(|| configured_path(ctx, kind).ok().flatten())
-        .or_else(|| detected_path(kind));
+    let path = match optional_string(&object, "path")? {
+        Some(path) => Some(config_path(ctx, &path)?),
+        None => configured_path(ctx, kind)
+            .ok()
+            .flatten()
+            .or_else(|| detected_path(kind))
+            .map(|path| absolute_path(&path))
+            .transpose()?,
+    };
     let Some(path) = path else {
         return Ok(
             json!({"kind": kind.as_str(), "path": Value::Null, "values": {}, "readable": false, "needs_size_unit_migration": false, "error": crate::i18n::translate(ctx, "Configuration file not found")}),
         );
     };
-    let path = absolute_path(&path)?;
     let managed = managed_by(&path);
     match read_config_bytes(ctx, &path) {
         Ok(bytes) => {
@@ -785,7 +796,7 @@ fn prepare_proposals(ctx: &Context, arguments: &Map<String, Value>) -> AppResult
             .as_object()
             .ok_or_else(|| "Each config proposal must be an object".to_owned())?;
         let kind = ConfigKind::parse(required_string(config, "kind")?.as_str())?;
-        let path = absolute_path(&required_string(config, "path")?)?;
+        let path = config_path(ctx, &required_string(config, "path")?)?;
         if !unique_paths.insert(path.clone()) {
             return Err(crate::i18n::translate(
                 ctx,
@@ -1011,6 +1022,68 @@ fn is_system_path(path: &Path) -> bool {
     SYSTEM_PATH_PREFIXES
         .iter()
         .any(|prefix| rendered.starts_with(prefix))
+}
+
+/// Records `.conf` files the person picked in the native file dialog, so the
+/// config actions accept them later in this session.
+pub fn remember_chosen_paths<'a>(paths: impl IntoIterator<Item = &'a Path>) {
+    let Ok(mut chosen) = CHOSEN_CONFIG_PATHS.lock() else {
+        return;
+    };
+    for path in paths {
+        if path.is_absolute() && has_conf_name(path) {
+            chosen.insert(path.to_path_buf());
+        }
+    }
+}
+
+/// An absolute path the config actions may read or write: a known ClamAV
+/// location, the configured file, or one picked in the dialog.
+fn config_path(ctx: &Context, raw: &str) -> AppResult<PathBuf> {
+    let path = absolute_path(raw)?;
+    if is_allowed_config_path(ctx, &path) {
+        Ok(path)
+    } else {
+        Err("Configuration path is not a ClamAV configuration file chosen in ClamUI".to_owned())
+    }
+}
+
+fn is_allowed_config_path(ctx: &Context, path: &Path) -> bool {
+    if !has_conf_name(path)
+        || path
+            .components()
+            .any(|component| !matches!(component, Component::RootDir | Component::Normal(_)))
+    {
+        return false;
+    }
+    if crate::privileged::is_clamav_config_destination(path)
+        || host::CLAMD_CONFIGS
+            .iter()
+            .chain(host::FRESHCLAM_CONFIGS.iter())
+            .any(|known| path == Path::new(known))
+    {
+        return true;
+    }
+    // Detected paths come from the known locations above.
+    if [ConfigKind::Clamd, ConfigKind::Freshclam]
+        .into_iter()
+        .filter_map(|kind| configured_path(ctx, kind).ok().flatten())
+        .any(|configured| path == Path::new(&configured))
+    {
+        return true;
+    }
+    CHOSEN_CONFIG_PATHS
+        .lock()
+        .map(|chosen| chosen.contains(path))
+        .unwrap_or(false)
+}
+
+fn has_conf_name(path: &Path) -> bool {
+    path.extension().and_then(|extension| extension.to_str()) == Some("conf")
+        && path
+            .file_stem()
+            .and_then(|stem| stem.to_str())
+            .is_some_and(|stem| !stem.is_empty())
 }
 
 fn absolute_path(raw: &str) -> AppResult<PathBuf> {
@@ -1529,6 +1602,7 @@ mod tests {
         let path = directory.path().join("clamd.conf");
         fs::write(&path, b"LogVerbose yes\n").expect("write fixture file");
         let ctx = test_context(directory.path());
+        remember_chosen_paths([path.as_path()]);
 
         let result = dispatch(
             &ctx,
@@ -1538,6 +1612,37 @@ mod tests {
         .expect("dispatch succeeds");
 
         assert_eq!(result, json!({ "needs_elevation": false }));
+    }
+
+    #[test]
+    fn known_clamav_locations_are_allowed_and_other_paths_are_not() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let ctx = test_context(directory.path());
+        for allowed in [
+            "/etc/clamav/clamd.conf",
+            "/etc/clamav/onaccess.conf",
+            "/etc/clamd.d/scan.conf",
+            "/etc/clamd.conf",
+            "/etc/freshclam.conf",
+            "/usr/local/etc/freshclam.conf",
+        ] {
+            assert!(
+                is_allowed_config_path(&ctx, Path::new(allowed)),
+                "{allowed}"
+            );
+        }
+        for refused in [
+            "/etc/clamav/../shadow.conf",
+            "/etc/clamav/clamd.conf.bak",
+            "/etc/clamav/.conf",
+            "/etc/ssh/sshd_config.conf",
+            "/usr/local/etc/clamd.conf",
+        ] {
+            assert!(
+                !is_allowed_config_path(&ctx, Path::new(refused)),
+                "{refused}"
+            );
+        }
     }
 
     #[test]
