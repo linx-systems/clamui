@@ -959,7 +959,7 @@ describe("VirusTotal key", () => {
     const input = app.page.getByRole("textbox", { name: /^API Key/ });
     await input.fill(KEY);
     await app.page.getByRole("button", { name: "Save Key" }).click();
-    await app.page.getByText("Configured (0123…cdef)", { exact: false }).waitFor();
+    await app.page.getByText("Configured (0123...)", { exact: false }).waitFor();
     assert.equal(await input.inputValue(), "");
     const leaks = await app.page.evaluate((key) => {
       const found = [];
