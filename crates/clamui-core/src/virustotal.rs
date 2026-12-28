@@ -16,6 +16,10 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const VT_API_BASE: &str = "https://www.virustotal.com/api/v3";
+/// The only origin that receives the API key.
+const VT_ORIGIN: &str = "https://www.virustotal.com";
+/// Path prefix of the one-time URLs that `/files/upload_url` hands out.
+const VT_UPLOAD_PATH_PREFIX: &str = "/_ah/upload/";
 pub const VT_MAX_FILE_SIZE: u64 = 650 * 1024 * 1024;
 pub const VT_DIRECT_UPLOAD_MAX: u64 = 32 * 1024 * 1024;
 pub const VT_RATE_LIMIT_REQUESTS: usize = 4;
@@ -626,10 +630,11 @@ pub trait HttpTransport: Send + Sync {
 
 struct ReqwestTransport {
     api_key: HeaderValue,
+    /// Requests to any other scheme, host or port are refused before the key is attached.
+    origin: String,
     /// HTTPS_PROXY or ALL_PROXY is set; reqwest then routes every request itself.
     environment_proxy: bool,
-    /// Desktop proxy decision per scheme, host and port, so an upload URL on another
-    /// host gets its own answer.
+    /// Desktop proxy decision per scheme, host and port.
     routes: Mutex<HashMap<String, ProxyRoute>>,
     /// One client per route: `None` connects directly or uses the environment.
     clients: Mutex<HashMap<Option<String>, Client>>,
@@ -648,6 +653,7 @@ impl ReqwestTransport {
         let api_key = HeaderValue::from_str(api_key).map_err(|_| "Invalid API key")?;
         let transport = Self {
             api_key,
+            origin: VT_ORIGIN.to_owned(),
             environment_proxy: environment_proxy_configured(),
             routes: Mutex::new(HashMap::new()),
             clients: Mutex::new(HashMap::new()),
@@ -800,6 +806,9 @@ impl HttpTransport for ReqwestTransport {
 
     fn execute(&self, request: HttpRequest) -> Result<HttpResponse, TransportError> {
         let started = Instant::now();
+        if url_origin(&request.url).as_deref() != Some(self.origin.as_str()) {
+            return Err(TransportError::Other);
+        }
         let client = self.client_for(&request.url, request.timeout)?;
         // The proxy lookup spends part of the request's time budget.
         let timeout = request
@@ -1116,11 +1125,7 @@ impl VirusTotalClient {
                 .ok()
                 .and_then(|value| value.get("data").and_then(Value::as_str).map(str::to_owned))
             {
-                Some(url)
-                    if url.starts_with("https://") || self.base_url.starts_with("http://") =>
-                {
-                    url
-                }
+                Some(url) if self.is_upload_url(&url) => url,
                 _ => {
                     return VTScanResult::error(
                         file_path,
@@ -1330,6 +1335,24 @@ impl VirusTotalClient {
             error_message: None,
             duration: 0.0,
         }
+    }
+
+    /// The one-time upload URL comes from the API response and receives the key and
+    /// the file, so it must stay on the API origin, carry no credentials, query or
+    /// fragment, and point at the upload path.
+    fn is_upload_url(&self, raw: &str) -> bool {
+        let Ok(url) = reqwest::Url::parse(raw) else {
+            return false;
+        };
+        let origin = url_origin(raw);
+        origin.is_some()
+            && origin == url_origin(&self.base_url)
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.query().is_none()
+            && url.fragment().is_none()
+            && url.path().starts_with(VT_UPLOAD_PATH_PREFIX)
+            && url.path().len() > VT_UPLOAD_PATH_PREFIX.len()
     }
 
     fn request(
@@ -1774,6 +1797,12 @@ fn save_log(ctx: &Context, result: &VTScanResult) {
             "scheduled": false,
         }),
     );
+}
+
+/// Scheme, host and port of `url`, with the default port left out.
+fn url_origin(url: &str) -> Option<String> {
+    let origin = reqwest::Url::parse(url).ok()?.origin();
+    origin.is_tuple().then(|| origin.ascii_serialization())
 }
 
 fn request_failure_result(file_path: &str, sha256: &str, failure: RequestFailure) -> VTScanResult {
@@ -2813,6 +2842,7 @@ mod tests {
         let api_key = HeaderValue::from_static("key");
         let transport = ReqwestTransport {
             api_key,
+            origin: VT_ORIGIN.to_owned(),
             environment_proxy: false,
             routes: Mutex::new(HashMap::from([(
                 "https://www.virustotal.com".to_owned(),
@@ -2834,6 +2864,36 @@ mod tests {
 
         let result = request_failure_result("/tmp/a", "", RequestFailure::ProxyUnsupported);
         assert_eq!(result.error_message.as_deref(), Some(PROXY_UNSUPPORTED));
+    }
+
+    #[test]
+    fn the_key_is_never_sent_to_another_origin() {
+        let transport = ReqwestTransport {
+            api_key: HeaderValue::from_static("key"),
+            origin: VT_ORIGIN.to_owned(),
+            environment_proxy: false,
+            routes: Mutex::new(HashMap::new()),
+            clients: Mutex::new(HashMap::new()),
+        };
+        for url in [
+            "https://upload.example/_ah/upload/x",
+            "http://www.virustotal.com/_ah/upload/x",
+            "https://www.virustotal.com:8443/_ah/upload/x",
+            "not a url",
+        ] {
+            let request = HttpRequest {
+                method: HttpMethod::Post,
+                url: url.into(),
+                timeout: Duration::from_secs(1),
+                body: HttpBody::Empty,
+            };
+            assert_eq!(
+                transport.execute(request).unwrap_err(),
+                TransportError::Other
+            );
+        }
+        assert!(transport.routes.lock().unwrap().is_empty());
+        assert!(transport.clients.lock().unwrap().is_empty());
     }
 
     #[test]
@@ -2860,6 +2920,7 @@ mod tests {
         let origin = format!("http://{address}");
         let transport = ReqwestTransport {
             api_key: HeaderValue::from_static("key"),
+            origin: origin.clone(),
             environment_proxy: false,
             routes: Mutex::new(HashMap::from([(origin.clone(), ProxyRoute::Direct)])),
             clients: Mutex::new(HashMap::new()),
