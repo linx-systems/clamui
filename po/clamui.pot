@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-28 21:44+0100\n"
+"POT-Creation-Date: 2026-12-28 22:01+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2396,23 +2396,23 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1501
+#: desktop/src-tauri/src/runtime.rs:1509
 msgid "Minimize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1502
+#: desktop/src-tauri/src/runtime.rs:1510
 msgid "Maximize"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1503
+#: desktop/src-tauri/src/runtime.rs:1511
 msgid "Restore"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1504
+#: desktop/src-tauri/src/runtime.rs:1512
 msgid "Close"
 msgstr ""
 
-#: desktop/src-tauri/src/runtime.rs:1517
+#: desktop/src-tauri/src/runtime.rs:1525
 msgid "Open"
 msgstr ""
 

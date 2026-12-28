@@ -1243,18 +1243,26 @@ async fn open_external(state: State<'_, AppState>, url: String) -> Result<(), St
 #[tauri::command]
 async fn open_path(state: State<'_, AppState>, path: String) -> Result<(), String> {
     let _operation = state.active_jobs.register("native.open_path".into())?;
-    let path = path_from_wire(&path)?;
-    if !openable_paths(&state.ctx.paths).contains(&path) {
-        return Err("requested path cannot be opened from ClamUI".into());
-    }
+    let path = openable_path(&state.ctx.paths, &path_from_wire(&path)?)?;
+    tauri::async_runtime::spawn_blocking(move || open_with_desktop(path.as_os_str()))
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+/// Returns ClamUI's own spelling of the requested location, so the type check and
+/// the desktop handler see the same path, never a variant such as a trailing slash
+/// that would follow a symlink.
+fn openable_path(paths: &clamui_core::Paths, requested: &Path) -> Result<PathBuf, String> {
+    let path = openable_paths(paths)
+        .into_iter()
+        .find(|allowed| allowed.as_path() == requested)
+        .ok_or_else(|| "requested path cannot be opened from ClamUI".to_owned())?;
     let metadata =
         std::fs::symlink_metadata(&path).map_err(|_| "requested path does not exist".to_owned())?;
     if !metadata.file_type().is_file() && !metadata.file_type().is_dir() {
         return Err("requested path is not a regular file or directory".into());
     }
-    tauri::async_runtime::spawn_blocking(move || open_with_desktop(path.as_os_str()))
-        .await
-        .map_err(|error| error.to_string())?
+    Ok(path)
 }
 
 /// The only places the interface opens in the desktop handler: the themes folder,
@@ -1771,6 +1779,40 @@ mod tests {
             "/etc/passwd",
         ] {
             assert!(!openable.contains(&PathBuf::from(refused)), "{refused}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn open_path_uses_the_allowlisted_spelling_and_refuses_symlinks() {
+        let directory = tempfile::tempdir().expect("tempdir");
+        let paths = clamui_core::Paths {
+            home: directory.path().join("home"),
+            config_dir: directory.path().join("config"),
+            data_dir: directory.path().join("data"),
+        };
+        let themes = clamui_core::appearance::themes_dir(&paths);
+        std::fs::create_dir_all(&themes).expect("themes");
+        let mut with_slash = themes.clone().into_os_string();
+        with_slash.push("/");
+        assert_eq!(
+            openable_path(&paths, Path::new(&with_slash)).expect("themes folder"),
+            themes
+        );
+        assert!(openable_path(&paths, &clamui_core::appearance::custom_css_path(&paths)).is_err());
+
+        let elsewhere = directory.path().join("elsewhere");
+        std::fs::create_dir_all(&elsewhere).expect("target");
+        let debug = clamui_core::logs::debug_log_dir(&paths);
+        std::fs::create_dir_all(debug.parent().expect("data dir")).expect("data dir");
+        std::os::unix::fs::symlink(&elsewhere, &debug).expect("symlink");
+        let mut debug_with_slash = debug.clone().into_os_string();
+        debug_with_slash.push("/");
+        for requested in [debug.as_os_str(), debug_with_slash.as_os_str()] {
+            assert!(
+                openable_path(&paths, Path::new(requested)).is_err(),
+                "{requested:?}"
+            );
         }
     }
 
