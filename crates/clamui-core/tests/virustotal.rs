@@ -2,8 +2,8 @@ use clamui_core::credentials::{
     attributes, mask_api_key, validate_virustotal_api_key, Account, SERVICE_NAME,
 };
 use clamui_core::virustotal::{
-    HttpBody, HttpRequest, HttpResponse, HttpTransport, TransportError, VTScanPhase, VTScanStatus,
-    VirusTotalClient,
+    HttpBody, HttpRequest, HttpResponse, HttpTransport, TransportError, VTScanPhase, VTScanResult,
+    VTScanStatus, VirusTotalClient, VT_API_BASE,
 };
 use std::collections::VecDeque;
 use std::ffi::CString;
@@ -11,7 +11,7 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::{symlink, FileExt};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tempfile::TempDir;
@@ -364,7 +364,10 @@ fn path_substitution_is_rejected_before_upload() {
 fn fake_http_large_file_requests_one_time_url_before_streaming_upload() {
     let fake = Arc::new(FakeHttp::scripted(vec![
         json_response(404, "{}"),
-        json_response(200, r#"{"data":"http://fake/upload-once"}"#),
+        json_response(
+            200,
+            r#"{"data":"https://www.virustotal.com/_ah/upload/once"}"#,
+        ),
         json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
         json_response(
             200,
@@ -389,10 +392,76 @@ fn fake_http_large_file_requests_one_time_url_before_streaming_upload() {
     let requests = fake.requests();
     assert_eq!(requests.len(), 4);
     assert!(requests[1].url.ends_with("/files/upload_url"));
-    assert_eq!(requests[2].url, "http://fake/upload-once");
+    assert_eq!(
+        requests[2].url,
+        "https://www.virustotal.com/_ah/upload/once"
+    );
     assert!(
         matches!(requests[2].body, HttpBody::File { ref upload, .. } if upload.len() > 32 * 1024 * 1024)
     );
+}
+
+fn large_upload_requests(
+    base_url: &str,
+    upload_url: &str,
+    path: &Path,
+    hash: &str,
+) -> (VTScanResult, Vec<HttpRequest>) {
+    let fake = Arc::new(FakeHttp::scripted(vec![
+        json_response(404, "{}"),
+        json_response(200, &serde_json::json!({ "data": upload_url }).to_string()),
+        json_response(200, r#"{"data":{"id":"analysis-123"}}"#),
+        json_response(
+            200,
+            r#"{"data":{"attributes":{"status":"completed","stats":{"undetected":1}}}}"#,
+        ),
+    ]));
+    let client = VirusTotalClient::with_transport("a1", base_url, fake.clone()).unwrap();
+    let cancelled = Arc::new(AtomicBool::new(false));
+    let result = client.scan_file_with_upload(path.to_str().unwrap(), hash, &cancelled);
+    (result, fake.requests())
+}
+
+#[test]
+fn large_file_upload_url_must_stay_on_the_api_origin() {
+    let fixture = fixture_dir();
+    let path = temporary_file(&fixture, "large-origin", &[]);
+    File::options()
+        .write(true)
+        .open(&path)
+        .unwrap()
+        .set_len(32 * 1024 * 1024 + 1)
+        .unwrap();
+    let hash =
+        VirusTotalClient::calculate_sha256(&path, &Arc::new(AtomicBool::new(false))).unwrap();
+
+    let accepted = "https://www.virustotal.com/_ah/upload/AMmfu6b/";
+    let (result, requests) = large_upload_requests(VT_API_BASE, accepted, &path, &hash);
+    assert_eq!(result.status, VTScanStatus::Clean);
+    assert_eq!(requests[2].url, accepted);
+
+    for rejected in [
+        "https://upload.example/_ah/upload/AMmfu6b/",
+        "https://virustotal.com/_ah/upload/AMmfu6b/",
+        "https://www.virustotal.com.example/_ah/upload/AMmfu6b/",
+        "http://www.virustotal.com/_ah/upload/AMmfu6b/",
+        "https://www.virustotal.com:8443/_ah/upload/AMmfu6b/",
+        "https://upload@www.virustotal.com/_ah/upload/AMmfu6b/",
+        "https://www.virustotal.com/_ah/upload/AMmfu6b/?next=1",
+        "https://www.virustotal.com/_ah/upload/AMmfu6b/#part",
+        "https://www.virustotal.com/api/v3/files",
+        "https://www.virustotal.com/_ah/upload/",
+        "/_ah/upload/AMmfu6b/",
+    ] {
+        let (result, requests) = large_upload_requests(VT_API_BASE, rejected, &path, &hash);
+        assert_eq!(result.status, VTScanStatus::Error, "{rejected}");
+        assert_eq!(
+            result.error_message.as_deref(),
+            Some("Failed to obtain upload URL for large file"),
+            "{rejected}"
+        );
+        assert_eq!(requests.len(), 2, "{rejected}");
+    }
 }
 
 #[test]
