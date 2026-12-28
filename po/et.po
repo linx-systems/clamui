@@ -8,8 +8,8 @@ msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
 "POT-Creation-Date: 2026-12-08 21:44+0100\n"
-"PO-Revision-Date: 2026-12-18 17:09+0000\n"
-"Last-Translator: Priit Jõerüüt <jrthwlate@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-28 21:55+0000\n"
+"Last-Translator: Anonymous <anonymous@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Estonian <https://hosted.weblate.org/projects/clamui/app/et/>"
 "\n"
 "Language: et\n"
@@ -2037,7 +2037,9 @@ msgstr "Taotleti freshclam-teenuse ({unit}) taaskäivitamist"
 #. Translators: Keep `freshclam` unchanged.
 #: crates/clamui-core/src/updater.rs:1297
 msgid "Cancelled after requesting a restart. The freshclam service may already have been restarted."
-msgstr "Katkestati pärast taaskäivituse taotlemist. Teenus freshclam võib olla juba taaskäivitatud."
+msgstr ""
+"Katkestati pärast taaskäivituse taotlemist. Teenus freshclam võib olla juba "
+"taaskäivitatud."
 
 #. Translators: Keep `freshclam`, `PID`, and `sudo systemctl stop clamav-freshclam` unchanged; preserve `{pid}` as the process identifier.
 #: crates/clamui-core/src/updater.rs:1714
@@ -4114,7 +4116,8 @@ msgid "Rate limited until {cooldown}"
 msgstr ""
 
 msgid "The restart was queued. Check the freshclam logs for the update result."
-msgstr "Taaskäivitus lisati järjekorda. Uuenduse tulemust vaata freshclam’i logist."
+msgstr ""
+"Taaskäivitus lisati järjekorda. Uuenduse tulemust vaata freshclam’i logist."
 
 #: desktop/src/pages/Database.tsx:108
 msgid "Database update failed"
@@ -6526,19 +6529,27 @@ msgid "Open Themes Folder"
 msgstr "Ava teemade kaust"
 
 msgid "The theme {name} could not be loaded. ClamUI shows the system theme instead."
-msgstr "Teemat {name} ei õnnestunud laadida. ClamUI näitab selle asemel süsteemi teemat."
+msgstr ""
+"Teemat {name} ei õnnestunud laadida. ClamUI näitab selle asemel süsteemi "
+"teemat."
 
 msgid "CLAMUI_NO_CUSTOM_CSS is set, so custom CSS and your own themes are off."
-msgstr "CLAMUI_NO_CUSTOM_CSS on määratud, seega kohandatud CSS ja omad teemad on välja lülitatud."
+msgstr ""
+"CLAMUI_NO_CUSTOM_CSS on määratud, seega kohandatud CSS ja omad teemad on "
+"välja lülitatud."
 
 msgid "Custom CSS"
 msgstr "Kohandatud CSS"
 
 msgid "Load custom.css from the configuration folder after the theme. Saved changes apply right away."
-msgstr "Laadi custom.css seadistuskaustast pärast teemat. Salvestatud muudatused rakenduvad kohe."
+msgstr ""
+"Laadi custom.css seadistuskaustast pärast teemat. Salvestatud muudatused "
+"rakenduvad kohe."
 
 msgid "ClamUI cannot keep text readable with custom CSS. If something becomes hard to read, turn this off."
-msgstr "Kohandatud CSS-i korral ei saa ClamUI tagada, et tekst jääb loetavaks. Kui midagi muutub raskesti loetavaks, lülita see välja."
+msgstr ""
+"Kohandatud CSS-i korral ei saa ClamUI tagada, et tekst jääb loetavaks. Kui "
+"midagi muutub raskesti loetavaks, lülita see välja."
 
 msgid "Open File"
 msgstr "Ava fail"
@@ -6556,7 +6567,9 @@ msgid "Reset Custom CSS"
 msgstr "Lähtesta kohandatud CSS"
 
 msgid "Replace custom.css with the template? The current file is kept as custom.css.bak."
-msgstr "Kas asendada custom.css mallist? Praegune fail jääb alles nimega custom.css.bak."
+msgstr ""
+"Kas asendada custom.css mallist? Praegune fail jääb alles nimega "
+"custom.css.bak."
 
 msgid "custom.css was reset."
 msgstr "custom.css on lähtestatud."
@@ -6588,11 +6601,15 @@ msgstr "Loodud seadest {option}. Muutke seda seal ja ehitage süsteem uuesti."
 
 #. Translators: Keep NixOS and services.clamav unchanged; services.clamav is a NixOS option name.
 msgid "NixOS manages {path}. Change services.clamav in the NixOS configuration instead."
-msgstr "NixOS haldab faili {path}. Muutke selle asemel NixOS-i konfiguratsioonis services.clamav seadet."
+msgstr ""
+"NixOS haldab faili {path}. Muutke selle asemel NixOS-i konfiguratsioonis "
+"services.clamav seadet."
 
 #. Translators: keep "NixOS" and "programs.clamui.enable" unchanged.
 msgid "On NixOS, the privileged helper and its polkit policy come from the ClamUI NixOS module (programs.clamui.enable)."
-msgstr "NixOS-is pärinevad privilegeeritud abiprogramm ja selle polkit-poliitika ClamUI NixOS-i moodulist (programs.clamui.enable)."
+msgstr ""
+"NixOS-is pärinevad privilegeeritud abiprogramm ja selle polkit-poliitika "
+"ClamUI NixOS-i moodulist (programs.clamui.enable)."
 
 msgid "The AppImage for scheduled scans is missing or cannot be executed."
 msgstr "Ajastatud kontrollide AppImage-fail puudub või seda ei saa käivitada."
@@ -6618,12 +6635,18 @@ msgstr[0] "Kas kustutada {count} üle 30 päeva vanune kirje?"
 msgstr[1] "Kas kustutada {count} üle 30 päeva vanust kirjet?"
 
 msgid "Quarantined files detected more than 30 days ago will be permanently deleted. This action cannot be undone."
-msgstr "Karantiinis olevad failid, mis tuvastati üle 30 päeva tagasi, kustutatakse jäädavalt. Seda toimingut ei saa tagasi võtta."
+msgstr ""
+"Karantiinis olevad failid, mis tuvastati üle 30 päeva tagasi, kustutatakse "
+"jäädavalt. Seda toimingut ei saa tagasi võtta."
 
 msgid "{count} old quarantine entry could not be deleted. It is still listed."
 msgid_plural "{count} old quarantine entries could not be deleted. They are still listed."
-msgstr[0] "{count} vana karantiinikirjet ei õnnestunud kustutada. See on endiselt loendis."
-msgstr[1] "{count} vana karantiinikirjet ei õnnestunud kustutada. Need on endiselt loendis."
+msgstr[0] ""
+"{count} vana karantiinikirjet ei õnnestunud kustutada. See on endiselt "
+"loendis."
+msgstr[1] ""
+"{count} vana karantiinikirjet ei õnnestunud kustutada. Need on endiselt "
+"loendis."
 
 #. Translators: {count} is the number of quarantined files whose detection time cannot be read reliably, for example from a daylight saving time change.
 msgid "{count} file with an unclear detection time is kept."
@@ -6777,10 +6800,13 @@ msgid "Add one file to scan it with VirusTotal."
 msgstr "Lisa üks fail, et seda VirusTotaliga skannida."
 
 msgid "VirusTotal scans one file at a time. Remove the other targets to use it."
-msgstr "VirusTotal skannib korraga ühte faili. Selle kasutamiseks eemalda teised sihtmärgid."
+msgstr ""
+"VirusTotal skannib korraga ühte faili. Selle kasutamiseks eemalda teised "
+"sihtmärgid."
 
 msgid "VirusTotal scans files, not folders. Choose one file to use it."
-msgstr "VirusTotal skannib faile, mitte kaustu. Selle kasutamiseks vali üks fail."
+msgstr ""
+"VirusTotal skannib faile, mitte kaustu. Selle kasutamiseks vali üks fail."
 
 #: desktop/src/scannerSummary.ts:22
 msgid "Using clamscan because the daemon is unavailable"
