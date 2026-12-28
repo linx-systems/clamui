@@ -94,9 +94,9 @@ How it fits together:
 - With a local clamd, the daemon must run as a user that clamonacc excludes. Otherwise clamd opening a file would trigger another scan of that same file.
 - You choose which paths to watch with `OnAccessIncludePath` in `clamd.conf`. ClamAV refuses `/` as a value, because watching the whole system can lock it up.
 
-By default clamonacc only notifies. It reports infected files, but it does not stop the program from opening them. With `OnAccessPrevention yes`, it blocks access to an infected file, and the program trying to open it gets "Operation not permitted".
+By default clamonacc only notifies. It reports infected files, but it does not stop the program from opening them. ClamAV's documentation also notes that clamonacc "will operate silently" unless you start it with `--log`, so without a log nobody sees those reports. With `OnAccessPrevention yes`, it blocks access to an infected file, and the program trying to open it gets "Operation not permitted".
 
-That blocking mode has a real cost. A file access in a watched path can now wait for the scan result. Excluded users and paths and size limits narrow this down, but the waiting stays. ClamAV's documentation warns that prevention "will seriously impact performance if used on commonly accessed directories". In practice that means: watch the folders where new files arrive, such as Downloads, and not your whole home folder.
+That blocking mode has a real cost. A file access in a watched path can now wait for the scan result. Excluded users and paths and size limits narrow this down, but the waiting stays. ClamAV's own example for blocking access watches a single Downloads folder, and if clamonacc is too slow, its documentation recommends raising `MaxQueue`, `MaxThreads` and `OnAccessMaxThreads` in `clamd.conf`. In practice that means: watch the folders where new files arrive, such as Downloads, and not your whole home folder.
 
 ## File permissions
 
