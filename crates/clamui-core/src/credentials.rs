@@ -95,7 +95,7 @@ pub fn mask_api_key(key: Option<&str>) -> String {
     match key {
         None | Some("") => "Not set".into(),
         Some(key) if key.chars().count() < 8 => "****".into(),
-        Some(key) => format!("{}...", key.chars().take(8).collect::<String>()),
+        Some(key) => format!("{}...", key.chars().take(4).collect::<String>()),
     }
 }
 
