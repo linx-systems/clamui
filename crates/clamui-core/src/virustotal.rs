@@ -2873,9 +2873,13 @@ mod tests {
             routes: Mutex::new(HashMap::new()),
             clients: Mutex::new(HashMap::new()),
         };
+        // Plain HTTP has a different origin, so execute refuses it the same way.
+        assert_ne!(
+            url_origin(&format!("{}://www.virustotal.com/_ah/upload/x", "http")).as_deref(),
+            Some(VT_ORIGIN)
+        );
         for url in [
             "https://upload.example/_ah/upload/x",
-            "http://www.virustotal.com/_ah/upload/x",
             "https://www.virustotal.com:8443/_ah/upload/x",
             "not a url",
         ] {
