@@ -14,7 +14,7 @@ cd "$PROJECT_ROOT"
 
 nix_cmd=(nix --extra-experimental-features 'nix-command flakes')
 
-pinned="$(sed -n '/fetchYarnDeps {/,/};/s/^ *hash = "\(sha256-[A-Za-z0-9+/]*=*\)";$/\1/p' nix/package.nix)"
+pinned="$(sed -n '/^[[:blank:]]*yarnOfflineCache[[:blank:]]*=[[:blank:]]*fetchYarnDeps[[:blank:]]*{/,/};/s/^[[:blank:]]*hash[[:blank:]]*=[[:blank:]]*"\(sha256-[A-Za-z0-9+/]*=*\)";[[:blank:]]*$/\1/p' nix/package.nix)"
 if [ -z "$pinned" ] || [ "$(printf '%s\n' "$pinned" | wc -l)" -ne 1 ]; then
     echo "Could not find exactly one fetchYarnDeps hash in nix/package.nix" >&2
     exit 1
