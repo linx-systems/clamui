@@ -1,0 +1,74 @@
+name: Nix
+
+# Only runs when the Yarn lockfile or the Nix packaging changes. Dependabot
+# refreshes push desktop/yarn.lock with GITHUB_TOKEN, which starts no
+# pull_request run, so dependabot-refresh.yml dispatches this workflow.
+on:
+  push:
+    branches: [master]
+    paths:
+      - desktop/yarn.lock
+      - 'nix/**'
+      - flake.nix
+      - flake.lock
+      - scripts/check-nix-yarn-hash.sh
+      - .github/workflows/nix.yml
+  pull_request:
+    branches: [master]
+    paths:
+      - desktop/yarn.lock
+      - 'nix/**'
+      - flake.nix
+      - flake.lock
+      - scripts/check-nix-yarn-hash.sh
+      - .github/workflows/nix.yml
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Expected commit SHA (optional)
+        type: string
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels the older run. Runs on master,
+# manual runs and schedules are never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  yarn-hash:
+    name: Nix Yarn hash
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # Records outbound network calls of the job (audit only, nothing is
+      # blocked yet) so an egress allowlist can be built from real runs.
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+
+      - name: Verify dispatched commit
+        if: inputs.expected_sha != ''
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          ACTUAL_SHA: ${{ github.sha }}
+        run: test "$EXPECTED_SHA" = "$ACTUAL_SHA"
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+        with:
+          enable_kvm: false
+          set_as_trusted_user: false
+
+      # Fails with the correct hash in the message when desktop/yarn.lock
+      # changed without nix/package.nix.
+      - name: Check fetchYarnDeps hash
+        run: bash scripts/check-nix-yarn-hash.sh
