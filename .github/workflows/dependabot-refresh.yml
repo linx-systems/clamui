@@ -270,6 +270,11 @@ jobs:
             check_pr "$HEAD_SHA"
             gh workflow run "$workflow" --repo "$REPO" --ref "$BRANCH" -f "expected_sha=$HEAD_SHA"
           done
+          # nix/package.nix pins a hash of desktop/yarn.lock.
+          if ! git diff --quiet "$BASE_SHA" "$HEAD_SHA" -- desktop/yarn.lock; then
+            check_pr "$HEAD_SHA"
+            gh workflow run nix.yml --repo "$REPO" --ref "$BRANCH" -f "expected_sha=$HEAD_SHA"
+          fi
           if [[ "$TRANSLATIONS" == true ]]; then
             check_pr "$HEAD_SHA"
             gh workflow run i18n.yml --repo "$REPO" --ref "$BRANCH" -f "expected_sha=$HEAD_SHA"
