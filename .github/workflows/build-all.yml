@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       sign:
-        description: "Sign Debian, RPM, and AppImage packages with GPG"
+        description: "Sign Debian, RPM, Arch Linux, and AppImage packages with GPG"
         type: boolean
         default: false
       expected_sha:
@@ -38,6 +38,15 @@ jobs:
   build-rpm:
     needs: verify-ref
     uses: $/.github/workflows/build-rpm.yml
+    with:
+      sign: ${{ inputs.sign }}
+    secrets:
+      GPG_PRIVATE_KEY: ${{ (inputs.sign || startsWith(github.ref, 'refs/tags/')) && secrets.GPG_PRIVATE_KEY || '' }}
+      GPG_PASSPHRASE: ${{ (inputs.sign || startsWith(github.ref, 'refs/tags/')) && secrets.GPG_PASSPHRASE || '' }}
+
+  build-arch:
+    needs: verify-ref
+    uses: $/.github/workflows/build-arch.yml
     with:
       sign: ${{ inputs.sign }}
     secrets:

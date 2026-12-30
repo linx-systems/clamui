@@ -9,6 +9,7 @@
 - **Behavior > Appearance** has a theme choice: System, Light, Dark, High Contrast and Sepia, plus your own `.css` themes from the `themes` folder in the configuration directory. An optional `custom.css` in the same folder is loaded after the theme and applied as soon as it is saved. `CLAMUI_NO_CUSTOM_CSS=1` skips both for one start. The variables themes can set are listed in the [appearance guide](https://clamui.com/docs/guides/appearance/). (#559)
 - Optional second scan engine: **Preferences > YARA-X** adds YARA-X with a community rule package from YARA Forge (core, extended or full). ClamUI verifies the download against its published SHA-256, updates it weekly, and checks files after ClamAV in scans you start and in device scans; scheduled scans stay ClamAV only. Matches appear as rule matches with a false-positive notice and are never quarantined automatically. `clamui yara status|update|scan` covers the same from the command line. See the [YARA guide](https://clamui.com/docs/guides/yara/). (#655)
 - A Turkish (`tr`) translation, contributed by umitsolmz. (#685)
+- A privileged-helper package for Arch Linux and Manjaro (`clamui-privileged-helper-<version>-1-x86_64.pkg.tar.zst`), so the Flatpak and the AppImage can change protected ClamAV settings there. **Install Helper** installs it with pacman after checking its signature. The official `clamui` package still includes the helper and needs nothing extra. (#705)
 
 ### Fixed
 

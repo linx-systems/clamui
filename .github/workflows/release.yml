@@ -25,6 +25,14 @@ jobs:
       GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
       GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
+  build-arch:
+    uses: $/.github/workflows/build-arch.yml
+    with:
+      sign: true
+    secrets:
+      GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+      GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
   build-appimage:
     uses: $/.github/workflows/build-appimage.yml
     with:
@@ -46,7 +54,7 @@ jobs:
     uses: $/.github/workflows/build-sbom.yml
 
   release:
-    needs: [build-deb, build-rpm, build-appimage, build-flatpak, build-snap, build-sbom]
+    needs: [build-deb, build-rpm, build-arch, build-appimage, build-flatpak, build-snap, build-sbom]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -81,6 +89,12 @@ jobs:
         with:
           pattern: rpm-package-*
           merge-multiple: true
+          path: assets
+
+      - name: Download Arch Linux helper package artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: arch-package-x86_64
           path: assets
 
       - name: Download AppImage artifacts
@@ -172,6 +186,8 @@ jobs:
             assets/clamui-privileged-helper-*.x86_64.rpm.asc
             assets/clamui-privileged-helper-*.aarch64.rpm
             assets/clamui-privileged-helper-*.aarch64.rpm.asc
+            assets/clamui-privileged-helper-*-x86_64.pkg.tar.zst
+            assets/clamui-privileged-helper-*-x86_64.pkg.tar.zst.asc
             assets/ClamUI-*-x86_64.AppImage
             assets/ClamUI-*-x86_64.AppImage.zsync
             assets/ClamUI-*-aarch64.AppImage
@@ -219,6 +235,8 @@ jobs:
             assets/clamui-privileged-helper-*.x86_64.rpm.asc
             assets/clamui-privileged-helper-*.aarch64.rpm
             assets/clamui-privileged-helper-*.aarch64.rpm.asc
+            assets/clamui-privileged-helper-*-x86_64.pkg.tar.zst
+            assets/clamui-privileged-helper-*-x86_64.pkg.tar.zst.asc
             assets/ClamUI-*-x86_64.AppImage
             assets/ClamUI-*-x86_64.AppImage.zsync
             assets/ClamUI-*-aarch64.AppImage
