@@ -2978,21 +2978,35 @@ fn installed_rpm_package_check(fields: &[&str], host_architecture: &str) -> Inst
 /// Compares the pacman package that owns the helper with this build. Arch
 /// Linux ships the helper inside its own `clamui` package, and any package
 /// release (`-2`, `-1.1`) of the same version is the same helper.
-fn installed_arch_package_check(package: &str, query: &str) -> InstalledPackageCheck {
-    let Some((name, installed)) = query.trim_end().split_once(' ') else {
-        return InstalledPackageCheck::default();
-    };
-    let Some((version, _release)) = installed.rsplit_once('-') else {
-        return InstalledPackageCheck::default();
-    };
-    if name != package || !reported_package_version(installed) {
-        return InstalledPackageCheck::default();
-    }
+fn installed_arch_package_check(package: &str, query: &str) -> AppResult<InstalledPackageCheck> {
+    // An unreadable answer must stay an error: a default result would lose
+    // the known owner and could offer to replace the distribution package.
+    let (version, installed) = query
+        .trim_end()
+        .split_once(' ')
+        .filter(|(name, installed)| *name == package && reported_package_version(installed))
+        .and_then(|(_, installed)| {
+            let (version, _release) = installed.rsplit_once('-')?;
+            Some((version, installed))
+        })
+        .ok_or_else(|| "pacman returned an invalid package version".to_owned())?;
     let matches = version == app_version();
-    InstalledPackageCheck {
+    Ok(InstalledPackageCheck {
         matches,
         mismatched_version: (!matches).then(|| installed.to_owned()),
         from_app_package: package == ARCH_APP_PACKAGE,
+    })
+}
+
+/// The distribution package contains the same files, so the helper package is
+/// never offered next to it, even when its helper is missing. pacman also
+/// answers for packages that provide `clamui`.
+fn arch_app_package_absent() -> AppResult<bool> {
+    let output = host_command("/usr/bin/pacman", &["-Q", "--", ARCH_APP_PACKAGE])?;
+    match output.status.code() {
+        Some(1) => Ok(true),
+        Some(0) => Ok(false),
+        _ => Err("cannot determine whether the clamui package is installed".to_owned()),
     }
 }
 
@@ -3010,10 +3024,7 @@ fn query_arch_helper_package() -> AppResult<InstalledPackageCheck> {
     if !installed.status.success() {
         return Err("cannot read the installed privileged-helper package version".to_owned());
     }
-    Ok(installed_arch_package_check(
-        &owner_name,
-        &String::from_utf8_lossy(&installed.stdout),
-    ))
+    installed_arch_package_check(&owner_name, &String::from_utf8_lossy(&installed.stdout))
 }
 
 fn installed_backend_package_check(
@@ -3100,7 +3111,9 @@ fn atomic_helper_package_absent() -> AppResult<bool> {
 
 fn helper_backend_available(backend: HelperBackend) -> bool {
     backend_available(backend)
-        && (backend != HelperBackend::Arch || backend_architecture(backend).is_ok())
+        && (backend != HelperBackend::Arch
+            || (backend_architecture(backend).is_ok()
+                && arch_app_package_absent().is_ok_and(|absent| absent)))
         && (backend != HelperBackend::FedoraAtomic
             || (atomic_host_ready().is_ok_and(|ready| ready)
                 && atomic_helper_package_absent().is_ok_and(|absent| absent)))
@@ -3294,6 +3307,15 @@ pub fn status() -> PrivilegedHelperStatus {
                     version,
                     state,
                     "The Atomic host already has a privileged-helper RPM. Repair or upgrade it manually; ClamUI only performs new add-only live installations.".to_owned(),
+                )
+            } else if backend == Some(HelperBackend::Arch)
+                && state == CanonicalHelperState::Missing
+                && arch_app_package_absent().is_ok_and(|absent| !absent)
+            {
+                unavailable_helper_status(
+                    version,
+                    state,
+                    "The clamui package is installed, but its privileged helper is missing. Reinstall the package with pacman.".to_owned(),
                 )
             } else if backend.is_none() && state == CanonicalHelperState::Missing {
                 unavailable_helper_status(
@@ -3991,12 +4013,14 @@ mod helper_install_policy_tests {
                 let check = installed_arch_package_check(
                     package,
                     &format!("{package} {version}-{release}\n"),
-                );
+                )
+                .expect("read the installed package version");
                 assert!(check.matches, "{package} release {release}");
                 assert!(check.mismatched_version.is_none());
             }
             let other = format!("{version}0-1");
-            let check = installed_arch_package_check(package, &format!("{package} {other}\n"));
+            let check = installed_arch_package_check(package, &format!("{package} {other}\n"))
+                .expect("read the installed package version");
             assert!(!check.matches);
             assert_eq!(check.mismatched_version.as_deref(), Some(other.as_str()));
             // Only the package manager may replace the distribution package.
@@ -4009,9 +4033,9 @@ mod helper_install_policy_tests {
             "other 0.6.2-1",
             "clamui \u{1b}[1m-1",
         ] {
-            let check = installed_arch_package_check("clamui", query);
+            // An error, not a mismatch: that could offer to replace the owner.
             assert!(
-                !check.matches && check.mismatched_version.is_none(),
+                installed_arch_package_check("clamui", query).is_err(),
                 "{query:?}"
             );
         }

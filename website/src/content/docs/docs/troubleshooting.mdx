@@ -201,7 +201,19 @@ With the official package, run `sudo pacman -Syu clamui`. For the Flatpak or App
 sudo pacman -U ./clamui-privileged-helper-*-1-x86_64.pkg.tar.zst
 ```
 
-If pacman reports that the helper `exists in filesystem`, it came from a source install and belongs to no package. Remove `/usr/bin/clamui-apply-preferences` and `/usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy`, then retry.
+If pacman reports that a file `exists in filesystem`, check who owns it:
+
+```bash
+pacman -Qo /usr/bin/clamui-apply-preferences
+pacman -Qo /usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy
+```
+
+If a package owns the file, update or remove that package with pacman and leave the file alone. If pacman prints `No package owns` for a file, for example after a source install, move only that file to a backup folder outside `/usr`, then retry:
+
+```bash
+sudo install -d -m 0700 /root/clamui-helper-backup
+sudo mv -i /usr/bin/clamui-apply-preferences /root/clamui-helper-backup/
+```
 </TabItem>
 <TabItem label="Source build">
 On a mutable host, from a `master` checkout with the [Rust prerequisites](/docs/contributing/development/#prerequisites):
