@@ -169,7 +169,7 @@ Do not `chown` or `chmod` an unknown executable to get past this check. Reinstal
 
 **NixOS:** the helper lives in the Nix store, and the dialog shows the exact path this ClamUI build trusts. Enable `programs.clamui.enable` and rebuild; ClamUI does not install the helper there. See [NixOS](/docs/installation/#nixos).
 
-**Missing helper:** on Debian-family and Fedora hosts ClamUI offers **Install Helper**. It installs only the signed package published for your exact version and architecture. See [privileged helper](/docs/installation/#privileged-helper).
+**Missing helper:** on Debian-family, Fedora, and (after 0.6.2) Arch Linux hosts ClamUI offers **Install Helper**. It installs only the signed package published for your exact version and architecture. See [privileged helper](/docs/installation/#privileged-helper).
 
 **Outdated, untrusted, or no published package:** repair it manually.
 
@@ -194,6 +194,15 @@ systemctl reboot
 ```
 Never use the source installer against immutable `/usr`.
 </TabItem>
+<TabItem label="Arch Linux">
+With the official package, run `sudo pacman -Syu clamui`. For the Flatpak or AppImage, [verify the helper package](/docs/contributing/signing/#arch-linux-helper-package) for your ClamUI version, then install it:
+
+```bash
+sudo pacman -U ./clamui-privileged-helper-*-1-x86_64.pkg.tar.zst
+```
+
+If pacman reports that the helper `exists in filesystem`, it came from a source install and belongs to no package. Remove `/usr/bin/clamui-apply-preferences` and `/usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy`, then retry.
+</TabItem>
 <TabItem label="Source build">
 On a mutable host, from a `master` checkout with the [Rust prerequisites](/docs/contributing/development/#prerequisites):
 
@@ -203,7 +212,7 @@ sudo ./target/debug/clamui-cli install-privileged-helper
 ```
 </TabItem>
 <TabItem label="Flatpak">
-Use the in-app offer on Debian-family or Fedora hosts, or install the helper on the host through one of the other tabs. Never use `sudo flatpak`.
+Use the in-app offer on Debian-family, Fedora, or Arch Linux hosts, or install the helper on the host through one of the other tabs. Never use `sudo flatpak`.
 </TabItem>
 </Tabs>
 

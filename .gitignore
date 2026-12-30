@@ -89,6 +89,7 @@ repo/
 
 # Debian packaging
 *.deb
+*.pkg.tar.zst
 build-deb-temp/
 
 

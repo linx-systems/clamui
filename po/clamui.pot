@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ClamUI 0.6.2\n"
 "Report-Msgid-Bugs-To: https://github.com/linx-systems/clamui/issues\n"
-"POT-Creation-Date: 2026-12-28 23:06+0100\n"
+"POT-Creation-Date: 2026-12-30 12:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1603,62 +1603,62 @@ msgid "Not running as Flatpak"
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1467
+#: crates/clamui-core/src/privileged.rs:1533
 msgid "Authorization was cancelled while {operation}."
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1473
+#: crates/clamui-core/src/privileged.rs:1539
 msgid "The privileged helper is unavailable while {operation}."
 msgstr ""
 
 #. Translators: PKEXEC_UID is a technical environment-variable name; keep it unchanged.
-#: crates/clamui-core/src/privileged.rs:1479
+#: crates/clamui-core/src/privileged.rs:1545
 msgid "The privileged helper rejected PKEXEC_UID while {operation}."
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1485
+#: crates/clamui-core/src/privileged.rs:1551
 msgid "The privileged helper reported a protocol mismatch while {operation}."
 msgstr ""
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
-#: crates/clamui-core/src/privileged.rs:1492
+#: crates/clamui-core/src/privileged.rs:1558
 msgid ""
 "The privileged helper could not use a required system tool while "
 "{operation}. Exit code: {code}. Details: {detail}"
 msgstr ""
 
 #. Translators: keep {operation}, numeric {code}, and sanitized diagnostic {detail}.
-#: crates/clamui-core/src/privileged.rs:1501
+#: crates/clamui-core/src/privileged.rs:1567
 msgid "The privileged helper failed while {operation} (exit {code}): {detail}."
 msgstr ""
 
 #. Translators: keep the {operation} and numeric {code} placeholders.
-#: crates/clamui-core/src/privileged.rs:1509
+#: crates/clamui-core/src/privileged.rs:1575
 msgid "The privileged helper failed while {operation} (exit {code})."
 msgstr ""
 
 #. Translators: keep the {operation} placeholder; it is a localized operation name.
-#: crates/clamui-core/src/privileged.rs:1516
+#: crates/clamui-core/src/privileged.rs:1582
 msgid "The privileged helper was terminated while {operation}."
 msgstr ""
 
-#: crates/clamui-core/src/privileged.rs:1575
+#: crates/clamui-core/src/privileged.rs:1641
 msgid "Applying configuration"
 msgstr ""
 
 #. Translators: keep {message}; it is the complete preceding helper error.
-#: crates/clamui-core/src/privileged.rs:1577
+#: crates/clamui-core/src/privileged.rs:1643
 msgid "{message} One or more earlier replacements may have succeeded."
 msgstr ""
 
-#: crates/clamui-core/src/privileged.rs:1819
+#: crates/clamui-core/src/privileged.rs:1885
 msgid "Reading configuration"
 msgstr ""
 
 #. Translators: "privileged-helper" identifies the ClamUI helper component.
-#: crates/clamui-core/src/privileged.rs:3503
+#: crates/clamui-core/src/privileged.rs:3681
 msgid ""
 "The privileged-helper installation failed. Try again or install it manually."
 msgstr ""

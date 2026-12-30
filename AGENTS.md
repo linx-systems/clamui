@@ -20,7 +20,7 @@ Security takes precedence over convenience, performance, and package size.
 | `desktop/src-tauri/` | Tauri commands, event bridge, native dialogs, single-instance handling, lifecycle, safe opening/export helpers, and the Rust SNI/DBusMenu tray. |
 | `desktop/src/` | React pages, navigation, rendered translations, notifications, and the typed frontend API. |
 | `data/` | Application identity, AppStream metadata, desktop integration, and icons. |
-| `debian/`, `flathub/`, `appimage/` | Distribution-specific packaging; keep the same app identity and host-ClamAV boundary in every format. |
+| `debian/`, `rpm/`, `arch/`, `flathub/`, `appimage/` | Distribution-specific packaging; keep the same app identity and host-ClamAV boundary in every format. |
 | `website/` | The published Astro/Starlight documentation site. |
 
 The frontend has one request path to the native runtime; the runtime forwards only allowlisted operations to the core. Core events use `{ event, data }` on `clamui-event`. Do not add arbitrary frontend filesystem, shell, process, remote-navigation, or generic IPC access. Keep slow work off the UI thread and scope cancellation to its operation ID.

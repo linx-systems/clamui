@@ -13,7 +13,7 @@ Open a `Prepare ClamUI vX.Y.Z` pull request against `master`. It changes only re
    - `desktop/package.json`
    - `Cargo.lock` and `fuzz/Cargo.lock` (the workspace crate entries)
 2. Run `./scripts/update-pot.sh` (needs gettext and, on a fresh checkout, `bun install --frozen-lockfile` in `desktop/`). It writes the version from `Cargo.toml` into `po/clamui.pot`. Set `Project-Id-Version: ClamUI X.Y.Z` in the header of every `po/*.po` by hand.
-3. The AppImage, Debian, RPM, Snap and Nix builds read the version from `Cargo.toml`; they need no separate bump.
+3. The AppImage, Debian, RPM, Arch Linux, Snap and Nix builds read the version from `Cargo.toml`; they need no separate bump.
 
 ## 2. Write the release notes
 
@@ -45,6 +45,7 @@ The tag starts `release.yml`. It builds every format, attests the files and crea
 | --- | --- |
 | Signed `.deb` pairs (amd64, arm64) | `build-deb.yml` |
 | Signed helper RPMs with `.asc` (x86_64, aarch64) | `build-rpm.yml` |
+| Arch Linux helper package with `.asc` (x86_64) | `build-arch.yml` |
 | Signed AppImages with `.zsync` (x86_64, aarch64) | `build-appimage.yml` |
 | Flatpak bundles `clamui-<arch>.flatpak` (x86_64, aarch64) | `build-flatpak.yml` |
 | Snaps `clamui_X.Y.Z_<arch>.snap` (amd64, arm64), not in the Snap Store | `build-snap.yml` |
@@ -64,7 +65,7 @@ The draft is only created when all builds pass. If a job fails for a transient r
    - It lists all assets from the table in step 4.
    - `sha256sum -c SHA256SUMS` passes in a directory with all downloaded assets.
    - `gh attestation verify <file> --repo linx-systems/clamui` passes for one file of each format.
-   - The GPG checks from the [package-signing guide](https://clamui.com/docs/contributing/signing/) pass for the `.deb` pair, an RPM and an AppImage.
+   - The GPG checks from the [package-signing guide](https://clamui.com/docs/contributing/signing/) pass for the `.deb` pair, an RPM, the Arch Linux helper package and an AppImage.
    - Title and body are correct.
 3. Publish. Do not start another `Release` run for the tag afterwards. Publishing starts `deploy-website.yml`.
 
@@ -107,4 +108,4 @@ Store releases go through [flathub/io.github.linx_systems.ClamUI](https://github
 
    Leave out the aarch64 AppImage: it needs the launcher fix from #629, which also changes Rust code. In step 5, such a draft lists the assets above instead of the table in step 4, and `gh attestation verify` applies only to the `.deb` and `.rpm` files; check the other files with `SHA256SUMS` and the AppImage's GPG signature. Once `release` holds a release built by the current pipeline, none of this is needed.
 
-Arch Linux (`extra`) and other distribution packages are maintained outside this repository.
+The Arch Linux application package (`extra`) and other distribution packages are maintained outside this repository; `arch/` builds only the helper package.

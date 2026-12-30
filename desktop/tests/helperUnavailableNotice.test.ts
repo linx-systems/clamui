@@ -9,7 +9,7 @@ import { helperOnboardingView, HelperUnavailableNotice } from "../src/HelperUnav
 const unsupported = helperStatusFrom({
   state: "unsupported",
   version: "0.6.2",
-  detail: "Automatic privileged-helper installation is currently supported only on Debian and Fedora hosts.",
+  detail: "Automatic privileged-helper installation is currently supported only on Debian, Fedora, and Arch Linux hosts.",
   installed: false,
   installable: false,
   needs_onboarding: true,
@@ -40,7 +40,7 @@ describe("helper onboarding on a host without an installer", () => {
   test("explains what needs the helper and can be dismissed", () => {
     let dismissed = false;
     const markup = renderToStaticMarkup(createElement(HelperUnavailableNotice, { status: unsupported, onDismiss: () => { dismissed = true; } }));
-    expect(markup).toContain("supported only on Debian and Fedora hosts");
+    expect(markup).toContain("supported only on Debian, Fedora, and Arch Linux hosts");
     expect(markup).toContain("Database, Scanner and On-Access");
     expect(markup).toContain("distribution&#x27;s ClamUI package");
     expect(markup).toContain('aria-label="Dismiss"');

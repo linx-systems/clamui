@@ -14,6 +14,7 @@ Download only from the [GitHub releases page](https://github.com/linx-systems/cl
 | GitHub Flatpak bundle | `SHA256SUMS` | [Flatpak](#flathub-and-github-flatpak-bundles) |
 | `.deb` pair | GPG (`dpkg-sig`) + build provenance | [Debian](#debian-packages) |
 | Helper `.rpm` | Detached GPG + RPM signature + build provenance | [Fedora](#fedora-rpm-packages) |
+| Arch Linux helper package | Detached GPG + build provenance | [Arch Linux](#arch-linux-helper-package) |
 | AppImage | Embedded GPG signature | [AppImage](#appimage) |
 | Snap from a release | `SHA256SUMS` + build provenance | [Snap](#snap) |
 
@@ -146,6 +147,26 @@ systemctl reboot
 <Aside type="caution">
 Never use `--nogpgcheck`, turn off global signature checks, or substitute a repo key.
 </Aside>
+
+## Arch Linux helper package
+
+Releases after 0.6.2 include `clamui-privileged-helper-<version>-1-x86_64.pkg.tar.zst` with a detached `.asc` signature. pacman does not check that file, so verify it in a throwaway keyring first:
+
+```bash title="Verify the Arch Linux helper package"
+(
+  set -euo pipefail
+  PKG="$(ls clamui-privileged-helper-*-1-x86_64.pkg.tar.zst)"
+  EXPECTED_FINGERPRINT=037273A518BE90BA6EA27B3CDEF2A3E473DE1E26
+  GPG_HOME="$(mktemp -d)"
+  trap 'rm -rf "$GPG_HOME"' EXIT
+  curl -fsSL https://raw.githubusercontent.com/linx-systems/clamui/master/signing-key.asc \
+    | gpg --batch --homedir "$GPG_HOME" --import
+  gpg --batch --homedir "$GPG_HOME" --status-fd=1 --verify "$PKG.asc" "$PKG" 2>/dev/null \
+    | grep -F "[GNUPG:] VALIDSIG $EXPECTED_FINGERPRINT "
+)
+```
+
+Success prints one `VALIDSIG` line. Then [install the package](/docs/installation/#arch-linux-helper-package).
 
 ## AppImage
 

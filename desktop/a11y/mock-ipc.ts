@@ -43,7 +43,7 @@ const onboarding = scenario === "onboarding" || scenario === "helper-unavailable
 const helperStatus = scenario === "helper-unavailable"
   ? {
     version: "0.6.1",
-    detail: "Automatic privileged-helper installation is currently supported only on Debian and Fedora hosts.",
+    detail: "Automatic privileged-helper installation is currently supported only on Debian, Fedora, and Arch Linux hosts.",
     installed: false,
     installable: false,
     needs_onboarding: true,

@@ -2,7 +2,7 @@ name: Packages
 
 # Gates the package builds on pull requests and pushes to master.
 #
-# The five package workflows (build-deb, build-rpm, build-appimage,
+# The six package workflows (build-deb, build-rpm, build-arch, build-appimage,
 # build-flatpak, build-snap) are only called from here when package-relevant
 # paths changed or the pull request carries the "build-packages" label. Plain
 # code without package impact is already compiled by the "Test" workflow
@@ -48,6 +48,7 @@ jobs:
     outputs:
       deb: ${{ steps.filter.outputs.deb }}
       rpm: ${{ steps.filter.outputs.rpm }}
+      arch: ${{ steps.filter.outputs.arch }}
       appimage: ${{ steps.filter.outputs.appimage }}
       flatpak: ${{ steps.filter.outputs.flatpak }}
       snap: ${{ steps.filter.outputs.snap }}
@@ -68,7 +69,7 @@ jobs:
           set -euo pipefail
 
           all_on() {
-            for package in deb rpm appimage flatpak snap; do
+            for package in deb rpm arch appimage flatpak snap; do
               echo "$package=true" >> "$GITHUB_OUTPUT"
             done
             echo "Building all packages: $1"
@@ -146,6 +147,7 @@ jobs:
               case "$package:$path" in
                 deb:debian/*|deb:scripts/clamui-*|deb:.github/workflows/build-deb.yml|deb:.github/workflows/install-ubuntu-build-deps.sh) return 0 ;;
                 rpm:rpm/*|rpm:crates/clamui-core/src/privileged.rs|rpm:.github/workflows/build-rpm.yml|rpm:.github/workflows/install-ubuntu-build-deps.sh) return 0 ;;
+                arch:arch/*|arch:LICENSE|arch:crates/clamui-core/src/privileged.rs|arch:.github/workflows/build-arch.yml|arch:.github/workflows/install-ubuntu-build-deps.sh) return 0 ;;
                 appimage:appimage/*|appimage:.github/workflows/build-appimage.yml|appimage:.github/workflows/install-ubuntu-build-deps.sh) return 0 ;;
                 flatpak:flathub/*|flatpak:desktop/yarn.lock|flatpak:scripts/generate-flatpak-sources.sh|flatpak:scripts/fix-yarn-lock-specs.py|flatpak:scripts/flatpak-release-source.awk|flatpak:.github/workflows/build-flatpak.yml) return 0 ;;
                 snap:snap/*|snap:.github/workflows/build-snap.yml) return 0 ;;
@@ -154,7 +156,7 @@ jobs:
             return 1
           }
 
-          for package in deb rpm appimage flatpak snap; do
+          for package in deb rpm arch appimage flatpak snap; do
             if matches "$package"; then
               echo "$package=true" >> "$GITHUB_OUTPUT"
               echo "$package: build (package-relevant change)"
@@ -175,6 +177,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.rpm == 'true'
     uses: $/.github/workflows/build-rpm.yml
+
+  arch:
+    name: Arch Linux
+    needs: changes
+    if: needs.changes.outputs.arch == 'true'
+    uses: $/.github/workflows/build-arch.yml
 
   appimage:
     name: AppImage
