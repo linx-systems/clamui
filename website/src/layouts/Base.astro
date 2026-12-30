@@ -16,7 +16,8 @@ const {
 
 const siteUrl = "https://clamui.com";
 const canonical = new URL(path, siteUrl).toString();
-const ogImage = new URL("/og-image.png", siteUrl).toString();
+// Raise v when the image changes: link previews are cached by URL.
+const ogImage = new URL("/og-image.png?v=2", siteUrl).toString();
 ---
 
 <!doctype html>
@@ -44,13 +45,13 @@ const ogImage = new URL("/og-image.png", siteUrl).toString();
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="640" />
-    <meta property="og:image:alt" content="ClamUI branded preview with scan results and security features" />
+    <meta property="og:image:alt" content="ClamUI, ClamAV antivirus for your Linux desktop, next to the app's scan results page" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta name="twitter:image:alt" content="ClamUI branded preview with scan results and security features" />
+    <meta name="twitter:image:alt" content="ClamUI, ClamAV antivirus for your Linux desktop, next to the app's scan results page" />
 
     <script is:inline>
       // One theme preference for the whole site: the same localStorage key and

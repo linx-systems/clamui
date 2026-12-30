@@ -111,15 +111,21 @@ export default defineConfig({
         },
         // Keyboard access to horizontally scrolling code blocks and tables.
         { tag: "script", attrs: { src: "/scrollable-regions.js", defer: true } },
-        // Social preview for docs and blog pages (same image as the landing page).
-        { tag: "meta", attrs: { property: "og:image", content: "https://clamui.com/og-image.png" } },
+        // Social preview for docs and blog pages (same image and
+        // version as in src/layouts/Base.astro).
+        { tag: "meta", attrs: { property: "og:image", content: "https://clamui.com/og-image.png?v=2" } },
+        { tag: "meta", attrs: { property: "og:image:type", content: "image/png" } },
         { tag: "meta", attrs: { property: "og:image:width", content: "1280" } },
         { tag: "meta", attrs: { property: "og:image:height", content: "640" } },
         {
           tag: "meta",
-          attrs: { property: "og:image:alt", content: "ClamUI branded preview with scan results and security features" },
+          attrs: { property: "og:image:alt", content: "ClamUI, ClamAV antivirus for your Linux desktop, next to the app's scan results page" },
         },
-        { tag: "meta", attrs: { name: "twitter:image", content: "https://clamui.com/og-image.png" } },
+        { tag: "meta", attrs: { name: "twitter:image", content: "https://clamui.com/og-image.png?v=2" } },
+        {
+          tag: "meta",
+          attrs: { name: "twitter:image:alt", content: "ClamUI, ClamAV antivirus for your Linux desktop, next to the app's scan results page" },
+        },
       ],
       components: {
         SocialIcons: "./src/components/StarlightSocialIcons.astro",

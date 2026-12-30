@@ -57,6 +57,7 @@ export const onRequest = defineRouteMiddleware(async (context, next) => {
       "og:image:height": height,
       "og:image:alt": cover.alt,
       "twitter:image": url,
+      "twitter:image:alt": cover.alt,
     };
     for (const item of route.head) {
       const key = item.tag === "meta" ? (item.attrs?.property ?? item.attrs?.name) : undefined;
