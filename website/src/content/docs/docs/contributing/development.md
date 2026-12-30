@@ -86,7 +86,7 @@ sudo clamui install-privileged-helper
 clamui-scheduled-scan --dry-run
 ```
 
-`install-privileged-helper` is the manual native/source-host path. Its real installation requires root and stages the co-bundled compiled helper with its canonical polkit policy; retain it for **mutable** source hosts. On supported Debian-family and Fedora hosts, a missing helper in native packages, AppImages, source builds, or Flatpak may show explicit in-app setup from the local capability check. Automatic setup requires an exact matching signed published package; before graphical Polkit authorization, it validates that package's signature, identity, version, size, digest, and compatible architecture, otherwise failing safely without authorization. Debian alone can use its signed same-version architecture-independent fallback only when the release explicitly provides it and no exact-architecture helper exists. Fedora Atomic contributors must use verified RPM layering and reboot for manual repair, never this source installer against immutable `/usr`. The Flatpak rejects this host command, so do not use `sudo flatpak`.
+`install-privileged-helper` is the manual native/source-host path. Its real installation requires root and stages the co-bundled compiled helper with its canonical polkit policy; retain it for **mutable** source hosts. On supported Debian-family, Fedora, and Arch Linux hosts, a missing helper in native packages, AppImages, source builds, or Flatpak may show explicit in-app setup from the local capability check. Automatic setup requires an exact matching signed published package; before graphical Polkit authorization, it validates that package's signature, identity, version, size, digest, and compatible architecture, otherwise failing safely without authorization. Debian alone can use its signed same-version architecture-independent fallback only when the release explicitly provides it and no exact-architecture helper exists. Fedora Atomic contributors must use verified RPM layering and reboot for manual repair, never this source installer against immutable `/usr`. The Flatpak rejects this host command, so do not use `sudo flatpak`.
 
 For source-host development, build only the headless binaries, then use the non-privileged staging mode in a directory you own:
 
@@ -151,7 +151,7 @@ File issues with the [issue forms](https://github.com/linx-systems/clamui/issues
 
 ## Packaging
 
-Packaging sources: [`debian/`](https://github.com/linx-systems/clamui/tree/master/debian), [`flathub/`](https://github.com/linx-systems/clamui/tree/master/flathub), [`appimage/`](https://github.com/linx-systems/clamui/tree/master/appimage), [`rpm/`](https://github.com/linx-systems/clamui/tree/master/rpm). Use their scripts rather than recreating package logic.
+Packaging sources: [`debian/`](https://github.com/linx-systems/clamui/tree/master/debian), [`flathub/`](https://github.com/linx-systems/clamui/tree/master/flathub), [`appimage/`](https://github.com/linx-systems/clamui/tree/master/appimage), [`rpm/`](https://github.com/linx-systems/clamui/tree/master/rpm), [`arch/`](https://github.com/linx-systems/clamui/tree/master/arch). Use their scripts rather than recreating package logic.
 
 | Format | Output | Architectures |
 | --- | --- | --- |
@@ -159,6 +159,7 @@ Packaging sources: [`debian/`](https://github.com/linx-systems/clamui/tree/maste
 | Flatpak | Bundle or Flathub build | x86_64, aarch64 (a local build proves only your own) |
 | AppImage | `ClamUI-<VERSION>-<arch>.AppImage` + `.zsync` | x86_64, aarch64 (built natively) |
 | Fedora RPM | Helper only | x86_64, aarch64 |
+| Arch Linux | Helper only; the app package is maintained by Arch Linux | x86_64 |
 
 ```bash title="Debian and AppImage"
 ./debian/build-deb.sh
@@ -175,6 +176,13 @@ CLAMUI_ARTIFACT_DIR=/absolute/path/to/ubuntu22/target/release CLAMUI_RPM_ARCH=x8
 ```
 
 The RPM build needs Cargo, `readelf` (binutils), `rpm`/`rpmbuild`, and for source builds the Rust C toolchain, `pkg-config`, and GLib headers. A local RPM is unsigned: the in-app installer only accepts the signed published one. `CARGO_TARGET_DIR` and `CARGO_BUILD_TARGET` pick a non-default artifact; `CLAMUI_RPM_ARCH` asserts the helper's ELF architecture.
+
+```bash title="Arch Linux helper package"
+./arch/build-privileged-helper-pkg.sh dist
+sudo pacman -U dist/clamui-privileged-helper-*-1-x86_64.pkg.tar.zst
+```
+
+This needs `base-devel`, Cargo, and GLib, and does not run as root. `CLAMUI_ARTIFACT_DIR` packages a prebuilt helper as in the RPM build; CI uses it to package the Ubuntu 22.04 build in an Arch Linux container.
 
 ### Dependabot and Flatpak sources
 

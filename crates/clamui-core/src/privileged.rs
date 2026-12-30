@@ -52,6 +52,8 @@ const _: () = assert!(
 );
 pub const POLICY_ACTION: &str = "io.github.linx_systems.clamui.apply-preferences";
 pub const HELPER_PACKAGE: &str = "clamui-privileged-helper";
+/// Arch Linux's own application package, which includes the helper.
+const ARCH_APP_PACKAGE: &str = "clamui";
 
 const ALLOWED_DEST_DIRS: [&str; 3] = ["/etc/clamav", "/etc/clamd.d", "/etc/clamav-unofficial-sigs"];
 const ALLOWED_DEST_FILE: &str = "/etc/freshclam.conf";
@@ -108,19 +110,13 @@ status=$?
 exit "$status"
 "#;
 
-// RPM helper packages have an embedded RPM signature and an independently
-// published detached signature. The latter is verified against this compiled
-// key before the RPM key is imported or either installer is invoked.
-const FIRST_RPM_INSTALL_SCRIPT: &str = concat!(
-    r#"set -efu
-src=$1 size=$2 digest=$3 version=$4 arch=$5 signature=$6 signature_size=$7 signature_digest=$8 backend=$9
-case "$size:$signature_size" in *[!0-9:]*|:*|*::*) exit 2;; esac
-case "$digest:$signature_digest" in *[!0123456789abcdef:]*|:*|*::*) exit 2;; esac
-[ "${#digest}" -eq 64 ] && [ "${#signature_digest}" -eq 64 ] || exit 2
-case "$version" in ''|*[!0-9A-Za-z.+:~_-]*) exit 2;; esac
-case "$arch" in x86_64|aarch64) ;; *) exit 2;; esac
-case "$backend" in dnf|atomic) ;; *) exit 2;; esac
-uid=${PKEXEC_UID-}
+// Shell fragments shared by the root installers for packages with a detached
+// signature (RPM and Arch Linux). Each expands to a literal for `concat!`.
+//
+// Checks both caller-owned downloads and creates the private root stage.
+macro_rules! signed_package_stage_script {
+    () => {
+        r#"uid=${PKEXEC_UID-}
 case "$uid" in ''|0|*[!0-9]*) exit 2;; esac
 [ "$size" -gt 0 ] && [ "$size" -le 67108864 ] || exit 2
 [ "$signature_size" -gt 0 ] && [ "$signature_size" -le 262144 ] || exit 2
@@ -136,28 +132,36 @@ done
 stage=$(/usr/bin/mktemp -d /var/tmp/clamui-helper.XXXXXX) || exit 4
 trap '/usr/bin/rm -rf -- "$stage"' EXIT HUP INT TERM
 /usr/bin/chmod 700 -- "$stage"
-target=$stage/helper.rpm
-target_signature=$stage/helper.rpm.asc
-# dd's nofollow/nonblock open is the root-side descriptor trust boundary.
+"#
+    };
+}
+
+// Copies the package to `$target` and its signature to `$target_signature`,
+// both inside the root stage, and compares size and digest there.
+macro_rules! signed_package_copy_script {
+    () => {
+        r#"# dd's nofollow/nonblock open is the root-side descriptor trust boundary.
 /usr/bin/timeout 300 /usr/bin/dd if="$src" of="$target" bs=1 count="$size" iflag=nofollow,nonblock conv=fsync status=none || exit 4
 /usr/bin/timeout 300 /usr/bin/dd if="$signature" of="$target_signature" bs=1 count="$signature_size" iflag=nofollow,nonblock conv=fsync status=none || exit 4
 [ "$(/usr/bin/stat -c %s -- "$target")" = "$size" ] || exit 4
 [ "$(/usr/bin/stat -c %s -- "$target_signature")" = "$signature_size" ] || exit 4
 [ "$(/usr/bin/sha256sum -- "$target" | /usr/bin/cut -d' ' -f1)" = "$digest" ] || exit 4
 [ "$(/usr/bin/sha256sum -- "$target_signature" | /usr/bin/cut -d' ' -f1)" = "$signature_digest" ] || exit 4
-fields=$(/usr/bin/timeout 300 /usr/bin/rpm --query --queryformat '%{NAME}\n%{EPOCHNUM}\n%{VERSION}\n%{RELEASE}\n%{ARCH}\n' --package "$target") || exit 5
-[ "$fields" = "clamui-privileged-helper
-0
-$version
-1
-$arch" ] || exit 5
-gnupg=$stage/gnupg
+"#
+    };
+}
+
+// Verifies `$target_signature` with the compiled key in a private keyring.
+macro_rules! signed_package_verify_script {
+    () => {
+        concat!(
+            r#"gnupg=$stage/gnupg
 /usr/bin/mkdir -m 700 -- "$gnupg"
 key=$stage/clamui-signing-key.asc
 /usr/bin/cat > "$key" <<'CLAMUI_PINNED_KEY'
 "#,
-    include_str!("../../../signing-key.asc"),
-    r#"
+            include_str!("../../../signing-key.asc"),
+            r#"
 CLAMUI_PINNED_KEY
 gpg=
 for candidate in /usr/bin/gpg2 /usr/bin/gpg; do
@@ -182,7 +186,38 @@ CLAMUI_KEY_LISTING
 "$gpg" --batch --no-options --homedir "$gnupg" --import "$key" || exit 6
 status=$("$gpg" --batch --no-options --homedir "$gnupg" --status-fd=1 --verify "$target_signature" "$target" 2>/dev/null) || exit 6
 case "$status" in *"[GNUPG:] VALIDSIG 037273A518BE90BA6EA27B3CDEF2A3E473DE1E26 "*) ;; *) exit 6;; esac
-rpmdb=$stage/rpmdb
+"#
+        )
+    };
+}
+
+// RPM helper packages have an embedded RPM signature and an independently
+// published detached signature. The latter is verified against this compiled
+// key before the RPM key is imported or either installer is invoked.
+const FIRST_RPM_INSTALL_SCRIPT: &str = concat!(
+    r#"set -efu
+src=$1 size=$2 digest=$3 version=$4 arch=$5 signature=$6 signature_size=$7 signature_digest=$8 backend=$9
+case "$size:$signature_size" in *[!0-9:]*|:*|*::*) exit 2;; esac
+case "$digest:$signature_digest" in *[!0123456789abcdef:]*|:*|*::*) exit 2;; esac
+[ "${#digest}" -eq 64 ] && [ "${#signature_digest}" -eq 64 ] || exit 2
+case "$version" in ''|*[!0-9A-Za-z.+:~_-]*) exit 2;; esac
+case "$arch" in x86_64|aarch64) ;; *) exit 2;; esac
+case "$backend" in dnf|atomic) ;; *) exit 2;; esac
+"#,
+    signed_package_stage_script!(),
+    r#"target=$stage/helper.rpm
+target_signature=$stage/helper.rpm.asc
+"#,
+    signed_package_copy_script!(),
+    r#"fields=$(/usr/bin/timeout 300 /usr/bin/rpm --query --queryformat '%{NAME}\n%{EPOCHNUM}\n%{VERSION}\n%{RELEASE}\n%{ARCH}\n' --package "$target") || exit 5
+[ "$fields" = "clamui-privileged-helper
+0
+$version
+1
+$arch" ] || exit 5
+"#,
+    signed_package_verify_script!(),
+    r#"rpmdb=$stage/rpmdb
 /usr/bin/mkdir -m 700 -- "$rpmdb"
 /usr/bin/rpmkeys --dbpath "$rpmdb" --define '_keyring rpmdb' --define '_pkgverify_level all' --import "$key" || exit 6
 /usr/bin/rpmkeys --dbpath "$rpmdb" --define '_keyring rpmdb' --define '_pkgverify_level all' --checksig -- "$target" || exit 6
@@ -209,6 +244,37 @@ case "$backend" in
     status=0
     ;;
 esac
+exit "$status"
+"#,
+);
+
+// The Arch Linux package has only the detached signature: a local pacman -U
+// does not require one, so this script checks it with the compiled key before
+// anything reads the package as root.
+const FIRST_ARCH_INSTALL_SCRIPT: &str = concat!(
+    r#"set -efu
+src=$1 size=$2 digest=$3 version=$4 arch=$5 signature=$6 signature_size=$7 signature_digest=$8 backend=$9
+case "$size:$signature_size" in *[!0-9:]*|:*|*::*) exit 2;; esac
+case "$digest:$signature_digest" in *[!0123456789abcdef:]*|:*|*::*) exit 2;; esac
+[ "${#digest}" -eq 64 ] && [ "${#signature_digest}" -eq 64 ] || exit 2
+case "$version" in ''|*[!0-9A-Za-z.+_]*) exit 2;; esac
+[ "$arch" = x86_64 ] || exit 2
+[ "$backend" = pacman ] || exit 2
+"#,
+    signed_package_stage_script!(),
+    r#"target=$stage/helper.pkg.tar.zst
+target_signature=$stage/helper.pkg.tar.zst.asc
+"#,
+    signed_package_copy_script!(),
+    signed_package_verify_script!(),
+    r#"pkginfo=$(/usr/bin/timeout 300 /usr/bin/bsdtar -xOqf "$target" .PKGINFO) || exit 5
+fields=$(printf '%s\n' "$pkginfo" | /usr/bin/grep -E '^(pkgname|pkgver|arch) = ') || exit 5
+[ "$fields" = "pkgname = clamui-privileged-helper
+pkgver = $version-1
+arch = $arch" ] || exit 5
+set +e
+LC_ALL=C /usr/bin/timeout 300 /usr/bin/pacman -U --noconfirm -- "$target"
+status=$?
 exit "$status"
 "#,
 );
@@ -2170,6 +2236,7 @@ enum HelperBackend {
     Debian,
     FedoraDnf,
     FedoraAtomic,
+    Arch,
 }
 
 impl HelperBackend {
@@ -2177,10 +2244,13 @@ impl HelperBackend {
         match self {
             Self::Debian => "deb",
             Self::FedoraDnf | Self::FedoraAtomic => "rpm",
+            Self::Arch => "pkg.tar.zst",
         }
     }
 
-    fn rpm(self) -> bool {
+    /// Every package except the .deb, which embeds its signature, is
+    /// published with a detached `.asc` signature.
+    fn detached_signature(self) -> bool {
         !matches!(self, Self::Debian)
     }
 
@@ -2189,6 +2259,7 @@ impl HelperBackend {
             Self::Debian => "debian",
             Self::FedoraDnf => "dnf",
             Self::FedoraAtomic => "atomic",
+            Self::Arch => "pacman",
         }
     }
 }
@@ -2202,7 +2273,8 @@ fn helper_backend() -> Option<HelperBackend> {
         Some(crate::host::Distro::Debian) => Some(HelperBackend::Debian),
         Some(crate::host::Distro::Fedora) => Some(HelperBackend::FedoraDnf),
         Some(crate::host::Distro::FedoraAtomic) => Some(HelperBackend::FedoraAtomic),
-        Some(crate::host::Distro::Arch | crate::host::Distro::Suse) => None,
+        Some(crate::host::Distro::Arch) => Some(HelperBackend::Arch),
+        Some(crate::host::Distro::Suse) => None,
         None => debian_host().then_some(HelperBackend::Debian),
     }
 }
@@ -2212,6 +2284,7 @@ fn backend_available(backend: HelperBackend) -> bool {
         HelperBackend::Debian => ("/usr/bin/dpkg", &["--version"]),
         HelperBackend::FedoraDnf => ("/usr/bin/dnf", &["--version"]),
         HelperBackend::FedoraAtomic => ("/usr/bin/rpm-ostree", &["--version"]),
+        HelperBackend::Arch => ("/usr/bin/pacman", &["--version"]),
     };
     host_command(program, args).is_ok_and(|output| output.status.success())
 }
@@ -2232,6 +2305,16 @@ fn backend_architecture(backend: HelperBackend) -> AppResult<String> {
     match backend {
         HelperBackend::Debian => dpkg_architecture(),
         HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => rpm_architecture(),
+        HelperBackend::Arch => pacman_architecture(std::env::consts::ARCH),
+    }
+}
+
+/// Arch Linux itself is x86_64 only, and so is the published helper package.
+fn pacman_architecture(architecture: &str) -> AppResult<String> {
+    if architecture == "x86_64" {
+        Ok(architecture.to_owned())
+    } else {
+        Err("the Arch Linux helper package exists only for x86_64".to_owned())
     }
 }
 
@@ -2288,6 +2371,39 @@ fn verify_rpm_identity(path: &Path, architecture: &str) -> AppResult<()> {
             "helper RPM identity, epoch, version, release, or architecture is unexpected"
                 .to_owned(),
         );
+    }
+    Ok(())
+}
+
+fn arch_package_identity_matches(pkginfo: &str, architecture: &str) -> bool {
+    let fields: Vec<_> = pkginfo
+        .lines()
+        .filter_map(|line| line.split_once(" = "))
+        .filter(|(key, _)| matches!(*key, "pkgname" | "pkgver" | "arch"))
+        .collect();
+    let version = format!("{}-1", app_version());
+    fields
+        == [
+            ("pkgname", HELPER_PACKAGE),
+            ("pkgver", version.as_str()),
+            ("arch", architecture),
+        ]
+}
+
+fn verify_arch_identity(path: &Path, architecture: &str) -> AppResult<()> {
+    let path_text = path.to_string_lossy().into_owned();
+    // pacman depends on libarchive, which provides bsdtar.
+    let (status, stdout, _) = host_bounded_output(
+        "/usr/bin/bsdtar",
+        &["-xOqf", &path_text, ".PKGINFO"],
+        MAX_HELPER_METADATA_BYTES,
+        Duration::from_secs(30),
+    )?;
+    if !status.success() {
+        return Err("cannot inspect helper package identity".to_owned());
+    }
+    if !arch_package_identity_matches(&String::from_utf8_lossy(&stdout), architecture) {
+        return Err("helper package identity, version, or architecture is unexpected".to_owned());
     }
     Ok(())
 }
@@ -2603,13 +2719,13 @@ fn verify_pinned_key_material(gpg: &str, key_path: &Path, flatpak: bool) -> AppR
     Ok(())
 }
 
-fn verify_rpm_detached_signature(package: &Path, signature: &Path) -> AppResult<()> {
+fn verify_detached_signature(package: &Path, signature: &Path) -> AppResult<()> {
     let flatpak = flatpak();
     let gpg = host_gpg(flatpak)?;
     let temporary_root = package
         .parent()
-        .ok_or_else(|| "helper RPM has no parent directory".to_owned())?;
-    let home = unique_directory(temporary_root, "clamui-rpm-gpg")?;
+        .ok_or_else(|| "helper package has no parent directory".to_owned())?;
+    let home = unique_directory(temporary_root, "clamui-package-gpg")?;
     let key_path = home.join("clamui-signing-key.asc");
     let outcome = (|| -> AppResult<()> {
         write_pinned_signing_key(&key_path)?;
@@ -2652,10 +2768,12 @@ fn verify_rpm_detached_signature(package: &Path, signature: &Path) -> AppResult<
             flatpak,
         )?;
         if !verify_status.success() {
-            return Err("helper RPM detached signature is invalid".to_owned());
+            return Err("helper package detached signature is invalid".to_owned());
         }
         if !has_pinned_signature(&verified_stderr) {
-            return Err("helper RPM detached signature uses an unexpected signing key".to_owned());
+            return Err(
+                "helper package detached signature uses an unexpected signing key".to_owned(),
+            );
         }
         Ok(())
     })();
@@ -2802,6 +2920,9 @@ fn installed_deb_version_matches(expected: &str, installed: &str) -> bool {
 struct InstalledPackageCheck {
     matches: bool,
     mismatched_version: Option<String>,
+    /// The helper belongs to the distribution's `clamui` package, which only
+    /// the package manager may update.
+    from_app_package: bool,
 }
 
 fn reported_package_version(version: &str) -> bool {
@@ -2823,6 +2944,7 @@ fn installed_deb_package_check(fields: &[&str], host_architecture: &str) -> Inst
         matches,
         mismatched_version: (!matches && reported_package_version(version))
             .then(|| (*version).to_owned()),
+        from_app_package: false,
     }
 }
 
@@ -2849,14 +2971,71 @@ fn installed_rpm_package_check(fields: &[&str], host_architecture: &str) -> Inst
     InstalledPackageCheck {
         matches,
         mismatched_version,
+        from_app_package: false,
     }
+}
+
+/// Compares the pacman package that owns the helper with this build. Arch
+/// Linux ships the helper inside its own `clamui` package, and any package
+/// release (`-2`, `-1.1`) of the same version is the same helper.
+fn installed_arch_package_check(package: &str, query: &str) -> AppResult<InstalledPackageCheck> {
+    // An unreadable answer must stay an error: a default result would lose
+    // the known owner and could offer to replace the distribution package.
+    let (version, installed) = query
+        .trim_end()
+        .split_once(' ')
+        .filter(|(name, installed)| *name == package && reported_package_version(installed))
+        .and_then(|(_, installed)| {
+            let (version, release) = installed.rsplit_once('-')?;
+            release
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+                .then_some((version, installed))
+        })
+        .ok_or_else(|| "pacman returned an invalid package version".to_owned())?;
+    let matches = version == app_version();
+    Ok(InstalledPackageCheck {
+        matches,
+        mismatched_version: (!matches).then(|| installed.to_owned()),
+        from_app_package: package == ARCH_APP_PACKAGE,
+    })
+}
+
+/// The distribution package contains the same files, so the helper package is
+/// never offered next to it, even when its helper is missing. pacman also
+/// answers for packages that provide `clamui`.
+fn arch_app_package_absent() -> AppResult<bool> {
+    let output = host_command("/usr/bin/pacman", &["-Q", "--", ARCH_APP_PACKAGE])?;
+    match output.status.code() {
+        Some(1) => Ok(true),
+        Some(0) => Ok(false),
+        _ => Err("cannot determine whether the clamui package is installed".to_owned()),
+    }
+}
+
+/// A helper from a source install or a third-party package has no version to
+/// compare, so it is an error here and keeps the status of an unverifiable
+/// helper.
+fn query_arch_helper_package() -> AppResult<InstalledPackageCheck> {
+    let owner = host_command("/usr/bin/pacman", &["-Qqo", "--", HELPER_PATH])?;
+    let owner_name = String::from_utf8_lossy(&owner.stdout).trim().to_owned();
+    if !owner.status.success() || ![HELPER_PACKAGE, ARCH_APP_PACKAGE].contains(&owner_name.as_str())
+    {
+        return Err("no known pacman package owns the privileged helper".to_owned());
+    }
+    let installed = host_command("/usr/bin/pacman", &["-Q", "--", &owner_name])?;
+    if !installed.status.success() {
+        return Err("cannot read the installed privileged-helper package version".to_owned());
+    }
+    installed_arch_package_check(&owner_name, &String::from_utf8_lossy(&installed.stdout))
 }
 
 fn installed_backend_package_check(
     backend: HelperBackend,
     host_architecture: &str,
 ) -> AppResult<InstalledPackageCheck> {
-    let (program, args): (_, &[&str]) = match backend {
+    type Check = fn(&[&str], &str) -> InstalledPackageCheck;
+    let (program, args, check): (_, &[&str], Check) = match backend {
         HelperBackend::Debian => (
             "/usr/bin/dpkg-query",
             &[
@@ -2864,6 +3043,7 @@ fn installed_backend_package_check(
                 "--showformat=${db:Status-Abbrev}\n${Version}\n${Architecture}\n",
                 HELPER_PACKAGE,
             ],
+            installed_deb_package_check,
         ),
         HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => (
             "/usr/bin/rpm",
@@ -2873,7 +3053,9 @@ fn installed_backend_package_check(
                 "%{NAME}\n%{EPOCHNUM}\n%{VERSION}\n%{RELEASE}\n%{ARCH}\n",
                 HELPER_PACKAGE,
             ],
+            installed_rpm_package_check,
         ),
+        HelperBackend::Arch => return query_arch_helper_package(),
     };
     let output = host_command(program, args)?;
     if !output.status.success() {
@@ -2881,12 +3063,7 @@ fn installed_backend_package_check(
     }
     let decoded = String::from_utf8_lossy(&output.stdout);
     let fields: Vec<_> = decoded.lines().collect();
-    Ok(match backend {
-        HelperBackend::Debian => installed_deb_package_check(&fields, host_architecture),
-        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
-            installed_rpm_package_check(&fields, host_architecture)
-        }
-    })
+    Ok(check(&fields, host_architecture))
 }
 
 fn atomic_deployments_ready(deployments: &[Value]) -> bool {
@@ -2937,6 +3114,9 @@ fn atomic_helper_package_absent() -> AppResult<bool> {
 
 fn helper_backend_available(backend: HelperBackend) -> bool {
     backend_available(backend)
+        && (backend != HelperBackend::Arch
+            || (backend_architecture(backend).is_ok()
+                && arch_app_package_absent().is_ok_and(|absent| absent)))
         && (backend != HelperBackend::FedoraAtomic
             || (atomic_host_ready().is_ok_and(|ready| ready)
                 && atomic_helper_package_absent().is_ok_and(|absent| absent)))
@@ -3087,7 +3267,9 @@ pub fn status() -> PrivilegedHelperStatus {
                     })
                 });
             let backend_installable = flatpak_host
-                && package_check.as_ref().is_ok_and(|check| !check.matches)
+                && package_check
+                    .as_ref()
+                    .is_ok_and(|check| !check.matches && !check.from_app_package)
                 && backend.is_some_and(helper_backend_available);
             trusted_helper_status(version, flatpak_host, backend_installable, package_check)
         }
@@ -3129,11 +3311,20 @@ pub fn status() -> PrivilegedHelperStatus {
                     state,
                     "The Atomic host already has a privileged-helper RPM. Repair or upgrade it manually; ClamUI only performs new add-only live installations.".to_owned(),
                 )
+            } else if backend == Some(HelperBackend::Arch)
+                && state == CanonicalHelperState::Missing
+                && arch_app_package_absent().is_ok_and(|absent| !absent)
+            {
+                unavailable_helper_status(
+                    version,
+                    state,
+                    "The clamui package is installed, but its privileged helper is missing. Reinstall the package with pacman.".to_owned(),
+                )
             } else if backend.is_none() && state == CanonicalHelperState::Missing {
                 unavailable_helper_status(
                     version,
                     state,
-                    "Automatic privileged-helper installation is currently supported only on Debian and Fedora hosts.".to_owned(),
+                    "Automatic privileged-helper installation is currently supported only on Debian, Fedora, and Arch Linux hosts.".to_owned(),
                 )
             } else {
                 unavailable_helper_status(version, state, detail)
@@ -3259,23 +3450,37 @@ fn rpm_asset_name(version: &str, architecture: &str) -> String {
     format!("{HELPER_PACKAGE}-{version}-1.{architecture}.rpm")
 }
 
+fn arch_asset_name(version: &str, architecture: &str) -> String {
+    format!("{HELPER_PACKAGE}-{version}-1-{architecture}.pkg.tar.zst")
+}
+
+fn helper_asset_name(backend: HelperBackend, version: &str, architecture: &str) -> String {
+    match backend {
+        HelperBackend::Debian => format!("{HELPER_PACKAGE}_{version}_{architecture}.deb"),
+        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
+            rpm_asset_name(version, architecture)
+        }
+        HelperBackend::Arch => arch_asset_name(version, architecture),
+    }
+}
+
 fn valid_release_asset(
     asset: &Value,
     backend: HelperBackend,
     architecture: &str,
 ) -> AppResult<HelperAsset> {
     let version = app_version();
-    let expected_name = match backend {
-        HelperBackend::Debian => format!("{HELPER_PACKAGE}_{version}_{architecture}.deb"),
-        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
-            rpm_asset_name(&version, architecture)
-        }
-    };
+    let expected_name = helper_asset_name(backend, &version, architecture);
     let content_types = match backend {
         HelperBackend::Debian => &["application/x-debian-package"][..],
         HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => &[
             "application/x-rpm",
             "application/x-redhat-package-manager",
+            "application/octet-stream",
+        ][..],
+        HelperBackend::Arch => &[
+            "application/zstd",
+            "application/x-zstd",
             "application/octet-stream",
         ][..],
     };
@@ -3315,18 +3520,13 @@ fn select_release_asset(
         .get("assets")
         .and_then(Value::as_array)
         .ok_or_else(|| "release metadata has no assets".to_owned())?;
-    let exact_name = match backend {
-        HelperBackend::Debian => format!("{HELPER_PACKAGE}_{version}_{host_architecture}.deb"),
-        HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
-            rpm_asset_name(&version, host_architecture)
-        }
-    };
+    let exact_name = helper_asset_name(backend, &version, host_architecture);
     if let Some(asset) = unique_asset_named(assets, &exact_name)? {
         let mut selected = valid_release_asset(asset, backend, host_architecture)?;
-        if backend.rpm() {
+        if backend.detached_signature() {
             let signature_name = format!("{exact_name}.asc");
             let signature_asset = unique_asset_named(assets, &signature_name)?
-                .ok_or_else(|| "release metadata has no detached RPM signature".to_owned())?;
+                .ok_or_else(|| "release metadata has no detached package signature".to_owned())?;
             let (size, digest, url) = release_asset_metadata(
                 signature_asset,
                 &signature_name,
@@ -3342,7 +3542,7 @@ fn select_release_asset(
         return Ok(selected);
     }
     if backend != HelperBackend::Debian {
-        return Err("release metadata has no exact RPM helper asset".to_owned());
+        return Err("release metadata has no exact helper asset".to_owned());
     }
     let all_name = format!("{HELPER_PACKAGE}_{version}_all.deb");
     let asset = unique_asset_named(assets, &all_name)?
@@ -3380,6 +3580,7 @@ fn first_install_command(backend: HelperBackend) -> Command {
     let script = match backend {
         HelperBackend::Debian => FIRST_INSTALL_SCRIPT,
         HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => FIRST_RPM_INSTALL_SCRIPT,
+        HelperBackend::Arch => FIRST_ARCH_INSTALL_SCRIPT,
     };
     command.args(["/bin/sh", "-c", script, "clamui-first-install"]);
     command
@@ -3422,28 +3623,30 @@ fn install_matching_helper() -> AppResult<PrivilegedHelperStatus> {
     private_directory(&root, uid)?;
     let directory = unique_directory(&root, "install")?;
     let package = directory.join(format!("helper.{}", backend.package_extension()));
-    let signature = directory.join("helper.rpm.asc");
+    let signature = directory.join(format!("helper.{}.asc", backend.package_extension()));
     let result = (|| -> AppResult<PrivilegedHelperStatus> {
         download_verified_asset(&asset.url, &package, asset.size, &asset.digest)?;
+        if let Some(signature_asset) = asset.signature.as_ref() {
+            download_verified_asset(
+                &signature_asset.url,
+                &signature,
+                signature_asset.size,
+                &signature_asset.digest,
+            )?;
+        }
         match backend {
             HelperBackend::Debian => {
                 verify_deb_identity(&package, &asset.architecture)?;
                 verify_deb_signature(&package)?;
             }
             HelperBackend::FedoraDnf | HelperBackend::FedoraAtomic => {
-                let signature_asset = asset
-                    .signature
-                    .as_ref()
-                    .ok_or_else(|| "release metadata has no detached RPM signature".to_owned())?;
-                download_verified_asset(
-                    &signature_asset.url,
-                    &signature,
-                    signature_asset.size,
-                    &signature_asset.digest,
-                )?;
                 verify_rpm_identity(&package, &asset.architecture)?;
-                verify_rpm_detached_signature(&package, &signature)?;
+                verify_detached_signature(&package, &signature)?;
                 verify_rpm_embedded_signature(&package)?;
+            }
+            HelperBackend::Arch => {
+                verify_detached_signature(&package, &signature)?;
+                verify_arch_identity(&package, &asset.architecture)?;
             }
         }
         // v4 helpers intentionally know only config reads/writes. Every
@@ -3594,6 +3797,64 @@ mod rpm_bootstrap_tests {
 }
 
 #[cfg(test)]
+mod arch_bootstrap_tests {
+    use super::*;
+    use std::os::unix::fs::PermissionsExt;
+    use tempfile::TempDir;
+
+    #[test]
+    #[ignore = "requires a built helper package plus gpg and bsdtar"]
+    fn arch_bootstrap_rejects_invalid_signature() {
+        let uid = current_uid();
+        assert_ne!(uid, 0, "bootstrap rejection test must run unprivileged");
+        let built_package = env::var_os("CLAMUI_TEST_HELPER_PKG")
+            .expect("CLAMUI_TEST_HELPER_PKG must identify the built helper package");
+        let root = TempDir::new().expect("create private bootstrap test directory");
+        let package = root.path().join("helper.pkg.tar.zst");
+        fs::copy(&built_package, &package).expect("stage built helper package");
+        let signature = root.path().join("helper.pkg.tar.zst.asc");
+        fs::write(&signature, b"not a detached ClamUI signature\n")
+            .expect("write invalid detached signature");
+        for path in [&package, &signature] {
+            fs::set_permissions(path, fs::Permissions::from_mode(0o600))
+                .expect("secure staged download");
+        }
+        verify_arch_identity(&package, "x86_64")
+            .expect("the built helper package must match this build identity");
+        assert!(verify_detached_signature(&package, &signature).is_err());
+
+        let run = |digest: &str| {
+            Command::new("/bin/sh")
+                .args([
+                    "-c",
+                    FIRST_ARCH_INSTALL_SCRIPT,
+                    "clamui-arch-bootstrap-test",
+                ])
+                .arg(&package)
+                .arg(fs::metadata(&package).unwrap().len().to_string())
+                .arg(digest)
+                .arg(app_version())
+                .arg("x86_64")
+                .arg(&signature)
+                .arg(fs::metadata(&signature).unwrap().len().to_string())
+                .arg(sha256_file(&signature).expect("hash invalid signature"))
+                .arg(HelperBackend::Arch.root_installer())
+                .env("PKEXEC_UID", uid.to_string())
+                .status()
+                .expect("run production bootstrap transaction")
+                .code()
+        };
+        let digest = sha256_file(&package).expect("hash staged helper package");
+        assert_eq!(
+            run(&digest),
+            Some(6),
+            "an invalid detached signature must fail before pacman runs"
+        );
+        assert_eq!(run(&"0".repeat(64)), Some(4), "a changed package must fail");
+    }
+}
+
+#[cfg(test)]
 mod helper_install_policy_tests {
     use super::*;
     use serde_json::json;
@@ -3648,6 +3909,7 @@ mod helper_install_policy_tests {
             HelperBackend::Debian,
             HelperBackend::FedoraDnf,
             HelperBackend::FedoraAtomic,
+            HelperBackend::Arch,
         ] {
             assert!(helper_install_policy(
                 false,
@@ -3670,6 +3932,118 @@ mod helper_install_policy_tests {
             None,
             CanonicalHelperState::Missing
         ));
+    }
+
+    fn arch_asset() -> Value {
+        asset(
+            arch_asset_name(&app_version(), "x86_64"),
+            "application/octet-stream",
+        )
+    }
+
+    #[test]
+    fn selects_arch_package_only_with_its_detached_signature() {
+        let signature = asset(
+            format!("{}.asc", arch_asset_name(&app_version(), "x86_64")),
+            "application/pgp-signature",
+        );
+        let selected = select_release_asset(
+            &release(vec![rpm_asset("x86_64"), arch_asset(), signature.clone()]),
+            HelperBackend::Arch,
+            "x86_64",
+        )
+        .expect("select the Arch Linux helper package");
+        assert!(selected.url.ends_with("-1-x86_64.pkg.tar.zst"));
+        assert!(selected
+            .signature
+            .expect("detached signature")
+            .url
+            .ends_with("-1-x86_64.pkg.tar.zst.asc"));
+
+        assert!(
+            select_release_asset(&release(vec![arch_asset()]), HelperBackend::Arch, "x86_64")
+                .is_err()
+        );
+        assert!(select_release_asset(
+            &release(vec![rpm_asset("x86_64"), signature]),
+            HelperBackend::Arch,
+            "x86_64"
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn arch_helper_package_is_x86_64_only() {
+        assert_eq!(pacman_architecture("x86_64").as_deref(), Ok("x86_64"));
+        assert!(pacman_architecture("aarch64").is_err());
+    }
+
+    #[test]
+    fn arch_package_identity_requires_exact_name_version_and_architecture() {
+        let version = app_version();
+        let pkginfo = |name: &str, version: &str, architecture: &str| {
+            format!(
+                "# Generated by makepkg\npkgname = {name}\npkgbase = {name}\npkgver = {version}\npkgdesc = helper\narch = {architecture}\n"
+            )
+        };
+        let matches = |info: &str| arch_package_identity_matches(info, "x86_64");
+        let exact = pkginfo(HELPER_PACKAGE, &format!("{version}-1"), "x86_64");
+        assert!(matches(&exact));
+        assert!(!matches(&format!("{exact}pkgname = other\n")));
+        assert!(!matches(&pkginfo(
+            "clamui",
+            &format!("{version}-1"),
+            "x86_64"
+        )));
+        assert!(!matches(&pkginfo(
+            HELPER_PACKAGE,
+            &format!("{version}-2"),
+            "x86_64"
+        )));
+        assert!(!matches(&pkginfo(
+            HELPER_PACKAGE,
+            &format!("{version}-1"),
+            "any"
+        )));
+        assert!(!matches(""));
+    }
+
+    #[test]
+    fn installed_arch_package_accepts_the_helper_and_the_distribution_package() {
+        let version = app_version();
+        for package in [HELPER_PACKAGE, ARCH_APP_PACKAGE] {
+            for release in ["1", "2", "1.1"] {
+                let check = installed_arch_package_check(
+                    package,
+                    &format!("{package} {version}-{release}\n"),
+                )
+                .expect("read the installed package version");
+                assert!(check.matches, "{package} release {release}");
+                assert!(check.mismatched_version.is_none());
+            }
+            let other = format!("{version}0-1");
+            let check = installed_arch_package_check(package, &format!("{package} {other}\n"))
+                .expect("read the installed package version");
+            assert!(!check.matches);
+            assert_eq!(check.mismatched_version.as_deref(), Some(other.as_str()));
+            // Only the package manager may replace the distribution package.
+            assert_eq!(check.from_app_package, package == ARCH_APP_PACKAGE);
+        }
+        for query in [
+            "",
+            "clamui",
+            "clamui 0.6.2",
+            "clamui 0.6.2-",
+            "clamui 0.6.2-1.",
+            "other 0.6.2-1",
+            "clamui \u{1b}[1m-1",
+        ] {
+            // An error, not a mismatch: that could offer to replace the owner.
+            assert!(
+                installed_arch_package_check("clamui", query).is_err(),
+                "{query:?}"
+            );
+        }
     }
 
     #[test]
@@ -3754,7 +4128,7 @@ mod helper_install_policy_tests {
             "x86_64",
         )
         .expect_err("foreign architecture must not be selected");
-        assert!(foreign.contains("exact RPM"));
+        assert!(foreign.contains("exact helper asset"));
 
         let unsigned = select_release_asset(
             &release(vec![rpm_asset("x86_64")]),
@@ -3762,7 +4136,7 @@ mod helper_install_policy_tests {
             "x86_64",
         )
         .expect_err("unsigned RPM must not be selected");
-        assert!(unsigned.contains("detached RPM signature"));
+        assert!(unsigned.contains("detached package signature"));
     }
 
     #[test]
@@ -3956,6 +4330,7 @@ mod helper_status_tests {
                 Ok(InstalledPackageCheck {
                     matches: true,
                     mismatched_version: None,
+                    from_app_package: false,
                 }),
             ),
             "installed",

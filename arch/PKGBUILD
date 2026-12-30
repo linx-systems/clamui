@@ -1,0 +1,29 @@
+# Package definition for arch/build-privileged-helper-pkg.sh, which sets
+# CLAMUI_VERSION and stages the three source files next to this file. The
+# helper is already built on the supported native baseline.
+
+pkgname=clamui-privileged-helper
+pkgver=${CLAMUI_VERSION:?run arch/build-privileged-helper-pkg.sh instead of makepkg}
+pkgrel=1
+pkgdesc='Root-owned ClamUI privileged helper and polkit policy'
+arch=(x86_64)
+url='https://github.com/linx-systems/clamui'
+license=(MIT)
+depends=(glibc libgcc polkit)
+# Arch Linux's clamui package contains the same two files.
+conflicts=(clamui)
+options=(!strip !debug)
+source=(
+  clamui-apply-preferences
+  io.github.linx_systems.ClamUI.policy
+  LICENSE
+)
+# Local files staged by the build script, not downloads.
+sha256sums=(SKIP SKIP SKIP)
+
+package() {
+  install -Dm755 clamui-apply-preferences "$pkgdir/usr/bin/clamui-apply-preferences"
+  install -Dm644 io.github.linx_systems.ClamUI.policy \
+    "$pkgdir/usr/share/polkit-1/actions/io.github.linx_systems.ClamUI.policy"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
