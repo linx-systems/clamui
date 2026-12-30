@@ -5,8 +5,7 @@
 # is an exploitable vulnerability with a patched release available for the
 # locked dependency graph. Remove an entry as soon as the dependency chain that
 # pulls it in moves on. `cargo audit` in CI keeps reporting all of them as
-# warnings, so they stay visible, except RUSTSEC-2026-0724: CI passes it to
-# `cargo audit --ignore` for both lockfiles (see dependency-audit.yml).
+# warnings, so they stay visible.
 
 # zbus family: zvariant, zvariant_derive and zbus_names 5.x/4.x are marked
 # unmaintained because they were merged into zbus 6. The consumers still on
@@ -27,7 +26,3 @@ reason = "Informational 'unmaintained' notice for zbus_names (merged into zbus 6
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"
 reason = "Informational 'unmaintained' notice for zvariant_derive (merged into zbus 6). No vulnerability. Same dependency path as RUSTSEC-2026-0370."
-
-[[IgnoredVulns]]
-id = "RUSTSEC-2026-0724"
-reason = "Denial of service in zbus < 6.9: an unknown header field stops the connection from reading. The fix exists only in zbus 6, which ClamUI, secret-service 5 and notify-rust 4.18 avoid because it breaks D-Bus inside Flatpak with xdg-dbus-proxy < 0.1.6 (linx-systems/clamui#494); ksni and the Tauri notification and single-instance plugins also require zbus 5. ClamUI itself uses the user session bus and short-lived logind connections on the system bus. Remove with the zbus 6 move (linx-systems/clamui#416)."
