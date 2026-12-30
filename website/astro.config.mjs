@@ -119,12 +119,12 @@ export default defineConfig({
         { tag: "meta", attrs: { property: "og:image:height", content: "640" } },
         {
           tag: "meta",
-          attrs: { property: "og:image:alt", content: "ClamUI, ClamAV antivirus for your Linux desktop, next to the app's scan results page" },
+          attrs: { property: "og:image:alt", content: "ClamUI, ClamAV antivirus for your Linux desktop, next to the app's dashboard" },
         },
         { tag: "meta", attrs: { name: "twitter:image", content: "https://clamui.com/og-image.png?v=2" } },
         {
           tag: "meta",
-          attrs: { name: "twitter:image:alt", content: "ClamUI, ClamAV antivirus for your Linux desktop, next to the app's scan results page" },
+          attrs: { name: "twitter:image:alt", content: "ClamUI, ClamAV antivirus for your Linux desktop, next to the app's dashboard" },
         },
       ],
       components: {
