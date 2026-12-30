@@ -464,19 +464,21 @@ pub fn launch_cwd_from(
 
 /// Restores the working directory saved by the AppImage launcher and removes
 /// the variable so child processes do not inherit it. Does nothing outside an
-/// AppImage. Returns whether the working directory was changed.
+/// AppImage. Returns the directory it left when the working directory changed.
+/// The bundled WebKitGTK finds its helper processes relative to that directory,
+/// so the desktop has to return there before it opens a window.
 ///
 /// Call this once at startup, before arguments are interpreted and before
 /// other threads exist.
-pub fn restore_launch_cwd() -> bool {
+pub fn restore_launch_cwd() -> Option<PathBuf> {
     let value = env::var_os(LAUNCH_CWD_ENV);
     env::remove_var(LAUNCH_CWD_ENV);
-    let Ok(executable) = env::current_exe() else {
-        return false;
-    };
+    let executable = env::current_exe().ok()?;
     let appdir = env::var_os("APPDIR");
-    launch_cwd_from(value.as_deref(), appdir.as_deref(), &executable)
-        .is_some_and(|dir| env::set_current_dir(dir).is_ok())
+    let dir = launch_cwd_from(value.as_deref(), appdir.as_deref(), &executable)?;
+    let bundle_dir = env::current_dir().ok()?;
+    env::set_current_dir(dir).ok()?;
+    Some(bundle_dir)
 }
 
 pub fn expand_path(path: impl AsRef<OsStr>) -> PathBuf {

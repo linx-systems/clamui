@@ -229,7 +229,9 @@ impl AppState {
     }
 }
 
-pub fn run(arguments: Vec<String>) -> Result<(), String> {
+/// `bundle_dir` is set in an AppImage: the bundled WebKitGTK starts its helper
+/// processes through paths relative to that directory.
+pub fn run(arguments: Vec<String>, bundle_dir: Option<PathBuf>) -> Result<(), String> {
     let replacement = restart::Replacement::from_environment()?;
     let restarted = replacement.is_some();
     let trace = StartupTrace::new();
@@ -479,6 +481,12 @@ pub fn run(arguments: Vec<String>) -> Result<(), String> {
             let trace = trace.clone();
             move |app| {
                 trace.mark("setup entered");
+                // The startup targets are resolved and a second start has been
+                // forwarded with the caller's directory, so nothing needs it
+                // any more. No window, and so no WebKitGTK, exists before this.
+                if let Some(dir) = &bundle_dir {
+                    env::set_current_dir(dir)?;
+                }
                 if restarted {
                     gtk::gdk::set_program_class(CANONICAL_LINUX_APPLICATION_ID);
                 }

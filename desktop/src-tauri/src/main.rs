@@ -25,7 +25,8 @@ use std::{
 const NORMALIZED_GUI_ARGS: &str = "CLAMUI_NORMALIZED_GUI_ARGS";
 
 fn main() {
-    clamui_core::common::restore_launch_cwd();
+    // Set only in an AppImage: the directory its WebKitGTK has to run from.
+    let bundle_dir = clamui_core::common::restore_launch_cwd();
     let mut raw = env::args_os();
     let executable = PathBuf::from(raw.next().unwrap_or_else(|| OsString::from("clamui")));
     let raw_args: Vec<OsString> = raw.collect();
@@ -41,14 +42,14 @@ fn main() {
         "clamui-scheduled-scan" => unicode_args(&raw_args)
             .map(|args| clamui_core::scheduler::run_scheduled(&args))
             .unwrap_or_else(report_non_unicode_cli_argument),
-        _ => route_main(&executable, &raw_args),
+        _ => route_main(&executable, &raw_args, bundle_dir),
     };
     if exit_code != 0 {
         std::process::exit(exit_code);
     }
 }
 
-fn route_main(executable: &Path, raw_args: &[OsString]) -> i32 {
+fn route_main(executable: &Path, raw_args: &[OsString], bundle_dir: Option<PathBuf>) -> i32 {
     if raw_args
         .first()
         .is_some_and(|arg| arg == "--scheduled-scan")
@@ -61,16 +62,16 @@ fn route_main(executable: &Path, raw_args: &[OsString]) -> i32 {
         return clamui_core::cli::run_os(raw_args);
     }
     match unicode_args(raw_args) {
-        Ok(args) => run_gui(args),
-        Err(()) => normalize_and_reexec_gui(executable, raw_args),
+        Ok(args) => run_gui(args, bundle_dir),
+        Err(()) => normalize_and_reexec_gui(executable, raw_args, bundle_dir.as_deref()),
     }
 }
 
-fn run_gui(args: Vec<String>) -> i32 {
+fn run_gui(args: Vec<String>, bundle_dir: Option<PathBuf>) -> i32 {
     // Core reports this optional metadata in platform.system_info without
     // importing Tauri into the headless library.
     env::set_var("CLAMUI_TAURI_VERSION", "2");
-    match runtime::run(args) {
+    match runtime::run(args, bundle_dir) {
         Ok(()) => 0,
         Err(error) => {
             let _ = writeln!(io::stderr(), "ClamUI could not start: {error}");
@@ -95,7 +96,11 @@ fn report_non_unicode_cli_argument(_: ()) -> i32 {
 }
 
 #[cfg(unix)]
-fn normalize_and_reexec_gui(executable: &Path, raw_args: &[OsString]) -> i32 {
+fn normalize_and_reexec_gui(
+    executable: &Path,
+    raw_args: &[OsString],
+    bundle_dir: Option<&Path>,
+) -> i32 {
     use std::os::unix::process::CommandExt;
 
     if env::var_os(NORMALIZED_GUI_ARGS).is_some() {
@@ -127,10 +132,16 @@ fn normalize_and_reexec_gui(executable: &Path, raw_args: &[OsString]) -> i32 {
             path_to_wire(&absolute)
         }
     });
-    let error = std::process::Command::new(executable)
-        .args(normalized)
-        .env(NORMALIZED_GUI_ARGS, "1")
-        .exec();
+    let mut command = std::process::Command::new(executable);
+    command.args(normalized).env(NORMALIZED_GUI_ARGS, "1");
+    if let Some(bundle_dir) = bundle_dir {
+        // Start over as the AppImage launcher did, so the new process knows
+        // both directories.
+        command
+            .current_dir(bundle_dir)
+            .env(clamui_core::common::LAUNCH_CWD_ENV, &cwd);
+    }
+    let error = command.exec();
     let _ = writeln!(
         io::stderr(),
         "ClamUI could not restart with normalized GUI arguments: {error}"
@@ -139,7 +150,11 @@ fn normalize_and_reexec_gui(executable: &Path, raw_args: &[OsString]) -> i32 {
 }
 
 #[cfg(not(unix))]
-fn normalize_and_reexec_gui(_executable: &Path, _raw_args: &[OsString]) -> i32 {
+fn normalize_and_reexec_gui(
+    _executable: &Path,
+    _raw_args: &[OsString],
+    _bundle_dir: Option<&Path>,
+) -> i32 {
     let _ = writeln!(
         io::stderr(),
         "ClamUI cannot preserve a non-Unicode GUI argument on this platform"
