@@ -76,7 +76,7 @@
 ### Security
 
 - The VirusTotal API key is sent only to `https://www.virustotal.com`, also for large files, and Preferences show only its first four characters. (#696, #697, #698, #699)
-- ClamUI reads and writes ClamAV configuration only at known ClamAV locations or in a `.conf` file you picked in the file dialog. If a path saved by an earlier version is a link to a file elsewhere, pick the file again once. (#694, #701)
+- ClamUI reads and writes ClamAV configuration only at known ClamAV locations, in the configured file, or in a `.conf` file you picked in the file dialog. If a path saved by an earlier version is a link to a file elsewhere, select the file the link points to instead. (#694, #701)
 - The interface can only open ClamUI's own folders and files in other applications. (#695, #700)
 - Restored files are verified before they are written back, database updates with administrator rights use trusted system programs only, and configuration values are checked before they are saved. (#530, #538)
 - Debug log exports include only ClamUI's own log files. (#538)

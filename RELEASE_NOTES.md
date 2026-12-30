@@ -25,7 +25,7 @@ All package formats use **host-installed ClamAV**: install `clamscan` and `fresh
 
 Download the v0.7.0 package for your architecture from [GitHub Releases](https://github.com/linx-systems/clamui/releases) and verify it using the [package-signing guide](https://clamui.com/docs/contributing/signing/). On Debian, install the application and privileged-helper packages matching your architecture and version. The Fedora RPM and the Arch Linux package contain only the helper, not the desktop or ClamAV; Arch's own `clamui` package already includes it. Protected host settings require a trusted protocol-v4 helper and graphical Polkit authorization.
 
-If you use a ClamAV configuration file that is a link to a file outside the usual ClamAV locations, pick it again once under **Preferences**. ClamUI now accepts only known locations and files you picked. ([#694](https://github.com/linx-systems/clamui/issues/694))
+If your ClamAV configuration path is a link to a file outside the usual ClamAV locations, ClamUI may show it as unreadable after the update. In that case, select the file the link points to under **Preferences**. ([#694](https://github.com/linx-systems/clamui/issues/694))
 
 GitHub Flatpak bundles can be installed directly. The Flatpak has one new permission, access to `org.freedesktop.login1`, for the optional shutdown after a scan. Flathub is updated separately, so the version available there can differ from this release for a short time. The snaps are not in the Snap Store and do not update themselves. See the [installation guide](https://clamui.com/docs/installation/) for package names, platform requirements, and upgrade instructions.
 
