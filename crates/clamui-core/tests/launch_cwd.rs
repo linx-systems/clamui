@@ -44,25 +44,25 @@ fn launch_cwd_is_restored_only_inside_an_appimage() {
     // Native start with a leaked variable: cwd stays, variable is still removed.
     env::remove_var("APPDIR");
     env::set_var(LAUNCH_CWD_ENV, caller_value);
-    assert!(!restore_launch_cwd());
+    assert_eq!(restore_launch_cwd(), None);
     assert_eq!(env::current_dir().expect("cwd"), original);
     assert!(env::var_os(LAUNCH_CWD_ENV).is_none());
 
     // APPDIR set but the binary is elsewhere: same.
     env::set_var("APPDIR", other.path());
     env::set_var(LAUNCH_CWD_ENV, caller_value);
-    assert!(!restore_launch_cwd());
+    assert_eq!(restore_launch_cwd(), None);
     assert_eq!(env::current_dir().expect("cwd"), original);
 
     // AppImage start without the variable: untouched.
     env::set_var("APPDIR", &appdir);
-    assert!(!restore_launch_cwd());
+    assert_eq!(restore_launch_cwd(), None);
     assert_eq!(env::current_dir().expect("cwd"), original);
 
     // AppImage start: the caller's directory is restored, relative paths resolve
-    // against it, and the variable is removed.
+    // against it, the variable is removed, and the bundle directory is returned.
     env::set_var(LAUNCH_CWD_ENV, caller_value);
-    assert!(restore_launch_cwd());
+    assert_eq!(restore_launch_cwd(), Some(original.clone()));
     assert_eq!(env::current_dir().expect("cwd"), caller_path);
     assert_eq!(
         fs::canonicalize("probe.txt").expect("relative path resolves"),
