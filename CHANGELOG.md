@@ -2,18 +2,96 @@
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-30
+
 ### Added
 
+- Optional second scan engine: **Preferences > YARA-X** adds YARA-X with a community rule package from YARA Forge (core, extended or full). ClamUI verifies the download against its published SHA-256, updates it weekly, and checks files after ClamAV in scans you start and in device scans; scheduled scans stay ClamAV only. Matches appear as rule matches with a false-positive notice and are never quarantined automatically. `clamui yara status|update|scan` covers the same from the command line. See the [YARA guide](https://clamui.com/docs/guides/yara/). (#655, #656)
+- **Behavior > Appearance** has a theme choice: System, Light, Dark, High Contrast and Sepia, plus your own `.css` themes from the `themes` folder in the configuration directory. An optional `custom.css` in the configuration directory itself is loaded after the theme and applied as soon as it is saved. `CLAMUI_NO_CUSTOM_CSS=1` skips both for one start. The variables themes can set are listed in the [appearance guide](https://clamui.com/docs/guides/appearance/). (#559, #560)
+- A running scan has an option to shut down the computer when it finishes, off by default and per scan. It asks the system for permission when you turn it on, starts a 60-second countdown you can cancel, and never shuts down after a cancelled or failed scan. Threats can be moved to quarantine first. The Flatpak needs access to `org.freedesktop.login1` for this. (#216, #525)
 - **Behavior > Window Behavior > Start at Login** starts ClamUI in the tray when you log in. Native packages and the AppImage write an XDG autostart entry; the Flatpak asks the desktop through the Background portal. A login start goes to the tray even when **Start in System Tray** is off and leaves an already running ClamUI alone. (#651)
-- An AppImage for 64-bit ARM (`ClamUI-<version>-aarch64.AppImage`) with its own update channel. (#195)
-- **Behavior > Appearance** has a theme choice: System, Light, Dark, High Contrast and Sepia, plus your own `.css` themes from the `themes` folder in the configuration directory. An optional `custom.css` in the same folder is loaded after the theme and applied as soon as it is saved. `CLAMUI_NO_CUSTOM_CSS=1` skips both for one start. The variables themes can set are listed in the [appearance guide](https://clamui.com/docs/guides/appearance/). (#559)
-- Optional second scan engine: **Preferences > YARA-X** adds YARA-X with a community rule package from YARA Forge (core, extended or full). ClamUI verifies the download against its published SHA-256, updates it weekly, and checks files after ClamAV in scans you start and in device scans; scheduled scans stay ClamAV only. Matches appear as rule matches with a false-positive notice and are never quarantined automatically. `clamui yara status|update|scan` covers the same from the command line. See the [YARA guide](https://clamui.com/docs/guides/yara/). (#655)
-- A Turkish (`tr`) translation, contributed by umitsolmz. (#685)
-- A privileged-helper package for Arch Linux and Manjaro (`clamui-privileged-helper-<version>-1-x86_64.pkg.tar.zst`), so the Flatpak and the AppImage can change protected ClamAV settings there. **Install Helper** installs it with pacman after checking its signature. The official `clamui` package still includes the helper and needs nothing extra. (#705)
+- VirusTotal request limits can be set under **Preferences > VirusTotal > Request Limits** (default 4 per minute and 500 per day, 0 for no limit). The daily count survives restarts and is shared by the app and the command line. (#484, #492)
+- A running VirusTotal scan shows its current phase and can be cancelled. (#480, #488)
+- An AppImage for 64-bit ARM (`ClamUI-<version>-aarch64.AppImage`) with its own update channel. (#195, #524)
+- Native NixOS support: a flake with the package, a NixOS module and a Home Manager module. ClamUI detects NixOS, shows ClamAV settings managed by NixOS read-only and finds administrator tools in the system generation. (#561, #562, #563, #565, #703)
+- A privileged-helper package for Arch Linux and Manjaro (`clamui-privileged-helper-<version>-1-x86_64.pkg.tar.zst`), so the Flatpak and the AppImage can change protected ClamAV settings there. **Install Helper** installs it with pacman after checking its signature. The official `clamui` package still includes the helper and needs nothing extra. (#705, #706)
+- ClamUI remembers the size and maximized state of the main window. (#499, #508)
+- The sidebar has a **Documentation** button that opens the ClamUI documentation in the browser. (#688)
+- The ClamAV Daemon log tab shows a countdown to the next refresh. (#672)
+- Swedish, Japanese and Turkish translations. Japanese was contributed by WhiteRaven777, Turkish by umitsolmz. (#489, #657, #685, #686)
+
+### Changed
+
+- VirusTotal looks up the SHA-256 hash first and asks for permission before it uploads an unknown file. The dialog explains that VirusTotal shares uploaded files. Unknown files and unfinished analyses are no longer shown as clean. (#478, #479, #487)
+- VirusTotal requests respect `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY`, and otherwise the desktop proxy settings. SOCKS proxies are not supported and are reported as such. (#486, #493)
+- The sidebar shows Dashboard, Scan, Database and Quarantine; the other views are in a **More** group. The `Ctrl+1` to `Ctrl+9` shortcuts are unchanged. (#688)
+- **Clear Old Items** in Quarantine is now **Delete Items Older Than 30 Days** and asks before it deletes, naming the number of items. (#542, #639)
+- **Quit** in the tray menu asks for confirmation while a scan runs. (#581, #638)
+- Acknowledged audit warnings and deep scan results are kept across restarts. An acknowledged warning returns after the check has passed, or when it fails or warns for another reason. (#501, #510)
+- The VirusTotal button is available only for a single file, with the reason shown otherwise. (#648)
+- Statistics show dates, times and numbers in the language chosen in ClamUI. (#657)
+- Clicking the selected log entry again closes its details. (#502, #511)
+- The main scan buttons keep their labels in the default window size, wide dashboards show one Quick Scan button, and narrow windows no longer have empty space under page titles, and the Quarantine page no longer repeats its title and labels. (#640, #645, #646, #647)
 
 ### Fixed
 
-- The Scan page now says when the ClamAV scanner is not installed and how to install it, and does not start a scan until it is there, instead of failing with "No such file or directory (os error 2)." (#544)
+- **Keyring in the Flatpak:** the keyring works again on hosts with an older `xdg-dbus-proxy`, such as Debian 12. ClamUI 0.6.2 reported it as unavailable there; stored VirusTotal keys are found again. (#494, #495)
+- **Scheduled scans:**
+  - Wireless mice and keyboards no longer count as a laptop battery, which made desktops skip scheduled scans. (#570, #582)
+  - After an AppImage update, the schedule is repaired the next time ClamUI starts if the old file is gone. Paths with quotes, backslashes or `%` are passed on correctly. (#572, #574, #585, #635)
+  - Changing between systemd and cron removes the old schedule, and turning scheduled scans off clears both. An unreadable crontab is left untouched. (#529, #571, #584)
+  - Each scheduled scan writes one history entry that includes the quarantine outcome. (#537)
+- **Scanning:**
+  - Folder name exclusions such as `build` apply only below the scan target. A target inside a folder with such a name was reported as clean with 0 files scanned. (#588, #636)
+  - Exact path exclusions are matched literally, and files with names that are not valid UTF-8 are no longer dropped from scan targets. (#579, #596, #599, #603)
+  - Several scans in the Flatpak no longer interfere with each other's file list. (#624, #626)
+  - The Scan page says when the ClamAV scanner is not installed and how to install it, instead of failing with "No such file or directory (os error 2)." (#544, #671)
+  - A scanner that is killed by a signal is reported with the signal and a hint about low memory. (#595, #632)
+  - Incomplete daemon scans are reported as incomplete, and results stay available when the history cannot be written. (#529)
+  - Quick Scan stays on `~/Downloads` when no download folder is configured, instead of scanning the whole home folder. (#622, #623)
+- **Quarantine:**
+  - Files can be restored into home folders below `/var/home`, as on Fedora Silverblue, Kinoite and Bazzite. (#568, #569)
+  - Files with very long names can be quarantined, and a failed move no longer leaves a stale entry. (#589, #590, #601, #602)
+  - Entries whose stored file is gone can be deleted when ClamUI can confirm that the quarantine folder is still the original one. Entries stored by 0.6.2 or earlier are kept in that case. (#591, #633, #641)
+  - The Quarantine page updates after files are moved there from Results. (#547)
+- **Database updates:**
+  - Manual updates restart the freshclam service, because a signal during a download could end it. (#576, #634)
+  - The Database page works again when the configured `freshclam.conf` is readable only by root, as on Fedora. (#549, #550)
+  - Version numbers in FreshClam output are no longer mistaken for rate limits or locks. (#575, #587)
+  - The tray shows Protected after an update request when the database is already current. (#668)
+- **Configuration:** saving ClamAV settings keeps the file's encoding and line endings. Concurrent changes to profiles from the app and the command line are both kept. (#573, #580, #583, #586)
+- **Privileged helper:** a missing helper is explained in plain words with a link to the repair instructions, and hosts without a helper installer get a notice instead of a dialog that leads nowhere. The authorization prompt describes both reading and writing. (#613, #614, #615, #617, #618, #637)
+- **Audit:** a missing ClamAV installation counts as an essential check, so the summary no longer says Protected. (#539)
+- **Window:** starting ClamUI again shows a hidden or minimized window, "Cancel Scan and Close" closes without asking twice, and the window no longer flashes the default colors at startup. (#500, #509, #577, #578, #597, #598, #625, #627)
+- **File managers:** the Dolphin, Nemo and Nautilus integrations install on systems where `/home` is a symlink. (#566, #567)
+- **Command line:**
+  - Relative paths work in the AppImage. (#628, #629)
+  - Missing scan targets are reported and end with a scan error, cancelled scans say so, and `SIGTERM` and `SIGHUP` stop the scanner too. In scripts, start the Flatpak with `flatpak run --die-with-parent` so that the scan stops with it. (#594, #609, #610, #612, #616, #620, #621, #631)
+  - Global options work before a subcommand, paths that are not valid UTF-8 are accepted, and exit codes stay correct when stderr cannot be written. (#548, #558, #592, #604, #608, #611)
+  - History and quarantine lists use the local time zone. (#593, #630)
+- VirusTotal history entries name the file and its SHA-256, notifications state the result, engine totals count only engines that returned a verdict, and the "When API key is missing" preference is honored. (#481, #482, #483, #485, #488, #491)
+- Preferences no longer show a clamd connection error when ClamUI uses `clamscan` instead. (#619, #673)
+- Error messages no longer start with "Error:", a "Cancelling scan…" notice no longer stays after the scan has ended, longer translations fit on the Results, Database and Network pages, window buttons show their hover state, and red buttons have a visible focus ring. (#517, #520, #528, #547, #644)
+
+### Security
+
+- The VirusTotal API key is sent only to `https://www.virustotal.com`, also for large files, and Preferences show only its first four characters. (#696, #697, #698, #699)
+- ClamUI reads and writes ClamAV configuration only at known ClamAV locations, in the configured file, or in a `.conf` file you picked in the file dialog. If a path saved by an earlier version is a link to a file elsewhere, select the file the link points to instead. (#694, #701)
+- The interface can only open ClamUI's own folders and files in other applications. (#695, #700)
+- Restored files are verified before they are written back, database updates with administrator rights use trusted system programs only, and configuration values are checked before they are saved. (#530, #538)
+- Debug log exports include only ClamUI's own log files. (#538)
+- Updated `serde_json` for RUSTSEC-2026-0649 and RUSTSEC-2026-0650. (#514)
+- Updated `zbus` and `zvariant` for RUSTSEC-2026-0724, RUSTSEC-2026-0740 and RUSTSEC-2026-0741. D-Bus messages from other programs could cut ClamUI off from the bus or use up its memory. (#708)
+
+### Maintenance
+
+- Releases include the Flatpak bundles, snaps, both AppImages, the Flathub sources and checksums built in CI, following a written release checklist. (#654)
+- CI runs the native desktop tests, mutation tests for changed core code, a check of the Nix dependency hash, and checks for pull request titles and DCO sign-off. (#527, #662, #663, #704)
+- Added CODEOWNERS, audited runner egress and dependency audits for the fuzzing and website lockfiles. (#536, #661)
+- Languages that are not fully translated stay out of the language picker as drafts; Estonian is the first. (#507, #515, #516, #521)
+- Updated Tauri to 2.13 and the other Rust and npm dependencies. (#504, #505, #553, #554, #660, #681, #689)
+- Removed unused crates, scripts and test screenshots. (#532, #533, #653)
+- Website: an accessibility statement, refreshed screenshots, and blog posts on scanning USB sticks and downloads, scan targets, on-access scanning and other ClamAV interfaces. (#523, #540, #650, #687, #702)
 
 ## [0.6.2] - 2026-12-04
 
@@ -317,7 +395,9 @@
 - Hardened privileged configuration writes with canonical helper and destination validation that fails closed.
 - Built scheduled scan commands from tokens and sanitized AppImage environments for every host helper.
 
-[Unreleased]: https://github.com/linx-systems/clamui/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/linx-systems/clamui/compare/v0.7.0...HEAD
+
+[0.7.0]: https://github.com/linx-systems/clamui/compare/v0.6.2...v0.7.0
 
 [0.6.2]: https://github.com/linx-systems/clamui/compare/v0.6.1...v0.6.2
 
