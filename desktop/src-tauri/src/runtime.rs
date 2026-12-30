@@ -1094,9 +1094,18 @@ async fn choose_paths(
         multiple,
         directory,
         filters,
+        clamav_config,
     } = options;
-    let directory = directory.unwrap_or(false);
-    let multiple = multiple.unwrap_or(true);
+    // Picking a ClamAV configuration lets the config actions read and write the
+    // file, so that dialog always picks one file under a title ClamUI sets.
+    let clamav_config = clamav_config == Some(true);
+    let directory = !clamav_config && directory.unwrap_or(false);
+    let multiple = !clamav_config && multiple.unwrap_or(true);
+    let title = if clamav_config {
+        Some(translate(&state.ctx, "Select a .conf configuration file."))
+    } else {
+        title
+    };
     let title = title.unwrap_or_else(|| {
         if directory {
             translate(&state.ctx, "Add Folders")
@@ -1115,6 +1124,11 @@ async fn choose_paths(
             (false, true) => dialog.pick_files().unwrap_or_default(),
             (false, false) => dialog.pick_file().into_iter().collect(),
         };
+        if clamav_config {
+            clamui_core::config::remember_chosen_paths(
+                paths.iter().map(std::path::PathBuf::as_path),
+            );
+        }
         Ok(ChosenPaths {
             paths: paths.into_iter().map(|path| path_to_wire(&path)).collect(),
         })

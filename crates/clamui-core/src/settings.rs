@@ -16,6 +16,13 @@ const SETTINGS_FILE: &str = "settings.json";
 const SETTINGS_LOCK_FILE: &str = ".settings.lock";
 const RETIRED_TRAY_KEY: &str = "minimize_to_tray";
 const SECRET_SETTING_KEYS: &[&str] = &["virustotal_api_key", "portmaster_api_token"];
+// These change only through config.save, which checks the path first.
+const CONFIG_PATH_SETTING_KEYS: &[&str] = &[
+    "clamd_conf_path",
+    "freshclam_conf_path",
+    "clamd_conf_target",
+    "freshclam_conf_target",
+];
 const DEFAULT_UPDATE_INACTIVITY_TIMEOUT_MINUTES: u64 = 10;
 const NETWORK_VIEW_KEY: &str = "network_view";
 const DEFAULT_NETWORK_VIEW: &str = "table";
@@ -69,7 +76,7 @@ pub fn dispatch(ctx: &crate::common::Context, action: &str, args: Value) -> AppR
                 .as_object()
                 .cloned()
                 .ok_or_else(|| "settings update must be a JSON object".to_owned())?;
-            for key in SECRET_SETTING_KEYS {
+            for key in SECRET_SETTING_KEYS.iter().chain(CONFIG_PATH_SETTING_KEYS) {
                 patch.remove(*key);
             }
             Ok(frontend_settings(
@@ -385,6 +392,30 @@ mod tests {
     use crate::common::{Context, Paths};
     use std::{fs, sync::Arc, thread};
     use tempfile::TempDir;
+
+    #[test]
+    fn settings_update_cannot_change_secrets_or_config_paths() {
+        let temp = TempDir::new().expect("temporary directory");
+        let context = Context::with_paths(paths(&temp)).expect("context");
+        let updated = dispatch(
+            &context,
+            "update",
+            json!({
+                "clamd_conf_path": "/home/user/.bashrc.conf",
+                "freshclam_conf_path": "/home/user/.profile.conf",
+                "clamd_conf_target": "/home/user/.bashrc.conf",
+                "virustotal_api_key": "secret",
+                "language": "de",
+            }),
+        )
+        .expect("update");
+        assert_eq!(updated["language"], "de");
+        let stored = context.settings().expect("settings");
+        assert_eq!(stored["clamd_conf_path"], "");
+        assert_eq!(stored["freshclam_conf_path"], "");
+        assert!(stored.get("clamd_conf_target").is_none());
+        assert!(stored.get("virustotal_api_key").is_none_or(Value::is_null));
+    }
 
     fn paths(temp: &TempDir) -> Paths {
         Paths {
