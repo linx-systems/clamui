@@ -2986,8 +2986,11 @@ fn installed_arch_package_check(package: &str, query: &str) -> AppResult<Install
         .split_once(' ')
         .filter(|(name, installed)| *name == package && reported_package_version(installed))
         .and_then(|(_, installed)| {
-            let (version, _release) = installed.rsplit_once('-')?;
-            Some((version, installed))
+            let (version, release) = installed.rsplit_once('-')?;
+            release
+                .split('.')
+                .all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit()))
+                .then_some((version, installed))
         })
         .ok_or_else(|| "pacman returned an invalid package version".to_owned())?;
     let matches = version == app_version();
@@ -4030,6 +4033,8 @@ mod helper_install_policy_tests {
             "",
             "clamui",
             "clamui 0.6.2",
+            "clamui 0.6.2-",
+            "clamui 0.6.2-1.",
             "other 0.6.2-1",
             "clamui \u{1b}[1m-1",
         ] {
