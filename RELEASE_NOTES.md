@@ -1,25 +1,32 @@
-# ClamUI v0.6.2 release notes
+# ClamUI v0.7.0 release notes
 
-ClamUI v0.6.2 fixes the blank Flatpak window on hosts with WOFF fonts, adds window controls, a Restart Now button and a tray busy indicator, makes database update and scan errors easier to understand, and polishes the interface after the dashboard redesign.
+ClamUI v0.7.0 adds YARA-X as an optional second scan engine, themes, start at login and shutdown after a scan. It also fixes scheduled scans that were skipped on desktops, the keyring in the Flatpak on Debian 12, and folder exclusions that could hide the scan target.
 
 ## Highlights
 
-- **Blank Flatpak window on hosts with WOFF fonts fixed:** fontconfig 2.17 in the GNOME 51 runtime lists WOFF and WOFF2 fonts (for example from `fonts-katex`) without a family name, which hangs WebKitGTK 2.54. The Flatpak now hides them from fontconfig. ([#361](https://github.com/linx-systems/clamui/issues/361))
-- **Window controls and About button:** ClamUI draws its own minimize, maximize and close buttons in the header bar, with a setting to return to the system title bar (on by default on KDE Plasma and tiling window managers). The header bar menu is replaced by an About button. ([#397](https://github.com/linx-systems/clamui/issues/397), [#398](https://github.com/linx-systems/clamui/issues/398))
-- **Restart Now:** after a language or title bar change, one button restarts ClamUI. The old window stays open until the new one is ready. ([#400](https://github.com/linx-systems/clamui/issues/400))
-- **Tray busy indicator:** the tray icon, tooltip and menu show running scans and database updates. ([#411](https://github.com/linx-systems/clamui/issues/411))
-- **Clearer errors:** an unreadable ClamAV database, a failing custom signature source and a freshclam service that did not update the database are now reported with their cause instead of a generic message. ([#172](https://github.com/linx-systems/clamui/issues/172), [#306](https://github.com/linx-systems/clamui/issues/306))
-- **Network page:** a table view and a view grouped by program, plus an administrator snapshot of all processes. ([#448](https://github.com/linx-systems/clamui/pull/448))
-- **Scanning fixes:** Flatpak daemon scans of files with line breaks or very long paths work again with AppArmor-confined clamd, and existing paths named like CLI subcommands open in the scan view. ([#451](https://github.com/linx-systems/clamui/issues/451), [#379](https://github.com/linx-systems/clamui/issues/379))
-- **Interface polish:** modern dropdowns and number fields, focus outlines only where they help, one brand palette with AA contrast, and a helper recheck that offers the matching helper after a failed protected save. ([#396](https://github.com/linx-systems/clamui/issues/396), [#399](https://github.com/linx-systems/clamui/issues/399), [#401](https://github.com/linx-systems/clamui/issues/401))
-- **Under the hood:** `chrono` is replaced by `jiff`, new CI checks (cargo-deny, gitleaks, zizmor, axe-core, Lighthouse, cargo-fuzz), and a CycloneDX SBOM with every release.
+- **YARA-X engine:** scans you start can check files against YARA Forge rules after ClamAV. It is off by default, shows matches as rule matches with a false-positive notice, and never quarantines them automatically. Scheduled scans use ClamAV only. ([guide](https://clamui.com/docs/guides/yara/), [#655](https://github.com/linx-systems/clamui/issues/655))
+- **Themes:** System, Light, Dark, High Contrast and Sepia, plus your own CSS themes. ([guide](https://clamui.com/docs/guides/appearance/), [#559](https://github.com/linx-systems/clamui/issues/559))
+- **Start at login and shutdown after a scan:** ClamUI can start in the tray when you log in, and a running scan can shut down the computer when it finishes. ([#651](https://github.com/linx-systems/clamui/pull/651), [#216](https://github.com/linx-systems/clamui/issues/216))
+- **VirusTotal:** ClamUI asks before it uploads a file, running requests can be cancelled, request limits can be set, and proxy settings are respected. ([#487](https://github.com/linx-systems/clamui/pull/487), [#488](https://github.com/linx-systems/clamui/pull/488), [#492](https://github.com/linx-systems/clamui/pull/492), [#493](https://github.com/linx-systems/clamui/pull/493))
+- **Smaller sidebar:** Dashboard, Scan, Database and Quarantine stay visible, the other views are under **More**. A new button opens the documentation. ([#688](https://github.com/linx-systems/clamui/pull/688))
+- **More systems and languages:** an AppImage for 64-bit ARM, a helper package for Arch Linux and Manjaro, a Nix flake for NixOS, and Swedish, Japanese and Turkish translations. ([#195](https://github.com/linx-systems/clamui/issues/195), [#705](https://github.com/linx-systems/clamui/issues/705), [#561](https://github.com/linx-systems/clamui/issues/561))
+
+## Important fixes
+
+- **Scheduled scans:** wireless mice and keyboards no longer count as a laptop battery, which made desktops skip scheduled scans. After an AppImage update, the schedule is repaired the next time ClamUI starts. ([#570](https://github.com/linx-systems/clamui/issues/570), [#572](https://github.com/linx-systems/clamui/issues/572))
+- **Exclusions:** a scan target inside a folder named like a default exclusion, for example `build`, was reported as clean with 0 files scanned. Name exclusions now apply only below the target. ([#588](https://github.com/linx-systems/clamui/issues/588))
+- **Keyring in the Flatpak:** works again on hosts with an older `xdg-dbus-proxy`, such as Debian 12. Stored VirusTotal keys are found again. ([#494](https://github.com/linx-systems/clamui/issues/494))
+- **Fedora:** quarantined files can be restored into `/var/home`, file manager integrations install when `/home` is a symlink, and the Database page works with a root-only `freshclam.conf`. ([#568](https://github.com/linx-systems/clamui/issues/568), [#566](https://github.com/linx-systems/clamui/issues/566), [#549](https://github.com/linx-systems/clamui/issues/549))
+- **Confirmations:** deleting old quarantine items and quitting from the tray during a scan now ask first. ([#542](https://github.com/linx-systems/clamui/issues/542), [#581](https://github.com/linx-systems/clamui/issues/581))
 
 ## Installation and upgrade guidance
 
 All package formats use **host-installed ClamAV**: install `clamscan` and `freshclam`; daemon scans also require `clamd` and `clamdscan`. Flatpak calls the host tools through `flatpak-spawn --host` and does not bundle the ClamAV engine or database. Native builds use GTK 3 and WebKitGTK 4.1; the Flatpak targets GNOME Platform 51.
 
-Download the v0.6.2 package for your architecture from [GitHub Releases](https://github.com/linx-systems/clamui/releases) and verify native packages using the [package-signing guide](https://clamui.com/docs/contributing/signing/). On Debian, install the application and privileged-helper packages matching your architecture and version. Fedora's helper-only RPM does not include the desktop or ClamAV. Protected host settings require a trusted protocol-v4 helper and graphical Polkit authorization.
+Download the v0.7.0 package for your architecture from [GitHub Releases](https://github.com/linx-systems/clamui/releases) and verify it using the [package-signing guide](https://clamui.com/docs/contributing/signing/). On Debian, install the application and privileged-helper packages matching your architecture and version. The Fedora RPM and the Arch Linux package contain only the helper, not the desktop or ClamAV; Arch's own `clamui` package already includes it. Protected host settings require a trusted protocol-v4 helper and graphical Polkit authorization.
 
-GitHub Flatpak bundles can be installed directly. Flathub is updated separately, so the version available there can differ from this release for a short time. See the [installation guide](https://clamui.com/docs/installation/) for package names, platform requirements, and upgrade instructions.
+If you use a ClamAV configuration file that is a link to a file outside the usual ClamAV locations, pick it again once under **Preferences**. ClamUI now accepts only known locations and files you picked. ([#694](https://github.com/linx-systems/clamui/issues/694))
+
+GitHub Flatpak bundles can be installed directly. The Flatpak has one new permission, access to `org.freedesktop.login1`, for the optional shutdown after a scan. Flathub is updated separately, so the version available there can differ from this release for a short time. The snaps are not in the Snap Store and do not update themselves. See the [installation guide](https://clamui.com/docs/installation/) for package names, platform requirements, and upgrade instructions.
 
 For the full list of changes, see the [changelog](https://github.com/linx-systems/clamui/blob/master/CHANGELOG.md).

@@ -1,15 +1,16 @@
-# ClamUI v0.6.2 AppStream release description
+# ClamUI v0.7.0 AppStream release description
 
 ```xml
 <description>
-  <p>ClamUI 0.6.2 fixes a blank Flatpak window on hosts with WOFF fonts and polishes the interface.</p>
+  <p>ClamUI 0.7.0 adds an optional second scan engine and themes, and fixes scheduled scans, the keyring and quarantine.</p>
   <ul>
-    <li>Fix a blank window caused by WOFF fonts on the host by hiding them from fontconfig in the Flatpak.</li>
-    <li>Draw window controls in the header bar, add a Restart Now button and show scans and updates in the tray.</li>
-    <li>Explain unreadable databases, failing custom signature sources and stalled freshclam updates.</li>
-    <li>New Network page layouts and fixes for daemon scans of files with unusual names.</li>
+    <li>Scan with YARA-X rules from YARA Forge in addition to ClamAV (off by default).</li>
+    <li>Choose a theme or use your own CSS, start ClamUI at login, and shut down the computer after a scan.</li>
+    <li>Confirm VirusTotal uploads, cancel running lookups, and set request limits.</li>
+    <li>Fix the keyring on Debian 12, scheduled scans skipped because of wireless mice, and folder exclusions that hid scan targets.</li>
+    <li>New Swedish, Japanese and Turkish translations.</li>
   </ul>
 </description>
 ```
 
-This description is prepared for Flathub submission; it does not state that the store has published v0.6.2. The Flatpak uses host ClamAV and targets GNOME Platform 51. Protected host settings require a trusted protocol-v4 helper and graphical Polkit authorization.
+This description is prepared for Flathub submission; it does not state that the store has published v0.7.0. The Flatpak uses host ClamAV and targets GNOME Platform 51. New in this version is `--system-talk-name=org.freedesktop.login1`, used only for the optional shutdown after a scan. Protected host settings require a trusted protocol-v4 helper and graphical Polkit authorization.

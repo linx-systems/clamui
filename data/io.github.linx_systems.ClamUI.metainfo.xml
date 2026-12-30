@@ -31,55 +31,55 @@
     <screenshots>
         <screenshot type="default">
             <caption>Main application window</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/main_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/main_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Scan view with profiles and drag-and-drop targets</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/scan_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/scan_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Scan results display</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/main_view_with_scan_result.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/main_view_with_scan_result.png</image>
         </screenshot>
         <screenshot>
             <caption>Detected threats with quarantine and exclude actions</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/results_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/results_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Quarantine management</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/quarantine_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/quarantine_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Virus definition updates with freshclam</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/database_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/database_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Scan history</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/history_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/history_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Analysis view</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/analysis_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/analysis_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Components view</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/components_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/components_view.png</image>
         </screenshot>
         <screenshot>
             <caption>System security audit</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/audit_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/audit_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Network connections and listening ports</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/network_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/network_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Configuration settings</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/config_view.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/config_view.png</image>
         </screenshot>
         <screenshot>
             <caption>Profile management</caption>
-            <image>https://raw.githubusercontent.com/linx-systems/clamui/986c25d6497d5cd20cb48ff68a7a3ecbe1339a1e/screenshots/profile_management.png</image>
+            <image>https://raw.githubusercontent.com/linx-systems/clamui/42d54ddb13322c457a6c853e761fc99d5e7dcb2e/screenshots/profile_management.png</image>
         </screenshot>
     </screenshots>
 
@@ -116,6 +116,18 @@
     </keywords>
 
     <releases>
+        <release version="0.7.0" date="2026-12-30">
+            <description>
+                <p>ClamUI 0.7.0 adds an optional second scan engine and themes, and fixes scheduled scans, the keyring and quarantine.</p>
+                <ul>
+                    <li>Scan with YARA-X rules from YARA Forge in addition to ClamAV (off by default).</li>
+                    <li>Choose a theme or use your own CSS, start ClamUI at login, and shut down the computer after a scan.</li>
+                    <li>Confirm VirusTotal uploads, cancel running lookups, and set request limits.</li>
+                    <li>Fix the keyring on Debian 12, scheduled scans skipped because of wireless mice, and folder exclusions that hid scan targets.</li>
+                    <li>New Swedish, Japanese and Turkish translations.</li>
+                </ul>
+            </description>
+        </release>
         <release version="0.6.2" date="2026-12-04">
             <description>
                 <p>ClamUI 0.6.2 fixes a blank Flatpak window on hosts with WOFF fonts and polishes the interface.</p>
