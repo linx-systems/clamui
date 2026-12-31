@@ -1276,15 +1276,22 @@ mod tests {
 
     #[test]
     fn a_failed_tray_registration_brings_the_window_back() {
-        let (events, available) = availability_events(|tray| {
-            tray.watcher_online();
-            assert!(tray.watcher_offline(OfflineReason::Error(ksni::Error::WontShow)));
-        });
-        assert_eq!(events.len(), 2);
-        assert!(!reveals_hidden_window(&events[0]));
-        assert_eq!(events[1]["available"], false);
-        assert!(reveals_hidden_window(&events[1]));
-        assert!(!available);
+        // The errors ksni reports when a returning watcher does not take the
+        // item: a refusal, or a broken connection.
+        for error in [
+            ksni::Error::Watcher(zbus::fdo::Error::Failed("refused".into())),
+            ksni::Error::Dbus(zbus::Error::InvalidReply),
+        ] {
+            let (events, available) = availability_events(|tray| {
+                tray.watcher_online();
+                assert!(tray.watcher_offline(OfflineReason::Error(error)));
+            });
+            assert_eq!(events.len(), 2);
+            assert!(!reveals_hidden_window(&events[0]));
+            assert_eq!(events[1]["available"], false);
+            assert!(reveals_hidden_window(&events[1]));
+            assert!(!available);
+        }
     }
 
     #[test]
