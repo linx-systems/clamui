@@ -50,7 +50,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # the Flatpak build; it lists the native packages for x86_64 and aarch64.
   yarnOfflineCache = fetchYarnDeps {
     yarnLock = ../desktop/yarn.lock;
-    hash = "sha256-D6eNJT8aDd1m/xVA1cW7f77D7G2HCwWAT/hhQSsYvOA=";
+    hash = "sha256-Zm/lPC38WWGlBlzcJPvlczrsB4T+coSK7Te/4TUlnPo=";
   };
   # The hook expects yarn.lock in the source root; it runs in desktop/ below.
   dontYarnInstallDeps = true;
