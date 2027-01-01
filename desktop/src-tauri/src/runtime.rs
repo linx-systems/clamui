@@ -9,7 +9,7 @@ use crate::{
     restart,
     scan_progress::ScanProgressCoalescer,
     startup_trace::{self, StartupTrace},
-    tray::{TrayController, TrayEvent, TrayLabels},
+    tray::{reveals_hidden_window, TrayController, TrayEvent, TrayLabels},
     window_chrome,
     window_state::{self, WindowState},
 };
@@ -299,7 +299,7 @@ pub fn run(arguments: Vec<String>, bundle_dir: Option<PathBuf>) -> Result<(), St
                             let _ = app.run_on_main_thread(move || {
                                 apply_start_minimize(&handle);
                             });
-                        } else {
+                        } else if reveals_hidden_window(&data) {
                             // Decided on the main thread, where the startup
                             // reveal runs, so a window hidden for the tray is
                             // never left without either.
