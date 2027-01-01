@@ -24,6 +24,8 @@ For direct JSON edits, see [`close_behavior` and `start_minimized`](/docs/refere
 
 Verify that your desktop actually shows the icon before relying on background startup. A tray failure does not prevent normal GUI use.
 
+If the tray disappears while ClamUI is hidden, for example because you turned off the GNOME extension, start ClamUI again to show the window. Releases up to 0.7.0 show it on their own, which also happens each time GNOME locks the screen or goes to standby ([#711](https://github.com/linx-systems/clamui/issues/711)).
+
 ## Tray actions
 
 Right-click the icon to:
