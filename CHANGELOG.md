@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The window no longer comes out of the tray when the computer goes to standby or the screen locks on GNOME-based desktops such as Zorin OS. GNOME stops its tray extension on the lock screen, and ClamUI took that as a lost tray. If the tray stays away, starting ClamUI again shows the window. (#711)
+
 ## [0.7.0] - 2026-12-30
 
 ### Added
